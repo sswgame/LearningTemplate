@@ -74,19 +74,21 @@ namespace sw
                Internal::isAllowedBuild( catalog, _bondBuild, RunUpgradeKind::Keepsake );
     }
 
-    bool RunAccountProgress::load( const RunUpgradeCatalog& catalog, const GameModeComponent& gameMode )
+    void RunAccountProgress::load( const RunUpgradeCatalog& catalog, const GameModeComponent& gameMode )
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats == nullptr )
-            return true;
-        RunAccountProgress read = *this;
-        if ( pStats->readProgress( gameMode, read ) && read.isAllowed( catalog ) )
+            return;
+        RunAccountProgress read  = *this;
+        const bool         bRead = pStats->readProgress( gameMode, read );
+        if ( bRead && read.isAllowed( catalog ) )
         {
             *this = std::move( read );
-            return true;
+            return;
         }
+        if ( bRead )
+            pStats->refuseProgress( gameMode ); // 바이트는 읽혀 서브시스템이 거절을 모른다 — 알려야 이 실행의 `save` 가 그 파일을 덮지 않는다
         SW_LOG_ERROR_ID( "RunAccountProgress.Refused", "Run progress '%#' does not fit the upgrade catalog - this run starts empty and the file is left as it is", string( gameMode.getProgressFile() ).c_str() );
-        return false;
     }
 
     void RunAccountProgress::save( const GameModeComponent& gameMode ) const

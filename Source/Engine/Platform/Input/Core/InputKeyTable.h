@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
@@ -41,18 +42,18 @@ namespace sw
          */
         static Key mapAndroidKeyCode( int32 keyCode );
         /**
-         * @brief Android 패드 장치의 키 번호를 엔진 패드 버튼으로 바꿉니다. 엔진 버튼이 없는 키(L2 · R2 디지털 — 방아쇠는 축이 준다, 모드 키)는 Count 입니다.
+         * @brief Android 패드 장치의 키 번호를 엔진 패드 버튼으로 바꿉니다. 엔진 버튼이 없는 키(L2 · R2 디지털 — 방아쇠는 축이 준다, 모드 키)는 비어 있습니다.
          * @details https://developer.android.com/develop/ui/views/touch-and-input/game-controllers/controller-input — 얼굴 버튼 BUTTON_A/B/X/Y, 어깨 L1/R1, 스틱 누름 THUMBL/R, START · SELECT,
          *          D패드는 패드에 따라 DPAD 키 또는 HAT 축으로 온다(둘 다 받는다).
          */
-        static GamepadButton mapAndroidGamepadKeyCode( int32 keyCode );
+        [[nodiscard]] static optional<GamepadButton> mapAndroidGamepadKeyCode( int32 keyCode );
         /**
          * @brief 웹 키 이벤트의 DOM `KeyboardEvent.code`(물리 자리 — "KeyA" · "ArrowLeft")를 Key 로 바꿉니다. 모르는 code 는 `Key::Unknown` 입니다.
          * @details 엔진 키 이름과 다른 것만 표에 두고 나머지(KeyA → A, Digit1, F1, Enter, Numpad0 …)는 이름 규칙으로 맞춘다. https://www.w3.org/TR/uievents-code/
          */
         static Key mapWebKeyCode( string_view domCode );
-        /** @brief Win32 마우스 메시지를 MouseButton 으로 바꿉니다. */
-        static MouseButton mapWin32MouseButton( uint32 message, uintptr_t wParam );
+        /** @brief Win32 마우스 메시지를 MouseButton 으로 바꿉니다. 마우스 버튼 메시지가 아니면 비어 있습니다. */
+        [[nodiscard]] static optional<MouseButton> mapWin32MouseButton( uint32 message, uintptr_t wParam );
 
         /** @brief GetAsyncKeyState 로 폴링할 가상 키와 Key 의 테이블을 반환합니다. 항목 수는 @p outCount 에 담깁니다(Windows 가 아니면 nullptr 과 0). */
         static const VkKeyPair* getWin32PollKeyTable( uint32& outCount );

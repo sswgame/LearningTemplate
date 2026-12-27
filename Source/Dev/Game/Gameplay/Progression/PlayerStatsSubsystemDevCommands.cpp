@@ -1,6 +1,6 @@
 /**
  * @file PlayerStatsSubsystemDevCommands.cpp
- * @brief 플레이어 통계(`PlayerStatsSubsystem`)의 개발 명령 `stats.add` 입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
+ * @brief 플레이어 통계(`PlayerStatsSubsystem`)의 개발 명령 `stats.add` · `stats.reset` · `stats.discard_unreadable` 입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
  */
 #include "pch.h"
 
@@ -80,9 +80,23 @@ namespace sw
                 pSubsystem->requireStats().reset();
                 return DevCommandReply::okFormat( "stats: %#", "reset" );
             }
+
+            /** @brief 개발 명령 `stats.discard_unreadable` 입니다. 이 실행이 읽지 못한 통계 · 업적 파일을 버리고 지금 값으로 덮어 씁니다(손으로 파일을 지우는 일의 자리). */
+            static DevCommandResult runDiscardUnreadable( const vector<string>& /*listArgument*/ )
+            {
+                PlayerStatsSubsystem* const pSubsystem = findActive();
+                if ( pSubsystem == nullptr )
+                    return DevCommandFailure::make( kNoStatsReply );
+                pSubsystem->discardRefusedStats();
+                if ( pSubsystem->save() == false )
+                    return DevCommandFailure::make( "stats: 통계 · 업적 파일을 쓰지 못했다" );
+                return DevCommandReply::okFormat( "stats: %#", "읽지 못한 파일을 지금 값으로 덮었다" );
+            }
         };
     } // namespace
 
     SW_DEV_COMMAND( StatsReset, "stats.reset", "stats.reset", "Clear every player stat value (unlocked achievements stay)", &PlayerStatsSubsystemDevCommandsInternal::runReset );
+    SW_DEV_COMMAND( StatsDiscardUnreadable, "stats.discard_unreadable", "stats.discard_unreadable", "Overwrite a stats or achievements file this run could not read with the current values",
+                    &PlayerStatsSubsystemDevCommandsInternal::runDiscardUnreadable );
     SW_DEV_COMMAND( StatsAdd, "stats.add", "stats.add <stat> <amount>", "Add to a counter or time stat, or submit a record to a max or min stat of the player stats", &PlayerStatsSubsystemDevCommandsInternal::runAdd );
 } // namespace sw

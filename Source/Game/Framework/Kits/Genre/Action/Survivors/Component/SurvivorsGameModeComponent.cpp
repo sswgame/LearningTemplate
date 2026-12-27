@@ -32,7 +32,6 @@ namespace sw
         , _run{}
         , _move{}
         , _bReady{ SW_FALSE }
-        , _bKeepProgress{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -195,24 +194,22 @@ namespace sw
     void SurvivorsGameModeComponent::openProgress()
     {
         RunAccountProgress progress;
-        _bKeepProgress = progress.load( *_pCatalog, *this ) ? SW_TRUE : SW_FALSE;
+        progress.load( *_pCatalog, *this ); // 거절한 파일이면 빈 진행으로 연다(그 파일은 `PlayerStatsSubsystem` 이 기억해 덮지 않는다)
         _run.applyProgress( *_pCatalog, progress );
     }
 
     void SurvivorsGameModeComponent::saveProgress() const
     {
-        if ( _bKeepProgress == SW_TRUE )
-            _run.captureProgress().save( *this );
+        _run.captureProgress().save( *this );
     }
 
     void SurvivorsGameModeComponent::resetProgress()
     {
         if ( hasRun() == false || _run.initialize( *_pCatalog, _rules, _seed ) == false )
             return;
-        _bKeepProgress                     = SW_TRUE;
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats != nullptr )
-            pStats->discardRefusedProgress( *this ); // 일부러 비웠으니 읽지 못한 파일도 덮는다
+            pStats->discardRefusedProgress( *this ); // 일부러 비웠으니 거절한 파일도 덮는다
         saveProgress();
     }
 

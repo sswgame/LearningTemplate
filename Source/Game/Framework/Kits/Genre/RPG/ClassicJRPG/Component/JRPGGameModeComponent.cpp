@@ -440,6 +440,9 @@ namespace sw
     {
         _progress = JRPGStoryProgress{};
         prepareProgress();
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats != nullptr )
+            pStats->discardRefusedProgress( *this ); // 일부러 비웠으니 거절한 파일도 덮는다
         saveProgress();
         if ( _run.has_value() )
             applyPassive();

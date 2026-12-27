@@ -43,7 +43,7 @@ namespace sw
         return vendorID == kNintendoVendorID ? SwitchPadProtocol::toSensorGyro( kernelAxes ) : kernelAxes;
     }
 
-    GamepadButton EvdevGamepadLayout::mapButton( uint16 code, uint16 vendorID )
+    optional<GamepadButton> EvdevGamepadLayout::mapButton( uint16 code, uint16 vendorID )
     {
         using Internal              = EvdevGamepadLayoutInternal;
         const bool bPositionalFaces = vendorID == kSonyVendorID || vendorID == kNintendoVendorID;
@@ -78,7 +78,7 @@ namespace sw
             case Internal::kButtonDPadRight:
                 return GamepadButton::DPadRight;
             default:
-                return GamepadButton::Count;
+                return nullopt;
         }
     }
 

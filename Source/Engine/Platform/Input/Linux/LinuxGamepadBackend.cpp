@@ -366,11 +366,11 @@ namespace sw
             const uint8 type = joystickEvent.type & static_cast<uint8>( ~JS_EVENT_INIT );
             if ( type == JS_EVENT_BUTTON )
             {
-                const uint16        code   = joystickEvent.number < _listButtonCode.size() ? _listButtonCode[joystickEvent.number] : uint16{ 0 };
-                const GamepadButton button = EvdevGamepadLayout::mapButton( code, _vendorID );
-                if ( button != GamepadButton::Count )
+                const uint16                  code   = joystickEvent.number < _listButtonCode.size() ? _listButtonCode[joystickEvent.number] : uint16{ 0 };
+                const optional<GamepadButton> button = EvdevGamepadLayout::mapButton( code, _vendorID );
+                if ( button.has_value() )
                 {
-                    pad.setButtonDown( button, joystickEvent.value != 0 );
+                    pad.setButtonDown( *button, joystickEvent.value != 0 );
                     continue;
                 }
                 const optional<GamepadDevice::Axis> trigger = EvdevGamepadLayout::mapTriggerButton( code );

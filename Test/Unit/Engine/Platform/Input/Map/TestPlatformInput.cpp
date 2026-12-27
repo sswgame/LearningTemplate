@@ -18,7 +18,7 @@ namespace
         return InputKeyTable::mapAndroidKeyCode( code );
     }
 
-    GamepadButton mapAndroidGamepad( int32 code )
+    optional<GamepadButton> mapAndroidGamepad( int32 code )
     {
         return InputKeyTable::mapAndroidGamepadKeyCode( code );
     }
@@ -64,7 +64,7 @@ SW_TEST_CASE( PlatformInputTest, AndroidKeyCodesMapToEngineKeys )
 }
 
 /**
- * @brief [PlatformInputTest] Android 패드 키는 엔진 패드 버튼으로 옮긴다. 엔진 버튼이 없는 키(L2 디지털 — 방아쇠는 축이 준다)는 Count 다.
+ * @brief [PlatformInputTest] Android 패드 키는 엔진 패드 버튼으로 옮긴다. 엔진 버튼이 없는 키(L2 디지털 — 방아쇠는 축이 준다)는 비어 있다.
  */
 SW_TEST_CASE( PlatformInputTest, AndroidGamepadKeyCodesMapToButtons )
 {
@@ -74,7 +74,7 @@ SW_TEST_CASE( PlatformInputTest, AndroidGamepadKeyCodesMapToButtons )
     SW_EXPECT_TRUE( mapAndroidGamepad( AndroidKeyCode::kButtonThumbL ) == GamepadButton::LeftThumb );
     SW_EXPECT_TRUE( mapAndroidGamepad( AndroidKeyCode::kButtonSelect ) == GamepadButton::Back );
     SW_EXPECT_TRUE( mapAndroidGamepad( AndroidKeyCode::kDPadDown ) == GamepadButton::DPadDown );
-    SW_EXPECT_TRUE( mapAndroidGamepad( AndroidKeyCode::kButtonL2 ) == GamepadButton::Count );
+    SW_EXPECT_FALSE( mapAndroidGamepad( AndroidKeyCode::kButtonL2 ).has_value() );
 }
 
 /**

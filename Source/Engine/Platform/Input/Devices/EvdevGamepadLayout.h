@@ -22,8 +22,8 @@ namespace sw
         static constexpr uint16 kSonyVendorID     = 0x054C;
         static constexpr uint16 kNintendoVendorID = 0x057E;
 
-        /** @brief 버튼 코드의 엔진 버튼입니다. 없으면 `GamepadButton::Count`. @p vendorID 가 얼굴 버튼 코드의 뜻을 정합니다. */
-        static GamepadButton mapButton( uint16 code, uint16 vendorID );
+        /** @brief 버튼 코드의 엔진 버튼입니다. 없으면 비어 있습니다. @p vendorID 가 얼굴 버튼 코드의 뜻을 정합니다. */
+        [[nodiscard]] static optional<GamepadButton> mapButton( uint16 code, uint16 vendorID );
         /** @brief 버튼 코드가 디지털 방아쇠(`BTN_TL2` · `BTN_TR2`)면 그 방아쇠 축입니다. 아날로그 방아쇠 축(`ABS_Z` · `ABS_RZ`)이 있는 패드는 부르는 쪽이 버립니다. */
         [[nodiscard]] static optional<GamepadDevice::Axis> mapTriggerButton( uint16 code );
         /** @brief 축 코드의 엔진 스틱 · 방아쇠 축입니다. 해트(`ABS_HAT0X/Y`)와 그 밖은 없음입니다. */

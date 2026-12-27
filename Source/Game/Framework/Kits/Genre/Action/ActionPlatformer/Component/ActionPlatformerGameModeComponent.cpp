@@ -64,7 +64,6 @@ namespace sw
         , _bJumpHeldLastFrame{ SW_FALSE }
         , _bGrappleHeldLastFrame{ SW_FALSE }
         , _bFireHeldLastStep{ SW_FALSE }
-        , _bKeepRogueProgress{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -450,16 +449,19 @@ namespace sw
     {
         _rogue.initialize( def, *_pUpgrades, _rogueSeed );
         RunAccountProgress progress;
-        _bKeepRogueProgress = progress.load( *_pUpgrades, *this ) ? SW_TRUE : SW_FALSE;
+        progress.load( *_pUpgrades, *this ); // 거절한 파일이면 빈 진행으로 연다(그 파일은 `PlayerStatsSubsystem` 이 기억해 덮지 않는다)
         if ( _rogue.applyProgress( def, *_pUpgrades, progress ) )
             return;
         SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRescued", "[ActionPlatformer] 진행 파일에 판 '%#' 의 시설이 없는 NPC 가 있습니다 - 빈 진행으로 열고 파일은 덮지 않습니다", def._id.c_str() );
-        _bKeepRogueProgress = SW_FALSE;
+        // 읽은 파일에서만 온다(빈 진행에는 구한 NPC 가 없다). 강화 카탈로그는 통과했으니 이 판의 거절은 여기서 알린다.
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats != nullptr )
+            pStats->refuseProgress( *this );
     }
 
     void ActionPlatformerGameModeComponent::saveRogueProgress() const
     {
-        if ( _bKeepRogueProgress == SW_TRUE && _pCatalog->findRogue( _rogueID ) != nullptr )
+        if ( _pCatalog->findRogue( _rogueID ) != nullptr )
             _rogue.captureProgress().save( *this );
     }
 
@@ -469,10 +471,9 @@ namespace sw
         if ( pRogue == nullptr )
             return;
         _rogue.initialize( *pRogue, *_pUpgrades, _rogueSeed );
-        _bKeepRogueProgress                = SW_TRUE;
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats != nullptr )
-            pStats->discardRefusedProgress( *this ); // 일부러 비웠으니 읽지 못한 파일도 덮는다
+            pStats->discardRefusedProgress( *this ); // 일부러 비웠으니 거절한 파일도 덮는다
         saveRogueProgress();
     }
 
