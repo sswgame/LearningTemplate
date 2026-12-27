@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -43,7 +45,7 @@ namespace
     const sw::hashed_string kMask{ "mask" };
     const sw::hashed_string kVessel{ "vessel" };
 
-    constexpr float32 kMapTolerance = 1.0e-3f;
+    constexpr float32 kMapTolerance = sw::MathUtil::kCoarseEpsilon;
 
     /** @brief 방 넷: 교차로 지역에 hall · cave, 깊은 지역에 pit, 무료 지역에 glade 입니다. 연결은 없어서 들어가도 이웃이 드러나지 않습니다. */
     struct MapBench

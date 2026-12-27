@@ -19,7 +19,7 @@ namespace
 {
     struct TestBoxCollider2DShapeInternal
     {
-        static constexpr float32 kTolerance = 1.0e-4f;
+        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
         static BoxCollider2DComponent* addCollider( GameObjectManager& manager, const utf8* pName, const float3& position, const float2& halfExtents )
         {

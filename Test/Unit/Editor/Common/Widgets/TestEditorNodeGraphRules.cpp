@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
@@ -16,7 +17,7 @@ namespace
 {
     struct TestEditorNodeGraphRulesInternal
     {
-        static constexpr float32 kTolerance = 1e-4f;
+        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
         /** @brief 노드 id 가 곧 자리 번호인 그래프의 복사 정책입니다. 조각은 노드 id 목록이고, 넣은 명령과 거리를 기록합니다. */
         struct ClipboardProbePolicy

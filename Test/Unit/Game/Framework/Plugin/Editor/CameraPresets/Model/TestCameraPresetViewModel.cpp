@@ -2,6 +2,8 @@
 // 시점 칸(거리 · 피벗 높이 · 각)을 고치면 미리보기 카메라 자리가 따라오고, 되돌리기 한 단계로 돌아오며, 고친 글을 런타임 로더가 같은 값으로 읽는다(데이터 왕복 — nogpu).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Game/Framework/Plugin/Editor/CameraPresets/Model/CameraPresetViewModel.h"
@@ -18,7 +20,7 @@ namespace
     struct CameraPresetViewModelTestUtil
     {
         static constexpr UndoBufferLimit kStackLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
-        static constexpr float32         kTolerance = 1.0e-3f;
+        static constexpr float32         kTolerance = MathUtil::kCoarseEpsilon;
         /** @brief 미리보기 대상의 초점 높이입니다(바닥 -0.5 위 1.0 — 모델의 미리보기 씬 값). 수평으로 보는 궤도의 카메라 높이는 여기에 피벗 높이를 더한 값이다. */
         static constexpr float32 kFocusHeight = 0.5f;
         static constexpr size_t  kLevel       = 0; ///< 수평으로 보는 궤도(거리 10 · 피벗 높이 1.5)

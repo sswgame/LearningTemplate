@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #define SW_TEST_INTERNAL // 형식 왕복 도우미(`FormatRoundTripTestUtil`)가 엔진 서비스(`TypeRegistry`)를 직접 쓴다
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -99,7 +101,7 @@ namespace
     constexpr uint8 kFightingLeft      = 4;
 
     constexpr int32   kFightingMaxHealth = 170; ///< `FighterDef::_health` 의 초기값
-    constexpr float32 kFightingTolerance = 1.0e-3f;
+    constexpr float32 kFightingTolerance = MathUtil::kCoarseEpsilon;
 
     /** @brief 카탈로그와 대전 하나입니다. 입력은 `_arrHold` 를 유지하고, 버튼은 `press` 가 한 프레임만 누릅니다. */
     struct FightingRulesTest

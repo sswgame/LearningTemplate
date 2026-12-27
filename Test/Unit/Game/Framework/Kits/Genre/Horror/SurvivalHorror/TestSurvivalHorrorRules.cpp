@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -89,7 +90,7 @@ namespace
     constexpr const utf8* kSurvivalHorrorGraphXML = R"(<AreaGraph><Area id="hall"/><Area id="cellar"/><Area id="attic"/>
   <Link from="hall" to="cellar" requires="redOpen"/></AreaGraph>)";
 
-    constexpr float32 kHorrorTolerance = 1.0e-3f;
+    constexpr float32 kHorrorTolerance = MathUtil::kCoarseEpsilon;
 
     // SurvivalHorrorSession · SurvivalHorrorEncounter 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const utf8* kClueBoardField             = "_clueBoard";

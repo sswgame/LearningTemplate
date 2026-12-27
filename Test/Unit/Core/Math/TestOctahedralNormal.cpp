@@ -21,7 +21,7 @@ namespace
         static constexpr uint32 kSampleCount = 20000;
         static constexpr uint32 kSeed        = 0x7F4A7C15u;
         /** @brief 방향 오차 상한(라디안 ≈ 단위 벡터 사이의 거리)입니다. 좌표 한 칸이 2/65535 라 실제 최대는 이보다 한참 작습니다. */
-        static constexpr float32 kMaxAngleError = 1.0e-4f;
+        static constexpr float32 kMaxAngleError = MathUtil::kLooseEpsilon;
 
         /** @brief 인코딩했다 푼 방향이 원래 방향에서 벗어난 정도(두 단위 벡터 사이의 거리 ≈ 작은 각도)입니다. */
         static float32 measureError( const float3& direction )

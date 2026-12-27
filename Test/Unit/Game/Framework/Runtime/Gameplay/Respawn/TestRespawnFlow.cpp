@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -23,7 +25,7 @@ SW_TEST_FILE_BEGIN( TestRespawnFlow )
 
 namespace
 {
-    constexpr float32 kRespawnTolerance = 1.0e-4f;
+    constexpr float32 kRespawnTolerance = sw::MathUtil::kLooseEpsilon;
 
     const sw::hashed_string kGold{ "gold" };
 

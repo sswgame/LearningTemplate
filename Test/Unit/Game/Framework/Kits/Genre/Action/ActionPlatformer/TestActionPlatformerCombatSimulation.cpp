@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
@@ -45,7 +46,7 @@ namespace
     const sw::hashed_string kSlash2{ "slash2" };
 
     const sw::float2  kRigPlayer{ 0.0f, 0.0f };
-    constexpr float32 kRigTolerance = 1.0e-3f;
+    constexpr float32 kRigTolerance = sw::MathUtil::kCoarseEpsilon;
 
     struct ActionCombatSimulationTestUtil
     {

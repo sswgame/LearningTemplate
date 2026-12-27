@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Event/EventDispatcherSubsystem.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -65,7 +66,7 @@ namespace
 </ProjectileCatalog>)";
 
     constexpr float32 kRoomStep      = 0.25f;
-    constexpr float32 kRoomTolerance = 1.0e-3f;
+    constexpr float32 kRoomTolerance = sw::MathUtil::kCoarseEpsilon;
 
     const sw::hashed_string kGrunt{ "grunt" };
     const sw::hashed_string kWalker{ "walker" };
