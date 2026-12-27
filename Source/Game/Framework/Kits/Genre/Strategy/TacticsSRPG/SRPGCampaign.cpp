@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCampaign.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
@@ -80,6 +81,21 @@ namespace sw
         return MatchResult::Ongoing;
     }
 
+    bool SRPGChallenge::isMet( const SRPGBattlefield& field ) const
+    {
+        switch ( _kind )
+        {
+            case SRPGChallengeKind::WithinTurns:
+                return field.getTurn() <= _value;
+            case SRPGChallengeKind::NoUnitLost:
+                return ContainerUtil::containsIf( field.getUnits(), []( const SRPGUnit& unit )
+                { return unit._team == kSRPGPlayerTeam && unit._bAlive == SW_FALSE; } ) == false;
+            case SRPGChallengeKind::DefeatAll:
+                return field.countAlive( kSRPGEnemyTeam ) == 0;
+        }
+        return false;
+    }
+
     SRPGCampaign::SRPGCampaign() = default;
 
     bool SRPGCampaign::initialize( const RunMapRules& settings, uint32 seed )
@@ -88,8 +104,12 @@ namespace sw
             return false;
         _seed = seed;
         _listRoster.clear();
-        _bInMission = SW_FALSE;
-        _result     = MatchResult::Ongoing;
+        _funds          = 0;
+        _challengeCount = 0;
+        _captureCount   = 0;
+        _drawCount      = 0;
+        _bInMission     = SW_FALSE;
+        _result         = MatchResult::Ongoing;
         return true;
     }
 
@@ -141,7 +161,57 @@ namespace sw
         return placedCount;
     }
 
-    void SRPGCampaign::finishMission( const SRPGBattlefield& field, MatchResult result )
+    void SRPGCampaign::collectWinRewards( const SRPGBattlefield& field, const SRPGMissionRule& rule )
+    {
+        for ( const SRPGChallenge& challenge : rule._listChallenge )
+        {
+            if ( challenge.isMet( field ) == false )
+                continue;
+            _funds += challenge._reward;
+            ++_challengeCount;
+        }
+        if ( rule._bCaptureOnWin == SW_FALSE )
+            return;
+        // 노획한 유닛은 전장의 레벨 그대로 명단 끝에 든다. 지휘관 표시는 옮기지 않는다(아군 지휘관 상실 규칙이 노획한 유닛을 보지 않게).
+        for ( const SRPGUnit& unit : field.getUnits() )
+        {
+            if ( unit._team != kSRPGEnemyTeam || unit._bAlive == SW_FALSE )
+                continue;
+            SRPGRosterEntry entry;
+            entry._unitID     = unit._pDef->_id;
+            entry._pilotID    = unit._pPilot->_id;
+            entry._pilotLevel = unit._pilotLevel;
+            entry._unitLevel  = unit._unitLevel;
+            _listRoster.push_back( entry );
+            ++_captureCount;
+        }
+    }
+
+    expected<hashed_string> SRPGCampaign::drawUnit( const SRPGCatalog& catalog, const hashed_string& pilotID )
+    {
+        const int32 cost = catalog.getRules()._drawCost;
+        if ( cost <= 0 || _result != MatchResult::Ongoing )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the catalog has no draw or the campaign is over" } );
+        if ( _funds < cost )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "not enough funds for a draw" } );
+        // 판 시드와 뽑은 횟수로만 굴린다. 전장의 난수 수열을 쓰면 뽑기 한 번이 그 뒤 전투의 명중을 바꾼다.
+        DeterministicRandom32 random;
+        random.setSeed( DeterministicRandom32::deriveSeed( _seed, RandomMix::mix32( ( static_cast<uint32>( _drawCount ) + 1 ) * RandomMix::kCoordMultiplierY ) ) );
+        const vector<SRPGUnitDef>& listUnit = catalog.getUnits();
+        const optional<int32>      pick     = random.pickWeightedIndex( listUnit, []( const SRPGUnitDef& def )
+        { return def._drawWeight; } );
+        if ( pick.has_value() == false )
+            return unexpected( Error{ ErrorKind::NotFound, "no unit of the catalog has a draw weight" } );
+        const hashed_string   unitID = listUnit[static_cast<size_t>( *pick )]._id;
+        const expected<int32> entry  = addRosterEntry( catalog, unitID, pilotID );
+        if ( entry.has_value() == false )
+            return unexpected( entry.error() );
+        _funds -= cost;
+        ++_drawCount;
+        return unitID;
+    }
+
+    void SRPGCampaign::finishMission( const SRPGBattlefield& field, MatchResult result, const SRPGMissionRule& rule )
     {
         if ( _bInMission == SW_FALSE || result == MatchResult::Ongoing )
             return;
@@ -156,6 +226,8 @@ namespace sw
             if ( unit._bAlive == SW_FALSE )
                 entry._bLost = SW_TRUE;
         }
+        if ( result == MatchResult::Win )
+            collectWinRewards( field, rule );
         const bool bAnyLeft = VectorUtil::containsBy<&SRPGRosterEntry::_bLost>( _listRoster, SW_FALSE );
         _bInMission         = SW_FALSE;
         if ( result == MatchResult::Lose || bAnyLeft == false )

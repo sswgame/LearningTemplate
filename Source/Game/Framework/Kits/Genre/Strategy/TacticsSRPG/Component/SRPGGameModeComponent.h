@@ -138,6 +138,8 @@ namespace sw
         [[nodiscard]] bool upgradeSelected();
         /** @brief 고른 유닛이 칸 @p cell 의 이웃 유닛을 밉니다(`SRPGBattlefield::shoveUnit`, 행동은 끝내지 않는다). 고른 유닛이 없거나 밀 수 없으면 false 입니다. */
         [[nodiscard]] bool shoveCell( int2 cell );
+        /** @brief 자금(게임 안 재화)으로 뽑기 한 번을 굴려 나온 기체를 명단에 더합니다(`SRPGCampaign::drawUnit`, 다음 작전부터 나간다). 자금이 모자라거나 뽑기가 없는 카탈로그면 까닭을 남기고 false 입니다. */
+        [[nodiscard]] bool drawUnit();
 
         // ---- 자동 · 건너뛰기 · 배속(판이 도는 동안 받는다 — AI 가 도는 페이즈에도) ----
         /** @brief 자동 전투를 켜고 끕니다. 켜면 아군 페이즈도 지휘관 AI 가 돈다(콘텐츠 규칙 `auto_play` 가 끄면 켜도 돌지 않는다). 판이 도는 중이 아니면 false 입니다. */
@@ -158,7 +160,9 @@ namespace sw
         const SRPGBattlefield& getField() const { return requireField(); }
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const SRPGCatalog* findCatalog() const { return _pCatalog.get(); }
-        const GrowthLog&   getGrowthLog() const { return _growthLog; }
+        /** @brief 캠페인(명단 · 자금 · 도전 조건 · 노획 · 뽑기 수)입니다. */
+        const SRPGCampaign& getCampaign() const { return _campaign; }
+        const GrowthLog&    getGrowthLog() const { return _growthLog; }
         /** @brief 판이 열렸고 진행 중이며 사람이 모는 아군 페이즈라 명령을 받으면 true 입니다(자동 전투면 false). */
         bool isAwaitingCommand() const;
         /** @brief 판이 도는 동안 입력을 받습니다. 자동 · 건너뛰기 · 배속은 AI 가 도는 페이즈에도 받고, 커서와 유닛 명령은 뷰가 `isAwaitingCommand` 로 가른다. */

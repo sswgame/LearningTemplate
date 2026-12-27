@@ -392,6 +392,20 @@ namespace sw
         return true;
     }
 
+    bool SRPGGameModeComponent::drawUnit()
+    {
+        if ( isAwaitingCommand() == false )
+            return false;
+        const expected<hashed_string> drawn = _campaign.drawUnit( *_pCatalog, _pilot.key() );
+        if ( drawn.has_value() == false )
+        {
+            SW_LOG_INFO_ID( "SRPG.CannotDraw", "[SRPG] 뽑기를 할 수 없다(자금 %#): %#", _campaign.getFunds(), drawn.error() );
+            return false;
+        }
+        SW_LOG_INFO_ID( "SRPG.Drawn", "[SRPG] 뽑기에서 '%#' 이(가) 나와 명단에 들었다(남은 자금 %#)", drawn->c_str(), _campaign.getFunds() );
+        return true;
+    }
+
     void SRPGGameModeComponent::runAIPhase()
     {
         // 걸음마다 한 유닛만 움직인다. 페이즈를 한 걸음에 다 돌리면 유닛 수만큼의 계획(설 칸 × 무기 × 표적)이 한 프레임에 몰린다.
@@ -427,6 +441,10 @@ namespace sw
                 SW_LOG_INFO_ID( "SRPG.Burned", "[SRPG] unit %# burned for %# damage", event._unit.value(), event._value );
             else if ( event._kind == SRPGEvent::Kind::ExtraAction )
                 SW_LOG_INFO_ID( "SRPG.ExtraAction", "[SRPG] 유닛 %# 이(가) 격파로 추가 행동을 얻었다(이번 차례 %# 번째)", event._unit.value(), event._value );
+            else if ( event._kind == SRPGEvent::Kind::MoraleTier )
+                SW_LOG_INFO_ID( "SRPG.MoraleTier", "[SRPG] 유닛 %# 의 사기 단계가 %# 이(가) 되었다", event._unit.value(), event._value );
+            else if ( event._kind == SRPGEvent::Kind::Supported )
+                SW_LOG_INFO_ID( "SRPG.Supported", "[SRPG] 지원 유닛 %# 이(가) 유닛 %# 을(를) 고쳤다(HP %#)", event._unit.value(), event._other.value(), event._value );
             if ( event._kind == SRPGEvent::Kind::Hit )
                 formatstring( cause, "hit unit %#", event._other.value() );
             else if ( event._kind == SRPGEvent::Kind::Destroyed )
@@ -442,7 +460,8 @@ namespace sw
         if ( isMatchEnded() )
             return;
         // 승패는 이 작전 전장의 작전 규칙이 정한다(기본 규칙은 적 전멸 승리 · 아군 전멸 패배). 패배를 먼저 본다.
-        MatchResult result = SRPGMissionRule::evaluate( requireField(), findMissionLayout( _campaign )->_missionRule ); // 작전을 열 때 전장 데이터가 있음을 보았다
+        const SRPGMissionRule& rule   = findMissionLayout( _campaign )->_missionRule; // 작전을 열 때 전장 데이터가 있음을 보았다
+        MatchResult            result = SRPGMissionRule::evaluate( requireField(), rule );
         // 승부가 난 전장은 페이즈 · 턴이 넘어가지 않아 규칙의 답이 더 변하지 않는다(턴 버티기 · 지점 도달이 영영 안 끝난다).
         // 패배는 위에서 이미 가려졌으니 여기서 남은 팀은 아군뿐이고, 규칙이 답을 못 낸 판은 적을 모두 이긴 것으로 끝낸다.
         if ( result == MatchResult::Ongoing && requireField().isBattleDecided() )
@@ -452,7 +471,13 @@ namespace sw
         // 작전 하나가 끝났다 — 명단(레벨 · 개발 · 잃음)을 캠페인으로 돌려 판이 이어지는지 본다.
         const int32 missionNumber = *findMission();
         const int32 endTurn       = requireField().getTurn();
-        _campaign.finishMission( requireField(), result );
+        const int32 fundsBefore   = _campaign.getFunds();
+        const int32 rosterBefore  = static_cast<int32>( _campaign.getRoster().size() );
+        _campaign.finishMission( requireField(), result, rule ); // 이긴 작전은 도전 조건 보상과 노획을 함께 받는다
+        const int32 earned   = _campaign.getFunds() - fundsBefore;
+        const int32 captured = static_cast<int32>( _campaign.getRoster().size() ) - rosterBefore;
+        if ( earned > 0 || captured > 0 )
+            SW_LOG_INFO_ID( "SRPG.MissionRewards", "[SRPG] 작전 %# 보상: 자금 %#(도전 조건), 노획 %# 기", missionNumber, earned, captured );
         if ( _campaign.getResult() == MatchResult::Ongoing )
         {
             SW_LOG_INFO_ID( "SRPG.MissionWon", "[SRPG] mission %# won on turn %#", missionNumber, endTurn );

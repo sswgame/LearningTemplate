@@ -99,6 +99,8 @@ namespace sw
         Fell,             ///< `_unit` 이 밀려 떨어졌고 `_value` 는 낙하 피해이다
         Burned,           ///< `_unit` 이 불타는 칸에서 `_value` 피해를 입었다
         ExtraAction,      ///< `_unit` 이 격파로 추가 행동을 얻었고 `_value` 는 이번 차례에 얻은 수이다
+        MoraleTier,       ///< `_unit` 의 사기 단계가 `_value` 로 바뀌었다(0 은 단계 없음)
+        Supported,        ///< 지원 유닛 `_unit` 이 이웃한 아군 `_other` 를 고치고 채웠으며 `_value` 는 고친 HP 이다
         Count
     };
 
@@ -253,8 +255,8 @@ namespace sw
         // - 공격력 = 위력 x (100 + 능력치) / 100 x 적성 / 100 x 기력 / 100. 능력치는 무기에 따라 사격, 격투, 각성 중 하나이다.
         // - 방어력 = (장갑 + 수비) x (100 + 지형 방어) / 100
         // - 피해 = max( 최소 피해, 공격력 - 방어력 ) x 비율 / 100. 비율은 지원 방어와 동기 공격에서 100 미만이고, 크리티컬이면 크리티컬 배율 / 100 을 곱한다.
-        // - 명중 = ( 기본 + 무기 명중 + 반응 차 + 크기 차 x 크기 단계 - 지형 회피 - 운동성 - 이동 회피 ) x 적성 / 100 이며 0..100 으로 자른다.
-        // - 크리티컬 = 기본 + 무기 크리티컬 + max( 0, 각성 차 ) / 2 이며 0..100 으로 자른다.
+        // - 명중 = ( 기본 + 무기 명중 + 반응 차 + 크기 차 x 크기 단계 - 지형 회피 - 운동성 - 이동 회피 + 사기 단계 명중 ) x 적성 / 100 이며 0..100 으로 자른다.
+        // - 크리티컬 = 기본 + 무기 크리티컬 + max( 0, 각성 차 ) / 2 + 사기 단계 크리티컬이며 0..100 으로 자른다. 사기 단계는 공격자의 기력이 닿은 가장 높은 단계(`SRPGRules::countMoraleTier`)다.
         // 실제 전투 순서는 주 공격, 동기 공격, 지원 공격, 반격(방어자가 살아 있을 때)이다. 판정 순서가 항상 같으므로 같은 시드이면 같은 결과가 나온다.
         /** @brief 한 번의 타격을 예측합니다(사거리와 차례는 보지 않습니다). @p damagePercent 는 피해 비율입니다. */
         SRPGStrikePreview computeStrike( int32 attackerIndex, const int2& attackerCell, int32 weaponIndex, int32 defenderIndex,
@@ -281,6 +283,8 @@ namespace sw
         void advancePhase();
         /** @brief 공격 중인 유닛이 격파했을 때 이동 · 공격을 다시 열어 줍니다(차례당 `_extraActionLimit` 번까지). */
         void grantExtraAction( int32 unitIndex );
+        /** @brief 차례가 시작된 유닛이 지원 유닛이면(`SRPGUnitDef::_supportRepair` · `_supportSupply`) 이웃한 아군의 HP · EN 을 정의의 상한까지 채웁니다. */
+        void applyUnitSupport( int32 unitIndex );
         void activateNextUnit();
         void resetUnitTurn( SRPGUnit& unit );
         void refillUnit( SRPGUnit& unit );

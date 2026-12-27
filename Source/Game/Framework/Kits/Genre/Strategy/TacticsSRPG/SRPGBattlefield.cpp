@@ -240,6 +240,37 @@ namespace sw
                 resetUnitTurn( unit );
         }
         pushEvent( SRPGEvent{ nullopt, nullopt, _turn, SRPGEvent::Kind::PhaseStarted, team } );
+        // 지원 유닛은 제 팀의 페이즈가 시작될 때 이웃을 고친다(유닛 번호 순서라 결과가 같다).
+        for ( int32 index = 0; index < static_cast<int32>( _listUnit.size() ); ++index )
+        {
+            const SRPGUnit& unit = _listUnit[static_cast<size_t>( index )];
+            if ( unit._team == team && unit._bAlive == SW_TRUE )
+                applyUnitSupport( index );
+        }
+    }
+
+    void SRPGBattlefield::applyUnitSupport( int32 unitIndex )
+    {
+        const SRPGUnit&    source = _listUnit[static_cast<size_t>( unitIndex )];
+        const SRPGUnitDef& def    = *source._pDef;
+        if ( def._supportRepair <= 0 && def._supportSupply <= 0 )
+            return;
+        for ( int32 index = 0; index < static_cast<int32>( _listUnit.size() ); ++index )
+        {
+            SRPGUnit&  ally     = _listUnit[static_cast<size_t>( index )];
+            const bool bInReach = index != unitIndex && ally._bAlive == SW_TRUE && ally._team == source._team && GridTopology::getManhattanDistance( ally._cell, source._cell ) == 1;
+            if ( bInReach == false )
+                continue;
+            // 정의의 상한까지만 채운다. 이미 가득 찬 아군은 건드리지 않고 알리지도 않는다.
+            const int32 repairAmount = MathUtil::max( 0, MathUtil::min( def._supportRepair, ally._pDef->_hp - ally._hp ) );
+            const int32 supplyAmount = MathUtil::max( 0, MathUtil::min( def._supportSupply, ally._pDef->_en - ally._en ) );
+            if ( repairAmount == 0 && supplyAmount == 0 )
+                continue;
+            ally._hp += repairAmount;
+            ally._en += supplyAmount;
+            ++_revision;
+            pushEvent( SRPGEvent{ unitIndex, index, repairAmount, SRPGEvent::Kind::Supported, source._team } );
+        }
     }
 
     void SRPGBattlefield::advancePhase()
@@ -305,6 +336,7 @@ namespace sw
             _activeUnit = unitIndex;
             _phaseTeam  = pUnit->_team;
             pushEvent( SRPGEvent{ unitIndex, nullopt, _turn, SRPGEvent::Kind::UnitTurnStarted, pUnit->_team } );
+            applyUnitSupport( unitIndex );
             return;
         }
     }
@@ -683,8 +715,13 @@ namespace sw
     void SRPGBattlefield::addMorale( int32 unitIndex, int32 delta )
     {
         SRPGUnit* pUnit = getMutableUnit( unitIndex );
-        if ( pUnit != nullptr )
-            pUnit->_morale = MathUtil::clamp( pUnit->_morale + delta, _settings._moraleMin, _settings._moraleMax );
+        if ( pUnit == nullptr )
+            return;
+        const int32 tierBefore = _settings.countMoraleTier( pUnit->_morale );
+        pUnit->_morale         = MathUtil::clamp( pUnit->_morale + delta, _settings._moraleMin, _settings._moraleMax );
+        const int32 tier       = _settings.countMoraleTier( pUnit->_morale );
+        if ( tier != tierBefore )
+            pushEvent( SRPGEvent{ unitIndex, nullopt, tier, SRPGEvent::Kind::MoraleTier, pUnit->_team } );
     }
 
     void SRPGBattlefield::addXP( int32 unitIndex, int64 amount )
@@ -1054,9 +1091,13 @@ namespace sw
             ( defender._pDef->_armor + defender.computeStat( SRPGPilotStat::Defense ) ) * ( kPercent<int32> + ( pTerrain != nullptr ? pTerrain->_defenseBonus : 0 ) ) / kPercent<int32>;
         const int32 damage = MathUtil::max( settings._minimumDamage, attackPower - defensePower ) * MathUtil::max( 0, damagePercent ) / kPercent<int32>;
 
-        int32       hit  = settings._baseHit + pWeapon->_hitBonus + attacker.computeStat( SRPGPilotStat::Reaction ) - defender.computeStat( SRPGPilotStat::Reaction ) +
-                           ( static_cast<int32>( defender._pDef->_size ) - static_cast<int32>( attacker._pDef->_size ) ) * settings._sizeHitStep - ( pTerrain != nullptr ? pTerrain->_evasionBonus : 0 ) -
-                           defender._pDef->_mobility - defender._dodge;
+        int32 hit = settings._baseHit + pWeapon->_hitBonus + attacker.computeStat( SRPGPilotStat::Reaction ) - defender.computeStat( SRPGPilotStat::Reaction ) +
+                    ( static_cast<int32>( defender._pDef->_size ) - static_cast<int32>( attacker._pDef->_size ) ) * settings._sizeHitStep - ( pTerrain != nullptr ? pTerrain->_evasionBonus : 0 ) -
+                    defender._pDef->_mobility - defender._dodge;
+        // 사기 단계: 공격자의 기력이 닿은 가장 높은 단계의 보정을 받는다(단계가 없으면 0).
+        const int32                 tier  = settings.countMoraleTier( attacker._morale );
+        const SRPGMoraleTier* const pTier = tier > 0 ? &settings._listMoraleTier[static_cast<size_t>( tier - 1 )] : nullptr;
+        hit += pTier != nullptr ? pTier->_hitBonus : 0;
         const int32 rise = computeHeight( attackerCell ) - computeHeight( defenderCell );
         if ( rise > 0 )
             hit += settings._heightHitBonus;
@@ -1064,7 +1105,8 @@ namespace sw
             hit -= settings._heightHitBonus;
         hit = hit * aptitude / kPercent<int32>;
         const int32 crit =
-            settings._baseCrit + pWeapon->_critBonus + MathUtil::max( 0, attacker.computeStat( SRPGPilotStat::Awaken ) - defender.computeStat( SRPGPilotStat::Awaken ) ) / 2;
+            settings._baseCrit + pWeapon->_critBonus + MathUtil::max( 0, attacker.computeStat( SRPGPilotStat::Awaken ) - defender.computeStat( SRPGPilotStat::Awaken ) ) / 2 +
+            ( pTier != nullptr ? pTier->_critBonus : 0 );
 
         preview._attacker   = attackerIndex;
         preview._weapon     = weaponIndex;
