@@ -62,7 +62,7 @@ from common.git import list_changed_files, list_tracked_files, read_head_commit,
 from common.run_process import run_process, spawn_process, wait_until, map_in_threads
 from common import app_run
 from common.tool_download import DOWNLOAD_STALL_TIMEOUT_SECONDS
-from common.app_run import PASSED_RESULTS, read_last_result_line, LINUX_FAILED_TESTS, LINUX_ONLY_OPTION
+from common.app_run import PASSED_RESULTS, read_last_result_line, LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LINUX_STAGE
 from common.project_constants import DIR_AUTOMATION, LINUX_RELEASE_SERVER_PRESET
 from verify import verify_record, scenario_bisect
 from common.script_command import Command, ScriptContext, run_cmake, to_wsl_path
@@ -90,9 +90,9 @@ PATH_LINUX = f'/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:{XVF
 GIT_SOURCE_ENV = 'LT_LINUX_GIT_SOURCE'  # 클론이 받아 올 git 폴더(WSL 경로) — Windows 에서 띄울 때 _run_in_wsl 이 적는다
 TREE_ENV = 'LT_LINUX_TREE'  # 부른 작업 폴더의 판(`linux_verify.WorkingTree`)을 적은 JSON 파일 — 워크트리의 .git 은 WSL 의 git 이 열지 못해 Windows 쪽이 적는다
 BUILT_TREE = f'{RELEASE}/built-tree.txt'  # Release 를 끝까지 지은 판(`WorkingTree.label`, build 가 쓴다) — 모듈 빌드 스탬프(ModuleBuild.stamp)는 시각만 담아 커밋을 모른다
-# 실패 요약(verify_record)에 적는 단계 이름. 묶음 검증이 부르는 명령은 그 단계 이름(preflight_stages 의 LinuxStage)으로 적어야
-# 실행기가 단계 한 줄을 겹쳐 적지 않는다(test_linux_verify 가 이름이 같은지 본다).
-PREFLIGHT_STAGE_BY_ACTION = {'all': 'linux'}
+# 실패 요약(verify_record)에 적는 단계 이름. 묶음 검증이 부르는 명령은 그 단계 이름(preflight_stages 의 LinuxStage 와 같은 상수)으로 적어야
+# 실행기가 단계 한 줄을 겹쳐 적지 않는다.
+PREFLIGHT_STAGE_BY_ACTION = {'all': LINUX_STAGE}
 UNIT_PROBLEM = re.compile(r'\[  FAILED  \]|ERROR: \w+Sanitizer|runtime error|WARNING: ThreadSanitizer')
 # 시나리오 드라이버. 기본은 WSL 의 GPU 다: Vulkan 은 직접 지은 dzn(시스템 Mesa 에 없다 — setup-dzn), GL 은 시스템 Mesa 의 d3d12 gallium.
 # dzn 은 Vulkan 1.2 까지다(엔진 요구 1.2). `--gpu software` 는 lavapipe · llvmpipe(느리지만 GPU 없는 곳에서도 돈다).
