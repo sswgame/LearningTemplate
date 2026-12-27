@@ -361,8 +361,6 @@ namespace sw
         float32 _useRadius{ 1.0f };
         PROPERTY( Category = "Field", DisplayName = "Step Length", Tooltip = "Distance walked per encounter step", Min = 0.1, Units = m )
         float32 _stepLength{ 1.0f };
-        PROPERTY( Category = "Rules", DisplayName = "Seed", Min = 1 )
-        uint32 _seed{ 7 };
         PROPERTY( Required, Category = "Sound", DisplayName = "MonsterBattleEventKind Sounds", Tooltip = "Sound event per MonsterBattleEventKind; an empty value is silent (every key must be written)" )
         EnumArray<MonsterBattleEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Encounter Sound" )

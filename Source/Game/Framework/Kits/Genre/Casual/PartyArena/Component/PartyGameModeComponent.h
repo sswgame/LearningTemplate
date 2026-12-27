@@ -67,8 +67,6 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "party.giveitem", Tooltip = "Give a party item to a player (0 is the local player)" ) bool givePlayerItem( int32 player, const hashed_string& itemID );
         /** @brief 개발 명령: 사람을 그 자리의 공중에 멈춰 둡니다(`TrampolineArena::placePlayer`). 라운드를 겨루는 중이 아니면 false 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "party.place", Tooltip = "Put a player still in the air: player, x, y, z (m, arena centre is the origin)" ) bool placePlayerAt( int32 player, float32 x, float32 y, float32 z );
-        /** @brief 개발 명령: 0 이 아니면 봇이 아무것도 누르지 않고 제자리에서 튑니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "party.freezebots", Tooltip = "1 stops the bot input, 0 lets the bots play again" ) bool freezeBots( int32 frozen );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 라운드를 겨루는 중이고 사람이 움직이면 true 입니다(자동 플레이면 false). */
@@ -131,8 +129,6 @@ namespace sw
         int32 _roundLimit{ 5 };
         PROPERTY( Category = "Match", DisplayName = "Intermission", Min = 0.1, Units = s )
         Duration _intermission{ Duration::fromSeconds( 2 ) };
-        PROPERTY( Category = "Match", DisplayName = "Seed" )
-        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Category = "Arena", DisplayName = "Arena Settings" )
         TrampolineRules _arenaSettings{};
         PROPERTY( Required, Category = "Sound", DisplayName = "TrampolineEventKind Sounds", Tooltip = "Sound event per TrampolineEventKind; an empty value is silent (every key must be written)" )
@@ -169,8 +165,5 @@ namespace sw
         int32 _playerHitCount{ 0 };
         PROPERTY( Transient )
         EnumArray<TrampolineEventKind, int32> _arrPlayerEventCount{}; ///< 사람의 알림을 종류마다 센 수(모든 라운드)
-        PROPERTY( Transient )
-        uint8                  _bBotsFrozen : 1; ///< 개발 명령 `party.freezebots`
-        [[maybe_unused]] uint8 _reserved    : 7;
     };
 } // namespace sw

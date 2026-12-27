@@ -213,8 +213,6 @@ namespace sw
         void saveCamp() const;
 
     private:
-        PROPERTY( Category = "Hunt", DisplayName = "Seed" )
-        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Required, Category = "Hunt", DisplayName = "Monster", Tooltip = "Monster id in the hunt catalog" )
         hashed_string _monster{};
         PROPERTY( Required, Category = "Hunt", DisplayName = "Loot Tables", Tooltip = "Loot catalog holding the carve and capture tables" )

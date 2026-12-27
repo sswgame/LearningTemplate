@@ -31,13 +31,15 @@ namespace sw
         , _run{}
         , _command{}
     {
+        constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
+        setSeed( kKitDefaultSeed );
     }
 
     ExtractionRaidGameModeComponent::~ExtractionRaidGameModeComponent() = default;
 
     optional<ExtractionRaidRun> ExtractionRaidGameModeComponent::makeEmptyRun() const
     {
-        return ExtractionRaidRun::make( *_pCatalog, ExtractionRaidStash{ *_pItemCatalog, _pCatalog->getRules() }, _seed );
+        return ExtractionRaidRun::make( *_pCatalog, ExtractionRaidStash{ *_pItemCatalog, _pCatalog->getRules() }, getSeed() );
     }
 
     bool ExtractionRaidGameModeComponent::startGame()
@@ -50,7 +52,7 @@ namespace sw
         // 보관함은 판을 넘어 남는다. 읽은 보관함으로 판을 열고, 읽지 못한 파일이면 빈 보관함으로 연다(그 파일은 `PlayerStatsSubsystem` 이 기억해 덮지 않는다).
         ExtractionRaidStash stash{ *_pItemCatalog, _pCatalog->getRules() };
         stash.load( *this );
-        optional<ExtractionRaidRun> run = ExtractionRaidRun::make( *_pCatalog, std::move( stash ), _seed );
+        optional<ExtractionRaidRun> run = ExtractionRaidRun::make( *_pCatalog, std::move( stash ), getSeed() );
         if ( run.has_value() == false )
             return false;
         _run.emplace( std::move( *run ) );

@@ -14,7 +14,7 @@
 	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
 	<Action name="Role.Use"/>
 	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutFrames="30"/>
-	<DevCommand line="hiddenrole.freeze Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<Expect watch="HiddenRole.Alive" equals="6"/>
 	<Expect watch="HiddenRole.Winner" is="None"/>
 	<DevCommand line="hiddenrole.suspect Director Impostor"/>

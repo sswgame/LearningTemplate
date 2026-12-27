@@ -166,7 +166,6 @@ namespace sw
             SW_LOG_ERROR_ID( "ArenaGameMode.MonsterRowMissing", "[Arena] the monster table has no row for the grunt '%#' or the caster '%#' - the arena cannot start", _gruntMonster.c_str(), _casterMonster.c_str() );
             return false;
         }
-        startStatusLog( _statusLogInterval );
         return true;
     }
 

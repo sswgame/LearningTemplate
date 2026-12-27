@@ -183,8 +183,6 @@ namespace sw
         SurvivalHorrorMapLayout _stage{};
         PROPERTY( Category = "House", DisplayName = "Item Box Slots", Min = 1 )
         int32 _boxSlotCount{ 8 };
-        PROPERTY( Category = "House", DisplayName = "Seed", Min = 1 )
-        uint32 _seed{ 3 };
         PROPERTY( Category = "Player", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
         float32 _moveSpeed{ 4.0f };
         PROPERTY( Category = "Player", DisplayName = "Use Radius", Min = 0.1, Units = m )

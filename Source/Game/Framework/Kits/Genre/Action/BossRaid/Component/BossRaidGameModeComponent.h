@@ -211,8 +211,6 @@ namespace sw
         bool serializeRaid( StateIO& io );
 
     private:
-        PROPERTY( Category = "Run", DisplayName = "Seed" )
-        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Required, Category = "Run", DisplayName = "Skill Trees", Tooltip = "Skill tree catalog whose trees hold the tripod nodes" )
         AssetRef<SkillTreeCatalog> _tripodTreePath{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Choose Sound" )

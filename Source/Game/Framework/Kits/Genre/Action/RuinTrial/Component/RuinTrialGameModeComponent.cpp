@@ -67,7 +67,7 @@ namespace sw
     {
         if ( hasRun() == false || _bPreparing == SW_FALSE )
             return;
-        if ( _encounter.start( *_pCatalog, _gear, _seed ) == false )
+        if ( _encounter.start( *_pCatalog, _gear, getSeed() ) == false )
         {
             SW_LOG_ERROR_ID( "RuinTrial.TrialRefused", "[RuinTrial] 장비 %# 로 시련을 열지 못했다(데이터 확인)", _gear );
             return;

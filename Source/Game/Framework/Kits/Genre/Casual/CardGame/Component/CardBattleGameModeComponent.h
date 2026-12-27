@@ -112,8 +112,6 @@ namespace sw
         CatalogKey<CardBattleEnemyDef> _enemyID{};
         PROPERTY( Required, Category = "Battle", DisplayName = "Rules", Tooltip = "Player HP, energy, draw and hand limit; every value is required" )
         CardBattleRules _battleSettings{};
-        PROPERTY( Category = "Battle", DisplayName = "Seed" )
-        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Required, Category = "Sound", DisplayName = "Play Sound" )
         hashed_string _playSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Sound" )

@@ -23,6 +23,8 @@ namespace sw
     LaneBattleGameModeComponent::LaneBattleGameModeComponent( GameObject& owner )
         : MatchGameModeComponent{ owner }
     {
+        constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
+        setSeed( kKitDefaultSeed );
     }
 
     LaneBattleGameModeComponent::~LaneBattleGameModeComponent() = default;
@@ -184,7 +186,7 @@ namespace sw
     {
         if ( acquireRequired( _dataPath.path(), _pCatalog ) == false )
             return false;
-        if ( _match.initialize( *_pCatalog, _seed ) == false )
+        if ( _match.initialize( *_pCatalog, getSeed() ) == false )
         {
             SW_LOG_ERROR_ID( "LaneBattle.BadDraft", "[LaneBattle] the draft rules or champion pool of '%#' cannot open a match", _dataPath.path() );
             return false;

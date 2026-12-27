@@ -74,9 +74,10 @@ namespace sw
         , _bFireQueued{ SW_FALSE }
         , _bFirstPerson{ SW_FALSE }
         , _bHeardShot{ SW_FALSE }
-        , _bBotHeld{ SW_FALSE }
         , _reserved{ 0 }
     {
+        constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
+        setSeed( kKitDefaultSeed );
     }
 
     BattleRoyaleGameModeComponent::~BattleRoyaleGameModeComponent() = default;
@@ -153,7 +154,7 @@ namespace sw
             SW_LOG_ERROR_ID( "BattleRoyale.UnknownLootSpot", "Battle royale game mode: loot spot '%#' is not in the catalog - the match does not open", _lootSpotKind.c_str() );
             return false;
         }
-        _matchSeed                              = WorldSeed::makeForWorld( *this, _seed ).getValue(); // 다음 구역 · 비행 경로 · 전리품은 서버만 안다
+        _matchSeed                              = WorldSeed::makeForWorld( *this, getSeed() ).getValue(); // 다음 구역 · 비행 경로 · 전리품은 서버만 안다
         _random                                 = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kPersonSalt ) );
         const GameObjectManager* const pManager = findManager();
         SW_ASSERT( pManager != nullptr && "a game mode starts inside a scene" );
@@ -717,7 +718,7 @@ namespace sw
             updateWeapon( person, step );
             if ( bControlled )
                 stepPlayer( deltaTime );
-            else if ( _bBotHeld == SW_FALSE )
+            else if ( isBotHeld() == false ) // 개발 명령 `gamemode.holdbots` — 컴퓨터를 세워 둔다
                 stepBot( person, step );
             pickUpItems( person );
             queueWeaponSound( person );
@@ -897,7 +898,6 @@ namespace sw
         }
         _fieldRandom  = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kFieldSalt ) );
         _bombingIndex = 0;
-        _bBotHeld     = SW_FALSE;
         applyViewPolicy();
         _killer     = constant::invalid_index::kInt32;
         _deathcam   = Countdown{};

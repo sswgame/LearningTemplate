@@ -119,7 +119,9 @@ namespace sw
         if ( startGame() )
         {
             _autoPlayTimer.start( _autoPlayInterval ); // 첫 자동 플레이 수도 한 간격 뒤다(`consumeAutoPlayStep`)
-            markViewChanged();                         // 새 판이다 — 뷰가 앞 판의 모습을 다시 맞춘다
+            if ( _statusLogInterval > Duration::zero() )
+                startStatusLog( _statusLogInterval );
+            markViewChanged(); // 새 판이다 — 뷰가 앞 판의 모습을 다시 맞춘다
             return true;
         }
         for ( shared_ptr<BoundAsset>& previous : listPrevious )

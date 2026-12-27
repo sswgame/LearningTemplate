@@ -395,8 +395,6 @@ namespace sw
         AwakeningRules _enrageRules{};
         PROPERTY( Category = "Monster", DisplayName = "Enrage Speed Scale", Min = 1.0 )
         float32 _enrageSpeedScale{ 1.3f };
-        PROPERTY( Category = "Contract", DisplayName = "Seed", Min = 1 )
-        uint32 _seed{ 7 };
         PROPERTY( Category = "Contract", DisplayName = "Fatigue Rules", Tooltip = "Daily allowance 'hunt_fatigue' the contracts spend; needed when the contract costs fatigue" )
         PeriodicProgressRules _fatigueRules{};
         PROPERTY( Transient )

@@ -44,6 +44,8 @@ namespace sw
         , _expedition{}
         , _listEvent{}
     {
+        constexpr uint32 kKitDefaultSeed = 11; // 씬이 `_seed` 를 적으면 그 값이다
+        setSeed( kKitDefaultSeed );
     }
 
     ScavengerGameModeComponent::~ScavengerGameModeComponent() = default;
@@ -58,7 +60,7 @@ namespace sw
             return false;
         _storage.emplace( *_pItemCatalog, _storageSlotCount ); // 원정은 아직 없어 빌린 주소가 없다. 슬롯 수의 범위는 `PROPERTY( Min )` 가 거른다
         const ScavengerExpeditionData data{ *_pCatalog, *_pWeatherCatalog, *_pThreatTable, *_pShopCatalog, *_pItemCatalog };
-        optional<ScavengerExpedition> made = ScavengerExpedition::make( data, _wallet, pState->getClock(), pState->getWeather(), _flags, *_storage, _seed, _crewCount );
+        optional<ScavengerExpedition> made = ScavengerExpedition::make( data, _wallet, pState->getClock(), pState->getWeather(), _flags, *_storage, getSeed(), _crewCount );
         if ( made.has_value() == false )
             return false;
         _expedition.emplace( std::move( *made ) );
@@ -115,7 +117,7 @@ namespace sw
         settings._clock._startHour = day._arrivalHour;
         settings._clock._duskHour  = day._duskHour;
         settings._pWeatherCatalog  = _pWeatherCatalog;
-        settings._weatherSeed      = _seed;
+        settings._weatherSeed      = getSeed();
         if ( GameStateComponent::openOnOwner( *this, settings ) == nullptr )
             return false; // 까닭은 월드 상태가 남겼다
         if ( initializeExpedition() == false )

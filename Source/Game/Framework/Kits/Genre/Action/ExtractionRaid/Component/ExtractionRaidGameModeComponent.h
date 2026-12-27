@@ -109,8 +109,6 @@ namespace sw
     private:
         PROPERTY( Required, Category = "Data", DisplayName = "Item Data", Tooltip = "Item catalog of the stash and the bag: names, stack sizes and values" )
         AssetRef<ItemCatalog> _itemDataPath{};
-        PROPERTY( Category = "Raid", DisplayName = "Seed", Tooltip = "Seed of the hit and bleed rolls (not 0)", Min = 1 )
-        uint32 _seed{ 7 };
         PROPERTY( Required, Category = "Sound", DisplayName = "Fire Sound" )
         hashed_string _fireSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound" )

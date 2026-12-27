@@ -46,7 +46,7 @@ namespace sw
             return false;
         if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
             return false; // 계정 진행을 남기는 판이라 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
-        if ( _run.initialize( *_pCatalog, _rules, _seed ) == false )
+        if ( _run.initialize( *_pCatalog, _rules, getSeed() ) == false )
             return false;
         openProgress();
         _bReady = SW_TRUE;
@@ -204,7 +204,7 @@ namespace sw
 
     void SurvivorsGameModeComponent::resetProgress()
     {
-        if ( hasRun() == false || _run.initialize( *_pCatalog, _rules, _seed ) == false )
+        if ( hasRun() == false || _run.initialize( *_pCatalog, _rules, getSeed() ) == false )
             return;
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats != nullptr )
@@ -214,7 +214,7 @@ namespace sw
 
     void SurvivorsGameModeComponent::reloadProgress()
     {
-        if ( hasRun() == false || _run.initialize( *_pCatalog, _rules, _seed ) == false )
+        if ( hasRun() == false || _run.initialize( *_pCatalog, _rules, getSeed() ) == false )
             return;
         openProgress();
     }
@@ -279,7 +279,7 @@ namespace sw
     {
         if ( hasRun() == false || seed <= 0 )
             return false;
-        _seed = static_cast<uint32>( seed );
+        setSeed( static_cast<uint32>( seed ) );
         reloadProgress();
         return true;
     }

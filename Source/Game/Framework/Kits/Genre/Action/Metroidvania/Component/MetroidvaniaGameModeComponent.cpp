@@ -122,6 +122,8 @@ namespace sw
         , _listEnemy{}
         , _listEvent{}
     {
+        constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
+        setSeed( kKitDefaultSeed );
         _tools.setPlaneNormal( float3{ 0.0f, 0.0f, 1.0f } ); // 2D(XY) 평면
     }
 
@@ -329,7 +331,7 @@ namespace sw
         _motor = PlatformerMotor2D{};
         _run->_abilities.applyToMotor( _motor );
         _motor.setPosition( _startPosition );
-        _random = DeterministicRandom32( _seed );
+        _random = DeterministicRandom32( getSeed() );
         _hitStop.clear();
         _parryCount      = 0;
         _blockCount      = 0;

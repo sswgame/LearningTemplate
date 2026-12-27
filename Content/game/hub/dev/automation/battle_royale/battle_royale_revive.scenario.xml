@@ -8,7 +8,7 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
 	<WaitUntil watch="BattleRoyale.Remaining" equals="6" timeoutFrames="120"/>
-	<DevCommand line="br.hold BattleRoyaleGameMode 1"/>
+	<DevCommand line="gamemode.holdbots BattleRoyaleGameMode 1"/>
 	<AdvanceSimulation frames="96"/> <!-- 뛰어내릴 수 있는 구간(비행 1.6 초 — 시간이 내용) -->
 	<Action name="BattleRoyale.Use"/>
 	<WaitUntil watch="BattleRoyale.Phase" is="Battle" timeoutFrames="900"/>

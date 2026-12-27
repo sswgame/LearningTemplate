@@ -12,7 +12,7 @@
 	<WaitUntil watch="HiddenRole.SelectedSlot" equals="1" timeoutFrames="30"/>
 	<Action name="Role.Use"/>
 	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutFrames="30"/>
-	<DevCommand line="hiddenrole.freeze Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<Expect watch="HiddenRole.Alive" equals="6"/>
 	<DevCommand line="hiddenrole.speak Director"/>
 	<Expect watch="HiddenRole.Listeners" equals="5"/>

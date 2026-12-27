@@ -115,8 +115,6 @@ namespace sw
     private:
         PROPERTY( Required, Category = "Data", DisplayName = "Lane Battle Data", Tooltip = "Champions, abilities, items, units and map placement" )
         AssetRef<LaneBattleCatalog> _dataPath{};
-        PROPERTY( Category = "Match", DisplayName = "Seed", Tooltip = "Seed of the draft timeouts and the bots (not 0)", Min = 1 )
-        uint32 _seed{ 7 };
         PROPERTY( Category = "Match", DisplayName = "Player Bot", Tooltip = "The computer also plays champion 0" )
         uint8 _bPlayerBot{ 0 };
 

@@ -6,7 +6,7 @@
 -->
 <Scenario name="game.testbed.netpair.hub_match_hidden_role_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeout="180"/>
-	<DevCommand line="hiddenrole.freeze Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<Expect watch="HiddenRole.KnownSpecialRoles" equals="3"/>
 	<WaitUntil watch="HiddenRole.Phase" is="Meeting" timeout="120"/>
 	<Expect watch="HiddenRole.Meetings" equals="1"/>

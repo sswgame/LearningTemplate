@@ -185,8 +185,6 @@ namespace sw
         AssetRef<LootCatalog> _lootCatalog;
         PROPERTY( Category = "Mansion", DisplayName = "Start Room" )
         hashed_string _startRoom{};
-        PROPERTY( Category = "Mansion", DisplayName = "Seed", Min = 1 )
-        uint32 _seed{ 5 };
         PROPERTY( Category = "Mansion", DisplayName = "Bag Slots", Min = 1 )
         int32 _bagSlotCount{ 4 };
         PROPERTY( Category = "Player", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )

@@ -33,6 +33,8 @@ namespace sw
         , _listBattleEvent{}
         , _commandMove{ 0.0f, 0.0f }
     {
+        constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
+        setSeed( kKitDefaultSeed );
     }
 
     MonsterCollectorGameModeComponent::~MonsterCollectorGameModeComponent() = default;
@@ -58,7 +60,7 @@ namespace sw
         _run.reset(); // 열지 못하면 열리지 않은 판으로 남는다
         if ( acquireBoundCatalog( _pCatalog ) == false || acquireRequired( _elementChart.path(), _pChart ) == false )
             return false;
-        _random.setSeed( _seed );
+        _random.setSeed( getSeed() );
         hashed_string         speciesID;
         int32                 level       = 0;
         DeterministicRandom32 probeRandom = _random; // 조우 표에 이 지역 · 시간대의 줄이 있는지만 본다 — 판의 난수는 쓰지 않는다
@@ -107,7 +109,7 @@ namespace sw
         optional<MonsterStorage> storage = makeStorage();
         if ( storage.has_value() == false )
             return false;
-        _run.emplace( std::move( *storage ), MonsterBattle{ *_pCatalog, *_pChart, _seed } );
+        _run.emplace( std::move( *storage ), MonsterBattle{ *_pCatalog, *_pChart, getSeed() } );
         _encounterCounter.reset();
         _encounterCounter.markEncounter(); // 유예를 걸어 첫 걸음에 조우하지 않는다
         _playerPosition      = _startPosition;
@@ -541,7 +543,7 @@ namespace sw
         if ( _throwRange <= 0.0f )
             return;
         DeterministicRandom32 random;
-        random.setSeed( DeterministicRandom32::deriveSeed( _seed, MonsterCollectorGameModeComponentInternal::kFieldMonsterStream + static_cast<uint32>( _battleCount ) ) );
+        random.setSeed( DeterministicRandom32::deriveSeed( getSeed(), MonsterCollectorGameModeComponentInternal::kFieldMonsterStream + static_cast<uint32>( _battleCount ) ) );
         hashed_string speciesID;
         int32         level = 0;
         if ( _pCatalog->rollEncounter( _area, _timeOfDay, random, speciesID, level ) )
@@ -631,7 +633,7 @@ namespace sw
         _stride.reset();
         ++_battleCount;
         MonsterCollectorGameState& run = requireRun();
-        run._battle                    = MonsterBattle{ *_pCatalog, *_pChart, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
+        run._battle                    = MonsterBattle{ *_pCatalog, *_pChart, DeterministicRandom32::deriveSeed( getSeed(), static_cast<uint32>( _battleCount ) ) };
         run._battle.start( run._storage.getParty(), listFoe, bWild, slotCount );
         for ( const MonsterInstance& foe : listFoe )
         {
@@ -844,7 +846,7 @@ namespace sw
             if ( io.validate( storage.has_value() ) == false )
                 return;
             optional<MonsterCollectorGameState> made;
-            made.emplace( std::move( *storage ), MonsterBattle{ *_pCatalog, *_pChart, _seed } );
+            made.emplace( std::move( *storage ), MonsterBattle{ *_pCatalog, *_pChart, getSeed() } );
             io.value( made->_storage );
             if ( bInBattle )
                 io.value( made->_battle );

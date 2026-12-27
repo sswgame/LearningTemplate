@@ -182,10 +182,6 @@ namespace sw
         float32 _walkCellSize{ 1.0f };
         PROPERTY( Category = "Park", DisplayName = "Walk Clearance", Tooltip = "Guests keep this far from blockers and ride lots (half the path width)", Min = 0.0, Units = m )
         float32 _walkClearance{ 1.2f };
-        PROPERTY( Category = "Build", DisplayName = "Auto Build Interval", Tooltip = "Time between automatic builds when auto play is on", Min = 1.0, Units = s )
-        Duration _autoBuildInterval{ Duration::fromSeconds( 20 ) };
-        PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Time between status log lines", Min = 0.1, Units = s )
-        Duration _statusLogInterval{ Duration::fromSeconds( 10 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "Blocked Sound" )
         hashed_string _blockedSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Built Sound" )
@@ -206,8 +202,6 @@ namespace sw
         vector<RidePlacement> _listPlacement; ///< 배치 데이터로 서고, 손 본문은 건설한 놀이기구 번호만 싣는다
         PROPERTY( CustomState )
         vector<unique_ptr<CoasterState>> _listCoaster; ///< 트랙은 배치에서 다시 만들고 열차 거리 · 속도만 손으로 싣는다
-        PROPERTY( RuntimeState )
-        Countdown _autoBuildTimer{}; ///< 다음 자동 건설까지 남은 시간
         PROPERTY( Transient )
         float32 _parkYaw; ///< `getParkYaw`
 

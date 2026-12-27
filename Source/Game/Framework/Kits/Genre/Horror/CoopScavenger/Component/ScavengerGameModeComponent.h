@@ -295,8 +295,6 @@ namespace sw
         CatalogKey<ItemDef> _weaponItem{};
         PROPERTY( Category = "Terminal", DisplayName = "Radio Item", Tooltip = "Item that carries talk to every crew member, however far" )
         CatalogKey<ItemDef> _radioItem{};
-        PROPERTY( Category = "Expedition", DisplayName = "Seed", Min = 1 )
-        uint32 _seed{ 11 };
         PROPERTY( Category = "Expedition", DisplayName = "Crew", Min = 1, Max = 8 )
         int32 _crewCount{ 2 };
         PROPERTY( Category = "Expedition", DisplayName = "Cycles To Win", Min = 1 )

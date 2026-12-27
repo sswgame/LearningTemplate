@@ -124,7 +124,6 @@ namespace sw
 
         // ---- 판 만들기(시나리오 · 개발 명령) ----
         [[nodiscard]] FUNCTION( DevCommand = "asymhorror.freezekiller", Tooltip = "Stop (1) or release (0) the killer bot; releasing also ends its head start" ) bool freezeKiller( float32 on );
-        [[nodiscard]] FUNCTION( DevCommand = "asymhorror.freezebots", Tooltip = "Stop (1) or run (0) the survivor bots" ) bool freezeSurvivorBots( float32 on );
         [[nodiscard]] FUNCTION( DevCommand = "asymhorror.hit", Tooltip = "Hurt a survivor by one step (healthy, injured, dying) as a killer attack does" ) bool hitSurvivor( int32 survivor );
         [[nodiscard]] FUNCTION( DevCommand = "asymhorror.place", Tooltip = "Put a survivor (0 is the player) or the killer (-1, facing the player) on a stage position" ) bool place( int32 subject, float32 x, float32 z );
 
@@ -156,8 +155,6 @@ namespace sw
         CatalogKey<AsymmetricHorrorKillerDef> _killer{};
         PROPERTY( Category = "Match", DisplayName = "Fixed Step", Min = 0.001, Max = 1.0, Units = s )
         float32 _fixedStep{ 1.0f / 30.0f };
-        PROPERTY( Category = "Match", DisplayName = "Seed" )
-        uint32 _seed{ 7 };
         PROPERTY( Category = "Match", DisplayName = "Killer Release", Tooltip = "The killer stands still this long after the match opens", Min = 0.0, Units = s )
         Duration _killerReleaseDuration{};
         PROPERTY( Category = "Match", DisplayName = "Stage" )
@@ -188,8 +185,6 @@ namespace sw
         Countdown _killerRelease{};
         PROPERTY( Transient )
         uint8 _bKillerFrozen{ SW_FALSE }; ///< 개발 명령이 세운 살인마 봇
-        PROPERTY( Transient )
-        uint8 _bSurvivorBotsFrozen{ SW_FALSE }; ///< 개발 명령이 세운 생존자 봇
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

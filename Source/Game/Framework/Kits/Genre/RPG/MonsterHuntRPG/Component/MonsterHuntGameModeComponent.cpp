@@ -53,6 +53,8 @@ namespace sw
         , _listBestiaryEvent{}
         , _commandMove{ 0.0f, 0.0f }
     {
+        constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
+        setSeed( kKitDefaultSeed );
     }
 
     MonsterHuntGameModeComponent::~MonsterHuntGameModeComponent() = default;
@@ -61,7 +63,7 @@ namespace sw
     {
         optional<MonsterHuntHaggle>        haggle        = MonsterHuntHaggle::make( *_pCatalog, _contract.key() );
         optional<MonsterHuntInvestigation> investigation = MonsterHuntInvestigation::make( *_pCatalog, _contract.key(), *_questLog );
-        optional<MonsterHuntCombat>        combat        = MonsterHuntCombat::make( *_pCatalog, _seed );
+        optional<MonsterHuntCombat>        combat        = MonsterHuntCombat::make( *_pCatalog, getSeed() );
         const bool                         bRulesBuilt   = haggle.has_value() && investigation.has_value();
         if ( bRulesBuilt == false || combat.has_value() == false )
             return nullopt;

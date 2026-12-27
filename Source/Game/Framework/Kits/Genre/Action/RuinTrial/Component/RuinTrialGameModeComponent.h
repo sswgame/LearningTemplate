@@ -145,8 +145,6 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        PROPERTY( Category = "Trial", DisplayName = "Seed" )
-        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Required, Category = "Sound", DisplayName = "Choose Sound" )
         hashed_string _chooseSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Sound" )

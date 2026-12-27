@@ -10,7 +10,7 @@
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="AsymmetricHorror.PlayerX" near="-16" tolerance="0.01" timeoutFrames="120"/>
 	<DevCommand line="asymhorror.freezekiller Match 1"/>
-	<DevCommand line="asymhorror.freezebots Match 1"/>
+	<DevCommand line="gamemode.holdbots Match 1"/>
 	<Expect watch="AsymmetricHorror.PlayerState" is="Healthy"/>
 	<DevCommand line="asymhorror.hit Match 0"/>
 	<Expect watch="AsymmetricHorror.PlayerState" is="Injured"/>
@@ -27,9 +27,9 @@
 	<ExpectLog id="AsymmetricHorror.Hooked" contains="stage 1" count="1"/>
 	<!-- 동료 봇이 와서 내린다(22 m, 초속 4 m) -->
 	<DevCommand line="asymhorror.place Match -1 20 -10"/>
-	<DevCommand line="asymhorror.freezebots Match 0"/>
+	<DevCommand line="gamemode.holdbots Match 0"/>
 	<WaitUntil watch="AsymmetricHorror.PlayerState" is="Injured" timeout="12"/>
-	<DevCommand line="asymhorror.freezebots Match 1"/>
+	<DevCommand line="gamemode.holdbots Match 1"/>
 	<!-- 8 m 앞의 살인마가 능력으로 달려와 눕히고 건다 — 둘째 갈고리는 희생이다 -->
 	<DevCommand line="asymhorror.place Match 0 -10 -2"/>
 	<DevCommand line="asymhorror.place Match -1 -2 -2"/>
@@ -42,7 +42,7 @@
 	<!-- 하나 남아 해치가 열린다 -->
 	<WaitUntil watch="AsymmetricHorror.HatchOpen" equals="1" timeoutFrames="10"/>
 	<Expect watch="AsymmetricHorror.GatesPowered" equals="0"/>
-	<DevCommand line="asymhorror.freezebots Match 0"/>
+	<DevCommand line="gamemode.holdbots Match 0"/>
 	<WaitUntil watch="AsymmetricHorror.Escaped" equals="1" timeout="8"/>
 	<ExpectLog id="AsymmetricHorror.Escaped" contains="hatch" count="1"/>
 	<Expect watch="Match.Result" is="Draw"/>

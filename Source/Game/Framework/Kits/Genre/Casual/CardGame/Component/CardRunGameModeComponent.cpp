@@ -43,7 +43,7 @@ namespace sw
         _altarDonor = CardRun::kNoSlot;
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
-        optional<CardRun> run = CardRun::make( *_pCatalog, _runID, _seed );
+        optional<CardRun> run = CardRun::make( *_pCatalog, _runID, getSeed() );
         if ( run.has_value() == false )
             return false;
         _run.emplace( std::move( *run ) );
@@ -404,7 +404,7 @@ namespace sw
             if ( listRun[index] == CatalogKey<CardRunDef>{ _run->getRunID() } )
                 nextIndex = ( index + 1 ) % listRun.size();
         }
-        optional<CardRun> run = CardRun::make( *_pCatalog, listRun[nextIndex], _seed );
+        optional<CardRun> run = CardRun::make( *_pCatalog, listRun[nextIndex], getSeed() );
         if ( run.has_value() == false )
             return false; // 까닭은 `CardRun::make` 가 남겼다
         *_run = std::move( *run );

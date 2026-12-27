@@ -452,8 +452,6 @@ namespace sw
         Duration _timingTarget{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Category = "Timing", DisplayName = "Timing Duration", Tooltip = "Time one swing waits for the press", Min = 0.1, Units = s )
         Duration _timingDuration{ Duration::fromMilliseconds( 700 ) };
-        PROPERTY( Category = "Battle", DisplayName = "Seed", Min = 1 )
-        uint32 _seed{ 7 };
         PROPERTY( Category = "Economy", DisplayName = "Start Gold", Min = 0 )
         int32 _startGold{ 0 };
         PROPERTY( Category = "Economy", DisplayName = "Inn Price", Tooltip = "Gold per living member to rest", Min = 0 )

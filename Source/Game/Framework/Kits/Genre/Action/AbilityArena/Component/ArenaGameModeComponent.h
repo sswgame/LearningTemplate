@@ -320,8 +320,6 @@ namespace sw
         Duration _deathLifeSpan{ Duration::fromSeconds( 0.8 ) };
         PROPERTY( Category = "Arena", DisplayName = "Player Respawn Delay", Tooltip = "Seconds before a fallen player stands up again", Min = 0.0, Units = s )
         Duration _playerRespawnDelay{ Duration::fromSeconds( 2.5 ) };
-        PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
-        Duration _statusLogInterval{ Duration::fromSeconds( 5.0 ) };
         PROPERTY( Category = "Combat", DisplayName = "Unit Radius", Tooltip = "Body radius of a unit: projectiles start outside it and hit within it plus their own radius", Min = 0.0, Units = m )
         float32 _unitRadius{ 0.5f };
         PROPERTY( Category = "Party", DisplayName = "Companion Kill Experience", Tooltip = "Experience each companion that is out gets when an enemy falls", Min = 0 )

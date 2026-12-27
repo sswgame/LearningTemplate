@@ -23,7 +23,7 @@
 	<AdvanceSimulation frames="10"/> <!-- 누름이 끝나는 시간(시간이 내용) -->
 	<Action name="Role.Use"/>
 	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutFrames="30"/>
-	<DevCommand line="hiddenrole.freeze Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<Expect watch="HiddenRole.Alive" equals="6"/>
 	<!-- 첫 시신: 먹으면 회의가 열리지 않고 시신이 남지 않는다 -->
 	<DevCommand line="hiddenrole.downcrew Director"/>

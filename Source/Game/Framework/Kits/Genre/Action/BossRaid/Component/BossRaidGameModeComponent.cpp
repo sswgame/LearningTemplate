@@ -317,7 +317,7 @@ namespace sw
             SW_LOG_INFO_ID( "BossRaid.EntryRefused", "[BossRaid] 관문 %# 의 입장 조건이 안 된다", _gateIndex );
             return;
         }
-        if ( _encounter.start( *_pCatalog, *_pTrees, _build, _gateIndex, _seed ) == false )
+        if ( _encounter.start( *_pCatalog, *_pTrees, _build, _gateIndex, getSeed() ) == false )
         {
             SW_LOG_ERROR_ID( "BossRaid.RaidRefused", "[BossRaid] 관문 %# 을 열지 못했다(데이터 확인)", _gateIndex );
             return;

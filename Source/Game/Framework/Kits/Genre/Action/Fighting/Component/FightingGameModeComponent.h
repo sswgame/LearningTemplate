@@ -260,8 +260,6 @@ namespace sw
         float32 _cpuAttackRange{ 1.1f };
         PROPERTY( Category = "Computer", DisplayName = "Attack Chance", Tooltip = "Chance to attack (otherwise it backs off and guards) at a decision in range", Min = 0.0, Max = 1.0 )
         float32 _cpuAttackChance{ 0.6f };
-        PROPERTY( Category = "Computer", DisplayName = "Seed", Tooltip = "Seed of the computer decisions (not 0)", Min = 1 )
-        uint32 _seed{ 7 };
         PROPERTY( Required, Category = "Sound", DisplayName = "FightingEventKind Sounds", Tooltip = "Sound event per FightingEventKind; an empty value is silent (every key must be written)" )
         EnumArray<FightingEventKind, hashed_string> _arrEventSound;
 

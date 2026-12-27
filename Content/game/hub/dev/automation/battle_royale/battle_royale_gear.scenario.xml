@@ -76,7 +76,7 @@
 	<!-- 퍼짐은 다음 걸음부터 조준경의 최소 퍼짐으로 돌아온다 -->
 	<WaitUntil watch="BattleRoyale.LongShotScale" atLeast="0.2" timeoutFrames="30"/>
 	<!-- 정조준 · 숨 참기: 허리 사격(0.211)보다 정조준이 높고(흔들려도 0.225), 숨을 참으면 흔들림이 거의 없다(0.233). 떼면 허리 사격으로 돌아온다. 그동안 컴퓨터는 세워 둔다 -->
-	<DevCommand line="br.hold BattleRoyaleGameMode 1"/>
+	<DevCommand line="gamemode.holdbots BattleRoyaleGameMode 1"/>
 	<Expect watch="BattleRoyale.LongShotScale" atMost="0.215"/>
 	<ActionPress name="BattleRoyale.Aim"/>
 	<WaitUntil watch="BattleRoyale.AdsBlend" atLeast="0.99" timeoutFrames="60"/>
@@ -89,7 +89,7 @@
 	<ActionRelease name="BattleRoyale.Aim"/>
 	<WaitUntil watch="BattleRoyale.AdsBlend" atMost="0.01" timeoutFrames="60"/>
 	<Expect watch="BattleRoyale.LongShotScale" atMost="0.215"/>
-	<DevCommand line="br.hold BattleRoyaleGameMode 0"/>
+	<DevCommand line="gamemode.holdbots BattleRoyaleGameMode 0"/>
 	<!-- 폭격 구역 -->
 	<DevCommand line="br.bomb BattleRoyaleGameMode 90 90"/>
 	<ExpectLog id="BattleRoyale.Bombing" atLeast="1"/>

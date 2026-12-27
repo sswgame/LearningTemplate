@@ -133,7 +133,7 @@ namespace sw
         /** @brief 스폰한 런타임 오브젝트를 모두 지웁니다. 판은 그대로이고 다음 플러시가 그 상태대로 다시 스폰합니다(상태 저장은 걷지 않는다 — 세운 것은 파생이다). */
         void despawnViews();
 
-        /** @brief 판의 지금 상태를 로그로 남깁니다. `startStatusLog` 의 주기마다 불리고, 입력 뷰도 현황 키로 부릅니다(`ParkViewComponent` · `CityBuildInputComponent`). */
+        /** @brief 판의 지금 상태를 로그로 남깁니다. 씬 칸 `_statusLogInterval` 의 주기마다 불리고, 입력 뷰도 현황 키로 부릅니다(`ParkViewComponent` · `CityBuildInputComponent`). */
         virtual void logStatus() const {}
         /** @brief 판이 열렸으면(`startGame` 이 성공) true 입니다. */
         bool isStarted() const { return _bStarted == SW_TRUE; }
@@ -302,11 +302,6 @@ namespace sw
             reportMissingCatalog( TCatalog::kDataKind );
             return false;
         }
-        /**
-         * @brief 판이 도는 동안 @p interval 마다 `logStatus` 를 부르게 합니다(서브틱 주기). 파생의 `startGame` 이 부릅니다 — 디렉터가 남은 시간을 손으로 세지 않는다.
-         * @details 멈춘 씬(델타 0)에서는 주기가 차지 않는다. 틱 뒤 게임 스레드에서 부르므로 남의 오브젝트를 읽어도 된다(규칙과 같은 자리).
-         */
-        void startStatusLog( Duration interval );
         /** @brief 뷰가 보는 모습이 걸음 밖에서 바뀌었음을 알립니다(배치 · 덱 · 지도를 명령이 바꿨다). 판 번호(`getViewRevision`)를 올린다. */
         void markViewChanged();
         /**
@@ -325,6 +320,11 @@ namespace sw
         [[nodiscard]] bool tryMakeCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
     private:
+        /**
+         * @brief 판이 도는 동안 @p interval 마다 `logStatus` 를 부르게 합니다(서브틱 주기). 판을 열 때 씬 칸 `_statusLogInterval` 이 0 보다 크면 베이스가 겁니다 — 디렉터마다 칸 · 거는 줄을 적지 않는다.
+         * @details 멈춘 씬(델타 0)에서는 주기가 차지 않는다. 틱 뒤 게임 스레드에서 부르므로 남의 오브젝트를 읽어도 된다(규칙과 같은 자리).
+         */
+        void startStatusLog( Duration interval );
         /** @brief 판을 열며 받은 @p asset 을 쥐고 다시 읽히는지 봅니다. 비었으면 빈 참조입니다. */
         template <typename TAsset>
         BoundAssetRef<TAsset> followAsset( const SharedAssetRef<TAsset>& asset )
@@ -379,6 +379,8 @@ namespace sw
 
         PROPERTY( Category = "Game Mode", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves of a game mode that plays move by move", Min = 0.01, Units = s )
         Duration _autoPlayInterval{ Duration::fromMilliseconds( 500 ) };
+        PROPERTY( Category = "Game Mode", DisplayName = "Status Log Interval", Tooltip = "Time between two status log lines of this game mode; 0 keeps the status log off", Min = 0.0, Units = s )
+        Duration _statusLogInterval{};
         // 상태 칸(`RuntimeState`)이 아니라 `serializeState` 가 손으로 싣는다 — 베이스에 상태 칸을 두면 상태 칸이 없던 디렉터까지 판을 열 때마다 기본값 사본을 만든다(`resetRuntimeState`).
         PROPERTY( CustomState )
         Countdown _autoPlayTimer{}; ///< 자동 플레이의 다음 수까지 남은 시간(`consumeAutoPlayStep`). 판을 열 때마다 한 간격으로 다시 건다

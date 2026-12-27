@@ -36,8 +36,6 @@ namespace sw
         , _listArenaEvent{}
         , _listItemEvent{}
         , _listSeriesEvent{}
-        , _bBotsFrozen{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 
@@ -56,7 +54,7 @@ namespace sw
     {
         const PartyRoundDef& round = series.getCurrentRound();
         // 라운드마다 다른 아이템 순서가 나오게 씨앗을 라운드 번호만큼 민다.
-        return outArena.initialize( _arenaSettings, series.getPlayerCount(), round._timeLimit, round._scoreLimit, _seed + static_cast<uint32>( series.getRoundNumber() ), _pItemCatalog.get(),
+        return outArena.initialize( _arenaSettings, series.getPlayerCount(), round._timeLimit, round._scoreLimit, getSeed() + static_cast<uint32>( series.getRoundNumber() ), _pItemCatalog.get(),
                                     _pItems.get() );
     }
 
@@ -124,12 +122,6 @@ namespace sw
     bool PartyGameModeComponent::placePlayerAt( int32 player, float32 x, float32 y, float32 z )
     {
         return isAcceptingInput() && _arena.placePlayer( player, float3{ x, y, z } );
-    }
-
-    bool PartyGameModeComponent::freezeBots( int32 frozen )
-    {
-        _bBotsFrozen = frozen != 0 ? SW_TRUE : SW_FALSE;
-        return isStarted();
     }
 
     int32 PartyGameModeComponent::getPlayerCombo() const
@@ -274,7 +266,7 @@ namespace sw
             {
                 for ( int32 player = isAutoPlayOn() ? kLocalPlayer : kLocalPlayer + 1; player < _arena.getPlayerCount(); ++player )
                 {
-                    _arena.setInput( player, _bBotsFrozen == SW_TRUE ? TrampolineInput{} : _arena.makeBotInput( player ) );
+                    _arena.setInput( player, isBotHeld() ? TrampolineInput{} : _arena.makeBotInput( player ) ); // 세워 둔 봇(`gamemode.holdbots`)은 아무것도 누르지 않고 제자리에서 튄다
                 }
                 (void)_arena.update( frameTime ); // 걸음 수는 쓰지 않는다
                 reportEvents();

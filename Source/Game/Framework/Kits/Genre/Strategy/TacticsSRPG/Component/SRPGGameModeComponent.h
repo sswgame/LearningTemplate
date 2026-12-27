@@ -257,8 +257,6 @@ namespace sw
         void settle();
 
     private:
-        PROPERTY( Category = "Campaign", DisplayName = "Seed", Min = 1, Tooltip = "Campaign seed: the run map and every battle seed derive from it" )
-        uint32 _seed{ 7 };
         PROPERTY( Category = "Campaign", DisplayName = "Floors", Min = 2, Tooltip = "Missions in the campaign (the run map is one column wide)" )
         int32 _floorCount{ 2 };
         PROPERTY( Category = "Campaign", DisplayName = "Node Kinds", Tooltip = "Run map node kinds with the floors they can appear on (minFloor / maxFloor); at least one" )

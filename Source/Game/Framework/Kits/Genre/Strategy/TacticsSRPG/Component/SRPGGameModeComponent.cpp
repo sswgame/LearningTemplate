@@ -49,6 +49,8 @@ namespace sw
         , _listEvent{}
         , _growthLog{}
     {
+        constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
+        setSeed( kKitDefaultSeed );
     }
 
     SRPGGameModeComponent::~SRPGGameModeComponent() = default;
@@ -203,7 +205,7 @@ namespace sw
         mapRules._floorCount  = _floorCount;
         mapRules._columnCount = SRPGGameModeComponentInternal::kMapColumnCount;
         mapRules._pathCount   = SRPGGameModeComponentInternal::kMapPathCount;
-        if ( _campaign.initialize( mapRules, _seed ) == false )
+        if ( _campaign.initialize( mapRules, getSeed() ) == false )
             return false; // 까닭은 지도가 남겼다
         for ( const SRPGRosterStart& start : _listRosterStart )
         {
