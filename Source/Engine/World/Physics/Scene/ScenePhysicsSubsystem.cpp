@@ -20,6 +20,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/ComponentStableKey.h"
 #include "Engine/World/Object/Component/SceneMoveQueue.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -234,6 +235,7 @@ namespace sw
         , _listStepGroup{}
         , _listFastClock{}
         , _pendingSimulationState3D{}
+        , _pendingComponentSteps{}
         , _mapPendingObjectID{}
         , _pFloor{ make_unique<FloorTracking>( manager ) }
         , _openReadScopeCount{ 0 }
@@ -410,6 +412,7 @@ namespace sw
         _stepTimer.reset();
         _listClockTimer.clear();
         _pendingSimulationState3D.clear(); // 맡긴 상태는 비우기 전의 바디 것이다
+        _pendingComponentSteps.clear();
         _mapPendingObjectID.clear();
     }
 
@@ -423,6 +426,8 @@ namespace sw
             vector<uint16>  _listClock; ///< 빠른 객체 시계와 그 누적기의 남은 시간(같은 자리끼리 짝)
             vector<float32> _listClockAccumulator;
             vector<uint8>   _bytes3D;
+            vector<uint8>   _componentSteps;  ///< 컴포넌트 스텝 상태(`PhysicsComponentStates` 의 바이트, `PhysicsComponent::serializeStepState`)
+            vector<uint8>   _componentInputs; ///< 컴포넌트 입력 상태(같은 형식, `PhysicsComponent::serializeInputState`)
 
             SW_DECLARE_STATE_IO();
         };
@@ -434,15 +439,142 @@ namespace sw
             io.list( _listClock );
             io.list( _listClockAccumulator );
             io.value( _bytes3D );
+            io.value( _componentSteps );
+            io.value( _componentInputs );
+            io.end();
+        }
+
+        /**
+         * @brief 리플레이 키에 싣는 물리 컴포넌트들의 상태 한 갈래입니다(스텝 상태나 입력 상태, `ScenePhysicsSubsystem::writeComponentStates`).
+         * @details 컴포넌트는 (주인 오브젝트 id, 주인 안의 지역 id `ComponentStableKey::getLocalID`)로 짝짓는다 — 스냅숏 복원 뒤에도 같은 열쇠다.
+         *          같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 등록 차례 대신 그 열쇠 차례로 적는다.
+         */
+        struct PhysicsComponentStates
+        {
+            struct Entry
+            {
+                uint64        _objectID{ 0 };
+                uint64        _componentID{ 0 };
+                vector<uint8> _bytes;
+            };
+            vector<Entry> _listEntry;
+
+            SW_DECLARE_STATE_IO();
+        };
+
+        void PhysicsComponentStates::serializeState( StateIO& io )
+        {
+            io.list( _listEntry, []( StateIO& entryIO, Entry& entry )
+            {
+                entryIO.value( entry._objectID );
+                entryIO.value( entry._componentID );
+                entryIO.value( entry._bytes );
+            } );
             io.end();
         }
     } // namespace
+
+    uint64 ScenePhysicsSubsystem::getLastStepSerial( uint16 clock ) const
+    {
+        for ( const ClockStepTimer& clockTimer : _listClockTimer )
+        {
+            if ( clockTimer._clock == clock )
+                return clockTimer._lastStepSerial;
+        }
+        return _worldStepSerial; // 세계보다 빠르지 않은 시계는 모두 세계 묶음이다
+    }
+
+    void ScenePhysicsSubsystem::serializeComponentState( PhysicsComponent& component, bool bInputState, StateIO& io )
+    {
+        if ( bInputState )
+            component.serializeInputState( io );
+        else
+            component.serializeStepState( io );
+    }
+
+    bool ScenePhysicsSubsystem::writeComponentStates( bool bInputState, vector<uint8>& outBytes ) const
+    {
+        PhysicsComponentStates states;
+        Archive                archive; // 컴포넌트마다 새로 만들지 않고 하나에 이어 쓴 뒤 그 컴포넌트가 쓴 구간만 떼어 낸다(정적 바디가 대부분인 씬)
+        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
+        {
+            for ( PhysicsComponent* pComponent : listComponent )
+            {
+                const uint64 begin = archive.getSize();
+                {
+                    StateIO io( archive );
+                    serializeComponentState( *pComponent, bInputState, io );
+                }
+                if ( archive.isOk() == false )
+                    return false;
+                if ( archive.getSize() == begin )
+                    continue; // 실을 것이 없다(정적 · 잠든 바디, 관절)
+                states._listEntry.push_back( PhysicsComponentStates::Entry{ pComponent->getOwner().getObjectID(), ComponentStableKey::getLocalID( pComponent ),
+                                                                            vector<uint8>( archive.getData() + begin, archive.getData() + archive.getSize() ) } );
+            }
+        }
+        VectorUtil::sort( states._listEntry, []( const PhysicsComponentStates::Entry& lhs, const PhysicsComponentStates::Entry& rhs )
+        { return lhs._objectID != rhs._objectID ? lhs._objectID < rhs._objectID : lhs._componentID < rhs._componentID; } );
+        return StateIO::writeBytes( states, outBytes );
+    }
+
+    bool ScenePhysicsSubsystem::restoreComponentStates( bool bInputState, span<const uint8> bytes, const unordered_map<uint64, uint64>& mapObjectID, bool bReport )
+    {
+        PhysicsComponentStates states;
+        if ( StateIO::readBytes( bytes.data(), bytes.size(), states ) == false )
+            return false;
+        // 지금 컴포넌트를 주인 id 로 묶는다. 키의 주인 id 는 복원 표로 옮긴 뒤 짝짓는다(`AnimationSubsystem::restoreSimulationState` 와 같은 길).
+        unordered_map<uint64, vector<PhysicsComponent*>> mapOwnerComponent;
+        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
+        {
+            for ( PhysicsComponent* pComponent : listComponent )
+            {
+                mapOwnerComponent[pComponent->getOwner().getObjectID()].push_back( pComponent );
+            }
+        }
+        for ( const PhysicsComponentStates::Entry& entry : states._listEntry )
+        {
+            const auto mappedIt = mapObjectID.find( entry._objectID );
+            if ( mappedIt == mapObjectID.end() )
+                continue; // 스냅숏이 싣지 않는 오브젝트(일시 오브젝트)라 다시 서지 않았다
+            PhysicsComponent* pFound  = nullptr;
+            const auto        ownerIt = mapOwnerComponent.find( mappedIt->second );
+            if ( ownerIt != mapOwnerComponent.end() )
+            {
+                for ( PhysicsComponent* pComponent : ownerIt->second )
+                {
+                    if ( ComponentStableKey::getLocalID( pComponent ) == entry._componentID )
+                        pFound = pComponent;
+                }
+            }
+            bool bRestored = false;
+            if ( pFound != nullptr )
+            {
+                Archive archive( entry._bytes.data(), entry._bytes.size() );
+                {
+                    StateIO io( archive );
+                    serializeComponentState( *pFound, bInputState, io );
+                }
+                bRestored = archive.isOk() && archive.getRemainingBytes() == 0;
+            }
+            if ( bReport && bRestored == false )
+            {
+                SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.ComponentStateNotRestored",
+                                 "리플레이 키의 물리 컴포넌트 %# 상태(오브젝트 %#, 컴포넌트 %#)를 입히지 못했다 - 그 컴포넌트가 없거나 백엔드 객체가 서지 않았거나 바이트가 맞지 않는다. 재생이 기록과 갈린다",
+                                 bInputState ? "입력" : "스텝", mappedIt->second, entry._componentID );
+            }
+        }
+        return true;
+    }
 
     bool ScenePhysicsSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
         PhysicsSimulationState state;
         if ( _pScene3D != nullptr && _pScene3D->saveSimulationState( state._bytes3D ) == false )
+            return false;
+        const bool bComponentsWritten = writeComponentStates( false, state._componentSteps ) && writeComponentStates( true, state._componentInputs );
+        if ( bComponentsWritten == false )
             return false;
         state._accumulator = _stepTimer.getAccumulator();
         state._stepCount   = _stepCount;
@@ -466,6 +598,10 @@ namespace sw
             listClockTimer.push_back( ClockStepTimer{ _stepTimer, state._stepCount, state._listClock[index] } );
             bRead = listClockTimer.back()._timer.restoreAccumulator( state._listClockAccumulator[index] );
         }
+        // 컴포넌트의 스텝 상태는 여기서 한 번 입힌다 — 첫 물리 프레임 앞의 틱과 상태 해시가 마지막 걸음의 결과(캐릭터 속도)를 읽는다. 바디가 다시 선 뒤 한 번 더 입힌다(`applyPendingSimulationState`).
+        // 입력 상태는 여기서만 입힌다 — 이 뒤의 틱이 쌓는 입력을 덮지 않는다.
+        bRead = bRead && restoreComponentStates( false, span<const uint8>{ state._componentSteps.data(), state._componentSteps.size() }, context._mapObjectID, false );
+        bRead = bRead && restoreComponentStates( true, span<const uint8>{ state._componentInputs.data(), state._componentInputs.size() }, context._mapObjectID, true );
         if ( bRead == false )
         {
             SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateUnread", "The physics state of the replay key could not be read - the physics is not restored" );
@@ -476,34 +612,42 @@ namespace sw
         _worldStepSerial          = state._stepCount;
         _listClockTimer           = std::move( listClockTimer );
         _pendingSimulationState3D = std::move( state._bytes3D );
+        _pendingComponentSteps    = std::move( state._componentSteps );
         _mapPendingObjectID       = context._mapObjectID;
         return true;
     }
 
     void ScenePhysicsSubsystem::applyPendingSimulationState()
     {
-        if ( _pendingSimulationState3D.empty() )
+        if ( _pendingSimulationState3D.empty() && _pendingComponentSteps.empty() )
             return;
         vector<uint8> bytes;
         bytes.swap( _pendingSimulationState3D );
+        vector<uint8> componentSteps;
+        componentSteps.swap( _pendingComponentSteps );
         unordered_map<uint64, uint64> mapObjectID = std::move( _mapPendingObjectID );
         _mapPendingObjectID.clear();
-        IPhysicsScene3D* const pScene = getScene3D();
-        if ( pScene == nullptr )
+        if ( bytes.empty() == false )
         {
-            SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateNoScene", "The replay key carries a 3D physics state but there is no 3D physics scene to restore it into" );
-            return;
-        }
-        // 바디의 사용자 값은 주인 오브젝트 id 라 씬 스냅숏의 id 표가 곧 사용자 값 표다.
-        if ( pScene->restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, mapObjectID ) == false )
-            return; // 씬이 까닭을 남겼다. 재생 해시 대조가 갈린 틱에서 멈춘다
-        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
-        {
-            for ( PhysicsComponent* pComponent : listComponent )
+            IPhysicsScene3D* const pScene = getScene3D();
+            if ( pScene == nullptr )
             {
-                pComponent->onSimulationStateRestored( *this );
+                SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateNoScene", "The replay key carries a 3D physics state but there is no 3D physics scene to restore it into" );
+                return;
+            }
+            // 바디의 사용자 값은 주인 오브젝트 id 라 씬 스냅숏의 id 표가 곧 사용자 값 표다.
+            if ( pScene->restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, mapObjectID ) == false )
+                return; // 씬이 까닭을 남겼다. 재생 해시 대조가 갈린 틱에서 멈춘다
+            for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
+            {
+                for ( PhysicsComponent* pComponent : listComponent )
+                {
+                    pComponent->onSimulationStateRestored( *this );
+                }
             }
         }
+        // 컴포넌트는 백엔드 객체를 다시 지을 때 스텝 자세를 트랜스폼(두 스텝 사이를 그린 값)에서 잡았다 — 키의 것으로 되돌린다. 바이트는 `restoreSimulationState` 가 이미 읽어 봤다.
+        (void)restoreComponentStates( false, span<const uint8>{ componentSteps.data(), componentSteps.size() }, mapObjectID, true );
     }
 
     void ScenePhysicsSubsystem::registerCollider2D( BoxCollider2DComponent* pCollider )
