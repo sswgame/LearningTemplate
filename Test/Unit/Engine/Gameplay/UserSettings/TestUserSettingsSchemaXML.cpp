@@ -83,12 +83,13 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, RejectsFieldErrors )
 }
 
 /**
- * @brief [UserSettingsSchemaXMLTest] 끝 표식 `Count` 는 설정 종류가 아니다. 칸 읽기가 표식 이름을 받아도 스키마는 받지 않는다
- * @details 변이: 거절을 빼면 스키마가 읽히고 성질 표(`getTypeTraits`)를 한 줄 넘겨 읽는다. min · max 를 적어 넘겨 읽은 값이 판정에 끼지 않게 한다.
+ * @brief [UserSettingsSchemaXMLTest] 끝 표식 `Count` 는 설정 종류가 아니다. 칸 읽기(`EnumInfo::tryParseText`)가 모르는 이름과 같이 거절한다
+ * @details 변이: 칸 읽기가 끝 표식을 받으면 스키마가 읽히고 성질 표(`getTypeTraits`)를 한 줄 넘겨 읽는다. min · max 를 적어 넘겨 읽은 값이 판정에 끼지 않게 한다.
  */
 SW_TEST_CASE( UserSettingsSchemaXMLTest, RejectsEndMarkerAsSettingType )
 {
-    SW_EXPECT_LOG( "UserSettingsSchema.SettingTypeIsEndMarker" );
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     sw::UserSettingsSchema schema;
     SW_EXPECT_FALSE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/><Setting id=\"a.kind\" category=\"a\" type=\"Count\" default=\"1\" min=\"0\" max=\"1\"/></UserSettingsSchema>", "test" ) );
 }

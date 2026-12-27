@@ -136,9 +136,13 @@ namespace sw
         {
             if ( _bHasInvalid != SW_FALSE && value == _invalidValue )
                 return false;
-            if ( _bHasCount != SW_FALSE && value >= _countValue )
-                return false;
-            return true;
+            return isEndMarker( value ) == false;
+        }
+
+        /** @brief @p value 가 끝 표식(`Count`)이거나 그 뒤인지입니다. 표식이 없는 열거형은 늘 false 입니다. 끝 표식은 열거 크기 표의 칸 수라 글 읽기(`tryParse` · `tryParseText`)가 값으로 받지 않습니다. */
+        [[nodiscard]] bool isEndMarker( int64 value ) const noexcept
+        {
+            return _bHasCount != SW_FALSE && value >= _countValue;
         }
 
         /**
@@ -302,8 +306,10 @@ namespace sw
          * @details 모르는 이름이나 모르는 플래그 토큰이 하나라도 있으면 false 다. 아는 토큰만 남기거나 0 으로 읽지 않는다.
          *          에셋과 설정 텍스트를 값으로 읽는 경로는 이 함수 하나다(직렬화기, 머티리얼).
          *
-         *          `tryParse` 와 달리 표식 값(`Invalid`, `Count`)도 받는다. 직렬화는 필드에 들어 있는 값을 이름으로 적으므로(`Key::Unknown` 은 "바인딩 없음"이다)
-         *          읽기도 그 이름을 받아야 왕복이 맞는다. 이름을 해시로 바꾸지 않는다. 에셋 텍스트를 전역 이름 테이블에 넣지 않기 위해서다.
+         *          `tryParse` 와 달리 `Invalid` 표식은 받는다. 직렬화는 필드에 들어 있는 값을 이름으로 적으므로(`Key::Unknown` 은 "바인딩 없음"이다)
+         *          읽기도 그 이름을 받아야 왕복이 맞는다. 끝 표식(`Count`)은 이름이든 숫자든 받지 않는다. 값이 아니라 칸 수라서, 받으면 데이터의
+         *          한 낱말이 열거 크기 표(`EnumArray` · 손 배열)를 한 줄 넘겨 읽는다(언리얼도 `_MAX` 를 숨긴 열거자로 두어 저작 값으로 받지 않는다).
+         *          실패하면 @p outValue 는 그대로다. 이름을 해시로 바꾸지 않는다. 에셋 텍스트를 전역 이름 테이블에 넣지 않기 위해서다.
          */
         [[nodiscard]] bool tryParseText( string_view text, int64& outValue ) const
         {
@@ -314,23 +320,19 @@ namespace sw
                 outValue = 0;
                 return true;
             }
-            if ( findValueByText( trimmed, outValue ) )
-                return true;
-            if ( _bIsBitFlag != SW_FALSE && tryParseFlags( trimmed, outValue ) )
-                return true;
-            int64 number{ 0 };
-            if ( StringUtil::parseInt64( trimmed, number ) == false )
-                return false;
-            if ( _bIsBitFlag != SW_FALSE )
+            int64      parsed{ 0 };
+            const bool bNamed = findValueByText( trimmed, parsed ) || ( _bIsBitFlag != SW_FALSE && tryParseFlags( trimmed, parsed ) );
+            if ( bNamed == false )
             {
-                if ( ( number & ~collectDeclaredBits() ) != 0 )
+                if ( StringUtil::parseInt64( trimmed, parsed ) == false )
+                    return false;
+                const bool bDeclared = _bIsBitFlag != SW_FALSE ? ( parsed & ~collectDeclaredBits() ) == 0 : _mapValueToName.find( parsed ) != _mapValueToName.end();
+                if ( bDeclared == false )
                     return false;
             }
-            else if ( _mapValueToName.find( number ) == _mapValueToName.end() )
-            {
+            if ( isEndMarker( parsed ) )
                 return false;
-            }
-            outValue = number;
+            outValue = parsed;
             return true;
         }
 
@@ -341,9 +343,10 @@ namespace sw
         [[nodiscard]] string_view findCaseVariantName( string_view text ) const
         {
             const string_view trimmed = StringUtil::trim( text );
-            for ( [[maybe_unused]] const auto& [nameKey, enumValue] : _mapNameToValue )
+            for ( const auto& [nameKey, enumValue] : _mapNameToValue )
             {
-                if ( StringUtil::equals( trimmed, nameKey.toString(), TextCase::IgnoreCase ) )
+                // 끝 표식은 읽히지 않는 이름이라 제안하지 않는다(`count` 에 `Count` 를 권하면 또 거절된다).
+                if ( isEndMarker( enumValue ) == false && StringUtil::equals( trimmed, nameKey.toString(), TextCase::IgnoreCase ) )
                     return nameKey.toString();
             }
             return {};
