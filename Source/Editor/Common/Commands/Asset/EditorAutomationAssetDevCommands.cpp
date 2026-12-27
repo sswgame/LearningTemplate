@@ -383,6 +383,33 @@ namespace sw::editor
                 return DevCommandReply::okFormat( "replaced %# and kept guid %#", targetID, before->toString() );
             }
 
+            /**
+             * @brief `asset.expectImportedGUIDDiffers <scratch/import/… id> <원본>` — 가져온 사본에 GUID 가 있고 원본의 GUID 와 다르면 성공입니다.
+             * @details 가져오기는 원본 곁의 `.meta` 를 베끼지 않고 새 GUID 를 준다 — 베끼면 한 GUID 를 두 파일이 든다. 원본에도 GUID 가 있어야 견준다(없으면 실패).
+             */
+            static DevCommandResult runExpectImportedGUIDDiffers( const vector<string>& listArgument )
+            {
+                const expected<AbsolutePath, DevCommandFailure> readSourcePath = EditorAssetFileCommands::readSourceFileArgument( listArgument[1] );
+                if ( readSourcePath.has_value() == false )
+                    return DevCommandFailure::make( readSourcePath.error() );
+                const AbsolutePath& sourcePath = *readSourcePath;
+                const PathKey       targetKey  = PathUtil::normalizePath( listArgument[0] );
+                const string        targetID   = targetKey.str();
+                if ( isImportArgument( targetKey ) == false )
+                    return DevCommandFailure::makeFormat( "asset.expectImportedGUIDDiffers takes a target under %#/", getImportTempFolder() );
+                const optional<AbsolutePath> targetPath = EditorAssetFileCommands::findOperationPath( targetID );
+                AssetIdentityRules           rules;
+                if ( targetPath.has_value() == false || AssetIdentityProjectRules::load( ProcessRoots::get()._project, rules ) == false )
+                    return DevCommandFailure::makeFormat( "no asset '%#' or no asset identity rules", targetID );
+                const optional<AssetGUID> sourceGUID   = rules.readIdentity( sourcePath, editor::getSubsystem<AssetPaths>().toAssetID( sourcePath ) );
+                const optional<AssetGUID> importedGUID = rules.readIdentity( *targetPath, targetID );
+                if ( sourceGUID.has_value() == false || importedGUID.has_value() == false )
+                    return DevCommandFailure::makeFormat( "'%#' or its source '%#' has no asset GUID", targetID, listArgument[1] );
+                if ( *importedGUID == *sourceGUID )
+                    return DevCommandFailure::makeFormat( "'%#' kept its source's asset GUID %# - an import gives a new one", targetID, sourceGUID->toString() );
+                return DevCommandReply::okFormat( "%# has guid %#, its source %#", targetID, importedGUID->toString(), sourceGUID->toString() );
+            }
+
             /** @brief 시나리오의 처음과 끝에 임시 에셋 폴더 하나를 통째로 지웁니다. 폴더가 없으면 할 일이 없으므로 성공입니다. */
             static DevCommandResult runRemoveImportFolder( const vector<string>& listArgument )
             {
@@ -516,6 +543,9 @@ namespace sw::editor
     SW_DEV_COMMAND( ReplaceAssetContent, "asset.replaceContent", "asset.replaceContent <scratch/import/...target id> <source file>",
                     "Replace an imported asset's content with another file the way the editor's Replace Content does - fails unless the asset keeps its GUID",
                     &EditorAutomationAssetDevCommandsInternal::runReplaceAssetContent );
+    SW_DEV_COMMAND( ExpectImportedGUIDDiffers, "asset.expectImportedGUIDDiffers", "asset.expectImportedGUIDDiffers <scratch/import/...target id> <source file>",
+                    "Fail unless an imported asset has an asset GUID that differs from its source file's (an import must not copy the source's identity)",
+                    &EditorAutomationAssetDevCommandsInternal::runExpectImportedGUIDDiffers );
     SW_DEV_COMMAND( RemoveImportFolder, "asset.removeImportFolder", "asset.removeImportFolder <scratch/import/...folder>",
                     "Remove a temp asset folder that asset.import filled", &EditorAutomationAssetDevCommandsInternal::runRemoveImportFolder );
     SW_AUTOMATION_WATCH( editorTempAssetExists, "Editor.TempAssetExists", "1 when the file of the last asset.open exists on disk",
