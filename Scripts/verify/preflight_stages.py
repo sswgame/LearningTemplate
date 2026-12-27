@@ -21,7 +21,7 @@ from verify.stage_scope import GPU_RELEASE_RECORD, GpuPlan
 from verify.verify_record import make_ctest_name_regex
 from verify.stage_scope import LoadPlan, mark_passed
 from verify.preflight_run import BackgroundStage, Job, Prerequisite, Stage
-from verify.stage_context import SCRIPTS, StageContext, StageFailedError, read_lines
+from verify.stage_context import BUILD_RECORD, SCRIPTS, StageContext, StageFailedError, read_lines
 from verify.verify_record import VERIFY_FOLDER, VERIFY_TEST_FOLDER
 from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LOAD_FAILED_LINE, OVER_BUDGET_LINE, flag, make_shader_warm_arguments, option
 from common.key_tables import ReportKey, ReportKind, read_script_time_limit, read_test_report
@@ -282,7 +282,7 @@ class BuildStage(Stage):
     name = "build"
     time_limit = "_preflightBuildSeconds"
     last_start = "build"
-    record = "build"
+    record = BUILD_RECORD
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
     steps = (RELEASE, ASSET_REFERENCES, IMPORTED, ShippingBuildJob(), DebugBuildJob(), WARMED_SHADERS, APP_STARTUP, PackCookJob())
 
