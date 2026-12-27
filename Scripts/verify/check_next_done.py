@@ -11,7 +11,7 @@ Scripts/verify/check_next_done.py
   NEXT: <줄 앞말> 끝
 
 앞말은 목록 머리 · `[코드]` · 굵은 글씨를 뺀 줄의 처음 낱말들이다(`NEXT: 렌더러 규격 끝`). 기준(`origin/main`)의 줄과 HEAD 의 줄이 글자까지 같을 때만 남은 것이다 —
-통합이 지웠거나 남은 몫으로 고쳐 쓴 줄은 지나간다. 앞말이 기준 문서의 두 줄 이상에 맞거나 어디에도 맞지 않으면 알리기만 한다(이미 적힌 커밋은 고칠 수 없다).
+통합이 지웠거나 남은 몫으로 고쳐 쓴 줄은 지나가고, 꼬리말을 적은 커밋 뒤에 생긴 줄도 지나간다. 앞말이 기준 문서의 두 줄 이상에 맞거나 어디에도 맞지 않으면 알리기만 한다(이미 적힌 커밋은 고칠 수 없다).
 묶음 검증이 시작할 때 본다 — 끝에서 보면 줄을 지운 커밋이 검증한 sha 가 아니게 된다.
 
   py -3 -m Scripts check-next-done [--base origin/main]     # 남은 줄이 있으면 1
@@ -22,7 +22,7 @@ from __future__ import annotations
 import argparse
 import re
 from pathlib import Path
-from typing import Iterable
+from typing import Callable, Iterable
 
 from common.script_command import Command, CommandError, ScriptContext
 from common.run_process import ExitCode
@@ -70,6 +70,16 @@ def find_remaining(messages: Iterable[str], base_text: str, head_text: str) -> t
     return list_remaining, list_warning
 
 
+def keep_written_lines(list_remaining: list[str], commits: list[tuple[str, str]], read_next: Callable[[str], str]) -> list[str]:
+    """꼬리말을 적은 커밋의 NEXT 에 이미 있던 줄만 남긴다. `commits` 는 (sha, 메시지), `read_next` 는 sha → 그 커밋의 NEXT 글이다.
+
+    커밋 뒤에 적은 줄은 그 커밋이 끝낸 줄이 아니다. 첫 낱말만 같은 새 줄이 옛 꼬리말에 걸렸다(2026-12-27 `NEXT: 서버 끝`).
+    """
+    return [line for line in list_remaining
+            if any(line in _list_items(read_next(sha)) for sha, message in commits
+                   if any(_is_line_head(line, words) for words in DONE_LINE.findall(message)))]
+
+
 def remove_lines(head_text: str, list_remove: list[str]) -> str:
     """HEAD 의 NEXT 글에서 `list_remove` 줄(글자까지 같은 것)을 한 번씩 뺀다."""
     list_left = list(list_remove)
@@ -99,9 +109,11 @@ class NextDoneCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         root = context.root
-        messages = run_git_or_raise(["log", "--format=%B%x00", f"{args.base}..HEAD"], cwd=root).split("\x00")
+        fields = run_git_or_raise(["log", "--format=%H%x00%B%x00", f"{args.base}..HEAD"], cwd=root).split("\x00")
+        commits = [(sha.strip(), message) for sha, message in zip(fields[0::2], fields[1::2])]
         base_text, head_text = _read_next_text(root, args.base), _read_next_text(root, "HEAD")
-        list_remaining, list_warning = find_remaining(messages, base_text, head_text)
+        list_remaining, list_warning = find_remaining([message for _, message in commits], base_text, head_text)
+        list_remaining = keep_written_lines(list_remaining, commits, lambda sha: _read_next_text(root, sha))
         for warning in list_warning:
             print(f"[check-next-done] 알림: {warning}")
         if args.fix and list_remaining:

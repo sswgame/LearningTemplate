@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.script_command import CommandError, ScriptContext  # noqa: E402
-from verify.check_next_done import NextDoneCommand, find_remaining, remove_lines  # noqa: E402
+from verify.check_next_done import NextDoneCommand, find_remaining, keep_written_lines, remove_lines  # noqa: E402
 from environment_setup.commit_message import find_problems  # noqa: E402
 
 BASE = """# 할 일
@@ -50,6 +50,12 @@ class NextDoneTest(unittest.TestCase):
         remaining, warning = find_remaining([MESSAGE.format("보안")], BASE, head)
         self.assertEqual(remaining, ["- **[코드] 보안:** 압축 풀기 검사."])
         self.assertEqual(warning, [])
+
+    def test_line_written_after_the_commit_passes(self) -> None:
+        line = "- 서버 배포 쿠킹을 고친다."
+        commits = [("old", MESSAGE.format("서버"))]
+        self.assertEqual(keep_written_lines([line], commits, lambda sha: BASE), [])
+        self.assertEqual(keep_written_lines([line], commits, lambda sha: BASE + line + "\n"), [line])
 
     def test_remove_lines_drops_only_the_remaining_line(self) -> None:
         remaining, _ = find_remaining([MESSAGE.format("렌더러 규격")], BASE, BASE)
