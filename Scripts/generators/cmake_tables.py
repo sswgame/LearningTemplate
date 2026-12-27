@@ -17,7 +17,7 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 from common import project_constants as config_constants
 from common.cpp_text import read_xml_catalog_roots
 from common.include_graph import QUOTED_INCLUDE
-from common.layer_rules import (COMPILED_SUFFIXES, EDITOR_COMMON_FOLDER, EDITOR_ROOT_LAYER, FOLDER_GUARD_SECTION, MODEL_FOLDER, MODULE_ROOT_FOLDER, find_core_layer,
+from common.layer_rules import (COMPILED_SUFFIXES, EDITOR_GROUP_FOLDERS, EDITOR_ROOT_LAYER, FOLDER_GUARD_SECTION, MODEL_FOLDER, MODULE_ROOT_FOLDER, find_core_layer,
                                 find_layer, get_editor_layer_name, get_layer_table_path, is_view_header, read_core_layer_map, read_layer_table)
 from common.module_manifest import EDITOR_PLUGIN_PREFIX, MANIFEST_SUFFIX
 from common.project_constants import CPP_LAYERED_SUFFIXES, FLAG_ENUM_LINE_PATTERN, REFLECTION_MACRO_LINE_PATTERN, X11_INCLUDE_LINE_PATTERN, XML_CATALOG_ROOT_LINE_PATTERN
@@ -36,7 +36,7 @@ from generators.generator_output import (CodeGenerator, GeneratorError, format_c
 #
 # 표가 폴더와 어긋나도 멈춘다(configure 가 서지 않는다) — 표에 없는 폴더는 층을 정하고 넣고, 폴더가 사라진 줄은 지운다.
 #
-# 층 이름: `Common/<하위 폴더>`(Common 바로 아래 파일은 `Common`), 그 밖의 최상위 폴더, `Source/Editor` 바로 아래 파일은 `<root>`.
+# 층 이름: 묶음 폴더(`EDITOR_GROUP_FOLDERS`)의 `<묶음>/<하위 폴더>`(묶음 바로 아래 파일은 `<묶음>`), 그 밖의 최상위 폴더, `Source/Editor` 바로 아래 파일은 `<root>`.
 # ------------------------------------------------------------------------------
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
@@ -64,12 +64,12 @@ def _list_actual_layers(editor_dir: Path) -> list[str]:
     for child in sorted(editor_dir.iterdir()):
         if not child.is_dir():
             continue
-        if child.name != EDITOR_COMMON_FOLDER:
+        if child.name not in EDITOR_GROUP_FOLDERS:
             list_layer.append(child.name)
             continue
         if any(entry.is_file() for entry in child.iterdir()):
-            list_layer.append(EDITOR_COMMON_FOLDER)
-        list_layer.extend(f"{EDITOR_COMMON_FOLDER}/{entry.name}" for entry in sorted(child.iterdir()) if entry.is_dir())
+            list_layer.append(child.name)
+        list_layer.extend(f"{child.name}/{entry.name}" for entry in sorted(child.iterdir()) if entry.is_dir())
     return list_layer
 
 
@@ -107,7 +107,7 @@ def _read_model_layers(data: dict, root: Path, list_actual: list[str]) -> list[s
         raise GeneratorError(RULE_FILE, "[modelLayer] 가 있어야 한다") from exception
     editor_dir = root / DIR_SOURCE_EDITOR
     for layer, reason in map_model.items():
-        if layer not in list_actual or layer in (EDITOR_ROOT_LAYER, EDITOR_COMMON_FOLDER):
+        if layer not in list_actual or layer in (EDITOR_ROOT_LAYER, *EDITOR_GROUP_FOLDERS):
             raise GeneratorError(RULE_FILE, f"[modelLayer] 의 '{layer}' 는 폴더로 된 에디터 층이 아니다(낡은 줄) — 표에서 지우세요")
         if not reason:
             raise GeneratorError(RULE_FILE, f"[modelLayer] 의 '{layer}': 까닭이 비었다")
@@ -200,8 +200,8 @@ def _read_panel_view_guard(data: dict, root: Path) -> tuple[list[str], list[str]
 
 
 def _has_model_folder(editor_dir: Path, layer: str) -> bool:
-    """층 안에 `Model` 폴더가 있는가. `<root>` · `Common` 은 바로 아래 파일만 층이고 그 아래 폴더는 다른 층이라 늘 없다."""
-    if layer in (EDITOR_ROOT_LAYER, EDITOR_COMMON_FOLDER):
+    """층 안에 `Model` 폴더가 있는가. `<root>` 와 묶음 폴더 층은 바로 아래 파일만 층이고 그 아래 폴더는 다른 층이라 늘 없다."""
+    if layer in (EDITOR_ROOT_LAYER, *EDITOR_GROUP_FOLDERS):
         return False
     folder = editor_dir / layer
     # 파일 목록으로 본다(빈 `Model` 폴더는 git 이 담지 않아 층을 정하지 않는다) — 같은 프로세스의 생성기가 `Source/` 를 한 번만 훑는다
@@ -311,6 +311,7 @@ def generate_editor_layers(output_path: Path) -> None:
     for number in list_layer_number:
         list_folder = [layer for layer in list_actual if map_layer[layer] == number]
         list_line.append(f'set(SW_EDITOR_LAYER_{number}_FOLDERS "{";".join(list_folder)}")')
+    list_line.append(f'set(SW_EDITOR_GROUP_FOLDERS "{";".join(EDITOR_GROUP_FOLDERS)}")')
     list_line.append(f'set(SW_EDITOR_MODEL_LAYERS "{";".join(_read_model_layers(data, root, list_actual))}")')
     list_line.append(f'set(SW_EDITOR_EXTENSION_VIEW_EXEMPT_PATHS "{";".join(rules.list_extension_view_exempt)}")')
     list_line.append(f'set(SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS "{";".join(rules.list_view_exempt_layer)}")')
