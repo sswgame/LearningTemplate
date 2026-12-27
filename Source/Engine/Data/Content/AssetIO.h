@@ -130,6 +130,12 @@ namespace sw
          */
         [[nodiscard]] static optional<uint64> findAssetSize( const AssetID& id );
         /**
+         * @brief 에셋 바이트의 내용 해시입니다(없거나 못 읽으면 nullopt). 찾는 순서는 읽기와 같고 값은 `readTextAsset` 의 `pOutContentHash` 와 같다.
+         * @details 든 결과가 낡았는지 보는 쪽(`AssetReadDigest`)이 묻는다. 낱개 파일은 도장(크기 · 쓰기 시각)이 그대로면 열지 않고(`ContentHashCacheSubsystem`),
+         *          팩 항목과 그 캐시가 없는 호스트는 바이트를 읽어 센다. 읽기 기록(`AssetReadTrace` · `CookJob`)에는 적지 않는다 — 내용을 쓰는 읽기가 아니다.
+         */
+        [[nodiscard]] static optional<uint64> findContentHash( const AssetID& id );
+        /**
          * @brief 에셋이 있는지 검사합니다(VFS 팩 또는 낱개 파일). 찾는 규칙은 읽기와 같습니다 — OS 경로는 오류 로그를 남기고 false 입니다.
          * @param id 에셋 id
          * @return 있으면 true 입니다.
@@ -149,6 +155,8 @@ namespace sw
         // VFS 팩 매니저는 `AssetManager` 가 소유하고 엔진 범위에 건다 — 이 입구는 `engine::findSubsystem<PackManager>()`(서비스 표의 칸)로 읽는다. 정적 칸을 두지 않는다.
 
     private:
+        /** @brief `collectAssets` 의 몸통입니다(읽기 기록 앞). */
+        [[nodiscard]] static AssetFolderListing collectAssetsUnrecorded( const AssetID& folderID, string_view extension, vector<AssetID>& outListID );
         /** @brief 통째로 읽습니다. 못 읽었고 @p pWhat 이 있으면 오류 로그(`AssetIO.BinaryAssetUnreadable`)를 남긴다(`readWholeBinaryAsset` 몸통). */
         [[nodiscard]] static bool readBinaryAssetBytes( const AssetID& id, const utf8* pWhat, vector<uint8>& outBytes );
         /** @brief 못 읽은 바이너리 에셋의 NotFound 오류입니다(`readWholeBinaryAsset` 의 `expected` 갈래). */

@@ -127,6 +127,9 @@ namespace sw
         // --- 쿠킹 세션 ---
         atomic<int32> _cookSessionDepth{ 0 }; ///< 열린 `CookSession` 수(`openCookSession`)
 
+        // --- 읽기 문맥 ---
+        atomic<uint64> _readContextRevision{ 0 }; ///< 같은 id 가 다른 결과로 읽히게 바뀐 횟수(`advanceReadContextRevision`)
+
         // --- 쓰기 정책 ---
         FileWritePolicy::RuleSubscription         _createRuleSubscription{};   ///< 콘텐츠 트리의 새 이름은 소문자(`initialize` 가 건다, 이 객체와 함께 걷힌다)
         FileWritePolicy::CheckoutRuleSubscription _checkoutRuleSubscription{}; ///< 콘텐츠 트리의 읽기 전용은 체크아웃하지 않은 파일(`initialize` 가 건다)
@@ -752,6 +755,16 @@ namespace sw
     bool AssetPaths::isCookSessionOpen() const
     {
         return _pState->_cookSessionDepth.load( std::memory_order_acquire ) > 0;
+    }
+
+    uint64 AssetPaths::getReadContextRevision() const
+    {
+        return _pState->_readContextRevision.load( std::memory_order_acquire );
+    }
+
+    void AssetPaths::advanceReadContextRevision()
+    {
+        _pState->_readContextRevision.fetch_add( 1, std::memory_order_release );
     }
 
     bool AssetPaths::isAssetIDChar( utf8 ch )

@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
+#include "Core/Diagnostics/CacheStats.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -30,6 +31,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetReadTrace.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsHandlerRegistry.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
@@ -750,11 +752,21 @@ namespace sw
         SW_ASSERT( bExposed );
     } );
 
+    struct AudioSoundPlayer::LoadedEvents
+    {
+        string            _path{};    ///< 읽은 라이브러리의 에셋 id
+        AssetReadDigest   _digest{};  ///< 읽으며 기댄 파일(부모 · 프리셋 · 덮어쓰기 층 포함)
+        AudioEventLibrary _library{}; ///< 읽어 프리셋까지 편 정의. 엔진은 올릴 때마다 제 사본을 만든다(`AudioEngine::loadEventLibrary`)
+    };
+
     AudioSoundPlayer::AudioSoundPlayer( AudioSubsystem& audio )
         : _audio{ audio }
         , _oneShotEmitterIDs{}
+        , _pLoadedEvents{}
     {
     }
+
+    AudioSoundPlayer::~AudioSoundPlayer() = default;
 
     SoundPlayingID AudioSoundPlayer::play( const AssetID& assetID, const hashed_string& bus, const GameObject* pClockSource )
     {
@@ -829,10 +841,30 @@ namespace sw
         AudioEngine* pEngine = findEngine();
         if ( pEngine == nullptr )
             return true; // 서지 않은 서비스(헤드리스 하네스)는 낼 소리가 없다
-        AudioEventLibrary library;
-        if ( library.loadFromAsset( assetID ) == false )
+        const hashed_string libraryName = hashed_string( assetID.view() );
+        // 같은 파일이고 읽은 것이 그대로면 읽어 둔 정의를 올린다 — 파일 읽기 · 파싱 · 프리셋 펴기를 다시 하지 않는다. 엔진 쪽 검사와 올리기는 새로 읽은 것과 같은 길이다.
+        const CacheStatsHandle stats        = CacheStats::getOrCreate( kEventLibraryCacheName );
+        const bool             bSameLibrary = _pLoadedEvents != nullptr && PathUtil::isSameAssetID( _pLoadedEvents->_path, assetID.view() );
+        if ( bSameLibrary && _pLoadedEvents->_digest.isCurrent() )
+        {
+            stats.recordHit();
+            AssetReadTrace::replay( _pLoadedEvents->_digest ); // 바깥 기록은 이 라이브러리가 기댄 파일을 그대로 안다
+            return pEngine->loadEventLibrary( libraryName, _pLoadedEvents->_library );
+        }
+        stats.recordMiss();
+        unique_ptr<LoadedEvents> pLoaded = make_unique<LoadedEvents>();
+        {
+            // 기록은 정의를 읽는 동안만 연다 — 엔진에 올릴 때 거는 클립 디코드 요청(비동기)은 정의가 기댄 파일이 아니다.
+            AssetReadTrace trace;
+            if ( pLoaded->_library.loadFromAsset( assetID ) == false )
+                return false;
+            pLoaded->_digest = trace.makeDigest();
+        }
+        if ( pEngine->loadEventLibrary( libraryName, pLoaded->_library ) == false )
             return false;
-        return pEngine->loadEventLibrary( hashed_string( assetID.view() ), library );
+        pLoaded->_path = assetID.str();
+        _pLoadedEvents = std::move( pLoaded );
+        return true;
     }
 
     void AudioSoundPlayer::unloadEvents( string_view path )

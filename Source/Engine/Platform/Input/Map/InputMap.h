@@ -24,10 +24,12 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Math/Math.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetReadTrace.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Core/Key.h"
@@ -198,6 +200,8 @@ namespace sw
         };
         /** @brief 입력 맵 에셋 종류입니다(등록은 `InputMap.cpp` 의 `SW_ASSET_TYPE` 가 로더를 더한다). 입력 맵 창이 이 접미사 표로 문서를 가른다. */
         static constexpr AssetTypeDesc kAssetType{ "InputMap", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
+        /** @brief `loadSources` 가 읽어 둔 묶음을 다시 썼는지(적중) 새로 읽었는지(실패) 세는 계측 칸의 이름입니다(`CacheStats`). */
+        static constexpr const utf8* kSourceListCacheName = "InputMapSourceList";
 
         InputMap();
 
@@ -223,6 +227,8 @@ namespace sw
          *          맵 전체 값은 `virtualCursor` 하나이고 묶음의 어느 파일이든 한 번만 적는다. 시간 · 거리 문턱과 액션의 기본 레이어는 맵 파일이 정하지 않는다(`InputMapRootParams`).
          *          겹침 · 가상 커서 검사는 다 읽은 맵에 한 번 한다 — 앞 파일끼리의 겹침을 뒤 파일이 풀 수 있으므로 파일마다 보면 거짓 오류가 난다.
          *          언리얼 Enhanced Input 의 매핑 컨텍스트 쌓기 · 유니티 Action Asset 의 맵 켜기 · Godot 의 프로젝트 입력 맵과 견주어 레이어 쌓기로 정했다(규칙은 `docs/agents/DataInheritance.md` "입력 맵 묶음" 절).
+         *          게임 인스턴스가 다시 설 때마다 같은 묶음으로 불린다. 읽은 파일이 모두 그대로면(`AssetReadDigest::isCurrent`) 다시 읽지 않고 지난번에 읽어 검사까지 마친
+         *          정의를 베낀다(`LoadedSourceList`) — 재배치 · 콜백 · 프레임 상태가 붙기 전의 것이라 새로 읽은 맵과 같고, 액션 핸들의 세대도 새로 읽을 때처럼 오른다.
          * @return 모두 읽었고 겹침이 없으면 true 입니다. 실패하면 맵을 비운다(일부만 든 맵으로 게임을 띄우지 않는다).
          */
         [[nodiscard]] bool loadSources( const vector<AssetID>& listAsset );
@@ -918,28 +924,46 @@ namespace sw
             vector<SourceRecord>                        _listSource{};                                     /**< 읽은 파일(묶음 순서). */
             uint32                                      _currentSourceIndex{ 0 };                          /**< 새로 만드는 액션 · 레이어가 속할 파일입니다. 읽기가 끝나면 마지막 파일이라 패널이 새로 만든 것은 묶음의 차이 파일로 간다. */
             InputMapVirtualCursor                       _virtualCursorStick{ InputMapVirtualCursor::Off }; ///< 맵 전체가 켜는 가상 커서(`<InputMap virtualCursor>`. 레이어 값은 `LayerDef`)
+
+            /**
+             * @brief 정의 · 바인딩 · 파일 기록의 사본입니다. 콜백 구독과 액션의 프레임 상태(`ActionEntry::_state`)는 옮기지 않는다 — 구독은 건 쪽의 것이고 사본은 빈 칸으로 선다.
+             * @details 바인딩의 눌림 상태(`BindingEntry::_state`)는 베낀 값이라 장치와 맞지 않는다. 사본을 맵에 끼우는 쪽이 `rebuildBindingStates` 로 다시 잡는다.
+             */
+            [[nodiscard]] MapDef cloneWithoutCallbacks() const;
+        };
+
+        /**
+         * @brief `loadSources` 가 읽어 겹침 검사까지 마친 묶음 한 벌입니다(언리얼이 매핑 컨텍스트 에셋을 메모리에 두어 PIE 를 다시 시작해도 다시 읽지 않는 자리).
+         * @details 읽은 직후의 정의라 재배치 · 콜백 · 프레임 상태가 없다. 맵을 비워도(`clear`) 남고, 같은 묶음을 다시 읽으라 할 때 `_digest` 가 그대로면 `_def` 를 베낀다.
+         */
+        struct LoadedSourceList
+        {
+            vector<AssetID> _listAsset{}; ///< 읽은 묶음(차례 포함)
+            AssetReadDigest _digest{};    ///< 읽으며 기댄 파일(부모 · 덮어쓰기 층 포함)
+            MapDef          _def{};
         };
 
     private:
-        InputSubsystem*            _pInput;
-        MapDef                     _def;
-        vector<LayerStackEntry>    _listLayerStack;     /**< 막지 않는 칸(push 순서, 아래부터) 다음에 막는 칸입니다. */
-        vector<LayerEnableRequest> _listLayerEnable;    /**< 스택 밖에서 켜 둔 요청입니다(`enableLayer`). */
-        uint32                     _bindingRevision;    ///< 바인딩이 바뀔 때마다 오르는 번호입니다(`getBindingRevision`).
-        uint64                     _lastLayerRequestID; /**< 마지막으로 내준 칸 · 요청의 id 입니다(0 은 없음). */
-        InputActionBuffer          _actionBuffer;
-        uint32                     _nextGeneration;
-        InputAccessibilitySettings _accessibility;
-        const InputMap*            _pAccessibilitySource; ///< 설정을 함께 읽는 맵(빌림, 없으면 nullptr — `shareAccessibilitySettings`)
-        float32                    _totalElapsedTime;
-        float32                    _lastDeltaSeconds; ///< 가장 최근 `update` 의 프레임 시간. 프레임 시간 곱 바인딩이 쓴다.
-        optional<InputUserDevices> _userDevices;      /**< 이 맵이 읽는 사용자 장치입니다. 없음이면 모든 장치입니다(`setUserDevices`). */
-        uint8                      _bSuppressBaseActionOnChord : 1;
-        uint8                      _bKeyboardFocusIgnored      : 1; /**< 키보드 포커스와 상관없이 키를 읽습니다(디버그 키 맵). */
-        uint8                      _bReadsToolKeyboard         : 1; /**< 도구 포커스 동안에도 키를 읽습니다(에디터 맵). */
-        uint8                      _bReadsToolShortcut         : 1; /**< 도구 포커스 동안에도 Ctrl · Alt 단축키는 읽습니다(셸 디버그 키 맵). */
-        [[maybe_unused]] uint8     _reservedFlags              : 4;
-        SubscriptionList<>         _layerSubscriptions;  ///< 칸 · 켜기 요청의 구독입니다
-        vector<PendingDispatch>    _listPendingDispatch; ///< `update` 만 쓰는 자리. 프레임마다 할당하지 않으려고 용량을 남겨 둔다
+        InputSubsystem*                    _pInput;
+        MapDef                             _def;
+        shared_ptr<const LoadedSourceList> _pLoadedSourceList;  ///< 마지막으로 성공한 `loadSources` 의 결과. 바꾸지 않는 값이라 맵을 복사해도 함께 쥔다
+        vector<LayerStackEntry>            _listLayerStack;     /**< 막지 않는 칸(push 순서, 아래부터) 다음에 막는 칸입니다. */
+        vector<LayerEnableRequest>         _listLayerEnable;    /**< 스택 밖에서 켜 둔 요청입니다(`enableLayer`). */
+        uint32                             _bindingRevision;    ///< 바인딩이 바뀔 때마다 오르는 번호입니다(`getBindingRevision`).
+        uint64                             _lastLayerRequestID; /**< 마지막으로 내준 칸 · 요청의 id 입니다(0 은 없음). */
+        InputActionBuffer                  _actionBuffer;
+        uint32                             _nextGeneration;
+        InputAccessibilitySettings         _accessibility;
+        const InputMap*                    _pAccessibilitySource; ///< 설정을 함께 읽는 맵(빌림, 없으면 nullptr — `shareAccessibilitySettings`)
+        float32                            _totalElapsedTime;
+        float32                            _lastDeltaSeconds; ///< 가장 최근 `update` 의 프레임 시간. 프레임 시간 곱 바인딩이 쓴다.
+        optional<InputUserDevices>         _userDevices;      /**< 이 맵이 읽는 사용자 장치입니다. 없음이면 모든 장치입니다(`setUserDevices`). */
+        uint8                              _bSuppressBaseActionOnChord : 1;
+        uint8                              _bKeyboardFocusIgnored      : 1; /**< 키보드 포커스와 상관없이 키를 읽습니다(디버그 키 맵). */
+        uint8                              _bReadsToolKeyboard         : 1; /**< 도구 포커스 동안에도 키를 읽습니다(에디터 맵). */
+        uint8                              _bReadsToolShortcut         : 1; /**< 도구 포커스 동안에도 Ctrl · Alt 단축키는 읽습니다(셸 디버그 키 맵). */
+        [[maybe_unused]] uint8             _reservedFlags              : 4;
+        SubscriptionList<>                 _layerSubscriptions;  ///< 칸 · 켜기 요청의 구독입니다
+        vector<PendingDispatch>            _listPendingDispatch; ///< `update` 만 쓰는 자리. 프레임마다 할당하지 않으려고 용량을 남겨 둔다
     };
 } // namespace sw

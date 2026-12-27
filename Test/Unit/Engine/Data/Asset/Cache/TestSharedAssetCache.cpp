@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Diagnostics/CacheStats.h"
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
@@ -301,6 +302,57 @@ SW_TEST_CASE( SharedAssetRefTest, SharedLiveAssetOutlivesItsFirstHolder )
     const SharedAssetRef<SharedAssetCacheTestAsset> foreign = SharedAssetRef<SharedAssetCacheTestAsset>::shareLive( &local );
     SW_EXPECT_TRUE( foreign.get() == &local );
     SW_EXPECT_TRUE( SharedAssetRef<SharedAssetCacheTestAsset>::shareLive( nullptr ) == nullptr );
+}
+
+/**
+ * @brief [SharedAssetCacheTest] 쥐어 두는 입구(`acquireRetained`)는 쥔 쪽이 모두 놓아도 값을 남겨 파일이 그대로면 다시 읽지 않고, 파일이 바뀌면 놓고 새로 읽는지 검증
+ * @details 게임 인스턴스가 다시 설 때마다 같은 카탈로그를 읽고 검사하던 자리다(약한 입구 `acquire` 는 마지막 사용자가 놓으면 값을 버린다).
+ *          "다시 읽지 않았다" 는 같은 객체와 실패(miss) 수로 본다.
+ */
+SW_TEST_CASE( SharedAssetCacheTest, RetainedValueSurvivesReleaseUntilTheFileChanges )
+{
+    using Util = SharedAssetCacheTestUtil;
+    const test::ScopedScratchDomain domain;
+    const string                    id = test::ScopedScratchDomain::makeID( "retained.txt" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "retained.txt" ), "first" ).has_value() );
+
+    const Util::ScopedModuleCache scope;
+    AssetCacheBase* const         pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetKindName );
+    SW_REQUIRE_TRUE( pCache != nullptr );
+    const CacheStatsCounters* const pStats = CacheStats::getOrCreate( Util::Cache::kAssetKindName ).getCounters();
+    SW_REQUIRE_TRUE( pStats != nullptr );
+
+    // 받았다 놓는다 — 게임 인스턴스 하나가 섰다 내려간 것과 같다.
+    const SharedAssetCacheTestAsset* pFirst = nullptr;
+    {
+        const SharedAssetRef<SharedAssetCacheTestAsset> ref = Util::Cache::acquireRetained( id );
+        SW_REQUIRE_TRUE( ref != nullptr );
+        SW_EXPECT_EQUAL( string( "first" ), ref->_text );
+        pFirst = ref.get();
+    }
+    SW_EXPECT_TRUE( pCache->isCached( id ) ); // 캐시가 쥐고 있다
+    const uint64 missCount = pStats->getMissCount();
+
+    // 파일이 그대로면 쥐어 둔 객체를 준다.
+    {
+        const SharedAssetRef<SharedAssetCacheTestAsset> ref = Util::Cache::acquireRetained( id );
+        SW_REQUIRE_TRUE( ref != nullptr );
+        SW_EXPECT_TRUE( ref.get() == pFirst );
+    }
+    SW_EXPECT_EQUAL( missCount, pStats->getMissCount() );
+
+    // 파일이 바뀌면 놓고 새로 읽는다.
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "retained.txt" ), "second" ).has_value() );
+    {
+        const SharedAssetRef<SharedAssetCacheTestAsset> ref = Util::Cache::acquireRetained( id );
+        SW_REQUIRE_TRUE( ref != nullptr );
+        SW_EXPECT_EQUAL( string( "second" ), ref->_text );
+    }
+    SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
+
+    // 낡았을 수 있다는 알림(다시 읽기 · 도메인 떼기 · 합성 문맥 바뀜)은 쥐어 둔 값을 놓는다.
+    pCache->dropRetention();
+    SW_EXPECT_FALSE( pCache->isCached( id ) );
 }
 
 /** @brief [SharedAssetRefTest] 빌린 참조의 스냅숏은 빌린 값을 가리킨다(소유하지 않는다) — 비어 있으면 스냅숏을 쥐는 워커 일감이 null 을 읽었다 */
