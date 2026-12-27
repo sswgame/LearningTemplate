@@ -94,7 +94,7 @@ namespace sw
         SW_ASSERT( path.empty() == false );
         Entry entry;
         entry._name = path;
-        entry._kind = Kind::Clip;
+        entry._type = Type::Clip;
         _listEntry.push_back( entry );
     }
 
@@ -105,7 +105,7 @@ namespace sw
         Entry entry;
         entry._position = position;
         entry._name     = eventName;
-        entry._kind     = Kind::Event;
+        entry._type     = Type::Event;
         _listEntry.push_back( entry );
     }
 
@@ -113,14 +113,14 @@ namespace sw
     {
         for ( const Entry& entry : _listEntry )
         {
-            switch ( entry._kind )
+            switch ( entry._type )
             {
-                case Kind::Clip:
+                case Type::Clip:
                 {
                     (void)GameSound::play( AssetID{ entry._name.c_str() } );
                     break;
                 }
-                case Kind::Event:
+                case Type::Event:
                 {
                     (void)GameSound::postEvent( entry._name, entry._position );
                     break;

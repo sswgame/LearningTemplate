@@ -357,12 +357,12 @@ SW_TEST_CASE( UIAnimationPlayerTest, IntegerPropertiesStayDiscrete )
     SW_REQUIRE_NOT_NULL( pType );
     UIAnimatedProperty health;
     SW_REQUIRE_TRUE( UIAnimatedProperty::resolve( *pType, "_health", health ).has_value() );
-    SW_EXPECT_TRUE( health._kind == UIAnimatedValueKind::Discrete );
+    SW_EXPECT_TRUE( health._type == UIAnimatedValueType::Discrete );
     SW_EXPECT_EQUAL( static_cast<uint8>( 0 ), health._componentCount );
 
     UIAnimatedProperty opacity;
     SW_REQUIRE_TRUE( UIAnimatedProperty::resolve( *pType, "_opacity", opacity ).has_value() );
-    SW_EXPECT_TRUE( opacity._kind == UIAnimatedValueKind::Float );
+    SW_EXPECT_TRUE( opacity._type == UIAnimatedValueType::Float );
     SW_EXPECT_EQUAL( static_cast<uint8>( 1 ), opacity._componentCount );
 
     UIAnimatedProperty offset;
@@ -371,7 +371,7 @@ SW_TEST_CASE( UIAnimationPlayerTest, IntegerPropertiesStayDiscrete )
 
     UIAnimatedProperty rotation; // 회전은 slerp 라 성분 직선 보간으로 받지 않는다
     SW_REQUIRE_TRUE( UIAnimatedProperty::resolve( *pType, "_rotation", rotation ).has_value() );
-    SW_EXPECT_TRUE( rotation._kind == UIAnimatedValueKind::Discrete );
+    SW_EXPECT_TRUE( rotation._type == UIAnimatedValueType::Discrete );
 }
 
 SW_TEST_FILE_END()

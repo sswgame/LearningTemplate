@@ -151,7 +151,7 @@
         {
             "_syntax": "XML",
             "_path": "Content/common/resource/x/text_fields.xml",
-            "_text": "<Scenario>\n\t<GimmickNodeDesc _kind=\"Spawner\" _params=\"maxCount=3; prefab=common/p/a.prefab.xml; offset=0 1 0\"/>\n\t<EditorText value=\"common/data/a.items.xml\"/>\n\t<EditorText value=\"knight\"/>\n\t<MaterialGraphValue _name=\"File\" _value=\"dev/engine/shaders/custom/a.hlsli\"/>\n\t<Node id=\"s\" kind=\"Spawner\" prefab=\"common/p/b.prefab.xml\"/>\n\t<Node id=\"b\" kind=\"Sound\" sound=\"common/s/c.ogg\"/>\n</Scenario>\n",
+            "_text": "<Scenario>\n\t<GimmickNodeDesc _type=\"Spawner\" _params=\"maxCount=3; prefab=common/p/a.prefab.xml; offset=0 1 0\"/>\n\t<EditorText value=\"common/data/a.items.xml\"/>\n\t<EditorText value=\"knight\"/>\n\t<MaterialGraphValue _name=\"File\" _value=\"dev/engine/shaders/custom/a.hlsli\"/>\n\t<Node id=\"s\" type=\"Spawner\" prefab=\"common/p/b.prefab.xml\"/>\n\t<Node id=\"b\" type=\"Sound\" sound=\"common/s/c.ogg\"/>\n</Scenario>\n",
             "_listReference": [
                 {
                     "_line": 2,

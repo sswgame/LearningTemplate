@@ -52,7 +52,7 @@ namespace sw
     struct InteractionEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Joined = 0,
             Left,
@@ -66,7 +66,7 @@ namespace sw
         hashed_string _grade{}; ///< 스킬 체크 성공 등급
         float32       _value{ 0.0f };
         uint32        _participantID{ 0 };
-        Kind          _kind{ Kind::Joined };
+        Type          _type{ Type::Joined };
         uint8         _bNoise{ SW_FALSE };
     };
 
@@ -133,7 +133,7 @@ namespace sw
         void scheduleSkillCheck();
         /** @brief 맞힌 판정 창으로 체크를 끝냅니다. nullptr 이면 창 밖이거나 응답이 없었던 실패입니다. */
         void resolveSkillCheck( const TimingWindow* pWindow );
-        void pushEvent( InteractionEvent::Kind kind, uint32 participantID, float32 value = 0.0f );
+        void pushEvent( InteractionEvent::Type type, uint32 participantID, float32 value = 0.0f );
 
     private:
         PROPERTY( Transient )

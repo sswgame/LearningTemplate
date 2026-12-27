@@ -88,11 +88,11 @@ namespace sw
         }
         const uint32  indexBytes = indexCount * indexStride;
         RHIBufferDesc vertexDesc{};
-        vertexDesc._kind         = RHIBufferKind::Vertex;
+        vertexDesc._type         = RHIBufferType::Vertex;
         vertexDesc._sizeBytes    = static_cast<uint32>( listStreamByte.size() );
         vertexDesc._pInitialData = listStreamByte.data();
         RHIBufferDesc indexDesc{};
-        indexDesc._kind                    = RHIBufferKind::Index;
+        indexDesc._type                    = RHIBufferType::Index;
         indexDesc._sizeBytes               = indexBytes;
         indexDesc._pInitialData            = pIndexBytes;
         const RHIBufferHandle vertexBuffer = pDevice->createBuffer( RHIResourceCreateKey{}, vertexDesc );

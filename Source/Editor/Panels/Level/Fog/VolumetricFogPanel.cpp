@@ -108,7 +108,7 @@ namespace sw::editor
             // 첫 칩은 앞 항목(구분 제목)이 줄을 다 써 늘 새 줄에서 시작한다.
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( chip._view != FogDebugView::None && bVolumeActive == false );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Chip, chip._pLabel, bActive } ) && bActive == false )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonType::Chip, chip._pLabel, bActive } ) && bActive == false )
                     _viewModel.setDebugView( chip._view );
             }
             EditorAutomationTags::recordFormat( "volumetricFog.view.%#", pName );
@@ -131,7 +131,7 @@ namespace sw::editor
         }
         ImGui::TextUnformatted( _viewState._fogObjectName.c_str() );
         // 값은 인스펙터에서 고친다 — 씬의 `FogComponent` 가 정본이고 이 창은 사본을 두지 않는다.
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EditorVolumetricFog", "SelectFog" ), SW_LOCKEY( "EditorVolumetricFog", "SelectFogTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorVolumetricFog", "SelectFog" ), SW_LOCKEY( "EditorVolumetricFog", "SelectFogTip" ) ) ) )
             _viewModel.selectFogObject( _viewState._fogObjectID );
         EditorAutomationTags::record( "volumetricFog.selectFog" );
     }

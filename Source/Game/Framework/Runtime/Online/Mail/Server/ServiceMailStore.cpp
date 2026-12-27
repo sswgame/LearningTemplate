@@ -99,14 +99,14 @@ namespace sw
     bool ServiceMailStore::isValidMessage( const ServiceMailMessage& message )
     {
         const bool bExpiryOk    = message._expires.count() == 0 || message._expires > message._created;
-        const bool bFundingOk   = message._fundingHolder.isValid() && message._fundingHolder._kind != LedgerHolderKind::Sink;
-        const bool bReturnOk    = message._expiryAction != ServiceMailExpiryAction::ReturnToSender || message._fundingHolder._kind == LedgerHolderKind::Account;
+        const bool bFundingOk   = message._fundingHolder.isValid() && message._fundingHolder._type != LedgerHolderType::Sink;
+        const bool bReturnOk    = message._expiryAction != ServiceMailExpiryAction::ReturnToSender || message._fundingHolder._type == LedgerHolderType::Account;
         const bool bRecipientOk = message._recipientAccountID != 0 && message._fundingHolder != LedgerHolder::makeAccount( message._recipientAccountID );
         const bool bArrivalOk   = message._available.count() == 0 || ( message._available >= message._created && ( message._expires.count() == 0 || message._expires > message._available ) );
         // 착불은 다른 계정이 맡긴 첨부에만 있다. 수량이 있으면 자산이 있어야 한다
         const LedgerAssetAmount& due       = message._feeDue;
         const bool               bNoDue    = due._amount == 0 && due._assetID.isEmpty();
-        const bool               bDueValid = due._assetID.isValidAmount( due._amount ) && message._fundingHolder._kind == LedgerHolderKind::Account && message._listAttachment.empty() == false;
+        const bool               bDueValid = due._assetID.isValidAmount( due._amount ) && message._fundingHolder._type == LedgerHolderType::Account && message._listAttachment.empty() == false;
         const bool               bDueOk    = bNoDue || bDueValid;
 
         const bool bInvalidMail = bExpiryOk == false || bFundingOk == false || bReturnOk == false || bRecipientOk == false || bArrivalOk == false || bDueOk == false;
@@ -126,7 +126,7 @@ namespace sw
         {
             if ( attachment._assetID.isValidAmount( attachment._amount ) == false )
                 return false;
-            const bool bMintInstance = fundingHolder._kind == LedgerHolderKind::Mint && attachment._assetID.getKind() == LedgerAssetKind::ItemInstance;
+            const bool bMintInstance = fundingHolder._type == LedgerHolderType::Mint && attachment._assetID.getType() == LedgerAssetType::ItemInstance;
             if ( bMintInstance )
                 return false;
         }
@@ -172,7 +172,7 @@ namespace sw
                                               static_cast<uint64>( Hash::compute( message._idempotencyKey.data(), message._idempotencyKey.size(), TextCase::Exact ) ) };
         const string&            mailKey = mailItemKey.str();
         ServiceTransaction       pending;
-        const bool               bEscrow = message._fundingHolder._kind != LedgerHolderKind::Mint && message._listAttachment.empty() == false;
+        const bool               bEscrow = message._fundingHolder._type != LedgerHolderType::Mint && message._listAttachment.empty() == false;
         if ( bEscrow == false && listFeePosting.empty() == false )
             return LedgerResult::Invalid;
         if ( bEscrow )
@@ -183,7 +183,7 @@ namespace sw
             request._reason           = "mail.send";
             request._time             = message._created;
             request._instigatorID     = message._instigatorID;
-            request._instigatorKind   = message._instigatorKind;
+            request._instigatorType   = message._instigatorType;
             const LedgerHolder escrow = makeEscrowHolder( mailKey );
             if ( addAttachmentLegs( message._listAttachment, message._fundingHolder, escrow, request ) == false )
                 return LedgerResult::Invalid;
@@ -285,7 +285,7 @@ namespace sw
 
     ServiceMailExpiryAction ServiceMailStore::getDefaultExpiryAction( const LedgerHolder& fundingHolder )
     {
-        return fundingHolder._kind == LedgerHolderKind::Account ? ServiceMailExpiryAction::ReturnToSender : ServiceMailExpiryAction::Discard;
+        return fundingHolder._type == LedgerHolderType::Account ? ServiceMailExpiryAction::ReturnToSender : ServiceMailExpiryAction::Discard;
     }
 
     ServiceMailMessage ServiceMailStore::makeMintMessage( uint64 recipientAccountID, string idempotencyKey, UnixMilliseconds now )
@@ -333,7 +333,7 @@ namespace sw
             return false;
         const ServiceMailMessage& message  = stored._message;
         const bool                bStateOk = stored._state != ServiceMailState::Count && message._expiryAction != ServiceMailExpiryAction::Count &&
-                                             message._instigatorKind != LedgerInstigatorKind::Count && message._fundingHolder.isValid();
+                                             message._instigatorType != LedgerInstigatorType::Count && message._fundingHolder.isValid();
         if ( bStateOk == false )
             return false; // 누구도 가질 수 없는 값 · 규칙 밖 보유자다
         outRecord._message           = std::move( stored._message );

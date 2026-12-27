@@ -129,7 +129,7 @@ namespace
                 return settings;
             const string& failStage = kitConfig._failStage;
             if ( failStage == "init" )
-                return sw::unexpected( Error{ ErrorKind::InvalidArgument, "test init failure" } );
+                return sw::unexpected( Error{ ErrorType::InvalidArgument, "test init failure" } );
             _bFailStart = failStage == "start";
             addKitEvent( kName, "init" );
             return {};
@@ -138,7 +138,7 @@ namespace
         {
             (void)context;
             if ( _bFailStart )
-                return sw::unexpected( Error{ ErrorKind::InvalidArgument, "test start failure" } );
+                return sw::unexpected( Error{ ErrorType::InvalidArgument, "test start failure" } );
             addKitEvent( kName, interfaces.get<ITestDirectory>().isAccountOnline( 7 ) ? "start" : "start-without-directory" );
             return {};
         }
@@ -393,7 +393,7 @@ namespace
             settings._pMetricRegistry                         = &_metricRegistry;
             settings._pTransport                              = _transport.get();
             settings._config._ioThreadCount                   = 0;
-            settings._config._serverKind                      = "game"; // 아래는 온라인 서버 설정 파일의 값 — 필수 칸이다
+            settings._config._serverType                      = "game"; // 아래는 온라인 서버 설정 파일의 값 — 필수 칸이다
             settings._config._region                          = "local";
             settings._config._capacity                        = 100;
             settings._config._maxConnections                  = 4096;
@@ -830,7 +830,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, GameServerIsInTheDirectoryBeforeTheFirs
     CacheStoreRouter&   router = *runtime.getContext()._pRouter;
     const Subscription  owner  = router.createReplySubscription();
     DirectoryIndexTestState probe;
-    router.submit( CacheRequest::makeScoreRange( ServerRecord::IndexKey{ settings._config._serverKind }.view(), 0, 16 ),
+    router.submit( CacheRequest::makeScoreRange( ServerRecord::IndexKey{ settings._config._serverType }.view(), 0, 16 ),
                    owner, [&probe]( const CacheReply& reply )
     { probe.onReply( reply ); } );
     for ( int64 tick = 0; tick < 10 && probe._replyCount == 0; ++tick )

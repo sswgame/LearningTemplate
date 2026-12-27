@@ -36,7 +36,7 @@ namespace sw
     template <typename T>
     class TaskFuture;
 
-    enum class SceneLoadKind : uint8; // Engine/World/Scene/SceneSubsystem.h
+    enum class SceneLoadType : uint8; // Engine/World/Scene/SceneSubsystem.h
 } // namespace sw
 
 namespace sw::editor
@@ -79,7 +79,7 @@ namespace sw::editor
     using EditorAssetsMovedDelegate = Delegate<void( const EditorAssetMoveEvent& )>;
 
     /** @brief UI(메뉴 · 파일 대화상자 · 콘텐츠 브라우저)가 게임 단계에 넘기는 씬 파일 요청의 종류입니다. */
-    enum class EditorSceneFileRequestKind : uint8
+    enum class EditorSceneFileRequestType : uint8
     {
         Open,          ///< 씬 열기(미저장 확인을 거친다 — `EditorSceneFileCommands::tryOpenScene`)
         SaveAs,        ///< 활성 씬을 디스크 경로에 다른 이름으로 저장(`EditorSceneFileCommands::saveActiveSceneAs`)
@@ -93,7 +93,7 @@ namespace sw::editor
      */
     struct EditorSceneFileRequest
     {
-        EditorSceneFileRequestKind _kind{ EditorSceneFileRequestKind::Open };
+        EditorSceneFileRequestType _type{ EditorSceneFileRequestType::Open };
         string                     _path;                                ///< Open: 에셋 id(디스크 경로는 받는 쪽이 `AssetPaths::toAssetID` 로 바꿔 온다), SaveAs: 디스크 절대 경로
         EditorUnsavedChoice        _choice{ EditorUnsavedChoice::None }; ///< UnsavedChoice: 확인 창에서 고른 것
     };
@@ -192,8 +192,8 @@ namespace sw::editor
         void requestOpenPanelByID( string_view panelID );
         /** @brief 열린 패널의 도킹을 풀어 메인 창 밖의 제 OS 창으로 띄우기를 요청합니다(개발 명령 `panel.float` — 보조 창 그리기 · 스왑체인 경로를 시나리오가 본다). */
         void requestFloatPanelByID( string_view panelID );
-        /** @brief 애셋 종류 @p kind 의 문서를 여는 도구 패널(`EditorPanel::getDocumentKind`)을 열기를 요청합니다. */
-        void requestOpenDocumentPanel( const EditorAssetType& kind );
+        /** @brief 애셋 종류 @p type 의 문서를 여는 도구 패널(`EditorPanel::getDocumentType`)을 열기를 요청합니다. */
+        void requestOpenDocumentPanel( const EditorAssetType& type );
         /**
          * @brief 에셋 id @p assetPath 를 문서로 받는 패널을 열기를 요청합니다. 여러 패널이 한 종류(Data)를 나눠 받는 문서의 길이다 — 어느 패널인지는 셸이 고른다(`EditorPanelCollectionSubsystem::findPanelForDocument`).
          * @details 받는 패널이 없으면 포커스만 남는다. 문서 자체는 작업 공간 포커스로 넘기므로 부르는 쪽이 `setFocusedAssetPath` 를 먼저 부른다.
@@ -332,7 +332,7 @@ namespace sw::editor
 
     private:
         /** @brief 씬 로드 요청을 받아 그 파일의 지금 내용을 재어 둡니다. 플레이 중의 이동은 편집 씬이 아니라 재지 않습니다. */
-        void onSceneLoadRequested( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future );
+        void onSceneLoadRequested( const string& scenePath, SceneLoadType type, const TaskFuture<SceneHandle>& future );
         /** @brief 활성 씬 원본 파일의 디스크 자리입니다. 씬이나 원본이 없으면 빈 값입니다. */
         [[nodiscard]] static optional<DiskPath> findActiveSceneFile();
 

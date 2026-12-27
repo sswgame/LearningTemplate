@@ -33,7 +33,7 @@ namespace sw
     /** @struct NavGeometryContribution @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있습니다. */
     struct NavGeometryContribution
     {
-        static constexpr const utf8* kEntryKind = "Nav geometry contributor";
+        static constexpr const utf8* kEntryType = "Nav geometry contributor";
 
         const utf8*                   _pName; ///< 컴포넌트 종류 이름(한 종류를 두 번 올리면 두 자리와 함께 거절한다)
         NavGeometryTypeFunction       _pGetType;

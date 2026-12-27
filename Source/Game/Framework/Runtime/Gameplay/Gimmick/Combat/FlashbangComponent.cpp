@@ -45,7 +45,7 @@ namespace sw
 
             static const hashed_string& getCueName()
             {
-                static const hashed_string s_name( ExplosiveBarrelComponent::kBlastKind );
+                static const hashed_string s_name( ExplosiveBarrelComponent::kBlastType );
                 return s_name;
             }
         };

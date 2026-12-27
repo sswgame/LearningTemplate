@@ -92,7 +92,7 @@ namespace
             const uint8 arrMessage[NetEndpointBenchInternal::kMessageSize] = { NetMessageRange::kGame };
             for ( NetEndpoint& client : _listClient )
             {
-                (void)client.send( NetSendTarget::connection( 0 ), NetChannelKind::Unreliable, arrMessage, NetEndpointBenchInternal::kMessageSize );
+                (void)client.send( NetSendTarget::connection( 0 ), NetChannelType::Unreliable, arrMessage, NetEndpointBenchInternal::kMessageSize );
             }
         }
     };
@@ -151,7 +151,7 @@ SW_TEST_CASE( NetEndpointBenchTest, StepCost, ._tags = "bench", ._disabledReason
             int64          receiveNanos = 0;
             int64          receiveCount = 0;
             int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
+            NetChannelType channel      = NetChannelType::Unreliable;
             SecretBuffer   buffer;
             for ( int32 frame = 0; frame < Internal::kStepCount; ++frame )
             {
@@ -231,7 +231,7 @@ SW_TEST_CASE( NetEndpointBenchTest, HeldUnreliableCost, ._tags = "bench", ._disa
         for ( int32 index = 0; index < messageCount; ++index )
         {
             packet.writeBool( true );
-            packet.writeBits( static_cast<uint32>( NetChannelKind::Unreliable ), 2 );
+            packet.writeBits( static_cast<uint32>( NetChannelType::Unreliable ), 2 );
             packet.writeBool( bAfterReliable );
             if ( bAfterReliable )
                 packet.writeBits( 1u, 16 ); // 신뢰 메시지 0 이 닿은 뒤에 넘긴다
@@ -300,7 +300,7 @@ SW_TEST_CASE( NetEndpointBenchTest, RouterHoldLimitCost, ._tags = "bench", ._dis
                 for ( int32 index = 0; index < NetMessageRouter::kMaxHeldMessages; ++index )
                 {
                     const uint8 arrMessage[] = { NetMessageRange::kGame, static_cast<uint8>( index ) }; // 둘째 바이트가 열쇠다
-                    peers.receive( connectionID, NetChannelKind::ReliableOrdered, arrMessage, static_cast<int32>( sizeof( arrMessage ) ) );
+                    peers.receive( connectionID, NetChannelType::ReliableOrdered, arrMessage, static_cast<int32>( sizeof( arrMessage ) ) );
                 }
             }
             SW_EXPECT_EQUAL( connectionCount * NetMessageRouter::kMaxHeldMessages, router.poll( peers ) );

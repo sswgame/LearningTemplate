@@ -30,9 +30,9 @@ namespace sw
     class Texture2D;
     class XMLNode;
 
-    /** @brief 통계가 값을 받는 방법입니다. 데이터(`kind`)에는 이름 그대로 적습니다. */
+    /** @brief 통계가 값을 받는 방법입니다. 데이터(`type`)에는 이름 그대로 적습니다. */
     ENUM()
-    enum class StatKind : uint8
+    enum class StatType : uint8
     {
         Counter = 0, ///< 더하기만 한다(처치 수, 걸음 수). 줄지 않는다
         Max,         ///< 가장 큰 값을 남긴다(최고 점수, 최대 콤보)
@@ -53,7 +53,7 @@ namespace sw
         PROPERTY( Name = "max", Min = 0.0 )
         float64 _maxValue{ 0.0 }; ///< 0 보다 크면 값의 상한이다. 카운터가 넘치지 않게 하며, Steam 의 maxchange 에 해당한다
         PROPERTY()
-        StatKind _kind{ StatKind::Counter };
+        StatType _type{ StatType::Counter };
     };
 
     /** @brief 업적을 푸는 조건 하나(`<Condition statID threshold>`)입니다. */
@@ -104,13 +104,13 @@ namespace sw
         hashed_string _id{};
         float64       _oldValue{ 0.0 };
         float64       _newValue{ 0.0 };
-        StatKind      _kind{ StatKind::Counter };
+        StatType      _type{ StatType::Counter };
     };
 
     /**
      * @class StatCatalog
-     * @brief `<StatCatalog><Stat id="enemies_killed" kind="Counter" name="Enemies" max="1000000"/><Achievement id="first_blood"><Condition statID="enemies_killed" threshold="1"/></Achievement>…</StatCatalog>` 를 읽습니다.
-     * @details 알 수 없는 `kind` 는 오류이고 그 정의는 뺍니다. 통계 · 업적의 id 가 겹치면 오류이고 파일째 거절합니다(`GameDataXML::addUnique`).
+     * @brief `<StatCatalog><Stat id="enemies_killed" type="Counter" name="Enemies" max="1000000"/><Achievement id="first_blood"><Condition statID="enemies_killed" threshold="1"/></Achievement>…</StatCatalog>` 를 읽습니다.
+     * @details 알 수 없는 `type` 는 오류이고 그 정의는 뺍니다. 통계 · 업적의 id 가 겹치면 오류이고 파일째 거절합니다(`GameDataXML::addUnique`).
      */
     class SW_GAME_API StatCatalog : public XMLCatalog<StatCatalog>
     {
@@ -196,7 +196,7 @@ namespace sw
         /** @brief 값이 있으면 그 주소, 없으면 nullptr 입니다(`hasValue` + `getValue` 의 이중 조회를 한 번으로). */
         const float64* findValue( const hashed_string& id ) const;
         /** @brief 정의를 찾고 종류를 확인합니다. 맞지 않으면 경고를 남기고 nullptr 를 반환합니다. */
-        const StatDef* findDefForUse( const hashed_string& id, StatKind expectedKind, StatKind alternateKind ) const;
+        const StatDef* findDefForUse( const hashed_string& id, StatType expectedType, StatType alternateType ) const;
         /** @brief 값을 바꾸고(상한 적용) 바뀌었으면 알립니다. */
         [[nodiscard]] bool applyValue( const StatDef& def, float64 newValue );
 

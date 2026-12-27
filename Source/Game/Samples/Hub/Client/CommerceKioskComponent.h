@@ -24,7 +24,7 @@ namespace sw
 
     /**
      * @class CommerceKioskComponent
-     * @brief 창구 화면을 여는 클라이언트 컴포넌트입니다. 같은 오브젝트에 `InteractableComponent` 가 있고 `_kind` 를 적으면 상호작용이 그 화면을 엽니다.
+     * @brief 창구 화면을 여는 클라이언트 컴포넌트입니다. 같은 오브젝트에 `InteractableComponent` 가 있고 `_type` 를 적으면 상호작용이 그 화면을 엽니다.
      */
     REFLECT( Category = "FeatureDemo", DisplayName = "Commerce Counter", Tooltip = "Counter screens of the commerce demo on the same object" )
     class CommerceKioskComponent : public Component
@@ -38,8 +38,8 @@ namespace sw
         void onBeginPlay() override;
         void onEndPlay() override;
 
-        /** @brief 창구 @p kind 의 화면을 이 창구가 선 곳(`_place`)으로 엽니다. 시연 컴포넌트가 없거나 시작 전이면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openPanel( const hashed_string& kind );
+        /** @brief 창구 @p type 의 화면을 이 창구가 선 곳(`_place`)으로 엽니다. 시연 컴포넌트가 없거나 시작 전이면 false 입니다. */
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openPanel( const hashed_string& type );
 
         FUNCTION( Watch = "Commerce.PanelOpen", Tooltip = "Whether a commerce panel screen is open" )
         bool isPanelOpen() const { return _screen.find() != nullptr; }
@@ -59,7 +59,7 @@ namespace sw
         PROPERTY( Category = "Counter", DisplayName = "Place", Tooltip = "Where this counter stands (parcels are claimed and jobs handed in here)" )
         hashed_string _place{};
         PROPERTY( Category = "Counter", DisplayName = "Kind", Tooltip = "Panel opened when a character uses this object (empty: dev command only)" )
-        hashed_string _kind{};
+        hashed_string _type{};
         Subscription  _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
         PROPERTY( Transient )
         UIOwnedScreen _screen;

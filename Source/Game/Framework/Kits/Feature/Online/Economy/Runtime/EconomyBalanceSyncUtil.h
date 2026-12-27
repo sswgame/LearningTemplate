@@ -1,9 +1,9 @@
 /**
  * @file EconomyBalanceSyncUtil.h
  * @brief 서버 원장의 잔액을 클라이언트의 `Wallet`(화폐)과 `Inventory`(장비 개체)에 차이만큼 맞춥니다. 원장이 원본이고 둘은 읽기 사본입니다.
- * @details 화폐(`LedgerAssetKind::Currency`)는 지갑 통화로 비춘다. 이름은 `LedgerAssetID::getName` 이다. 게임 고유 자산(Custom)은 건너뛴다.
+ * @details 화폐(`LedgerAssetType::Currency`)는 지갑 통화로 비춘다. 이름은 `LedgerAssetID::getName` 이다. 게임 고유 자산(Custom)은 건너뛴다.
  *          인스턴스 아이템(장비 개체)은 잔액에 상태가 없어 `applyItemsToInventory` 가 지갑의 개체 상태와 함께 비춘다.
- *          쌓이는 아이템(`LedgerAssetKind::Item`)의 수량은 비추지 않는다 — 가방의 로컬 묶음과 가를 표지(`InventorySlot::_instanceID`)가 없어 원장 수량으로 맞추면 로컬 아이템을 지운다.
+ *          쌓이는 아이템(`LedgerAssetType::Item`)의 수량은 비추지 않는다 — 가방의 로컬 묶음과 가를 표지(`InventorySlot::_instanceID`)가 없어 원장 수량으로 맞추면 로컬 아이템을 지운다.
  *          지갑은 `add` 와 `charge` 로 맞추므로 화면 이벤트("+20 Gold")가 그대로 발생하고 빚(환불 회수로 생긴 음수 잔액)도 그대로 반영한다.
  *          @p bSnapshot 이 true 이면 목록에 없는 화폐를 0으로 맞추고 목록에 없는 개체를 뺀다(지갑 전체 응답). 아니면 목록에 포함된 것만 맞춘다(구매, 거래, 우편 응답의 바뀐 잔액).
  *          온라인 게임은 지갑을 로컬에서 바꾸지 않으며 `add` 와 `trySpend` 는 이 클래스만 부른다.

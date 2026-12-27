@@ -46,7 +46,7 @@ SW_TEST_CASE( EditorToolAssetSaveTest, DocumentThatCannotBeReadBackKeepsTheSaved
 
     SequenceAsset     broken;
     SequenceTrackItem item{};
-    item._kind = SequenceItemKind::Spawn; // 프리팹이 없어 다시 읽지 못한다
+    item._type = SequenceItemType::Spawn; // 프리팹이 없어 다시 읽지 못한다
     broken._listItem.push_back( item );
     SW_EXPECT_FALSE( EditorToolAssetCommands::saveToolDocument( writer, broken, path.str() ) );
     fixed_string<constant::buffer::kMax512> checkPath;

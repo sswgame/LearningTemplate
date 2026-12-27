@@ -109,8 +109,8 @@ namespace sw
         return VectorUtil::contains( _listOverridablePath, assetID );
     }
 
-    /** @brief 모드 정책 데이터 종류입니다 — 게임 팩마다 `*.modsupport.xml`(`GamePackDataUtil::tryMakeKindPath`). 데이터 검사가 이 로더로 읽는다. */
-    SW_ASSET_TYPE( ModSupportSettings, AssetTypeDesc::makePackData( ModSupportSettings::kDataKind, AssetTypeLoader::with<ModSupportSettings, &ModSupportSettings::loadFromAsset>() ) );
+    /** @brief 모드 정책 데이터 종류입니다 — 게임 팩마다 `*.modsupport.xml`(`GamePackDataUtil::tryMakeTypePath`). 데이터 검사가 이 로더로 읽는다. */
+    SW_ASSET_TYPE( ModSupportSettings, AssetTypeDesc::makePackData( ModSupportSettings::kDataType, AssetTypeLoader::with<ModSupportSettings, &ModSupportSettings::loadFromAsset>() ) );
 } // namespace sw
 
 #include "ModSupportSettings.cpp.gen.inl"

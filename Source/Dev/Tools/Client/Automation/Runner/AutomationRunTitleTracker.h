@@ -21,7 +21,7 @@ namespace sw
         string_view _baseTitle{};    ///< 평소 창 제목(팩 설정의 창 제목). 비면 제목 앞부분 없이 정보만 쓴다
         string_view _scenarioName{}; ///< 시나리오 이름. 비면 시나리오가 아니라 벤치 실행이다
         string_view _backendName{};  ///< dx12 · dx11 · vulkan · gl 같은 백엔드 이름. 비면 적지 않는다(헤드리스)
-        string_view _stepKind{};     ///< 지금 단계 이름(`Expect` 등). 비면 단계 칸을 적지 않는다
+        string_view _stepType{};     ///< 지금 단계 이름(`Expect` 등). 비면 단계 칸을 적지 않는다
         string_view _benchSummary{}; ///< 벤치 인자 요약(`gv_stressTestMeshes=1000 …`). 시나리오가 없을 때만 쓴다
         uint32      _stepNumber{ 0 };
         uint32      _frame{ 0 };
@@ -37,7 +37,7 @@ namespace sw
         /** @brief `<기본 제목> — <요약>` 을 `kMaxTitleBytes` 안으로 줄여 씁니다(UTF-8 글자 중간을 자르지 않는다). */
         [[nodiscard]] static string makeWindowTitle( const AutomationRunTitleInput& input );
         /** @brief 단계 전환 로그 한 줄 `[Scenario] <이름> step <번호> <단계> frame <F>` 을 씁니다. */
-        [[nodiscard]] static string makeStepLogLine( string_view scenarioName, uint32 stepNumber, string_view stepKind, uint32 frame );
+        [[nodiscard]] static string makeStepLogLine( string_view scenarioName, uint32 stepNumber, string_view stepType, uint32 frame );
         /** @brief `gv_stressTest` 로 시작하는 `이름=값` 글만 골라 이름순으로 공백으로 이어 한 줄로 씁니다. */
         [[nodiscard]] static string makeBenchSummary( vector<string> listPair );
         /**
@@ -102,7 +102,7 @@ namespace sw
         string _initialTitle; ///< 창이 처음 가진 제목(호스트가 평소 제목을 정하지 않았을 때의 평소 제목)
         string _lastBase;     ///< 마지막으로 창에 건 때의 평소 제목(바뀌면 바로 다시 건다)
         string _benchSummary;
-        string _lastStepKind;
+        string _lastStepType;
         uint32 _frame;
         uint32 _lastStepNumber;
         uint8  _bInitialized : 1;

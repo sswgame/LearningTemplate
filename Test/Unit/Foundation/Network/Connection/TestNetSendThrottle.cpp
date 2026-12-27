@@ -64,7 +64,7 @@ namespace
             for ( int32 frameIndex = 0; static_cast<float64>( frameIndex ) * kStep < seconds; ++frameIndex )
             {
                 int32 queuedCount = 0;
-                while ( queuedCount < 8 && cluster.getClient( 0 ).send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableUnordered, payload, NetSendMode::failOnFull() ) )
+                while ( queuedCount < 8 && cluster.getClient( 0 ).send( NetSendTarget::connection( 0 ), NetChannelType::ReliableUnordered, payload, NetSendMode::failOnFull() ) )
                 {
                     ++queuedCount; // 창이 차면 false — 늘 꽉 채워 둔다
                 }

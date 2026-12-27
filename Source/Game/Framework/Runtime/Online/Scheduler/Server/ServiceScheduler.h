@@ -60,7 +60,7 @@ namespace sw
     class ServiceStore;
 
     /** @brief 일정 종류입니다. */
-    enum class ScheduleKind : uint8
+    enum class ScheduleType : uint8
     {
         Daily = 0,
         Weekly,
@@ -78,7 +78,7 @@ namespace sw
         int32            _minuteOfDay{ 0 }; ///< UTC 0..1439
         int32            _dayOfWeek{ 0 };   ///< Weekly 에서 쓴다. 0 은 월요일(ISO)
         Duration         _interval{};       ///< Interval — 1 분 이상
-        ScheduleKind     _kind{ ScheduleKind::Daily };
+        ScheduleType     _type{ ScheduleType::Daily };
     };
 
     /** @brief 차지한 회차 하나입니다. */

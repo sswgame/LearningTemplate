@@ -58,11 +58,11 @@ SW_TEST_CASE( AnimationRewindRecorderTest, NewestFrameStaysNewestAfterAHitch )
     const AnimationDebugState state;
     for ( const float32 deltaSeconds : { 0.5f, 0.5f, 0.6f } ) // 0 · 0.5 · 1.0 초에 기록한다(자리 셋)
     {
-        recorder.recordState( target, AnimationRewindKind::Sprite, state, 0 );
+        recorder.recordState( target, AnimationRewindType::Sprite, state, 0 );
         recorder.endFrame( deltaSeconds );
     }
     recorder.endFrame( 0.6f ); // 기록 없는 프레임 — 0 · 0.5 초를 버려 빈 자리가 둘이다
-    recorder.recordState( target, AnimationRewindKind::Sprite, state, 1 );
+    recorder.recordState( target, AnimationRewindType::Sprite, state, 1 );
     SW_EXPECT_NEAR( 2.2, recorder.getLatestTime(), 1.0e-3 );
     SW_EXPECT_NEAR( 1.0, recorder.getEarliestTime(), 1.0e-3 );
 

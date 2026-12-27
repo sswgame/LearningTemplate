@@ -477,7 +477,7 @@ namespace sw
     {
         using Internal = HPACKDecoderInternal;
         if ( pCursor >= pEnd )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK integer is cut off" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "HPACK integer is cut off" } );
         const uint32 prefixMax = ( 1u << prefixBits ) - 1u;
         // 64 비트로 모아 uint32 를 넘는지 본다 — 32 비트로 모으면 자리 28 의 7 비트가 위로 잘리고 더하기가 감겨 작은 값이 된다.
         uint64 value = static_cast<uint64>( *pCursor++ ) & prefixMax;
@@ -487,13 +487,13 @@ namespace sw
         while ( true )
         {
             if ( pCursor >= pEnd )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK integer is cut off" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "HPACK integer is cut off" } );
             if ( shift > Internal::kMaxIntegerShift )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK integer is too large" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "HPACK integer is too large" } );
             const uint8 byte = *pCursor++;
             value += static_cast<uint64>( byte & 0x7Fu ) << shift;
             if ( value > static_cast<uint64>( 0xFFFFFFFFu ) )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK integer is too large" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "HPACK integer is too large" } );
             shift += 7;
             if ( ( byte & 0x80u ) == 0 )
                 break;
@@ -517,14 +517,14 @@ namespace sw
                 ++bitCount;
                 bAllOnes = bAllOnes && bit == 1u;
                 if ( bitCount > 30 )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK Huffman string has an invalid code" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "HPACK Huffman string has an invalid code" } );
                 const uint64 key   = ( ( static_cast<uint64>( bitCount ) << 32 ) | code ) << 9;
                 const auto   found = std::lower_bound( listLookup.begin(), listLookup.end(), key );
                 if ( found == listLookup.end() || ( *found >> 9 ) != ( key >> 9 ) )
                     continue;
                 const int32 symbol = static_cast<int32>( *found & 0x1FFu );
                 if ( symbol == HPACKDecoderInternal::kEndOfString )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK Huffman string contains the end-of-string symbol" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "HPACK Huffman string contains the end-of-string symbol" } );
                 outText.push_back( static_cast<utf8>( symbol ) );
                 code     = 0;
                 bitCount = 0;
@@ -532,20 +532,20 @@ namespace sw
             }
         }
         if ( 7 < bitCount || bAllOnes == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK Huffman string has invalid padding" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "HPACK Huffman string has invalid padding" } );
         return {};
     }
 
     expected<void> HPACKDecoder::readString( const uint8*& pCursor, const uint8* pEnd, string& outText ) const
     {
         if ( pCursor >= pEnd )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK string is cut off" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "HPACK string is cut off" } );
         const bool             bHuffman = ( *pCursor & 0x80u ) != 0;
         const expected<uint32> length   = readInteger( pCursor, pEnd, 7 );
         if ( length.has_value() == false )
             return unexpected( length.error() );
         if ( *length > static_cast<size_t>( pEnd - pCursor ) )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK string is longer than the block" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "HPACK string is longer than the block" } );
         if ( bHuffman )
         {
             expected<void> decoded = decodeHuffman( pCursor, *length, outText );
@@ -561,7 +561,7 @@ namespace sw
     {
         using Internal = HPACKDecoderInternal;
         if ( index == 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK index 0 is not valid" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "HPACK index 0 is not valid" } );
         if ( index <= Internal::kStaticCount )
         {
             outHeader._name  = HPACKDecoderInternal::kArrStaticEntry[index - 1]._pName;
@@ -570,7 +570,7 @@ namespace sw
         }
         const uint32 dynamicIndex = index - Internal::kStaticCount - 1;
         if ( dynamicIndex >= _listDynamic.size() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK index is outside the tables" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "HPACK index is outside the tables" } );
         outHeader = _listDynamic[dynamicIndex];
         return {};
     }
@@ -621,19 +621,19 @@ namespace sw
                     return found;
                 listBytes += HPACKDecoderInternal::computeEntrySize( header );
                 if ( listBytes > _maxHeaderListBytes )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK header list is larger than the limit" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "HPACK header list is larger than the limit" } );
                 outListHeader.push_back( std::move( header ) );
                 continue;
             }
             if ( ( first & 0xE0u ) == 0x20u ) // 동적 표 크기 갱신
             {
                 if ( outListHeader.size() != firstHeader )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK table size update after a header field" } ); // 블록 머리에만 온다(RFC 7541 4.2)
+                    return unexpected( Error{ ErrorType::InvalidArgument, "HPACK table size update after a header field" } ); // 블록 머리에만 온다(RFC 7541 4.2)
                 const expected<uint32> newLimit = readInteger( pCursor, pEnd, 5 );
                 if ( newLimit.has_value() == false )
                     return unexpected( newLimit.error() );
                 if ( *newLimit > _maxLimit )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK table size update is above the limit we announced" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "HPACK table size update is above the limit we announced" } );
                 _currentLimit = *newLimit;
                 shrinkTo( *newLimit );
                 continue;
@@ -650,7 +650,7 @@ namespace sw
                 return read;
             listBytes += HPACKDecoderInternal::computeEntrySize( header );
             if ( listBytes > _maxHeaderListBytes )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK header list is larger than the limit" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "HPACK header list is larger than the limit" } );
             if ( bIncremental )
                 insert( header );
             outListHeader.push_back( std::move( header ) );

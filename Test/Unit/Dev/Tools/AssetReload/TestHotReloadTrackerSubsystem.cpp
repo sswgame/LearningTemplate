@@ -17,11 +17,11 @@ using namespace sw;
 SW_TEST_CASE( HotReloadTrackerSubsystemTest, TracksStaleAndApplied )
 {
     HotReloadTrackerSubsystem tracker;
-    tracker.record( HotReloadKind::Config, "C:/p/Config/a.json", ReloadResult::NotTracked );
+    tracker.record( HotReloadType::Config, "C:/p/Config/a.json", ReloadResult::NotTracked );
     SW_EXPECT_TRUE( tracker.copyEntries().empty() );
 
-    tracker.record( HotReloadKind::Config, "C:/p/Config/a.json", ReloadResult::Reloaded );
-    tracker.record( HotReloadKind::Config, "C:/p/Config/a.json", ReloadResult::Failed, "bad key\nsecond line" );
+    tracker.record( HotReloadType::Config, "C:/p/Config/a.json", ReloadResult::Reloaded );
+    tracker.record( HotReloadType::Config, "C:/p/Config/a.json", ReloadResult::Failed, "bad key\nsecond line" );
     vector<HotReloadTrackerEntry> listEntry = tracker.copyEntries();
     SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
     SW_EXPECT_TRUE( listEntry[0].isStale() );
@@ -31,7 +31,7 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, TracksStaleAndApplied )
     SW_EXPECT_EQUAL( uint64( 1 ), listEntry[0]._appliedSequence ); // 앞선 성공의 차례 — 지금 이 값으로 돈다
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.countStale() );
 
-    tracker.record( HotReloadKind::Config, "C:/p/Config/a.json", ReloadResult::Reloaded );
+    tracker.record( HotReloadType::Config, "C:/p/Config/a.json", ReloadResult::Reloaded );
     listEntry = tracker.copyEntries();
     SW_EXPECT_FALSE( listEntry[0].isStale() );
     SW_EXPECT_TRUE( listEntry[0]._reason.empty() );
@@ -43,11 +43,11 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, TracksStaleAndApplied )
 SW_TEST_CASE( HotReloadTrackerSubsystemTest, ReportOrdersAndFilters )
 {
     HotReloadTrackerSubsystem tracker;
-    tracker.record( HotReloadKind::Asset, "game/a.material", ReloadResult::Reloaded );
-    tracker.record( HotReloadKind::Shader, "engine/shaders/a.hlsl", ReloadResult::Failed, "error X3000" );
+    tracker.record( HotReloadType::Asset, "game/a.material", ReloadResult::Reloaded );
+    tracker.record( HotReloadType::Shader, "engine/shaders/a.hlsl", ReloadResult::Failed, "error X3000" );
     const vector<HotReloadTrackerEntry> listEntry = tracker.copyEntries();
     SW_REQUIRE_EQUAL( size_t( 2 ), listEntry.size() );
-    SW_EXPECT_TRUE( listEntry[0]._source == HotReloadKind::Shader );
+    SW_EXPECT_TRUE( listEntry[0]._source == HotReloadType::Shader );
 
     const string all = tracker.formatReport( HotReloadReportFilter::All );
     SW_EXPECT_TRUE( all.find( "2 path(s), 1 stale" ) != string::npos );
@@ -66,7 +66,7 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, CapacityEvictsOldest )
     {
         fixed_string<constant::buffer::kMax32> path;
         formatstring( path, "game/%#", index );
-        tracker.record( HotReloadKind::Asset, path.view(), ReloadResult::Reloaded );
+        tracker.record( HotReloadType::Asset, path.view(), ReloadResult::Reloaded );
     }
     const vector<HotReloadTrackerEntry> listEntry = tracker.copyEntries();
     SW_EXPECT_EQUAL( size_t( HotReloadTrackerSubsystem::kMaxPathCount ), listEntry.size() );
@@ -83,32 +83,32 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, CapacityEvictsOldest )
 SW_TEST_CASE( HotReloadTrackerSubsystemTest, BatchFoldsVariantsPerPath )
 {
     HotReloadTrackerSubsystem tracker;
-    tracker.recordBatch( HotReloadKind::Shader, {
-                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", "PSMain: undeclared\nmore",    ReloadBatchResultKind::Failed},
-                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl",                         {}, ReloadBatchResultKind::Unchanged},
-                                                    ReloadBatchResult{  "engine/shaders/other.hlsl",                         {}, ReloadBatchResultKind::Unchanged}
+    tracker.recordBatch( HotReloadType::Shader, {
+                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", "PSMain: undeclared\nmore",    ReloadBatchResultType::Failed},
+                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl",                         {}, ReloadBatchResultType::Unchanged},
+                                                    ReloadBatchResult{  "engine/shaders/other.hlsl",                         {}, ReloadBatchResultType::Unchanged}
     } );
-    SW_EXPECT_TRUE( tracker.isStale( HotReloadKind::Shader, "scratch/s/shaders/glow.hlsl" ) );
+    SW_EXPECT_TRUE( tracker.isStale( HotReloadType::Shader, "scratch/s/shaders/glow.hlsl" ) );
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.countStale() );
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.getFailedCount() );                         // 파일 하나의 실패다
-    SW_EXPECT_EQUAL( uint32( 1 ), tracker.getAttemptCount( HotReloadKind::Shader ) ); // 바뀌지 않은 낡지 않은 파일은 적지 않는다
+    SW_EXPECT_EQUAL( uint32( 1 ), tracker.getAttemptCount( HotReloadType::Shader ) ); // 바뀌지 않은 낡지 않은 파일은 적지 않는다
     vector<HotReloadTrackerEntry> listEntry = tracker.copyEntries();
     SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
     SW_EXPECT_EQUAL( string( "PSMain: undeclared" ), listEntry[0]._reason );
 
     // 되돌리면 변형이 모두 이전 바이트와 같다 — 낡음이 풀린다.
-    tracker.recordBatch( HotReloadKind::Shader, {
-                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", {}, ReloadBatchResultKind::Unchanged},
-                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", {}, ReloadBatchResultKind::Unchanged}
+    tracker.recordBatch( HotReloadType::Shader, {
+                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", {}, ReloadBatchResultType::Unchanged},
+                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", {}, ReloadBatchResultType::Unchanged}
     } );
     SW_EXPECT_EQUAL( uint32( 0 ), tracker.countStale() );
 
     // 바뀐 변형과 실패한 변형이 섞이면 실패다.
-    tracker.recordBatch( HotReloadKind::Shader, {
-                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl",            {}, ReloadBatchResultKind::Reloaded},
-                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", "VSMain: bad",   ReloadBatchResultKind::Failed}
+    tracker.recordBatch( HotReloadType::Shader, {
+                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl",            {}, ReloadBatchResultType::Reloaded},
+                                                    ReloadBatchResult{"scratch/s/shaders/glow.hlsl", "VSMain: bad",   ReloadBatchResultType::Failed}
     } );
-    SW_EXPECT_TRUE( tracker.isStale( HotReloadKind::Shader, "scratch/s/shaders/glow.hlsl" ) );
+    SW_EXPECT_TRUE( tracker.isStale( HotReloadType::Shader, "scratch/s/shaders/glow.hlsl" ) );
 }
 
 SW_TEST_FILE_END()

@@ -146,7 +146,7 @@ namespace sw::editor
             return false;
         enqueue( SourceControlOperation::Revert, change._path );
         // 이름 바꾸기는 옛 경로도 HEAD 로 되돌려야 원래 파일이 돌아온다
-        if ( change._kind == SourceControlChangeKind::Renamed && change._originalPath.empty() == false )
+        if ( change._type == SourceControlChangeType::Renamed && change._originalPath.empty() == false )
             enqueue( SourceControlOperation::Revert, change._originalPath );
         return true;
     }

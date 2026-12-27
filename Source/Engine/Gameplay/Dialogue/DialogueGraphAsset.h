@@ -35,7 +35,7 @@ namespace sw
      *          테이블은 static_assert 가, 러너의 switch 는 -Wswitch-enum 오류가 누락을 알려 준다.
      */
     ENUM()
-    enum class DialogueAssetNodeKind : uint8
+    enum class DialogueAssetNodeType : uint8
     {
         Start = 0,
         Dialogue,
@@ -105,19 +105,19 @@ namespace sw
     };
 
     /**
-     * @brief 노드 종류 테이블입니다. 종류마다 항목이 하나이고, 순서는 `DialogueAssetNodeKind` 값 순서입니다.
+     * @brief 노드 종류 테이블입니다. 종류마다 항목이 하나이고, 순서는 `DialogueAssetNodeType` 값 순서입니다.
      * @details 에셋 이름 해석, 런타임 진행(`DialogueCursor`), 에디터 그리기, 추가 메뉴, 인스펙터가 모두 이 테이블을 읽는다.
      */
-    inline constexpr auto kArrDialogueNodeInfo = EnumArray<DialogueAssetNodeKind, DialogueNodeInfo>::makeKeyed( {
-        {    DialogueAssetNodeKind::Start,                         { "Start", "", float4( 0.2f, 0.9f, 0.3f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::None, false, false, false, 0 }},
-        { DialogueAssetNodeKind::Dialogue,   { "Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Next, DialogueNodeBody::Text, true, true, true, 0 }},
-        {   DialogueAssetNodeKind::Choice,            { "Choice", "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ), DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice, DialogueNodeBody::Text, true, true, true, 2 }},
-        {   DialogueAssetNodeKind::Branch,   { "Branch", "flag(visited) == 1", float4( 1.0f, 0.8f, 0.2f, 1.0f ), DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::Condition, true, false, true, 0 }},
-        {   DialogueAssetNodeKind::Action,            { "Action", "event(ready)", float4( 0.2f, 0.9f, 0.9f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::Action, true, false, true, 0 }},
-        {      DialogueAssetNodeKind::End,                                  { "End", "", float4( 0.9f, 0.3f, 0.3f, 1.0f ), DialogueNodeFlow::Finish, DialogueNodeOutput::None, DialogueNodeBody::None, true, false, true, 0 }},
-        {DialogueAssetNodeKind::Statement, { "Statement", "Enter testimony...", float4( 1.0f, 0.6f, 0.4f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Testimony, DialogueNodeBody::Text, true, true, true, 0 }},
-        {    DialogueAssetNodeKind::Check,                           { "Check", "", float4( 0.9f, 0.9f, 0.9f, 1.0f ), DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::None, true, false, true, 0 }},
-    } ); // DialogueAssetNodeKind 을 늘리고 줄을 잊거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 멈춘다
+    inline constexpr auto kArrDialogueNodeInfo = EnumArray<DialogueAssetNodeType, DialogueNodeInfo>::makeKeyed( {
+        {    DialogueAssetNodeType::Start,                         { "Start", "", float4( 0.2f, 0.9f, 0.3f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::None, false, false, false, 0 }},
+        { DialogueAssetNodeType::Dialogue,   { "Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Next, DialogueNodeBody::Text, true, true, true, 0 }},
+        {   DialogueAssetNodeType::Choice,            { "Choice", "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ), DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice, DialogueNodeBody::Text, true, true, true, 2 }},
+        {   DialogueAssetNodeType::Branch,   { "Branch", "flag(visited) == 1", float4( 1.0f, 0.8f, 0.2f, 1.0f ), DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::Condition, true, false, true, 0 }},
+        {   DialogueAssetNodeType::Action,            { "Action", "event(ready)", float4( 0.2f, 0.9f, 0.9f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::Action, true, false, true, 0 }},
+        {      DialogueAssetNodeType::End,                                  { "End", "", float4( 0.9f, 0.3f, 0.3f, 1.0f ), DialogueNodeFlow::Finish, DialogueNodeOutput::None, DialogueNodeBody::None, true, false, true, 0 }},
+        {DialogueAssetNodeType::Statement, { "Statement", "Enter testimony...", float4( 1.0f, 0.6f, 0.4f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Testimony, DialogueNodeBody::Text, true, true, true, 0 }},
+        {    DialogueAssetNodeType::Check,                           { "Check", "", float4( 0.9f, 0.9f, 0.9f, 1.0f ), DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::None, true, false, true, 0 }},
+    } ); // DialogueAssetNodeType 을 늘리고 줄을 잊거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 멈춘다
 
     /** @brief 노드의 화자 칸이 이 값이면 화자가 없습니다. */
     inline constexpr uint32 kDialogueNoSpeaker = 0;
@@ -173,7 +173,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Node id, unique in the graph and 1 or more" )
         uint32 _id{ 0 };
         PROPERTY( Required, Tooltip = "Node type" )
-        DialogueAssetNodeKind _type{ DialogueAssetNodeKind::Dialogue };
+        DialogueAssetNodeType _type{ DialogueAssetNodeType::Dialogue };
         /** @brief 화자(`DialogueGraphAsset::_listSpeaker` 의 id)입니다. 0 은 화자 없음이다. 이름으로 씬 오브젝트를 찾지 않는다 — 어느 오브젝트인지는 러너의 화자 표가 정한다. */
         PROPERTY( Tooltip = "Speaker id of the graph's speaker list (0: no speaker)" )
         uint32 _speaker{ kDialogueNoSpeaker };
@@ -275,9 +275,9 @@ namespace sw
         static constexpr AssetTypeDesc kAssetType{ "DialogueGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief 노드 타입의 화면 이름을 반환합니다. 모르는 값이면 "Unknown" 입니다. */
-        static const utf8* nodeTypeName( DialogueAssetNodeKind type );
+        static const utf8* nodeTypeName( DialogueAssetNodeType type );
         /** @brief 노드 타입의 특성 줄입니다. 범위 밖 값이면 nullptr 입니다. */
-        static const DialogueNodeInfo* findNodeInfo( DialogueAssetNodeKind type );
+        static const DialogueNodeInfo* findNodeInfo( DialogueAssetNodeType type );
 
         // ------------------------------------------------------------------------------
         // 핀 번호 계약: 이 파일이 기준이다.

@@ -45,7 +45,7 @@ namespace sw
     {
         /**
          * @struct LayoutTypeAnalyzer
-         * @brief 레이아웃 스키마용으로 필드 타입을 인코딩 종류(`LayoutValueKind`)에 맞춰 분류합니다.
+         * @brief 레이아웃 스키마용으로 필드 타입을 인코딩 종류(`LayoutValueType`)에 맞춰 분류합니다.
          * @details 선언(clang 타입)에서 읽습니다. 다른 헤더의 열거형 · 구조체도 이 번역 단위 안에 선언이 있으므로 같은 길로 읽습니다.
          *          표 밖의 타입은 오류가 아닙니다. 그 타입의 스키마가 없을 뿐이고, 스키마가 필요한 등록 API 가 이유와 함께 멈춥니다.
          */
@@ -60,22 +60,22 @@ namespace sw
             static void fillLayoutSchemaFacts( CXCursor cursor, CXType fieldType, ParsedPropertyInfo& prop, const ParserSession& session );
 
             /**
-             * @brief 상태 선언 멤버의 값 형식 @p type(사용자 별칭을 벗긴 선언 타입)이 형식 정보까지 든 개발 구성 칸(`DevPropertyKind::Value`)이 될 수 있는지 봅니다. 오류를 내지 않는다.
+             * @brief 상태 선언 멤버의 값 형식 @p type(사용자 별칭을 벗긴 선언 타입)이 형식 정보까지 든 개발 구성 칸(`DevPropertyCategory::Value`)이 될 수 있는지 봅니다. 오류를 내지 않는다.
              * @details 받는 것: 성분 규칙이 있는 내장(수 · 벡터 · 사원수 · 각 · 색), bool, 글, `ENUM()` 열거형, 그 `vector`(한 겹, bool 원소 제외).
              *          그 밖(포인터 · optional · unique_ptr · atomic · 핸들 · 시간 길이 · 반사 구조체 · REFLECT 없는 형식 · 맵)은 자리만 든 칸(`isOpaqueDevPropertyValue`)이다.
              *          반사 구조체 · 경로 · 핸들에 형식 정보를 주지 않는 까닭은 칸 걷기(에셋 경로 프리로드 · 참조 찾기 · 데이터 검증)가 개발 구성에서만 그 값을 보게 되지 않게 해서다.
              */
             static bool isDevPropertyValue( CXType type, const ParserSession& session, bool bElement );
             /**
-             * @brief @p type 이 자리(오프셋)만 든 개발 구성 칸(`DevPropertyKind::Opaque`)이 될 수 있는지 봅니다. 참조 · const · C 배열이 아니면 된다.
+             * @brief @p type 이 자리(오프셋)만 든 개발 구성 칸(`DevPropertyCategory::Opaque`)이 될 수 있는지 봅니다. 참조 · const · C 배열이 아니면 된다.
              * @details 테스트가 `getValuePointer<T>` 로 읽는다. 참조는 `offsetof` 가 없고, const · C 배열은 형식 이름이 C++ 철자로 남지 않아 뺀다.
              */
             static bool isOpaqueDevPropertyValue( CXType type );
 
         private:
             static constexpr ReadLimits kLayoutTypeLimits = ReadLimits::depthOnly( 4 ); ///< 컨테이너 원소로 내려가는 중첩 상한
-            static bool                 isLayoutIntegerKind( CXTypeKind kind ) noexcept;
-            static bool                 isLayoutPointerKind( CXTypeKind kind ) noexcept;
+            static bool                 isLayoutIntegerType( CXTypeKind typeKind ) noexcept;
+            static bool                 isLayoutPointerType( CXTypeKind typeKind ) noexcept;
             /** @brief 열거형 선언에서 열거자 · `ENUM( Count, Flags )` 를 읽습니다. 다른 헤더의 열거형이면 그 헤더의 수집이 애노테이션 오류를 알립니다. */
             static shared_ptr<ParsedLayoutEnum> collectLayoutEnum( CXCursor declaration, const ParserSession& session );
             /**
@@ -89,22 +89,22 @@ namespace sw
 
         shared_ptr<ParsedLayoutType> LayoutTypeAnalyzer::makeIneligibleLayoutType( shared_ptr<ParsedLayoutType> type, const string_view reason )
         {
-            type->_kind   = LayoutValueKind::Ineligible;
+            type->_type   = LayoutValueType::Ineligible;
             type->_reason = string( reason );
             return type;
         }
 
-        bool LayoutTypeAnalyzer::isLayoutIntegerKind( const CXTypeKind kind ) noexcept
+        bool LayoutTypeAnalyzer::isLayoutIntegerType( const CXTypeKind typeKind ) noexcept
         {
-            return kind == CXType_Char_S || kind == CXType_SChar || kind == CXType_Char_U || kind == CXType_UChar || kind == CXType_Short ||
-                   kind == CXType_UShort || kind == CXType_Int || kind == CXType_UInt || kind == CXType_Long || kind == CXType_ULong ||
-                   kind == CXType_LongLong || kind == CXType_ULongLong;
+            return typeKind == CXType_Char_S || typeKind == CXType_SChar || typeKind == CXType_Char_U || typeKind == CXType_UChar || typeKind == CXType_Short ||
+                   typeKind == CXType_UShort || typeKind == CXType_Int || typeKind == CXType_UInt || typeKind == CXType_Long || typeKind == CXType_ULong ||
+                   typeKind == CXType_LongLong || typeKind == CXType_ULongLong;
         }
 
-        bool LayoutTypeAnalyzer::isLayoutPointerKind( const CXTypeKind kind ) noexcept
+        bool LayoutTypeAnalyzer::isLayoutPointerType( const CXTypeKind typeKind ) noexcept
         {
-            return kind == CXType_Pointer || kind == CXType_LValueReference || kind == CXType_RValueReference || kind == CXType_MemberPointer ||
-                   kind == CXType_BlockPointer || kind == CXType_ObjCObjectPointer;
+            return typeKind == CXType_Pointer || typeKind == CXType_LValueReference || typeKind == CXType_RValueReference || typeKind == CXType_MemberPointer ||
+                   typeKind == CXType_BlockPointer || typeKind == CXType_ObjCObjectPointer;
         }
 
         shared_ptr<ParsedLayoutEnum> LayoutTypeAnalyzer::collectLayoutEnum( const CXCursor declaration, const ParserSession& session )
@@ -135,37 +135,37 @@ namespace sw
             if ( kLayoutTypeLimits.allowsDepth( depth ) == false )
                 return makeIneligibleLayoutType( result, "containers nested too deeply" );
 
-            const CXTypeKind kind = canonical.kind;
-            if ( kind == CXType_Bool )
+            const CXTypeKind typeKind = canonical.kind;
+            if ( typeKind == CXType_Bool )
             {
-                result->_kind = LayoutValueKind::Bool;
+                result->_type = LayoutValueType::Bool;
                 return result;
             }
-            if ( isLayoutIntegerKind( kind ) )
+            if ( isLayoutIntegerType( typeKind ) )
             {
-                result->_kind = LayoutValueKind::Integer;
+                result->_type = LayoutValueType::Integer;
                 return result;
             }
-            if ( kind == CXType_Float || kind == CXType_Double )
+            if ( typeKind == CXType_Float || typeKind == CXType_Double )
             {
-                result->_kind = ( kind == CXType_Float ) ? LayoutValueKind::Float32 : LayoutValueKind::Float64;
+                result->_type = ( typeKind == CXType_Float ) ? LayoutValueType::Float32 : LayoutValueType::Float64;
                 return result;
             }
-            if ( kind == CXType_Enum )
+            if ( typeKind == CXType_Enum )
             {
-                result->_kind = LayoutValueKind::Enum;
+                result->_type = LayoutValueType::Enum;
                 result->_enum = collectLayoutEnum( CursorReader::getTypeDefinition( canonical ), session );
                 return result;
             }
-            if ( kind == CXType_ConstantArray )
+            if ( typeKind == CXType_ConstantArray )
             {
-                result->_kind    = LayoutValueKind::StaticArray;
+                result->_type    = LayoutValueType::StaticArray;
                 result->_element = classifyLayoutType( clang_getArrayElementType( canonical ), session, depth + 1 );
                 return result;
             }
-            if ( isLayoutPointerKind( kind ) )
+            if ( isLayoutPointerType( typeKind ) )
                 return makeIneligibleLayoutType( result, "pointer or reference" );
-            if ( kind != CXType_Record )
+            if ( typeKind != CXType_Record )
                 return makeOutsideTableType( result );
 
             // 형식의 정체는 선언의 FQN(템플릿이면 기본 템플릿)으로 가른다 — 정규 철자의 머리를 견주면 표준 라이브러리 구현(인라인 이름공간 · 기본 인자)마다 철자가 다르다.
@@ -173,30 +173,30 @@ namespace sw
             // 글은 문자 원소가 `char` 인 문자열 템플릿이다 — 넓은 문자(`wchar_t` · `char16_t`) 문자열은 인코딩 표 밖이다.
             if ( CursorReader::isTextStringType( canonical ) )
             {
-                result->_kind = LayoutValueKind::String;
+                result->_type = LayoutValueType::String;
                 return result;
             }
             if ( identity == typeidentity::kDynamicBitset )
             {
-                result->_kind = LayoutValueKind::Bitset;
+                result->_type = LayoutValueType::Bitset;
                 return result;
             }
             // 시각은 메모리가 int64 틱 하나다 — int64 칸과 같은 정수 칸으로 싣는다. 원소 자리(`vector<UnixMilliseconds>`)는 별칭 이름이 없어 정체로 가른다.
             if ( identity == typeidentity::kTimePoint )
             {
-                result->_kind = LayoutValueKind::Integer;
+                result->_type = LayoutValueType::Integer;
                 return result;
             }
             // 남은 시간은 메모리가 float32 초 하나라(`Countdown.h` 의 static_assert) 칸 자리의 float32 칸으로 싣는다. 형식 등록의 범위 검사가 Countdown 을 읽지 못해 Min · Max 를 적으면 등록에서 멈춘다.
             if ( identity == typeidentity::kCountdown )
             {
-                result->_kind = LayoutValueKind::Float32;
+                result->_type = LayoutValueType::Float32;
                 return result;
             }
             // 시간 길이는 메모리가 int64 나노초 하나라 정수 칸으로 싣는다(`getLayoutScalarType< Duration >` 이 Int64). 숫자 경계는 `PROPERTY( Units = … )` 의 단위로 적혀 생성기가 나노초로 바꾼다.
             if ( identity == typeidentity::kDuration )
             {
-                result->_kind      = LayoutValueKind::Integer;
+                result->_type      = LayoutValueType::Integer;
                 result->_bDuration = SW_TRUE;
                 return result;
             }
@@ -208,7 +208,7 @@ namespace sw
                 const bool bMath = pTraits->_layout == ReflectBuiltinLayout::Float32 || pTraits->_layout == ReflectBuiltinLayout::Int32;
                 if ( bMath )
                 {
-                    result->_kind           = LayoutValueKind::Math;
+                    result->_type           = LayoutValueType::Math;
                     result->_listMathMember = pTraits->_listMember;
                     result->_bIntegerMath   = pTraits->_layout == ReflectBuiltinLayout::Int32 ? SW_TRUE : SW_FALSE;
                     return result;
@@ -216,7 +216,7 @@ namespace sw
                 // 각은 메모리가 라디안 float32 하나다 — 압축 타입 표시보다 먼저 float32 칸으로 분류한다(경계 변환은 `LayoutSchemaGeneratorInternal::emitProperty`).
                 if ( pTraits->_layout == ReflectBuiltinLayout::Angle )
                 {
-                    result->_kind   = LayoutValueKind::Float32;
+                    result->_type   = LayoutValueType::Float32;
                     result->_bAngle = SW_TRUE;
                     return result;
                 }
@@ -235,21 +235,21 @@ namespace sw
             const bool bArray  = VectorUtil::contains( typeidentity::kArrArrayTemplate, identity );
             if ( bVector || bArray )
             {
-                result->_kind    = bVector ? LayoutValueKind::Vector : LayoutValueKind::StaticArray;
+                result->_type    = bVector ? LayoutValueType::Vector : LayoutValueType::StaticArray;
                 result->_element = classifyLayoutType( clang_Type_getTemplateArgumentAsType( canonical, 0 ), session, depth + 1 );
                 return result;
             }
             // `EnumArray<E, T>` 의 본문은 `T[열거자 수]` 와 같다(개수 없이 원소 N 개). 스키마 해시는 칸 철자를 섞어 C 배열과 다르다. 원소는 두 번째 인자다.
             if ( identity == typeidentity::kEnumArray )
             {
-                result->_kind    = LayoutValueKind::StaticArray;
+                result->_type    = LayoutValueType::StaticArray;
                 result->_element = classifyLayoutType( clang_Type_getTemplateArgumentAsType( canonical, 1 ), session, depth + 1 );
                 return result;
             }
             const CXCursor declaration = clang_getTypeDeclaration( canonical );
             if ( CursorReader::isReflectedRecord( declaration ) )
             {
-                result->_kind               = LayoutValueKind::Reflect;
+                result->_type               = LayoutValueType::Reflect;
                 result->_fullyQualifiedName = CursorReader::makeFullyQualifiedName( declaration );
                 return result;
             }
@@ -272,9 +272,9 @@ namespace sw
             prop._layoutType = classifyLayoutType( fieldType, session, 0 );
             if ( prop._bIsBitField == SW_FALSE )
                 return;
-            const LayoutValueKind kind = prop._layoutType->_kind;
-            if ( kind == LayoutValueKind::Bool || kind == LayoutValueKind::Integer )
-                prop._layoutType->_kind = LayoutValueKind::Bool;
+            const LayoutValueType type = prop._layoutType->_type;
+            if ( type == LayoutValueType::Bool || type == LayoutValueType::Integer )
+                prop._layoutType->_type = LayoutValueType::Bool;
             else
                 prop._layoutType = makeIneligibleLayoutType( prop._layoutType, "bit field of a non-integer type" );
         }
@@ -282,17 +282,17 @@ namespace sw
         bool LayoutTypeAnalyzer::isDevPropertyValue( const CXType type, const ParserSession& session, const bool bElement )
         {
             const CXType     canonical  = clang_getCanonicalType( type );
-            const CXTypeKind kind       = canonical.kind;
-            const bool       bValueKind = kind == CXType_Bool || kind == CXType_Float || kind == CXType_Double || kind == CXType_Enum || kind == CXType_Record || isLayoutIntegerKind( kind );
-            if ( bValueKind == false || clang_isConstQualifiedType( canonical ) != 0 )
+            const CXTypeKind typeKind   = canonical.kind;
+            const bool       bValueType = typeKind == CXType_Bool || typeKind == CXType_Float || typeKind == CXType_Double || typeKind == CXType_Enum || typeKind == CXType_Record || isLayoutIntegerType( typeKind );
+            if ( bValueType == false || clang_isConstQualifiedType( canonical ) != 0 )
                 return false;
-            if ( kind == CXType_Enum )
+            if ( typeKind == CXType_Enum )
                 return CursorReader::findPreviousSiblingMarker( CursorReader::getTypeDefinition( canonical ), annotation::kEnum ).empty() == false;
-            if ( kind == CXType_Bool )
+            if ( typeKind == CXType_Bool )
                 return bElement == false; // `vector<bool>` 은 std 구성에서 원소 주소가 없다
-            if ( kind == CXType_Record && CursorReader::isTextStringType( canonical ) )
+            if ( typeKind == CXType_Record && CursorReader::isTextStringType( canonical ) )
                 return true;
-            const bool bVector = kind == CXType_Record && VectorUtil::contains( typeidentity::kArrVectorTemplate, CursorReader::getTypeIdentity( canonical ) );
+            const bool bVector = typeKind == CXType_Record && VectorUtil::contains( typeidentity::kArrVectorTemplate, CursorReader::getTypeIdentity( canonical ) );
             if ( bVector )
             {
                 if ( bElement )
@@ -314,10 +314,10 @@ namespace sw
         bool LayoutTypeAnalyzer::isOpaqueDevPropertyValue( const CXType type )
         {
             const CXType     canonical = clang_getCanonicalType( type );
-            const CXTypeKind kind      = canonical.kind;
-            const bool       bArray    = kind == CXType_ConstantArray || kind == CXType_IncompleteArray || kind == CXType_VariableArray || kind == CXType_DependentSizedArray;
-            const bool       bRef      = kind == CXType_LValueReference || kind == CXType_RValueReference;
-            if ( kind == CXType_Invalid || clang_isConstQualifiedType( canonical ) != 0 )
+            const CXTypeKind typeKind  = canonical.kind;
+            const bool       bArray    = typeKind == CXType_ConstantArray || typeKind == CXType_IncompleteArray || typeKind == CXType_VariableArray || typeKind == CXType_DependentSizedArray;
+            const bool       bRef      = typeKind == CXType_LValueReference || typeKind == CXType_RValueReference;
+            if ( typeKind == CXType_Invalid || clang_isConstQualifiedType( canonical ) != 0 )
                 return false;
             return bArray == false && bRef == false;
         }
@@ -620,16 +620,16 @@ namespace sw
     CXChildVisitResult MemberCollector::memberCollectVisitor( CXCursor cursor, CXCursor, CXClientData data )
     {
         MemberCollector&   collector        = *static_cast<MemberCollector*>( data );
-        const CXCursorKind kind             = clang_getCursorKind( cursor );
-        const bool         bFunction        = kind == CXCursor_CXXMethod || kind == CXCursor_Constructor || kind == CXCursor_FunctionTemplate ||
-                                              kind == CXCursor_FunctionDecl || kind == CXCursor_Destructor;
-        const bool         bExportAttribute = kind == CXCursor_DLLExport || kind == CXCursor_DLLImport || kind == CXCursor_VisibilityAttr;
-        const bool         bBusVersion      = kind == CXCursor_VarDecl && CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), annotation::kBusVersionMember );
-        if ( kind == CXCursor_CXXBaseSpecifier )
+        const CXCursorKind cursorKind       = clang_getCursorKind( cursor );
+        const bool         bFunction        = cursorKind == CXCursor_CXXMethod || cursorKind == CXCursor_Constructor || cursorKind == CXCursor_FunctionTemplate ||
+                                              cursorKind == CXCursor_FunctionDecl || cursorKind == CXCursor_Destructor;
+        const bool         bExportAttribute = cursorKind == CXCursor_DLLExport || cursorKind == CXCursor_DLLImport || cursorKind == CXCursor_VisibilityAttr;
+        const bool         bBusVersion      = cursorKind == CXCursor_VarDecl && CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), annotation::kBusVersionMember );
+        if ( cursorKind == CXCursor_CXXBaseSpecifier )
         {
             collector.collectBase( cursor );
         }
-        else if ( kind == CXCursor_FieldDecl )
+        else if ( cursorKind == CXCursor_FieldDecl )
         {
             string propertySpelling; // `recordField` 가 찾은 PROPERTY 철자를 `collectField` 가 다시 찾지 않게 넘긴다(필드마다 자식 순회 한 번)
             if ( collector.recordField( cursor, propertySpelling ) == StateDeclaration::Property )
@@ -637,7 +637,7 @@ namespace sw
         }
         else if ( bFunction )
         {
-            collector.collectFunctionMember( cursor, kind );
+            collector.collectFunctionMember( cursor, cursorKind );
         }
         else if ( bBusVersion )
         {
@@ -793,7 +793,7 @@ namespace sw
         }
         LayoutTypeAnalyzer::fillLayoutSchemaFacts( cursor, fieldType, prop, session );
         // 끝 표식(`Count`)은 값이 아니라 칸 수라 글 · 바이너리 읽기가 받지 않는다(`EnumInfo::isEndMarker`). 초기값으로 두면 그 칸은 쓴 값을 되읽지 못한다.
-        const bool bEnumWithMarker = prop._layoutType->_kind == LayoutValueKind::Enum && prop._layoutType->_enum != nullptr && prop._layoutType->_enum->_countEnumerator.empty() == false;
+        const bool bEnumWithMarker = prop._layoutType->_type == LayoutValueType::Enum && prop._layoutType->_enum != nullptr && prop._layoutType->_enum->_countEnumerator.empty() == false;
         if ( bEnumWithMarker )
         {
             const string& marker     = prop._layoutType->_enum->_countEnumerator;
@@ -1017,7 +1017,7 @@ namespace sw
         _listMethodSignature.push_back( std::move( signature ) );
     }
 
-    void MemberCollector::collectFunctionMember( const CXCursor cursor, const CXCursorKind kind )
+    void MemberCollector::collectFunctionMember( const CXCursor cursor, const CXCursorKind cursorKind )
     {
         // REFLECT_BODY 마커 함수다. 리플렉트 FUNCTION 이 아니다.
         const string spelling = CursorReader::getCursorSpelling( cursor );
@@ -1031,12 +1031,12 @@ namespace sw
         }
 
         const string functionSpelling = CursorReader::findAnnotateAttribute( cursor, annotation::kFunction._pPrefix );
-        if ( kind == CXCursor_Constructor )
+        if ( cursorKind == CXCursor_Constructor )
         {
             collectConstructor( cursor, functionSpelling );
             return;
         }
-        if ( kind == CXCursor_CXXMethod )
+        if ( cursorKind == CXCursor_CXXMethod )
         {
             recordMethodSignature( cursor, spelling );
             // 값 참조를 돌려주는 메서드의 PROPERTY 는 접근자 프로퍼티다.
@@ -1059,7 +1059,7 @@ namespace sw
         }
 
         // 멤버 함수 템플릿은 인자 타입이 정해지지 않아 등록할 수 없다. 클래스 템플릿과 같이 생성 오류다(건너뛰면 적은 FUNCTION 이 조용히 사라진다).
-        if ( kind == CXCursor_FunctionTemplate && functionSpelling.empty() == false )
+        if ( cursorKind == CXCursor_FunctionTemplate && functionSpelling.empty() == false )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.FUNCTIONMemberFunctionTemplate", CursorReader::makeSourceSite( cursor ), "FUNCTION on a member function template is not supported: %#",
                                     TypeSpelling::joinScope( _pType->_fullyQualifiedName, spelling ) );
@@ -1139,8 +1139,8 @@ namespace sw
         {
             if ( isStateDeclaration( field ) == false )
                 continue;
-            const DevPropertyKind kind = classifyDevProperty( field, listBaseFieldName );
-            if ( kind == DevPropertyKind::None )
+            const DevPropertyCategory category = classifyDevProperty( field, listBaseFieldName );
+            if ( category == DevPropertyCategory::None )
                 continue;
 
             const CXType       fieldType = PropertyResolver::resolvePropertyAlias( field._type, session );
@@ -1153,18 +1153,18 @@ namespace sw
             prop._bIsBitField = clang_Cursor_isBitField( field._cursor ) != 0 ? SW_TRUE : SW_FALSE;
             prop._bTransient  = SW_TRUE; // 병합 목록 밖이라 칸 걷기가 보지 않지만, 칸 하나를 직렬화기에 넘겨도 싣지 않게 표시해 둔다
             // 자리만 든 칸은 컨테이너 정보를 읽지 않는다 — 원소가 반사 형식이 아니어도(반사 안 된 구조체의 vector) 칸이 된다.
-            if ( kind == DevPropertyKind::Value && PropertyResolver::fillContainerDetails( prop, fieldType, session ) == false )
+            if ( category == DevPropertyCategory::Value && PropertyResolver::fillContainerDetails( prop, fieldType, session ) == false )
                 continue;
             LayoutTypeAnalyzer::fillLayoutSchemaFacts( field._cursor, fieldType, prop, session );
             _pType->_listDevProperty.push_back( std::move( prop ) );
         }
     }
 
-    MemberCollector::DevPropertyKind MemberCollector::classifyDevProperty( const CollectedField& field, const vector<string>& listBaseFieldName ) const
+    MemberCollector::DevPropertyCategory MemberCollector::classifyDevProperty( const CollectedField& field, const vector<string>& listBaseFieldName ) const
     {
         const bool bNameTaken = VectorUtil::contains( listBaseFieldName, field._name ) || VectorUtil::contains( _pType->_listRemovedField, field._name );
         if ( bNameTaken || CursorReader::isSpelledInSource( field._cursor, field._name ) == false )
-            return DevPropertyKind::None;
+            return DevPropertyCategory::None;
         const ParserSession& session   = *_pSession;
         const CXType         fieldType = PropertyResolver::resolvePropertyAlias( field._type, session );
         const bool           bValue    = LayoutTypeAnalyzer::isDevPropertyValue( fieldType, session, false );
@@ -1172,11 +1172,11 @@ namespace sw
         {
             // 비트필드는 1 비트 정수 · bool 깃발만 칸이 된다(`collectField` 와 같은 규칙). 자리가 없어 자리만 든 칸도 될 수 없다.
             const bool bFlagBits = clang_getFieldDeclBitWidth( field._cursor ) == 1 && clang_getCanonicalType( fieldType ).kind != CXType_Enum;
-            return bValue && bFlagBits ? DevPropertyKind::Value : DevPropertyKind::None;
+            return bValue && bFlagBits ? DevPropertyCategory::Value : DevPropertyCategory::None;
         }
         if ( bValue )
-            return DevPropertyKind::Value;
-        return LayoutTypeAnalyzer::isOpaqueDevPropertyValue( fieldType ) ? DevPropertyKind::Opaque : DevPropertyKind::None;
+            return DevPropertyCategory::Value;
+        return LayoutTypeAnalyzer::isOpaqueDevPropertyValue( fieldType ) ? DevPropertyCategory::Opaque : DevPropertyCategory::None;
     }
 
     bool MemberCollector::validateStateDeclarations( const CXCursor recordCursor )
@@ -1200,7 +1200,7 @@ namespace sw
         {
             const string owner        = TypeSpelling::joinScope( _pType->_fullyQualifiedName, field._name );
             const bool   bMarked      = field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient;
-            const bool   bDevProperty = bStateType == false && field._declaration == StateDeclaration::Transient && classifyDevProperty( field, listBaseFieldName ) != DevPropertyKind::None;
+            const bool   bDevProperty = bStateType == false && field._declaration == StateDeclaration::Transient && classifyDevProperty( field, listBaseFieldName ) != DevPropertyCategory::None;
             const bool   bUnused      = bMarked && bStateType == false && bDevProperty == false;
             if ( bUnused )
             {

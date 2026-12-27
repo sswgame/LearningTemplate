@@ -334,7 +334,7 @@ namespace sw
         /** @brief 글 커서의 자리를 알립니다. 같은 자리면 아무것도 하지 않는다. 다시 만든 창에도 그대로 적용된다. 창 스레드(메인 스레드)에서만 부릅니다. */
         void setTextInputArea( const WindowTextInputArea& area );
 
-        // ---- 모션 센서(기기 본체 자이로). 값은 `PlatformInputKind::DeviceGyro` 로 온다 ----
+        // ---- 모션 센서(기기 본체 자이로). 값은 `PlatformInputType::DeviceGyro` 로 온다 ----
         /**
          * @brief 자이로(기기 본체 · 패드 자체)를 쓰려는지 알립니다. 가상이 아니다 - 값이 바뀔 때만 `applyMotionSensorWanted` 로 내려간다.
          * @details 원할 때만 센서를 켜고(Android 전력) 웹은 그때만 권한을 청한다. 창 스레드(메인 스레드)에서만 부릅니다.
@@ -487,13 +487,13 @@ namespace sw
 
     protected:
         /**
-         * @brief 네이티브 윈도우 핸들을 반환합니다. 어느 창 시스템의 것인지는 `getSurfaceKind` 가 말한다(Win32 `HWND` · X11 창 ID · Wayland `wl_surface*`).
+         * @brief 네이티브 윈도우 핸들을 반환합니다. 어느 창 시스템의 것인지는 `getSurfaceType` 가 말한다(Win32 `HWND` · X11 창 ID · Wayland `wl_surface*`).
          * @details 보호 구역이다 — 바깥에서 `HWND` 나 X11 `Window` 로 읽을 수 있으면 종류를 확인하지 않은 호출이 다시 생긴다. 바깥은 `tryGetWin32Handle` · `tryGetX11Surface` 나 `getSurfaceHandle`(종류와 함께 읽는 RHI) 를 쓴다.
          */
         virtual void* getNativeHandle() const = 0;
 
         /**
-         * @brief 네이티브 디스플레이 연결을 반환합니다. 없으면 nullptr. 어느 창 시스템의 것인지는 `getSurfaceKind` 가 말한다.
+         * @brief 네이티브 디스플레이 연결을 반환합니다. 없으면 nullptr. 어느 창 시스템의 것인지는 `getSurfaceType` 가 말한다.
          * @details 보호 구역이다 — 바깥에서 `Display*` 로 읽을 수 있으면 Wayland 의 `wl_display*` 를 읽는 호출이 다시 생긴다. 바깥은 `tryGetX11Surface` 나 `findSurfaceDisplay`(종류와 함께 읽는 RHI) 를 쓴다.
          */
         virtual void* findNativeDisplay() const { return nullptr; }
@@ -530,7 +530,7 @@ namespace sw
         /** @brief 기기 자이로를 켜거나 끕니다. 값이 바뀔 때만 불린다. 순수 가상인 까닭은 `applyTextInputWanted` 와 같다 — 본체 센서가 없는 플랫폼은 재정의해 그렇다고 적는다. */
         virtual void applyMotionSensorWanted( bool bWanted ) = 0;
         /** @brief 조합 · 확정 글을 외부 처리기(`registerCustomMessageHandler`)에 넘깁니다. 플랫폼 창만 부른다. */
-        void dispatchTextInput( WindowTextInputKind kind, string_view text );
+        void dispatchTextInput( WindowTextInputType type, string_view text );
         /** @brief 입력 하나(`PlatformInputEvent`)를 외부 처리기(`registerCustomMessageHandler`)에 넘깁니다. 처리기가 없으면 버린다. 콜백 입력 창(웹 · Android)과 Wayland 창만 부른다. */
         void dispatchPlatformInput( const PlatformInputEvent& input );
         /** @brief 파일 끌어 놓기 사건을 처리기(`registerFileDropHandler`)에 넘깁니다. 처리기가 없으면 버린다. 플랫폼 창만 부른다. */

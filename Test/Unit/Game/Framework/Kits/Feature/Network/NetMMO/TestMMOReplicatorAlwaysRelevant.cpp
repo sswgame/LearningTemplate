@@ -10,7 +10,7 @@
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestKind.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestType.h"
 
 #include <limits>
 
@@ -58,7 +58,7 @@ namespace
         {
             SecretBuffer   buffer;
             int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
+            NetChannelType channel      = NetChannelType::Unreliable;
             for ( int32 tick = 0; tick < tickCount; ++tick )
             {
                 server.update( 1.0f / 20.0f );
@@ -212,7 +212,7 @@ SW_TEST_CASE( MMOReplicatorTest, EnterIsABarrierAndUpdatesFollowIt )
         {
             ++updateCount;
             SW_EXPECT_TRUE( sent._mode._order == NetReliableOrder::AfterReliable );
-            SW_EXPECT_TRUE( sent._mode._kind == NetSendMode::Kind::Notified );
+            SW_EXPECT_TRUE( sent._mode._type == NetSendMode::Type::Notified );
         }
     }
     SW_EXPECT_EQUAL( 1, enterCount );

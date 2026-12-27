@@ -1030,7 +1030,7 @@ SW_TEST_CASE( ReflectionContainersTest, SchemaReadRestoresUnwrittenValuesAndOver
 }
 
 /**
- * @brief [ReflectionContainersTest] 공용 머리(`XMLFields::isCommonHeaderName` — 판 · 부모 · id · kind)는 어느 형식의 칸이 아니어도 받고, 그 밖의 모르는 이름은 오류다
+ * @brief [ReflectionContainersTest] 공용 머리(`XMLFields::isCommonHeaderName` — 판 · 부모 · id · type)는 어느 형식의 칸이 아니어도 받고, 그 밖의 모르는 이름은 오류다
  * @details 주인이 손으로 읽는 칸을 이름만 선언하는 지정자는 없다 — 선언하지 않은 이름은 오타로 본다.
  */
 SW_TEST_CASE( ReflectionContainersTest, CommonHeaderNamesAreAcceptedAndOtherNamesAreNot )
@@ -1116,7 +1116,7 @@ SW_TEST_CASE( ReflectionContainersTest, ExtraAttributesCollectUndeclaredNames )
     root.setAttribute( "wood", "2" );
     root.setAttribute( "limit", "7" );
     root.setAttribute( "stone", "many" );
-    root.setAttribute( "kind", "4" );
+    root.setAttribute( "type", "4" );
     root.setAttribute( "other", "text" );
     const auto            claimsOther = []( const utf8* pName ) { return sw::XMLNode::isSameName( pName, "other" ); };
     sw::ValidationContext context( "Row" );
@@ -1126,7 +1126,7 @@ SW_TEST_CASE( ReflectionContainersTest, ExtraAttributesCollectUndeclaredNames )
     SW_EXPECT_EQUAL( 7, read._limit );
     SW_REQUIRE_EQUAL( size_t( 2 ), read._listEntry.size() );
     SW_EXPECT_TRUE( read._listEntry[0]._id == sw::hashed_string( "wood" ) && read._listEntry[0]._count == 2 );
-    SW_EXPECT_TRUE( read._listEntry[1]._id == sw::hashed_string( "kind" ) && read._listEntry[1]._count == 4 );
+    SW_EXPECT_TRUE( read._listEntry[1]._id == sw::hashed_string( "type" ) && read._listEntry[1]._count == 4 );
 
     // 쓰기는 원소마다 제 이름의 속성이다. 결함이면 열린 이름을 읽은 형식이 저장에서 그 값을 말없이 잃는다.
     sw::XMLDocument   written;
@@ -1134,7 +1134,7 @@ SW_TEST_CASE( ReflectionContainersTest, ExtraAttributesCollectUndeclaredNames )
     sw::XMLFields::writeProperties( writtenRoot, read );
     SW_EXPECT_TRUE( writtenRoot.getAttributeText( "limit" ) == "7" );
     SW_EXPECT_TRUE( writtenRoot.getAttributeText( "wood" ) == "2" );
-    SW_EXPECT_TRUE( writtenRoot.getAttributeText( "kind" ) == "4" );
+    SW_EXPECT_TRUE( writtenRoot.getAttributeText( "type" ) == "4" );
     SW_EXPECT_FALSE( writtenRoot.hasAttribute( "stone" ) );
 }
 
@@ -1391,21 +1391,21 @@ SW_TEST_CASE( ReflectionContainersTest, ElementTextReadsAndWritesTheBody )
  * @brief [ReflectionContainersTest] 종류 키가 형식을 고르는 줄은 머리 칸과 열린 이름 목록으로 읽고, 열린 이름을 고른 구조체로 다시 읽는다. 품은 줄 목록은 배열 글로 와 같은 입구로 읽힌다
  * @details JSON 의 열린 이름은 글 · 수 · 불리언은 그 글, 배열 · 객체는 한 줄 JSON 글이다. 결함이면 부하 시나리오 단계처럼 종류마다 칸이 다른 목록이 손 읽기로 돌아간다.
  */
-SW_TEST_CASE( ReflectionContainersTest, KindKeyedRowReadsItsOpenNamesAsAStruct )
+SW_TEST_CASE( ReflectionContainersTest, TypeKeyedRowReadsItsOpenNamesAsAStruct )
 {
-    const auto [row, bRowRead] = sw::JSONFields::readText<sw::KindKeyedRowSubject>( R"({ "kind": "bone", "name": "hips", "count": 5, "rows": [ { "kind": "leaf", "name": "toe" }, { "kind": "leaf" } ] })", "Row" );
+    const auto [row, bRowRead] = sw::JSONFields::readText<sw::TypeKeyedRowSubject>( R"({ "type": "bone", "name": "hips", "count": 5, "rows": [ { "type": "leaf", "name": "toe" }, { "type": "leaf" } ] })", "Row" );
     SW_REQUIRE_TRUE( bRowRead );
-    SW_EXPECT_TRUE( row._kind == "bone" );
+    SW_EXPECT_TRUE( row._type == "bone" );
     SW_REQUIRE_EQUAL( size_t{ 3 }, row._listArgument.size() );
     SW_EXPECT_TRUE( row._listArgument[0]._name == "name" && row._listArgument[0]._value == "hips" );
     SW_EXPECT_TRUE( row._listArgument[1]._name == "count" && row._listArgument[1]._value == "5" );
     SW_EXPECT_TRUE( row._listArgument[2]._name == "rows" );
 
     // 품은 줄 목록은 배열 글이다 — 같은 줄 형식으로 다시 읽는다.
-    sw::vector<sw::KindKeyedRowSubject> listChild;
+    sw::vector<sw::TypeKeyedRowSubject> listChild;
     SW_REQUIRE_TRUE( sw::JSONFields::readListText( row._listArgument[2]._value, "Row.rows", listChild ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listChild.size() );
-    SW_EXPECT_TRUE( listChild[0]._kind == "leaf" && listChild[0]._listArgument.size() == 1 && listChild[1]._listArgument.empty() );
+    SW_EXPECT_TRUE( listChild[0]._type == "leaf" && listChild[0]._listArgument.size() == 1 && listChild[1]._listArgument.empty() );
 
     // 나머지 열린 이름은 종류가 고른 구조체의 칸이다 — 필수 · 범위 · 모르는 이름은 속성 읽기와 같은 오류다.
     sw::vector<sw::NamedText> listField;
@@ -1421,7 +1421,7 @@ SW_TEST_CASE( ReflectionContainersTest, KindKeyedRowReadsItsOpenNamesAsAStruct )
     SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( unknownContext, "XMLFields.UnknownField" ) );
 
     SW_EXPECT_LOG( "JSONFields.ExpectedArray" );
-    SW_EXPECT_FALSE( sw::JSONFields::readListText( R"({ "kind": "leaf" })", "Row.rows", listChild ) );
+    SW_EXPECT_FALSE( sw::JSONFields::readListText( R"({ "type": "leaf" })", "Row.rows", listChild ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, listChild.size() );
 }
 

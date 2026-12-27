@@ -79,11 +79,11 @@ namespace sw
         return pShard != nullptr ? ( pShard->*pMethod )( localConnectionID, std::forward<TArgs>( args )... ) : fallback;
     }
 
-    int32 ShardedNetPeers::sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode )
+    int32 ShardedNetPeers::sendTo( NetSendTarget target, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode )
     {
         int32        localConnectionID = constant::invalid_index::kInt32;
         NetEndpoint* pTargetShard      = findShard( target._connectionID, localConnectionID );
-        if ( target._kind == NetSendTarget::Kind::Connection )
+        if ( target._type == NetSendTarget::Type::Connection )
             return pTargetShard != nullptr ? pTargetShard->send( NetSendTarget::connection( localConnectionID ), channel, pData, size, mode ) : 0;
         int32 sentCount = 0;
         for ( NetEndpoint* pShard : _listShard )
@@ -193,11 +193,11 @@ namespace sw
         return callShard( connectionID, false, &NetEndpoint::isConnectionSaturated );
     }
 
-    void ShardedNetPeers::addSentKindStats( NetMessageKindStatsTable& outTable ) const
+    void ShardedNetPeers::addSentTypeStats( NetMessageTypeStatsTable& outTable ) const
     {
         for ( const NetEndpoint* pShard : _listShard )
         {
-            pShard->addSentKindStats( outTable );
+            pShard->addSentTypeStats( outTable );
         }
     }
 } // namespace sw

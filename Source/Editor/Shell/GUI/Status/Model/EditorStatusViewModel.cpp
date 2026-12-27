@@ -29,11 +29,11 @@ namespace sw::editor
                 return pShaderHotReload != nullptr ? pShaderHotReload->findShaderRecompiler() : nullptr;
             }
 
-            /** @brief 돌고 있는 @p kind 베이크입니다. 서브시스템이 없거나 돌지 않으면 nullptr 입니다. */
-            static EditorBakeSubsystem* findRunningBake( EditorProbeBakeKind kind )
+            /** @brief 돌고 있는 @p type 베이크입니다. 서브시스템이 없거나 돌지 않으면 nullptr 입니다. */
+            static EditorBakeSubsystem* findRunningBake( EditorProbeBakeType type )
             {
                 EditorBakeSubsystem* pSession = nullptr;
-                if ( kind == EditorProbeBakeKind::Light )
+                if ( type == EditorProbeBakeType::Light )
                     pSession = findSubsystem<EditorLightProbeBakeSubsystem>();
                 else
                     pSession = findSubsystem<EditorReflectionProbeBakeSubsystem>();
@@ -85,21 +85,21 @@ namespace sw::editor
         getSubsystem<AssetHotReloadSubsystem>().answerOverwrite( bOverwrite );
     }
 
-    bool EditorStatusViewModel::gatherProbeBake( EditorProbeBakeKind kind, EditorProbeBakeStatus& outStatus )
+    bool EditorStatusViewModel::gatherProbeBake( EditorProbeBakeType type, EditorProbeBakeStatus& outStatus )
     {
-        const EditorBakeSubsystem* pSession = EditorStatusViewModelInternal::findRunningBake( kind );
+        const EditorBakeSubsystem* pSession = EditorStatusViewModelInternal::findRunningBake( type );
         if ( pSession == nullptr )
             return false;
         outStatus._done  = pSession->getStartedTargetCount();
         outStatus._total = pSession->getTargetCount();
-        if ( kind == EditorProbeBakeKind::Light )
+        if ( type == EditorProbeBakeType::Light )
             outStatus._itemProgress = static_cast<const EditorLightProbeBakeSubsystem*>( pSession )->getVolumeProgress();
         return true;
     }
 
-    void EditorStatusViewModel::cancelProbeBake( EditorProbeBakeKind kind )
+    void EditorStatusViewModel::cancelProbeBake( EditorProbeBakeType type )
     {
-        EditorBakeSubsystem* pSession = EditorStatusViewModelInternal::findRunningBake( kind );
+        EditorBakeSubsystem* pSession = EditorStatusViewModelInternal::findRunningBake( type );
         if ( pSession != nullptr )
             pSession->cancel( "canceled" );
     }
@@ -150,7 +150,7 @@ namespace sw::editor
         {
             const string_view      message = clipToastError( failure._errorMessage );
             const string           key     = Internal::makeShaderKey( failure._path );
-            EditorNotificationDesc desc{ failure._path, message, NotificationKind::Error };
+            EditorNotificationDesc desc{ failure._path, message, NotificationType::Error };
             desc._key            = key;
             desc._bReloadShaders = true;
             notifications.push( desc );

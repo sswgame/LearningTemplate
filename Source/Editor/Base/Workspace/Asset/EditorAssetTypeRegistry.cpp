@@ -150,7 +150,7 @@ namespace sw::editor
             }
 
             /** @brief 핫 리로드 대상 규칙(캐시나 임포터가 있다)이면 true 입니다. */
-            static bool isReloadable( const EditorAssetMatchRule& rule ) { return rule._reload._pCacheKindName != nullptr || rule._reload._pfnImportSource != nullptr || rule._reload._pfnImportBatch != nullptr; }
+            static bool isReloadable( const EditorAssetMatchRule& rule ) { return rule._reload._pCacheTypeName != nullptr || rule._reload._pfnImportSource != nullptr || rule._reload._pfnImportBatch != nullptr; }
         };
     } // namespace
 
@@ -197,24 +197,24 @@ namespace sw::editor
         return rule;
     }
 
-    bool EditorAssetTypeRegistry::matches( const EditorAssetType& kind, string_view path )
+    bool EditorAssetTypeRegistry::matches( const EditorAssetType& type, string_view path )
     {
         if ( path.empty() )
             return false;
-        const EditorAssetTypeRegistration* pRegistration = findKindInfo( kind );
+        const EditorAssetTypeRegistration* pRegistration = findTypeInfo( type );
         return pRegistration != nullptr && EditorAssetTypeRegistryInternal::matchesAnyRule( *pRegistration, path );
     }
 
-    bool EditorAssetTypeRegistry::matches( const EditorAssetType& kind, const utf8* pPath )
+    bool EditorAssetTypeRegistry::matches( const EditorAssetType& type, const utf8* pPath )
     {
         if ( pPath == nullptr )
             return false;
-        return matches( kind, string_view{ pPath } );
+        return matches( type, string_view{ pPath } );
     }
 
     bool EditorAssetTypeRegistry::matchesAny( string_view path )
     {
-        return findKindInfoForPath( path ) != nullptr;
+        return findTypeInfoForPath( path ) != nullptr;
     }
 
     bool EditorAssetTypeRegistry::matchesOther( string_view path )
@@ -231,30 +231,30 @@ namespace sw::editor
         return true;
     }
 
-    const EditorAssetTypeRegistration* EditorAssetTypeRegistry::findKindInfoForPath( string_view path )
+    const EditorAssetTypeRegistration* EditorAssetTypeRegistry::findTypeInfoForPath( string_view path )
     {
         return EditorAssetTypeRegistryInternal::findBestMatch( path )._pType;
     }
 
-    EditorAssetType EditorAssetTypeRegistry::findKind( string_view path )
+    EditorAssetType EditorAssetTypeRegistry::findType( string_view path )
     {
-        const EditorAssetTypeRegistration* pRegistration = findKindInfoForPath( path );
+        const EditorAssetTypeRegistration* pRegistration = findTypeInfoForPath( path );
         return pRegistration != nullptr ? pRegistration->getType() : EditorAssetType{};
     }
 
-    const EditorAssetTypeRegistration* EditorAssetTypeRegistry::findKindInfo( const EditorAssetType& kind )
+    const EditorAssetTypeRegistration* EditorAssetTypeRegistry::findTypeInfo( const EditorAssetType& type )
     {
-        if ( kind.isUnknown() )
+        if ( type.isUnknown() )
             return nullptr;
-        return AssetTypeList::find( kind.getID() );
+        return AssetTypeList::find( type.getID() );
     }
 
-    uint32 EditorAssetTypeRegistry::getKindCount()
+    uint32 EditorAssetTypeRegistry::getTypeCount()
     {
         return AssetTypeList::getCount();
     }
 
-    const EditorAssetTypeRegistration& EditorAssetTypeRegistry::getKindAt( uint32 index )
+    const EditorAssetTypeRegistration& EditorAssetTypeRegistry::getTypeAt( uint32 index )
     {
         return AssetTypeList::getAt( index );
     }
@@ -264,14 +264,14 @@ namespace sw::editor
         return AssetTypeList::getList().getGeneration();
     }
 
-    const utf8* EditorAssetTypeRegistry::getPanelTitle( const EditorAssetType& kind )
+    const utf8* EditorAssetTypeRegistry::getPanelTitle( const EditorAssetType& type )
     {
-        const EditorAssetTypeRegistration* pRegistration = findKindInfo( kind );
+        const EditorAssetTypeRegistration* pRegistration = findTypeInfo( type );
         const bool                         bHasPanel     = pRegistration != nullptr && pRegistration->_pPanelTitle != nullptr;
         return bHasPanel ? pRegistration->_pPanelTitle : "";
     }
 
-    EditorAssetType EditorAssetTypeRegistry::findPanelKindForPath( string_view assetPath )
+    EditorAssetType EditorAssetTypeRegistry::findPanelTypeForPath( string_view assetPath )
     {
         if ( assetPath.empty() )
             return EditorAssetType{};
@@ -332,7 +332,7 @@ namespace sw::editor
 
     const IEditorAssetTypeActions* EditorAssetTypeRegistry::findActionsForPath( string_view path )
     {
-        const EditorAssetTypeRegistration* pRegistration = findKindInfoForPath( path );
+        const EditorAssetTypeRegistration* pRegistration = findTypeInfoForPath( path );
         return pRegistration != nullptr ? pRegistration->_pActions : nullptr;
     }
 
@@ -357,9 +357,9 @@ namespace sw::editor
         }
     }
 
-    void EditorAssetTypeRegistry::appendSuffixes( const EditorAssetType& kind, vector<string>& outListSuffix )
+    void EditorAssetTypeRegistry::appendSuffixes( const EditorAssetType& type, vector<string>& outListSuffix )
     {
-        const EditorAssetTypeRegistration* pRegistration = findKindInfo( kind );
+        const EditorAssetTypeRegistration* pRegistration = findTypeInfo( type );
         if ( pRegistration == nullptr )
             return;
         for ( const EditorAssetMatchRule& rule : pRegistration->_listRule )
@@ -387,11 +387,11 @@ namespace sw::editor
             outListExtension.push_back( ".txt" );
     }
 
-    string_view EditorAssetTypeRegistry::matchingFocusedPath( const EditorAssetType& kind )
+    string_view EditorAssetTypeRegistry::matchingFocusedPath( const EditorAssetType& type )
     {
 
         const string& focused = editor::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
-        if ( matches( kind, focused ) == false )
+        if ( matches( type, focused ) == false )
             return {};
         return focused;
     }
@@ -408,5 +408,5 @@ namespace sw::editor
     }
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
-    SW_DEFINE_EDITOR_EXTENSION_KIND( EditorAssetTypeRegistration )
+    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorAssetTypeRegistration )
 } // namespace sw::editor

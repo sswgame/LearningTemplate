@@ -28,13 +28,13 @@ namespace
         string              _failName{};                ///< 이 이름의 초기화가 `_failResult` 를 돌려준다
         SubsystemInitResult _failResult{ SubsystemInitResult::Succeeded };
 
-        /** @brief @p kind 로 시작하는 사건의 이름들을 공백으로 이어 붙입니다. */
-        string joinEvents( utf8 kind ) const
+        /** @brief @p type 로 시작하는 사건의 이름들을 공백으로 이어 붙입니다. */
+        string joinEvents( utf8 type ) const
         {
             string joined;
             for ( const string& event : _listEvent )
             {
-                if ( event[0] != kind )
+                if ( event[0] != type )
                     continue;
                 if ( joined.empty() == false )
                     joined += ' ';
@@ -215,8 +215,8 @@ SW_TEST_CASE( SubsystemCollectionTest, StopPassRunsBeforeEveryShutdown )
     SW_REQUIRE_EQUAL( count * 2, recorder._listEvent.size() );
     for ( size_t eventIndex = 0; eventIndex < recorder._listEvent.size(); ++eventIndex )
     {
-        const utf8 expectedKind = eventIndex < count ? 'P' : 'S';
-        SW_EXPECT_TRUE_MSG( recorder._listEvent[eventIndex][0] == expectedKind, recorder._listEvent[eventIndex] );
+        const utf8 expectedType = eventIndex < count ? 'P' : 'S';
+        SW_EXPECT_TRUE_MSG( recorder._listEvent[eventIndex][0] == expectedType, recorder._listEvent[eventIndex] );
     }
     SW_EXPECT_EQUAL( reverseNames( kRendererShapedOrder ), recorder.joinEvents( 'P' ) );
 }
@@ -271,11 +271,11 @@ SW_TEST_CASE( SubsystemCollectionTest, DestroyRunsAfterEveryShutdownInReverseOrd
     }
     const size_t count = 8;
     SW_REQUIRE_EQUAL( count * 4, recorder._listEvent.size() );
-    constexpr utf8 kKindByPass[] = { 'I', 'P', 'S', 'D' };
+    constexpr utf8 kTypeByPass[] = { 'I', 'P', 'S', 'D' };
     for ( size_t eventIndex = 0; eventIndex < recorder._listEvent.size(); ++eventIndex )
     {
-        const utf8 expectedKind = kKindByPass[eventIndex / count];
-        SW_EXPECT_TRUE_MSG( recorder._listEvent[eventIndex][0] == expectedKind, recorder._listEvent[eventIndex] );
+        const utf8 expectedType = kTypeByPass[eventIndex / count];
+        SW_EXPECT_TRUE_MSG( recorder._listEvent[eventIndex][0] == expectedType, recorder._listEvent[eventIndex] );
     }
     SW_EXPECT_EQUAL( reverseNames( kRendererShapedOrder ), recorder.joinEvents( 'D' ) );
 }
@@ -339,14 +339,14 @@ SW_TEST_CASE( SubsystemCollectionTest, InvalidGraphIsRejected )
         { "A", kArrMissing }
     } );
     SW_REQUIRE_FALSE( missing.has_value() );
-    SW_EXPECT_TRUE( missing.error().kind() == ErrorKind::NotFound );
+    SW_EXPECT_TRUE( missing.error().type() == ErrorType::NotFound );
     SW_EXPECT_TRUE( missing.error().detail() == "A -> Missing" );
     const expected<SubsystemGraph> twice = SubsystemCollection::computeGraph( {
         {"A", {}},
         {"A", {}}
     } );
     SW_REQUIRE_FALSE( twice.has_value() );
-    SW_EXPECT_TRUE( twice.error().kind() == ErrorKind::AlreadyExists );
+    SW_EXPECT_TRUE( twice.error().type() == ErrorType::AlreadyExists );
     SW_EXPECT_TRUE( twice.error().detail() == "A" );
 }
 

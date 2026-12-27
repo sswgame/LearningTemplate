@@ -3,7 +3,7 @@
  * @brief 야생의 숨결의 화학 엔진입니다. 격자 셀(풀, 나무, 금속, 물, 얼음) 위에서 불, 전기, 얼음이 결정적으로 퍼지는 셀 자동자입니다.
  * @details 기반의 원소 규칙 테이블(`ElementRuleCatalog`, `*.elements.xml`)과 격자(`ElementGrid`) 위에 이 키트의 재질 열거형을 적용했다. 타는 스텝 수 · 번지는 지연 · 옆바람 · 대전 시간은 모두 표에 있다.
  *          표는 이 키트가 부르는 이름을 모두 선언해야 한다: 재질은 `AdventureMaterial` 의 열거자 이름, 상태 `Burning` · `Charged`, 플래그 `Updraft`, 자극 `Fire` · `Ice` · `Electric`.
- *          하나라도 없으면 격자를 만들지 않는다. 알림은 표의 이름이 `AdventureElementEventKind` 의 열거자 이름인 것만 옮긴다.
+ *          하나라도 없으면 격자를 만들지 않는다. 알림은 표의 이름이 `AdventureElementEventType` 의 열거자 이름인 것만 옮긴다.
  *          규칙은 한 스텝마다 스텝 시작 시점의 상태만 보고 정한 뒤 한꺼번에 바꾼다. 그래서 셀을 도는 순서가 결과를 바꾸지 않는다.
  */
 #pragma once
@@ -55,7 +55,7 @@ namespace sw
 
     /** @brief 화학 알림 종류입니다. 표(`ElementGrid`)의 알림 이름은 열거자 이름과 같다(`getEnumName` · `tryParseEnum`). */
     ENUM()
-    enum class AdventureElementEventKind : uint8
+    enum class AdventureElementEventType : uint8
     {
         Ignited = 0,
         BurnedOut, ///< 다 타서 빈 칸이 됐다
@@ -69,7 +69,7 @@ namespace sw
     struct AdventureElementEvent
     {
         int2                      _cell{};
-        AdventureElementEventKind _type{ AdventureElementEventKind::Ignited };
+        AdventureElementEventType _type{ AdventureElementEventType::Ignited };
     };
 
     class Archive;

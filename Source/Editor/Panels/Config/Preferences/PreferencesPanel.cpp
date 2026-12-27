@@ -33,7 +33,7 @@ namespace sw::editor
     void PreferencesPanel::drawContent()
     {
         // 체크를 먼저 둔다 — 검색 칸이 남은 폭을 다 쓰므로 뒤에 두면 창 밖으로 밀린다.
-        (void)EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "ModifiedOnly" ) }, _model.editModifiedOnly() ); // 다음 그리드가 읽는다
+        (void)EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "ModifiedOnly" ) }, _model.editModifiedOnly() ); // 다음 그리드가 읽는다
         EditorAutomationTags::record( "preferences.modifiedOnly" );
         ImGui::SameLine();
         _grid.drawSearchBar( "preferences.search" );
@@ -82,7 +82,7 @@ namespace sw::editor
             target._pType     = pSelected->_pfnGetType();
             target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &PreferencesPanel::onPropertyEdited, this );
             _grid.drawProperties( target, nullptr, _listHidden ); // 고른 섹션은 왼쪽 목록이 보인다 — 같은 이름을 머리글로 다시 쓰지 않는다
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetSection" ), "Reset Section" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetSection" ), "Reset Section" ) } ) )
                 _model.resetSelectedSection();
             EditorAutomationTags::record( "preferences.resetSection" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetSection" ) );

@@ -28,9 +28,9 @@ namespace sw
             /** @brief 노동을 나누는 순서입니다. 물, 식량 사슬, 나머지 순이며 값이 작을수록 먼저입니다. */
             static int32 computeLaborPriority( const CityCatalog& catalog, const CityBuildingDef& def )
             {
-                if ( def._kind == CityBuildingKind::Service && catalog.getServiceRows()[static_cast<size_t>( def._serviceIndex )]._bLaborFirst )
+                if ( def._type == CityBuildingType::Service && catalog.getServiceRows()[static_cast<size_t>( def._serviceIndex )]._bLaborFirst )
                     return 0;
-                const bool bStorageLikeBuilding = def._kind == CityBuildingKind::Producer || def._kind == CityBuildingKind::Storage || def._kind == CityBuildingKind::Market;
+                const bool bStorageLikeBuilding = def._type == CityBuildingType::Producer || def._type == CityBuildingType::Storage || def._type == CityBuildingType::Market;
                 if ( bStorageLikeBuilding )
                     return 1;
                 return 2;
@@ -70,7 +70,7 @@ namespace sw
             }
 
             /**
-             * @brief 읽은 건물 하나를 봅니다. 살아 있는 건물은 정의를 바로 찌르고(`storage._pDef->_kind`), 발밑을 격자 번호로 바로 바꾼다(`demolish`) — 정의가 없거나 격자 밖이면 범위 밖이다.
+             * @brief 읽은 건물 하나를 봅니다. 살아 있는 건물은 정의를 바로 찌르고(`storage._pDef->_type`), 발밑을 격자 번호로 바로 바꾼다(`demolish`) — 정의가 없거나 격자 밖이면 범위 밖이다.
              */
             [[nodiscard]] static bool isBuildingValid( const CityBuilding& building, const CityCatalog& catalog, const GridTopology& topology )
             {
@@ -436,7 +436,7 @@ namespace sw
                     const bool bEligible = GridTopology::isEveryCellInRect( probe._origin, int2{ def._size, def._size }, isZoned ) && probe.hasRoadAccess();
                     if ( bEligible == false )
                         continue;
-                    _eventBuffer.push( CityEvent{ static_cast<int32>( zoneIndex ), occupy( def, x, y ), CityEvent::Kind::ZoneDeveloped } );
+                    _eventBuffer.push( CityEvent{ static_cast<int32>( zoneIndex ), occupy( def, x, y ), CityEvent::Type::ZoneDeveloped } );
                     bBuilt = true;
                 }
             }
@@ -544,7 +544,7 @@ namespace sw
         }
         ++_disasterCount;
         _casualtyCount += casualties;
-        _eventBuffer.push( CityEvent{ casualties, center, CityEvent::Kind::Disaster } );
+        _eventBuffer.push( CityEvent{ casualties, center, CityEvent::Type::Disaster } );
         return true;
     }
 
@@ -747,7 +747,7 @@ namespace sw
                 remaining -= building._assignedWorkers;
                 _employed += building._assignedWorkers;
                 building._efficiency = bReachable ? ( needed > 0 ? static_cast<float32>( building._assignedWorkers ) / static_cast<float32>( needed ) : 1.0f ) : 0.0f;
-                if ( building._pDef->_kind == CityBuildingKind::Storage && building._efficiency > 0.0f )
+                if ( building._pDef->_type == CityBuildingType::Storage && building._efficiency > 0.0f )
                     _listOpenStorage.push_back( buildingIndex ); // 창고는 모두 같은 차례라 번호 순서다
             }
         }
@@ -762,9 +762,9 @@ namespace sw
             if ( bInactiveBuilding )
                 continue;
             const CityBuildingDef& def = *building._pDef;
-            switch ( def._kind )
+            switch ( def._type )
             {
-                case CityBuildingKind::Service:
+                case CityBuildingType::Service:
                 {
                     if ( def._delivery == CityDelivery::Radius )
                     {
@@ -784,10 +784,10 @@ namespace sw
                     }
                     const bool bCanSendWalker = building._activeWalkerCount == 0 && building.hasRoadAccess();
                     if ( building._walkerTimer.updateRepeat( GameSeconds{ deltaTime * building._efficiency }, def._walkerInterval, bCanSendWalker ) )
-                        spawnRoamer( buildingIndex, CityWalkerKind::Service );
+                        spawnRoamer( buildingIndex, CityWalkerType::Service );
                     break;
                 }
-                case CityBuildingKind::Producer:
+                case CityBuildingType::Producer:
                 {
                     // 범람원 농장은 해마다의 범람이, 다른 땅은 반쯤의 비옥함이 생산량을 정한다.
                     const bool    bFlood    = def.needsTerrain() && _pCatalog->getTerrainRows()[static_cast<size_t>( def._terrainIndex )]._bFlood;
@@ -803,7 +803,7 @@ namespace sw
                         spawnCart( buildingIndex );
                     break;
                 }
-                case CityBuildingKind::Market:
+                case CityBuildingType::Market:
                 {
                     // 사 오기: 같은 도로망의 창고에서 파는 물자마다 상한의 일정 비율까지 사 온다.
                     const int32 component = getRoadComponent( building._accessTile );
@@ -827,12 +827,12 @@ namespace sw
                     }
                     const bool bCanSendTrader = building._activeWalkerCount == 0 && building._stock.isEmpty() == false && building.hasRoadAccess();
                     if ( building._walkerTimer.updateRepeat( GameSeconds{ deltaTime * building._efficiency }, def._walkerInterval, bCanSendTrader ) )
-                        spawnRoamer( buildingIndex, CityWalkerKind::Trader );
+                        spawnRoamer( buildingIndex, CityWalkerType::Trader );
                     break;
                 }
-                case CityBuildingKind::House:
-                case CityBuildingKind::Storage:
-                case CityBuildingKind::Decoration:
+                case CityBuildingType::House:
+                case CityBuildingType::Storage:
+                case CityBuildingType::Decoration:
                 {
                     break;
                 }
@@ -843,11 +843,11 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 일꾼
     // ------------------------------------------------------------------------------
-    void CitySimulation::spawnRoamer( int32 buildingIndex, CityWalkerKind kind )
+    void CitySimulation::spawnRoamer( int32 buildingIndex, CityWalkerType type )
     {
         CityBuilding& building = _listBuilding[static_cast<size_t>( buildingIndex )];
         CityWalker    walker;
-        walker._kind         = kind;
+        walker._type         = type;
         walker._service      = building._pDef->_serviceIndex;
         walker._homeBuilding = buildingIndex;
         walker._tile         = building._accessTile;
@@ -878,7 +878,7 @@ namespace sw
         const int32 load = MathUtil::min( amount, computeStorageFree( _listBuilding[static_cast<size_t>( storage )] ) );
         if ( load <= 0 || building._stock.removeItem( goodID, load ) == false )
             return;
-        walker._kind           = CityWalkerKind::Cart;
+        walker._type           = CityWalkerType::Cart;
         walker._homeBuilding   = buildingIndex;
         walker._targetBuilding = storage;
         walker._cargoGood      = goodID;
@@ -973,21 +973,21 @@ namespace sw
             removeWalker( walker );
             return;
         }
-        if ( walker._bReturning == SW_FALSE && walker._kind != CityWalkerKind::Cart )
+        if ( walker._bReturning == SW_FALSE && walker._type != CityWalkerType::Cart )
             serveAround( walker );
 
-        if ( walker._kind == CityWalkerKind::Cart || walker._bReturning != SW_FALSE )
+        if ( walker._type == CityWalkerType::Cart || walker._bReturning != SW_FALSE )
         {
             if ( walker._listPath.empty() )
             {
                 // 다 왔다. 수레는 창고에 내리고, 돌아가는 일꾼은 집에 들어간다.
-                if ( walker._kind == CityWalkerKind::Cart && walker._targetBuilding >= 0 )
+                if ( walker._type == CityWalkerType::Cart && walker._targetBuilding >= 0 )
                 {
                     CityBuilding& storage = _listBuilding[static_cast<size_t>( walker._targetBuilding )];
                     if ( storage._bAlive != SW_FALSE )
                     {
                         storage._stock.addItem( walker._cargoGood, walker._cargoAmount );
-                        _eventBuffer.push( CityEvent{ walker._cargoAmount, walker._targetBuilding, CityEvent::Kind::GoodsDelivered } );
+                        _eventBuffer.push( CityEvent{ walker._cargoAmount, walker._targetBuilding, CityEvent::Type::GoodsDelivered } );
                     }
                 }
                 removeWalker( walker );
@@ -1061,7 +1061,7 @@ namespace sw
             CityBuilding& home      = _listBuilding[static_cast<size_t>( walker._homeBuilding )];
             home._activeWalkerCount = MathUtil::max( 0, home._activeWalkerCount - 1 );
         }
-        if ( walker._kind == CityWalkerKind::Cart && walker._targetBuilding >= 0 )
+        if ( walker._type == CityWalkerType::Cart && walker._targetBuilding >= 0 )
             _listBuilding[static_cast<size_t>( walker._targetBuilding )]._incomingCargo -= walker._cargoAmount;
     }
 
@@ -1078,12 +1078,12 @@ namespace sw
                 CityBuilding& house = _listBuilding[static_cast<size_t>( pTile->_buildingIndex )];
                 if ( house.isHouse() == false || house._population <= 0 )
                     continue;
-                if ( walker._kind == CityWalkerKind::Service && walker._service >= 0 )
+                if ( walker._type == CityWalkerType::Service && walker._service >= 0 )
                 {
                     house._listLastServed[static_cast<size_t>( walker._service )] = _stepCount;
                     continue;
                 }
-                if ( walker._kind != CityWalkerKind::Trader )
+                if ( walker._type != CityWalkerType::Trader )
                     continue;
                 // 상인은 시장 재고에서 집이 바라는 만큼(두 달치까지) 판다.
                 CityBuilding& market = _listBuilding[static_cast<size_t>( walker._homeBuilding )];
@@ -1167,7 +1167,7 @@ namespace sw
             {
                 ++house._level;
                 house._evolveTimer = 0.0f;
-                _eventBuffer.push( CityEvent{ house._level, buildingIndex, CityEvent::Kind::HouseEvolved } );
+                _eventBuffer.push( CityEvent{ house._level, buildingIndex, CityEvent::Type::HouseEvolved } );
                 continue;
             }
             const bool bLosing  = house._level > 0 && hasReachedHouseLevel( house, house._level ) == false;
@@ -1176,7 +1176,7 @@ namespace sw
             {
                 --house._level;
                 house._devolveTimer = 0.0f;
-                _eventBuffer.push( CityEvent{ house._level, buildingIndex, CityEvent::Kind::HouseDevolved } );
+                _eventBuffer.push( CityEvent{ house._level, buildingIndex, CityEvent::Type::HouseDevolved } );
             }
         }
     }
@@ -1218,13 +1218,13 @@ namespace sw
         else if ( income < wages )
             _pWallet->charge( _settings._currency, wages - income );
         _monthIncome = income - wages + settleTrades();
-        _eventBuffer.push( CityEvent{ _monthIncome, nullopt, CityEvent::Kind::MonthEnded } );
+        _eventBuffer.push( CityEvent{ _monthIncome, nullopt, CityEvent::Type::MonthEnded } );
 
         if ( bNewYear )
         {
             // 범람: 해마다 다르다(40 % ... 100 %). 범람원 농장의 다음 한 해 생산량을 정한다.
             _floodFertility = _random.nextRange( _settings._floodFertilityMin, _settings._floodFertilityMax );
-            _eventBuffer.push( CityEvent{ static_cast<int32>( _floodFertility * constant::ratio::kPercent<float32> ), nullopt, CityEvent::Kind::Flood } );
+            _eventBuffer.push( CityEvent{ static_cast<int32>( _floodFertility * constant::ratio::kPercent<float32> ), nullopt, CityEvent::Type::Flood } );
         }
         rollDisasters();
         developZones();
@@ -1255,7 +1255,7 @@ namespace sw
             int32      remaining = trade._amount;
             for ( CityBuilding& storage : _listBuilding )
             {
-                const bool bUsable = remaining > 0 && storage._bAlive != SW_FALSE && storage._pDef->_kind == CityBuildingKind::Storage &&
+                const bool bUsable = remaining > 0 && storage._bAlive != SW_FALSE && storage._pDef->_type == CityBuildingType::Storage &&
                                      VectorUtil::contains( storage._pDef->_listGood, trade._good );
                 if ( bUsable == false )
                     continue;
@@ -1422,7 +1422,7 @@ namespace sw
             io.value( walker._targetBuilding );
             io.value( walker._stepsLeft );
             io.value( walker._cargoAmount );
-            io.enumValue( walker._kind, CityWalkerKind::Cart );
+            io.enumValue( walker._type, CityWalkerType::Cart );
             io.value( walker._service );
             const bool bServiceInRange = constant::invalid_index::kInt32 <= walker._service && walker._service < static_cast<int32>( listServiceRow.size() );
             const bool bServiceRead    = io.isReading() && io.validate( bServiceInRange );
@@ -1468,7 +1468,7 @@ namespace sw
         }
         for ( const CityWalker& walker : _listWalker )
         {
-            const bool bCart = walker._bAlive != SW_FALSE && walker._kind == CityWalkerKind::Cart && walker._targetBuilding >= 0;
+            const bool bCart = walker._bAlive != SW_FALSE && walker._type == CityWalkerType::Cart && walker._targetBuilding >= 0;
             if ( bCart )
                 _listBuilding[static_cast<size_t>( walker._targetBuilding )]._incomingCargo += walker._cargoAmount;
         }

@@ -19,7 +19,7 @@ namespace sw
 {
     /** @brief 농부 뷰가 따라가는 것입니다. */
     ENUM()
-    enum class FarmerViewKind : uint8
+    enum class FarmerViewType : uint8
     {
         Farmer = 0, ///< 농부 자리
         Target,     ///< 농부가 바라보는 칸(밭 밖이면 숨긴다)
@@ -46,7 +46,7 @@ namespace sw
         PROPERTY( Category = "Farmer", DisplayName = "Height Offset", Tooltip = "Lift above the ground point", Units = m )
         float32 _heightOffset{ 0.5f };
         PROPERTY( Category = "Farmer", DisplayName = "Kind", Tooltip = "Follow the farmer or the faced tile" )
-        FarmerViewKind _kind{ FarmerViewKind::Farmer };
+        FarmerViewType _type{ FarmerViewType::Farmer };
         PROPERTY( Transient )
         uint32 _lastToolUseCount; ///< 몸이 동작으로 옮긴 마지막 도구 사용 수(디렉터의 수가 오르면 그 도구의 트리거를 건다)
     };
@@ -92,7 +92,7 @@ namespace sw
         if ( pGameMode == nullptr )
             return;
         const float3 lift{ 0.0f, _heightOffset, 0.0f };
-        if ( _kind == FarmerViewKind::Farmer )
+        if ( _type == FarmerViewType::Farmer )
         {
             pMesh->setZeroOriginPosition( pGameMode->getPlayerPosition()._value + lift );
             // 도구를 쓸 때마다 몸이 그 동작을 한 번 한다(그래프가 끝나면 이동으로 돌아간다). 애니메이터가 없는 몸(정적 메시)은 동작이 없다.

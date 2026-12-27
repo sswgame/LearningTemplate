@@ -23,7 +23,7 @@ namespace sw::editor
 
     /** @brief 작업 트리의 바뀐 파일 하나의 상태입니다(git porcelain 의 두 글자를 뜻으로 바꾼 것). */
     ENUM()
-    enum class SourceControlChangeKind : uint8
+    enum class SourceControlChangeType : uint8
     {
         Modified   ENUMERATOR( DisplayName = "Modified" ),        ///< 고쳤다
         Added      ENUMERATOR( DisplayName = "Added" ),           ///< 새로 더했다(색인에 올렸다)
@@ -38,7 +38,7 @@ namespace sw::editor
     {
         string                  _path;
         string                  _originalPath; ///< 이름 바꾸기의 옛 경로. 나머지는 비어 있다
-        SourceControlChangeKind _kind{ SourceControlChangeKind::Modified };
+        SourceControlChangeType _type{ SourceControlChangeType::Modified };
         bool                    _bStaged{ false }; ///< 색인에 올렸다(커밋 대기)
     };
 

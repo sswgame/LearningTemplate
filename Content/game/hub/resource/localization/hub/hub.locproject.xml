@@ -17,17 +17,17 @@
 		<item>common/definitions</item> <!-- 아이템 이름(*.items.xml)은 캐릭터 키트와 함께 common 에 있다 -->
 	</assetRoots>
 	<assetRules>
-		<rule files=".items.xml" attribute="name" kind="Text" context="Item name">
+		<rule files=".items.xml" attribute="name" type="Text" context="Item name">
 			<elements>
 				<item>Item</item>
 			</elements>
 		</rule>
-		<rule files=".weapons.xml" attribute="name" kind="Text" context="Weapon name">
+		<rule files=".weapons.xml" attribute="name" type="Text" context="Weapon name">
 			<elements>
 				<item>Weapon</item>
 			</elements>
 		</rule>
-		<rule files=".jrpg.xml" attribute="name" kind="Text" context="JRPG name">
+		<rule files=".jrpg.xml" attribute="name" type="Text" context="JRPG name">
 			<elements>
 				<item>Class</item>
 				<item>Spell</item>
@@ -37,29 +37,29 @@
 				<item>Passive</item>
 			</elements>
 		</rule>
-		<rule files=".monstercollector.xml" attribute="name" kind="Text" context="Monster name">
+		<rule files=".monstercollector.xml" attribute="name" type="Text" context="Monster name">
 			<elements>
 				<item>Move</item>
 				<item>Species</item>
 			</elements>
 		</rule>
-		<rule files=".restaurant.xml" attribute="name" kind="Text" context="Dish name">
+		<rule files=".restaurant.xml" attribute="name" type="Text" context="Dish name">
 			<elements>
 				<item>Dish</item>
 			</elements>
 		</rule>
-		<rule files=".dispatch.xml" attribute="lineID" kind="Text" context="Dispatch radio line">
+		<rule files=".dispatch.xml" attribute="lineID" type="Text" context="Dispatch radio line">
 			<elements>
 				<item>Line</item>
 			</elements>
 		</rule>
-		<rule files=".dispatch.xml" attribute="speaker" kind="Text" context="Dispatch radio speaker">
+		<rule files=".dispatch.xml" attribute="speaker" type="Text" context="Dispatch radio speaker">
 			<elements>
 				<item>Line</item>
 			</elements>
 		</rule>
 		<!-- 카탈로그 정의는 원소 이름으로 적혀 리플렉션 수집이 닿지 않는다 — 화면 글 속성마다 줄을 둔다. 글로 보이는 속성에 줄이 없으면 수집이 경고하고 확인 모드가 진다. -->
-		<rule files=".actionplatformer.xml" attribute="name" kind="Text" context="Action platformer name">
+		<rule files=".actionplatformer.xml" attribute="name" type="Text" context="Action platformer name">
 			<elements>
 				<item>Stage</item>
 				<item>Spell</item>
@@ -67,32 +67,32 @@
 				<item>Mask</item>
 			</elements>
 		</rule>
-		<rule files=".actionplatformer.xml" attribute="text" kind="Text" context="Cutscene line">
+		<rule files=".actionplatformer.xml" attribute="text" type="Text" context="Cutscene line">
 			<elements>
 				<item>Panel</item>
 			</elements>
 		</rule>
-		<rule files=".runupgrades.xml" attribute="name" kind="Text" context="Upgrade name">
+		<rule files=".runupgrades.xml" attribute="name" type="Text" context="Upgrade name">
 			<elements>
 				<item>Upgrade</item>
 			</elements>
 		</rule>
-		<rule files=".runupgrades.xml" attribute="text" kind="Text" context="Run dialogue line">
+		<rule files=".runupgrades.xml" attribute="text" type="Text" context="Run dialogue line">
 			<elements>
 				<item>Line</item>
 			</elements>
 		</rule>
-		<rule files=".areas.xml" attribute="name" kind="Text" context="Area name">
+		<rule files=".areas.xml" attribute="name" type="Text" context="Area name">
 			<elements>
 				<item>Area</item>
 			</elements>
 		</rule>
-		<rule files=".regions.xml" attribute="name" kind="Text" context="Region name">
+		<rule files=".regions.xml" attribute="name" type="Text" context="Region name">
 			<elements>
 				<item>Region</item>
 			</elements>
 		</rule>
-		<rule files=".beasthunt.xml" attribute="name" kind="Text" context="Beast hunt name">
+		<rule files=".beasthunt.xml" attribute="name" type="Text" context="Beast hunt name">
 			<elements>
 				<item>Armor</item>
 				<item>Element</item>
@@ -105,12 +105,12 @@
 				<item>Weapon</item>
 			</elements>
 		</rule>
-		<rule files=".chart.xml" attribute="title" kind="Text" context="Song title">
+		<rule files=".chart.xml" attribute="title" type="Text" context="Song title">
 			<elements>
 				<item>Chart</item>
 			</elements>
 		</rule>
-		<rule files=".city.xml" attribute="name" kind="Text" context="City name">
+		<rule files=".city.xml" attribute="name" type="Text" context="City name">
 			<elements>
 				<item>Building</item>
 				<item>Disaster</item>
@@ -122,120 +122,120 @@
 				<item>Zone</item>
 			</elements>
 		</rule>
-		<rule files=".city.xml" attribute="neighbor" kind="Text" context="City trade neighbor">
+		<rule files=".city.xml" attribute="neighbor" type="Text" context="City trade neighbor">
 			<elements>
 				<item>Trade</item>
 			</elements>
 		</rule>
-		<rule files=".coasters.xml" attribute="name" kind="Text" context="Coaster name">
+		<rule files=".coasters.xml" attribute="name" type="Text" context="Coaster name">
 			<elements>
 				<item>Layout</item>
 			</elements>
 		</rule>
-		<rule files=".contentrules.xml" attribute="name" kind="Text" context="Content rule name">
+		<rule files=".contentrules.xml" attribute="name" type="Text" context="Content rule name">
 			<elements>
 				<item>Rule</item>
 			</elements>
 		</rule>
-		<rule files=".creatures.xml" attribute="name" kind="Text" context="Creature life name">
+		<rule files=".creatures.xml" attribute="name" type="Text" context="Creature life name">
 			<elements>
 				<item>Habitat</item>
 				<item>Species</item>
 				<item>Tier</item>
 			</elements>
 		</rule>
-		<rule files=".crops.xml" attribute="name" kind="Text" context="Crop name">
+		<rule files=".crops.xml" attribute="name" type="Text" context="Crop name">
 			<elements>
 				<item>Crop</item>
 			</elements>
 		</rule>
-		<rule files=".deckbattle.xml" attribute="name" kind="Text" context="Card battle name">
+		<rule files=".deckbattle.xml" attribute="name" type="Text" context="Card battle name">
 			<elements>
 				<item>Card</item>
 				<item>Enemy</item>
 			</elements>
 		</rule>
-		<rule files=".extractionraid.xml" attribute="name" kind="Text" context="Extraction raid name">
+		<rule files=".extractionraid.xml" attribute="name" type="Text" context="Extraction raid name">
 			<elements>
 				<item>Bot</item>
 				<item>Exit</item>
 			</elements>
 		</rule>
-		<rule files=".fighters.xml" attribute="name" kind="Text" context="Fighter name">
+		<rule files=".fighters.xml" attribute="name" type="Text" context="Fighter name">
 			<elements>
 				<item>Fighter</item>
 				<item>Stage</item>
 			</elements>
 		</rule>
-		<rule files=".friendship.xml" attribute="name" kind="Text" context="Friendship tier name">
+		<rule files=".friendship.xml" attribute="name" type="Text" context="Friendship tier name">
 			<elements>
 				<item>Tier</item>
 			</elements>
 		</rule>
-		<rule files=".horror.xml" attribute="title" kind="Text" context="Document title">
+		<rule files=".horror.xml" attribute="title" type="Text" context="Document title">
 			<elements>
 				<item>Document</item>
 			</elements>
 		</rule>
-		<rule files=".housingparts.xml" attribute="name" kind="Text" context="Housing name">
+		<rule files=".housingparts.xml" attribute="name" type="Text" context="Housing name">
 			<elements>
 				<item>Part</item>
 				<item>Resident</item>
 			</elements>
 		</rule>
-		<rule files=".items.xml" attribute="description" kind="Text" context="Item description">
+		<rule files=".items.xml" attribute="description" type="Text" context="Item description">
 			<elements>
 				<item>Item</item>
 			</elements>
 		</rule>
-		<rule files=".items.xml" attribute="text" kind="Text" context="Readable text">
+		<rule files=".items.xml" attribute="text" type="Text" context="Readable text">
 			<elements>
 				<item>Readable</item>
 			</elements>
 		</rule>
-		<rule files=".karttracks.xml" attribute="name" kind="Text" context="Kart track name">
+		<rule files=".karttracks.xml" attribute="name" type="Text" context="Kart track name">
 			<elements>
 				<item>Track</item>
 			</elements>
 		</rule>
-		<rule files=".mechs.xml" attribute="name" kind="Text" context="Mech name">
+		<rule files=".mechs.xml" attribute="name" type="Text" context="Mech name">
 			<elements>
 				<item>Mech</item>
 				<item>Livery</item>
 			</elements>
 		</rule>
-		<rule files=".metroidvania.xml" attribute="name" kind="Text" context="Metroidvania ability name">
+		<rule files=".metroidvania.xml" attribute="name" type="Text" context="Metroidvania ability name">
 			<elements>
 				<item>Ability</item>
 			</elements>
 		</rule>
-		<rule files=".metroidvania.xml" attribute="thought" kind="Text" context="Enemy thought">
+		<rule files=".metroidvania.xml" attribute="thought" type="Text" context="Enemy thought">
 			<elements>
 				<item>Enemy</item>
 			</elements>
 		</rule>
-		<rule files=".monsters.xml" attribute="name" kind="Text" context="Monster name">
+		<rule files=".monsters.xml" attribute="name" type="Text" context="Monster name">
 			<elements>
 				<item>Monster</item>
 			</elements>
 		</rule>
-		<rule files=".parklayout.xml" attribute="name" kind="Text" context="Park name">
+		<rule files=".parklayout.xml" attribute="name" type="Text" context="Park name">
 			<elements>
 				<item>Exhibit</item>
 				<item>FlatRide</item>
 			</elements>
 		</rule>
-		<rule files=".quests.xml" attribute="name" kind="Text" context="Quest name">
+		<rule files=".quests.xml" attribute="name" type="Text" context="Quest name">
 			<elements>
 				<item>Quest</item>
 			</elements>
 		</rule>
-		<rule files=".quests.xml" attribute="text" kind="Text" context="Quest objective">
+		<rule files=".quests.xml" attribute="text" type="Text" context="Quest objective">
 			<elements>
 				<item>Stage</item>
 			</elements>
 		</rule>
-		<rule files=".raid.xml" attribute="name" kind="Text" context="Raid name">
+		<rule files=".raid.xml" attribute="name" type="Text" context="Raid name">
 			<elements>
 				<item>Class</item>
 				<item>Engraving</item>
@@ -243,12 +243,12 @@
 				<item>Skill</item>
 			</elements>
 		</rule>
-		<rule files=".rtsunits.xml" attribute="name" kind="Text" context="RTS unit name">
+		<rule files=".rtsunits.xml" attribute="name" type="Text" context="RTS unit name">
 			<elements>
 				<item>Unit</item>
 			</elements>
 		</rule>
-		<rule files=".ruintrial.xml" attribute="name" kind="Text" context="Ruin trial name">
+		<rule files=".ruintrial.xml" attribute="name" type="Text" context="Ruin trial name">
 			<elements>
 				<item>Boss</item>
 				<item>Foe</item>
@@ -257,30 +257,30 @@
 				<item>Stance</item>
 			</elements>
 		</rule>
-		<rule files=".ruintrial.xml" attribute="text" kind="Text" context="Ruin trial message word">
+		<rule files=".ruintrial.xml" attribute="text" type="Text" context="Ruin trial message word">
 			<elements>
 				<item>Phrase</item>
 				<item>Word</item>
 			</elements>
 		</rule>
-		<rule files=".scavenger.xml" attribute="name" kind="Text" context="Moon name">
+		<rule files=".scavenger.xml" attribute="name" type="Text" context="Moon name">
 			<elements>
 				<item>Moon</item>
 			</elements>
 		</rule>
-		<rule files=".seavoyage.xml" attribute="name" kind="Text" context="Sea voyage name">
+		<rule files=".seavoyage.xml" attribute="name" type="Text" context="Sea voyage name">
 			<elements>
 				<item>Ship</item>
 				<item>Site</item>
 				<item>Upgrade</item>
 			</elements>
 		</rule>
-		<rule files=".skilltrees.xml" attribute="name" kind="Text" context="Skill name">
+		<rule files=".skilltrees.xml" attribute="name" type="Text" context="Skill name">
 			<elements>
 				<item>Skill</item>
 			</elements>
 		</rule>
-		<rule files=".srpg.xml" attribute="name" kind="Text" context="SRPG name">
+		<rule files=".srpg.xml" attribute="name" type="Text" context="SRPG name">
 			<elements>
 				<item>Pilot</item>
 				<item>Terrain</item>
@@ -288,23 +288,23 @@
 				<item>Weapon</item>
 			</elements>
 		</rule>
-		<rule files=".stats.xml" attribute="name" kind="Text" context="Stat or achievement name">
+		<rule files=".stats.xml" attribute="name" type="Text" context="Stat or achievement name">
 			<elements>
 				<item>Stat</item>
 				<item>Achievement</item>
 			</elements>
 		</rule>
-		<rule files=".stats.xml" attribute="description" kind="Text" context="Achievement description">
+		<rule files=".stats.xml" attribute="description" type="Text" context="Achievement description">
 			<elements>
 				<item>Achievement</item>
 			</elements>
 		</rule>
-		<rule files=".voxelblocks.xml" attribute="name" kind="Text" context="Block name">
+		<rule files=".voxelblocks.xml" attribute="name" type="Text" context="Block name">
 			<elements>
 				<item>Block</item>
 			</elements>
 		</rule>
-		<rule files=".western.xml" attribute="name" kind="Text" context="Western name">
+		<rule files=".western.xml" attribute="name" type="Text" context="Western name">
 			<elements>
 				<item>Pursuit</item>
 				<item>Tier</item>
@@ -312,42 +312,42 @@
 		</rule>
 		<!-- 번역하지 않는 값(조건식 · 이름 목록 · 고유 명사) — 글 추정 경고만 끈다.
 		     shortcut: contentrules 의 listChoice 는 쉼표로 이은 화면 글인데 규칙이 낱말로 나누지 못해 모으지 않는다, 규칙에 목록 나누기가 생기면 Text 로 옮긴다. -->
-		<rule files=".bt.xml" attribute="test" kind="NotText">
+		<rule files=".bt.xml" attribute="test" type="NotText">
 			<elements>
 				<item>Condition</item>
 			</elements>
 		</rule>
-		<rule files=".chart.xml" attribute="artist" kind="NotText">
+		<rule files=".chart.xml" attribute="artist" type="NotText">
 			<elements>
 				<item>Chart</item>
 			</elements>
 		</rule>
-		<rule files=".contentrules.xml" attribute="listChoice" kind="NotText">
+		<rule files=".contentrules.xml" attribute="listChoice" type="NotText">
 			<elements>
 				<item>Rule</item>
 			</elements>
 		</rule>
-		<rule files=".mechs.xml" attribute="modifier" kind="NotText">
+		<rule files=".mechs.xml" attribute="modifier" type="NotText">
 			<elements>
 				<item>Class</item>
 			</elements>
 		</rule>
-		<rule files=".monsters.xml" attribute="drop" kind="NotText">
+		<rule files=".monsters.xml" attribute="drop" type="NotText">
 			<elements>
 				<item>Monster</item>
 			</elements>
 		</rule>
-		<rule files=".quests.xml" attribute="call" kind="NotText">
+		<rule files=".quests.xml" attribute="call" type="NotText">
 			<elements>
 				<item>Action</item>
 			</elements>
 		</rule>
-		<rule files=".weapons.xml" attribute="fits" kind="NotText">
+		<rule files=".weapons.xml" attribute="fits" type="NotText">
 			<elements>
 				<item>Attachment</item>
 			</elements>
 		</rule>
-		<rule files=".western.xml" attribute="styleCategories" kind="NotText">
+		<rule files=".western.xml" attribute="styleCategories" type="NotText">
 			<elements>
 				<item>Store</item>
 			</elements>

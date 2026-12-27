@@ -207,8 +207,8 @@ namespace sw
         float32 _botDashChance{ 0.25f };
         PROPERTY( Category = "Computer", DisplayName = "Special Chance", Tooltip = "Chance to use the special weapon at a decision", Min = 0.0, Max = 1.0 )
         float32 _botSpecialChance{ 0.3f };
-        PROPERTY( Required, Category = "Sound", DisplayName = "MechArenaEventKind Sounds", Tooltip = "Sound event per MechArenaEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<MechArenaEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "MechArenaEventType Sounds", Tooltip = "Sound event per MechArenaEventType; an empty value is silent (every key must be written)" )
+        EnumArray<MechArenaEventType, hashed_string> _arrEventSound;
 
         BoundAssetRef<MechCatalog>         _pMechs;
         BoundAssetRef<WeaponCatalog>       _pWeapons;

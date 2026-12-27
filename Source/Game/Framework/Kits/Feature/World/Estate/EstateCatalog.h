@@ -123,7 +123,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        LifeSkillKind _skill{ LifeSkillKind::Processing };
+        LifeSkillType _skill{ LifeSkillType::Processing };
         PROPERTY( Min = 0 )
         int32 _energy{ 0 };
         PROPERTY( Min = 0 )
@@ -202,8 +202,8 @@ namespace sw
         friend class XMLCatalog<EstateCatalog>;
 
     public:
-        static constexpr const utf8*   kDataKind  = "estate";
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
+        static constexpr const utf8*   kDataType  = "estate";
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
         const EstateRootDef&           getRoot() const { return _rootDef; }
         const EstateNodeDef*           findNode( const hashed_string& id ) const { return _nodeCatalog.find( id ); }

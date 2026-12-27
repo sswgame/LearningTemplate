@@ -33,123 +33,123 @@ namespace sw::editor
         const bool bElementInRange = _element.has_value() && inoutDocument.getParsed().hasElement( *_element );
         if ( bElementInRange )
             groupName = inoutDocument.getParsed().getElement( *_element )._name;
-        const bool bNamesElement = _kind != Kind::None && _kind != Kind::AddRow;
+        const bool bNamesElement = _type != Type::None && _type != Type::AddRow;
         if ( bNamesElement && _element.has_value() == false )
             return unexpected<string>( "the edit names no element" );
         const int32 element = bNamesElement ? *_element : 0; // None · AddRow 는 원소를 읽지 않는다
 
         bool   bChanged = false;
         string description;
-        switch ( _kind )
+        switch ( _type )
         {
-            case Kind::None:
+            case Type::None:
             {
                 return unexpected<string>( string{} );
             }
-            case Kind::SetCell:
+            case Type::SetCell:
             {
                 bChanged    = inoutDocument.setCell( element, _column, _text );
                 description = Internal::describe( "Edited", groupName, _column );
                 break;
             }
-            case Kind::UnsetCell:
+            case Type::UnsetCell:
             {
                 bChanged    = inoutDocument.unsetCell( element, _column );
                 description = Internal::describe( "Unset", groupName, _column );
                 break;
             }
-            case Kind::AddRow:
+            case Type::AddRow:
             {
                 bChanged    = inoutDocument.addRow( _text );
                 description = Internal::describe( "Added row to", _text, string_view() );
                 break;
             }
-            case Kind::RemoveRow:
+            case Type::RemoveRow:
             {
                 bChanged    = inoutDocument.removeRow( element );
                 description = Internal::describe( "Removed row from", groupName, string_view() );
                 break;
             }
-            case Kind::DuplicateRow:
+            case Type::DuplicateRow:
             {
                 bChanged    = inoutDocument.duplicateRow( element );
                 description = Internal::describe( "Duplicated row in", groupName, string_view() );
                 break;
             }
-            case Kind::CreateVariant:
+            case Type::CreateVariant:
             {
                 bChanged    = inoutDocument.createVariant( element );
                 description = Internal::describe( "Created a variant in", groupName, string_view() );
                 break;
             }
-            case Kind::AddCurveKey:
+            case Type::AddCurveKey:
             {
                 bChanged    = CatalogCurve::addKey( inoutDocument, element );
                 description = Internal::describe( "Added a key to", groupName, string_view() );
                 break;
             }
-            case Kind::SetCurveKeys:
+            case Type::SetCurveKeys:
             {
                 bChanged    = CatalogCurve::applyEditedCurve( inoutDocument, element, _curve );
                 description = Internal::describe( "Edited the keys of", groupName, string_view() );
                 break;
             }
-            case Kind::SetChildCell:
+            case Type::SetChildCell:
             {
                 bChanged    = inoutDocument.setChildCell( element, _path, _column, _text );
                 description = Internal::describe( "Edited child of", groupName, _column );
                 break;
             }
-            case Kind::UnsetChildCell:
+            case Type::UnsetChildCell:
             {
                 bChanged    = inoutDocument.unsetChildCell( element, _path, _column );
                 description = Internal::describe( "Unset child of", groupName, _column );
                 break;
             }
-            case Kind::AddChildNode:
+            case Type::AddChildNode:
             {
                 bChanged    = inoutDocument.addChildNode( element, _path, _column, _text );
                 description = Internal::describe( "Added child to", groupName, _column );
                 break;
             }
-            case Kind::RemoveChildNode:
+            case Type::RemoveChildNode:
             {
                 bChanged    = inoutDocument.removeChildNode( element, _path );
                 description = Internal::describe( "Removed child of", groupName, string_view() );
                 break;
             }
-            case Kind::RestoreChildNode:
+            case Type::RestoreChildNode:
             {
                 bChanged    = inoutDocument.restoreChildNode( element, _path );
                 description = Internal::describe( "Restored child of", groupName, string_view() );
                 break;
             }
-            case Kind::MoveChildEarlier:
-            case Kind::MoveChildLater:
+            case Type::MoveChildEarlier:
+            case Type::MoveChildLater:
             {
-                bChanged    = inoutDocument.moveChildNode( element, _path, _kind == Kind::MoveChildEarlier ? StepDirection::Previous : StepDirection::Next );
+                bChanged    = inoutDocument.moveChildNode( element, _path, _type == Type::MoveChildEarlier ? StepDirection::Previous : StepDirection::Next );
                 description = Internal::describe( "Moved child of", groupName, string_view() );
                 break;
             }
-            case Kind::ResetChildOrder:
+            case Type::ResetChildOrder:
             {
                 bChanged    = inoutDocument.resetChildOrder( element, _path );
                 description = Internal::describe( "Reset the order of child of", groupName, string_view() );
                 break;
             }
-            case Kind::ClearChildGroup:
+            case Type::ClearChildGroup:
             {
                 bChanged    = inoutDocument.clearChildGroup( element, _path, _column );
                 description = Internal::describe( "Cleared children of", groupName, _column );
                 break;
             }
-            case Kind::InheritChildGroup:
+            case Type::InheritChildGroup:
             {
                 bChanged    = inoutDocument.inheritChildGroup( element, _path, _column );
                 description = Internal::describe( "Inherited children of", groupName, _column );
                 break;
             }
-            case Kind::OverrideChildGroup:
+            case Type::OverrideChildGroup:
             {
                 bChanged    = inoutDocument.overrideChildGroup( element, _path, _column );
                 description = Internal::describe( "Overrode children of", groupName, _column );

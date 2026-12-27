@@ -29,7 +29,7 @@ namespace sw
 
     /** @brief 범위 모양의 종류입니다. */
     ENUM()
-    enum class AreaShapeKind : uint8
+    enum class AreaShapeType : uint8
     {
         Circle = 0,
         Sector, ///< 앞(+Z)을 중심으로 양쪽 `_halfAngle` 도
@@ -39,7 +39,7 @@ namespace sw
     /** @brief 범위 하나의 모양 값입니다(로컬 XZ 평면, 앞 +Z). 판정(`contains`)과 그림(`computePoint`)이 같이 씁니다. */
     struct SW_GAME_API AreaShape
     {
-        AreaShapeKind _kind{ AreaShapeKind::Circle };
+        AreaShapeType _type{ AreaShapeType::Circle };
         float32       _radius{ 3.0f };                             ///< 원 · 부채꼴의 반지름, 직선의 길이
         float32       _innerRadius{ 0.0f };                        ///< 원 · 부채꼴의 뚫린 안쪽(고리)
         Radians       _halfAngle{ Radians::fromDegrees( 45.0f ) }; ///< 부채꼴의 반각
@@ -113,7 +113,7 @@ namespace sw
         PROPERTY( Category = "Area", DisplayName = "Material", Required, Tooltip = "Translucent material that reads instance custom data 0 as its colour" )
         AssetRef<Material> _materialPath;
         PROPERTY( Category = "Area", DisplayName = "Shape" )
-        AreaShapeKind _shapeKind{ AreaShapeKind::Circle };
+        AreaShapeType _shapeType{ AreaShapeType::Circle };
         PROPERTY( Category = "Area", DisplayName = "Radius", Min = 0.1, Tooltip = "Circle and sector radius, or line length", Units = m )
         float32 _radius{ 3.0f };
         PROPERTY( Category = "Area", DisplayName = "Inner Radius", Min = 0.0, Tooltip = "Hole of a ring", Units = m )
@@ -129,7 +129,7 @@ namespace sw
         PROPERTY( Category = "Area", DisplayName = "Damage", Min = 0.0 )
         float32 _damage{ 20.0f };
         PROPERTY( Category = "Area", DisplayName = "Damage Kind", DefaultName )
-        hashed_string _damageKind{ "Area" };
+        hashed_string _damageType{ "Area" };
         PROPERTY( Category = "Area", DisplayName = "Target Tags", Required, Tooltip = "Objects with all of these tags are hit" )
         TagContainer _targetTags{};
         PROPERTY( Category = "Area", DisplayName = "Hostile Color" )

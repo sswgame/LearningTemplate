@@ -5,10 +5,10 @@
      쉼에 들어서면 탄 · 수리를 하나씩(항목 쿨다운 1 초라 두 번 고르기가 같은 것을 두 번 고르지 않는다). -->
 <AIDirector startPhase="BuildUp">
   <Intensity max="1" decayPerSecond="0.06" decayDelay="4">
-    <Signal id="damageTaken" kind="Impulse" scale="0.012" combat="true"/>
-    <Signal id="enemyKilled" kind="Impulse" scale="0.035" combat="true"/>
-    <Signal id="enemiesNear" kind="Rate" scale="0.01" max="0.08" combat="true"/>
-    <Signal id="lowAmmo" kind="Level" scale="0.25"/>
+    <Signal id="damageTaken" type="Impulse" scale="0.012" combat="true"/>
+    <Signal id="enemyKilled" type="Impulse" scale="0.035" combat="true"/>
+    <Signal id="enemiesNear" type="Rate" scale="0.01" max="0.08" combat="true"/>
+    <Signal id="lowAmmo" type="Level" scale="0.25"/>
   </Intensity>
   <Phase id="BuildUp" spawnScale="1" spawnTags="Skeleton">
     <Curve>
@@ -29,11 +29,11 @@
     <Encounter id="swarm" weight="3" count="3"/>
     <Encounter id="elite" effect="Elite" weight="1" count="2" scale="2" minCycle="1" cooldown="60"/>
   </Pool>
-  <Pool id="resupply" kind="Reward" trigger="PhaseEnter" phase="Relax" picks="2">
+  <Pool id="resupply" type="Reward" trigger="PhaseEnter" phase="Relax" picks="2">
     <Encounter id="ammo" effect="Ammo" cooldown="1"/>
     <Encounter id="repair" effect="Repair" scale="3" cooldown="1"/>
   </Pool>
-  <Pool id="field" kind="Reward" trigger="Budget" perMinute="1" maxBudget="2" need="lowAmmo" needScale="2" pacing="BuildUp,Relax">
+  <Pool id="field" type="Reward" trigger="Budget" perMinute="1" maxBudget="2" need="lowAmmo" needScale="2" pacing="BuildUp,Relax">
     <Encounter id="repair" effect="Repair" cost="1" scale="2" maxIntensity="0.6"/>
   </Pool>
 </AIDirector>

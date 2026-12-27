@@ -32,11 +32,11 @@ namespace
         static constexpr const utf8* kDefinitionField = "_listDefinition";
         static constexpr const utf8* kMaxActiveField  = "_maxActive";
 
-        static PartyMemberDef makeDef( const utf8* pID, PartyMemberKind kind, const utf8* pRecruitWhen = "", const utf8* pLeaveWhen = "" )
+        static PartyMemberDef makeDef( const utf8* pID, PartyMemberType type, const utf8* pRecruitWhen = "", const utf8* pLeaveWhen = "" )
         {
             PartyMemberDef def;
             def._id          = hashed_string( pID );
-            def._kind        = kind;
+            def._type        = type;
             def._recruitWhen = pRecruitWhen;
             def._leaveWhen   = pLeaveWhen;
             return def;
@@ -46,10 +46,10 @@ namespace
         static PartyComponent* spawnParty( GameObjectManager& manager )
         {
             PartyComponent* pParty = manager.createGameObject( hashed_string( "Party" ) )->addComponent<PartyComponent>();
-            vector<PartyMemberDef> listDefinition{ makeDef( "a", PartyMemberKind::Companion ), makeDef( "b", PartyMemberKind::Companion ),
-                                                         makeDef( "pet", PartyMemberKind::Pet ), makeDef( "guild", PartyMemberKind::Companion, "reputation(town) >= 1" ),
-                                                         makeDef( "scholar", PartyMemberKind::Companion, "questDone(intro)" ),
-                                                         makeDef( "rival", PartyMemberKind::Companion, "", "reputation(town) >= 5" ), makeDef( "pet2", PartyMemberKind::Pet ) };
+            vector<PartyMemberDef> listDefinition{ makeDef( "a", PartyMemberType::Companion ), makeDef( "b", PartyMemberType::Companion ),
+                                                         makeDef( "pet", PartyMemberType::Pet ), makeDef( "guild", PartyMemberType::Companion, "reputation(town) >= 1" ),
+                                                         makeDef( "scholar", PartyMemberType::Companion, "questDone(intro)" ),
+                                                         makeDef( "rival", PartyMemberType::Companion, "", "reputation(town) >= 5" ), makeDef( "pet2", PartyMemberType::Pet ) };
             test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, kDefinitionField ) = std::move( listDefinition ); // 정의에는 operator== 가 없어 setValue 대신 자리를 바꾼다
             test::ReflectedFieldRead::write( *pParty, kMaxActiveField, int32{ 1 } );
             manager.beginPlay();
@@ -162,12 +162,12 @@ SW_TEST_CASE( PartyComponentTest, CommandsValidateAndTargetOneMember )
     SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::Joined );
     SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "pet" ) ) == PartyResult::Joined );
 
-    SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandKind::Dismiss, false, hashed_string( "nobody" ), float3{} } ) );
-    SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandKind::Count, false, hashed_string( "a" ), float3{} } ) );
+    SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandType::Dismiss, false, hashed_string( "nobody" ), float3{} } ) );
+    SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandType::Count, false, hashed_string( "a" ), float3{} } ) );
     SW_EXPECT_FALSE( pParty->execute( PartyCommand{} ) ); // 종류를 정하지 않은 요청
-    SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandKind::SendTo, false, hashed_string{}, float3{ PartyComponent::kMaxPointCoordinate * 2.0f, 0.0f, 0.0f } } ) );
-    SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandKind::SendTo, false, hashed_string{}, float3{ std::numeric_limits<float32>::infinity(), 0.0f, 0.0f } } ) );
-    SW_EXPECT_TRUE( pParty->submit( PartyCommand{ PartyCommandKind::CycleOrder, false, hashed_string( "a" ), float3{} } ) );
+    SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandType::SendTo, false, hashed_string{}, float3{ PartyComponent::kMaxPointCoordinate * 2.0f, 0.0f, 0.0f } } ) );
+    SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandType::SendTo, false, hashed_string{}, float3{ std::numeric_limits<float32>::infinity(), 0.0f, 0.0f } } ) );
+    SW_EXPECT_TRUE( pParty->submit( PartyCommand{ PartyCommandType::CycleOrder, false, hashed_string( "a" ), float3{} } ) );
     SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Attack ) );
     SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "pet" ) ) == optional<PartyOrder>( PartyOrder::Follow ) );
 }
@@ -247,8 +247,8 @@ SW_TEST_CASE( PartyComponentTest, RecruitQuestAndSharedDays )
     QuestCatalog quests;
     SW_REQUIRE_TRUE( quests.loadFromDetachedText(
         R"(<QuestCatalog>
-  <Quest id="vow" retry="Never"><Stage id="a" next="b"><Objective kind="Talk" target="x"/></Stage><Stage id="b" complete="true"/></Quest>
-  <Quest id="errand"><Stage id="a" next="b"><Objective kind="Talk" target="y"/></Stage><Stage id="b" complete="true"/></Quest>
+  <Quest id="vow" retry="Never"><Stage id="a" next="b"><Objective type="Talk" target="x"/></Stage><Stage id="b" complete="true"/></Quest>
+  <Quest id="errand"><Stage id="a" next="b"><Objective type="Talk" target="y"/></Stage><Stage id="b" complete="true"/></Quest>
 </QuestCatalog>)",
         "PartyQuestTest" ) );
     ReputationCatalog friendship;
@@ -288,7 +288,7 @@ SW_TEST_CASE( PartyComponentTest, CoopSkillOpensAtTier )
                                                       "PartyCoopTest" ) );
     GameObjectManager manager;
     PartyComponent*   pParty = manager.createGameObject( hashed_string( "Party" ) )->addComponent<PartyComponent>();
-    PartyMemberDef    def    = Util::makeDef( "a", PartyMemberKind::Companion );
+    PartyMemberDef    def    = Util::makeDef( "a", PartyMemberType::Companion );
     def._coopWhen            = "reputationTier(a) >= 1";
     test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, Util::kDefinitionField ).push_back( def );
     ReputationComponent* pReputation = pParty->getOwner().addComponent<ReputationComponent>();

@@ -46,10 +46,10 @@ namespace sw::editor
                 EditorNetPlaySessionSubsystem* pSession   = MultiplayerSessionViewModel::findRunningSession();
                 const bool                     bHasServer = pSession != nullptr && pSession->getDebugChannelPort() != 0;
                 if ( bHasServer == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "no dedicated server session with a debug channel is running" } );
+                    return unexpected( Error{ ErrorType::NotFound, "no dedicated server session with a debug channel is running" } );
                 EditorStateHashComparer& compare = getCompare();
                 if ( compare.loadFromChannel( sourceIndex, NetAddress::makeLoopback( pSession->getDebugChannelPort() ), pSession->getDebugChannelToken() ) == false )
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "the session server's history could not be read", compare.getLastError() } );
+                    return unexpected( Error{ ErrorType::ExternalFailure, "the session server's history could not be read", compare.getLastError() } );
                 return {};
             }
 

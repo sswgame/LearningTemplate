@@ -23,7 +23,7 @@ namespace sw
             /** @brief 속도 0 의 앞선 — 반경 안 모든 것이 뒤에 든다. */
             static constexpr float32 kWholeFront = 1.0e9f;
 
-            static const hashed_string& getCatchKind()
+            static const hashed_string& getCatchType()
             {
                 static const hashed_string s_name( "Collapse" );
                 return s_name;
@@ -130,7 +130,7 @@ namespace sw
             const float32 along = ( pRunner->getPrimarySceneComponent()->getWorldPosition() - origin ).dot( direction );
             if ( along <= _front )
             {
-                GimmickUtil::applyDamage( *pRunner, &getOwner(), CollapseComponentInternal::getCatchKind(), _catchDamage );
+                GimmickUtil::applyDamage( *pRunner, &getOwner(), CollapseComponentInternal::getCatchType(), _catchDamage );
                 ++_caughtCount;
                 _bFinished = SW_TRUE;
             }

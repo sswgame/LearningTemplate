@@ -50,7 +50,7 @@ namespace sw
     /**
      * @class UserSettingsEngineHandlers
      * @brief 엔진 핸들러 모음입니다. `UserSettingsSubsystem` 가 하나 가지고 레지스트리에 등록합니다.
-     * @details 이름(스키마의 `targetKind="Handler" target="…"`):
+     * @details 이름(스키마의 `targetType="Handler" target="…"`):
      *          - `input.mouseSensitivity`, `input.gamepadSensitivity`, `input.invertX`, `input.invertY`, `input.stickDeadzone`,
      *            `input.toggleMode`(param 은 액션, 값은 `hold`/`toggle`), `input.keyBinding`(키 바인딩 설정의 기본 대상),
      *            `input.gyroAim`(`GyroAimMode` 이름), `input.gyroSensitivity`

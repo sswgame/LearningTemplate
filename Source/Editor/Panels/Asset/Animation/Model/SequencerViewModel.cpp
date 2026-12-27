@@ -198,7 +198,7 @@ namespace sw::editor
         outListTiming.reserve( listItem.size() );
         for ( const SequenceTrackItem& item : listItem )
         {
-            outListTiming.push_back( SequenceClipTiming{ item._start, item._end, item._kind } );
+            outListTiming.push_back( SequenceClipTiming{ item._start, item._end, item._type } );
         }
     }
 
@@ -210,7 +210,7 @@ namespace sw::editor
         {
             const SequenceClipTiming& before = listTimingBefore[itemIndex];
             const SequenceTrackItem&  after  = listItem[itemIndex];
-            const bool                bSame  = before._start == after._start && before._end == after._end && before._kind == after._kind;
+            const bool                bSame  = before._start == after._start && before._end == after._end && before._type == after._type;
             if ( bSame == false )
                 return true;
         }

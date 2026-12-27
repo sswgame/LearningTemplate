@@ -22,7 +22,7 @@ namespace sw
         {
             /** @brief 다음에 처리할 지난 일의 종류입니다. */
             ENUM()
-            enum class DueKind : uint8
+            enum class DueType : uint8
             {
                 None = 0,
                 Miss,
@@ -108,14 +108,14 @@ namespace sw
         {
             // 레인마다 다음 일 하나를 보고 가장 이른 것부터 처리해, 콤보 순서가 시각 순이 되게 한다.
             // 순서의 키는 그 일이 일어난 시각이다(놓침은 창이 닫힌 시각). 노트 시각으로 줄 세우면 갱신을 프레임마다 한 판과 입력 시각에만 한 판(`verifyReplay`)이 다른 순서로 처리한다.
-            RhythmPlaySessionInternal::DueKind dueKind = RhythmPlaySessionInternal::DueKind::None;
+            RhythmPlaySessionInternal::DueType dueType = RhythmPlaySessionInternal::DueType::None;
             int32                              dueLane = constant::invalid_index::kInt32;
             float32                            dueTime = 0.0f;
             float32                            dueKey  = 0.0f;
             for ( size_t laneIndex = 0; laneIndex < _listLane.size(); ++laneIndex )
             {
                 const LaneQueue&                   lane     = _listLane[laneIndex];
-                RhythmPlaySessionInternal::DueKind kind     = RhythmPlaySessionInternal::DueKind::None;
+                RhythmPlaySessionInternal::DueType type     = RhythmPlaySessionInternal::DueType::None;
                 float32                            laneTime = 0.0f;
                 float32                            laneKey  = 0.0f;
                 if ( lane._holdingNote >= 0 )
@@ -123,7 +123,7 @@ namespace sw
                     laneTime = computeTargetEndTime( listNote[static_cast<size_t>( lane._holdingNote )] );
                     laneKey  = laneTime;
                     if ( laneTime <= _now )
-                        kind = RhythmPlaySessionInternal::DueKind::TailComplete;
+                        type = RhythmPlaySessionInternal::DueType::TailComplete;
                 }
                 else if ( lane._cursor < lane._listNoteIndex.size() )
                 {
@@ -132,18 +132,18 @@ namespace sw
                     if ( _bAutoPlay == SW_TRUE )
                     {
                         if ( laneTime <= _now )
-                            kind = RhythmPlaySessionInternal::DueKind::AutoPress;
+                            type = RhythmPlaySessionInternal::DueType::AutoPress;
                     }
                     else if ( _judge.hasExpired( laneTime, _now ) )
                     {
-                        kind    = RhythmPlaySessionInternal::DueKind::Miss;
+                        type    = RhythmPlaySessionInternal::DueType::Miss;
                         laneKey = _judge.computeExpiryTime( laneTime );
                     }
                 }
-                const bool bEarlier = kind != RhythmPlaySessionInternal::DueKind::None && ( dueLane < 0 || laneKey < dueKey );
+                const bool bEarlier = type != RhythmPlaySessionInternal::DueType::None && ( dueLane < 0 || laneKey < dueKey );
                 if ( bEarlier )
                 {
-                    dueKind = kind;
+                    dueType = type;
                     dueLane = static_cast<int32>( laneIndex );
                     dueTime = laneTime;
                     dueKey  = laneKey;
@@ -153,13 +153,13 @@ namespace sw
                 break;
 
             LaneQueue& lane = _listLane[static_cast<size_t>( dueLane )];
-            switch ( dueKind )
+            switch ( dueType )
             {
-                case RhythmPlaySessionInternal::DueKind::None:
+                case RhythmPlaySessionInternal::DueType::None:
                 {
                     break;
                 }
-                case RhythmPlaySessionInternal::DueKind::Miss:
+                case RhythmPlaySessionInternal::DueType::Miss:
                 {
                     const int32 noteIndex = lane._listNoteIndex[lane._cursor];
                     ++lane._cursor;
@@ -168,12 +168,12 @@ namespace sw
                         applyJudgment( noteIndex, nullptr, 0.0f, true ); // 머리를 놓친 롱노트는 끝도 놓친다
                     break;
                 }
-                case RhythmPlaySessionInternal::DueKind::AutoPress:
+                case RhythmPlaySessionInternal::DueType::AutoPress:
                 {
                     pressInternal( dueLane, dueTime );
                     break;
                 }
-                case RhythmPlaySessionInternal::DueKind::TailComplete:
+                case RhythmPlaySessionInternal::DueType::TailComplete:
                 {
                     const int32 noteIndex = lane._holdingNote;
                     lane._holdingNote     = constant::invalid_index::kInt32;
@@ -223,7 +223,7 @@ namespace sw
         if ( result.isHit() == false )
         {
             RhythmEvent holdBroken;
-            holdBroken._kind  = RhythmEvent::Kind::HoldBroken;
+            holdBroken._type  = RhythmEvent::Type::HoldBroken;
             holdBroken._lane  = lane;
             holdBroken._combo = _combo;
             _eventBuffer.push( holdBroken );
@@ -335,7 +335,7 @@ namespace sw
     {
         LaneQueue&  queue = _listLane[static_cast<size_t>( lane )];
         RhythmEvent emptyPress;
-        emptyPress._kind  = RhythmEvent::Kind::EmptyPress;
+        emptyPress._type  = RhythmEvent::Type::EmptyPress;
         emptyPress._lane  = lane;
         emptyPress._combo = _combo;
         if ( queue._holdingNote >= 0 || queue._cursor >= queue._listNoteIndex.size() )
@@ -365,7 +365,7 @@ namespace sw
         ++_judgedCount;
 
         RhythmEvent event;
-        event._kind      = RhythmEvent::Kind::Judged;
+        event._type      = RhythmEvent::Type::Judged;
         event._noteIndex = noteIndex;
         event._lane      = note._lane;
         event._offset    = offset;
@@ -413,7 +413,7 @@ namespace sw
         {
             _state = MatchResult::Lose;
             RhythmEvent failed;
-            failed._kind  = RhythmEvent::Kind::Failed;
+            failed._type  = RhythmEvent::Type::Failed;
             failed._combo = _combo;
             _eventBuffer.push( failed );
         }
@@ -426,7 +426,7 @@ namespace sw
             return;
         _state = MatchResult::Win;
         RhythmEvent cleared;
-        cleared._kind  = RhythmEvent::Kind::Cleared;
+        cleared._type  = RhythmEvent::Type::Cleared;
         cleared._combo = _combo;
         _eventBuffer.push( cleared );
     }

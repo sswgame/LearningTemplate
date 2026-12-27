@@ -66,10 +66,10 @@ namespace sw
      */
     struct SW_API SharedAssetCacheLookup
     {
-        /** @brief 종류 이름 @p pKindName 의 캐시입니다. 없으면(모듈이 서기 전 · 내려간 뒤의 접근) 오류를 남기고 멈춥니다. */
-        [[nodiscard]] static AssetCacheBase& getCache( const utf8* pKindName );
-        /** @brief 종류 이름 @p pKindName 의 캐시입니다. 없으면(매니저 · 모듈이 서기 전, 테스트가 캐시 없이 지은 객체) 알리지 않고 nullptr 입니다. */
-        [[nodiscard]] static AssetCacheBase* findCache( const utf8* pKindName );
+        /** @brief 종류 이름 @p pTypeName 의 캐시입니다. 없으면(모듈이 서기 전 · 내려간 뒤의 접근) 오류를 남기고 멈춥니다. */
+        [[nodiscard]] static AssetCacheBase& getCache( const utf8* pTypeName );
+        /** @brief 종류 이름 @p pTypeName 의 캐시입니다. 없으면(매니저 · 모듈이 서기 전, 테스트가 캐시 없이 지은 객체) 알리지 않고 nullptr 입니다. */
+        [[nodiscard]] static AssetCacheBase* findCache( const utf8* pTypeName );
         /** @brief 모듈 캐시 @p cache 를 레지스트리에 올립니다(@p pReload 는 핫 리로드 함수 — 배포는 nullptr). 매니저가 없거나 이름이 겹치면 오류를 남기고 빈 구독입니다. */
         [[nodiscard]] static Subscription registerModuleCache( AssetCacheBase& cache, AssetCacheReloadFunction pReload );
         /** @brief 다시 읽기 판입니다. 공유 캐시나 메시 캐시가 다시 읽거나 새 캐시가 올라오면 오릅니다(`AssetManager::advanceReloadEpoch`). 매니저가 없으면 0 입니다. 워커에서 불러도 됩니다. */
@@ -95,7 +95,7 @@ namespace sw
          * @brief 레지스트리의 종류 이름이자 계측 칸 이름입니다(`SharedAssetCacheLookup` · `AssetManager::getAssetCache<T>()` 가 찾는다).
          * @details 에셋 헤더의 종류 정의(`AssetType::kAssetType`) 이름 하나에서 나온다. 등록 줄의 정의가 다른 이름이면 인스턴스화가 멈춘다(`SharedAssetCacheType`).
          */
-        static constexpr const utf8* kAssetKindName = AssetType::kAssetType.getNameText();
+        static constexpr const utf8* kAssetTypeName = AssetType::kAssetType.getNameText();
 
         /** @brief 빈 표를 만들고 종류 이름의 계측 칸을 올립니다(`CacheTracking::counted`). 정의는 `SharedAssetCacheSubsystem.h` 라 인스턴스화하는 .cpp 에만 있습니다. */
         SharedAssetCache();
@@ -128,7 +128,7 @@ namespace sw
          */
         [[nodiscard]] static bool reloadShared( string_view path );
 
-        const utf8* getAssetKindName() const override { return kAssetKindName; }
+        const utf8* getAssetTypeName() const override { return kAssetTypeName; }
         /** @brief 그 경로의 에셋을 누가 쥐고 있는지 반환합니다. */
         bool isCached( string_view relativePath ) const override;
         /** @brief 사용 중이면 다시 읽습니다(`reloadShared`). 아무도 쥐지 않으면 NotTracked, 읽지 못하면 이전 판을 지키고 Failed 입니다. */
@@ -158,7 +158,7 @@ namespace sw
         /** @brief 이 종류의 표 형식입니다(`AssetLoadTable` — 메시 캐시와 같은 진행 중 로드 묶기). */
         using Table = AssetLoadTable<SharedAssetLoadPolicy<AssetType>>;
 
-        /** @brief 레지스트리에서 `kAssetKindName` 으로 찾은 @p cache 를 이 종류의 캐시로 봅니다. 종류 이름은 레지스트리에서 겹치지 않으므로(목록이 거절한다) 그 이름의 캐시는 이 형식이다. */
+        /** @brief 레지스트리에서 `kAssetTypeName` 으로 찾은 @p cache 를 이 종류의 캐시로 봅니다. 종류 이름은 레지스트리에서 겹치지 않으므로(목록이 거절한다) 그 이름의 캐시는 이 형식이다. */
         static SharedAssetCache& toSharedCache( AssetCacheBase& cache ) { return static_cast<SharedAssetCache&>( cache ); }
         /** @brief @p table 의 @p path 를 다시 읽어 떼어 냅니다(`reloadShared` · `reload` 의 본문). */
         [[nodiscard]] static bool reloadIn( Table& table, string_view path );

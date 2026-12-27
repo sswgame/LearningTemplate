@@ -21,7 +21,7 @@ namespace sw
         if ( bFragmentRead == false )
             return false;
         *this = fragment;
-        if ( _kind == MonsterHuntAlchemyKind::Oil && _hits < 1 )
+        if ( _type == MonsterHuntAlchemyType::Oil && _hits < 1 )
         {
             // 아이템 id 는 조각을 넣지 않은 아이템 쪽 오류(ItemCatalog.ItemInvalidFieldsSkipped)가 함께 남긴다.
             context.addError( "MonsterHuntCatalog.OilNeedsHitsMore", "<%#> oil needs hits=\"...\" of 1 or more", kFragmentName );
@@ -70,14 +70,14 @@ namespace sw
             Element::of<&MonsterHuntCatalog::loadJob>( "Job" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
-        // 약점은 종류(`kind`)에 따라 표식 · 연금술 아이템을 가리킨다. 갈래가 값에 달려 참조 표 한 줄로 적을 수 없어 여기서 본다. 깨진 필수 참조는 로드 실패다(표와 같은 정책).
+        // 약점은 종류(`type`)에 따라 표식 · 연금술 아이템을 가리킨다. 갈래가 값에 달려 참조 표 한 줄로 적을 수 없어 여기서 본다. 깨진 필수 참조는 로드 실패다(표와 같은 정책).
         // 오일 · 폭탄은 아이템 카탈로그(다른 파일)라 판을 열 때 `validateItems` 가 본다.
         bool bReferenced = true;
         for ( const MonsterHuntMonsterDef& monster : _monsterCatalog.getAll() )
         {
             for ( const MonsterHuntWeakness& weakness : monster._listWeakness )
             {
-                if ( weakness._kind != MonsterHuntWeaknessKind::Sign || _signCatalog.find( weakness._id ) != nullptr )
+                if ( weakness._type != MonsterHuntWeaknessType::Sign || _signCatalog.find( weakness._id ) != nullptr )
                     continue;
                 context.addError( "MonsterHuntCatalog.MonsterNamesUnknownWeakness", "monster '%#' names an unknown weakness '%#' - the catalog does not load", monster._id.c_str(),
                                   weakness._id.c_str() );
@@ -125,7 +125,7 @@ namespace sw
         {
             for ( const MonsterHuntWeakness& weakness : monster._listWeakness )
             {
-                if ( weakness._kind == MonsterHuntWeaknessKind::Sign || items.findFragment<MonsterHuntAlchemyFragment>( weakness._id ) != nullptr )
+                if ( weakness._type == MonsterHuntWeaknessType::Sign || items.findFragment<MonsterHuntAlchemyFragment>( weakness._id ) != nullptr )
                     continue;
                 SW_LOG_ERROR_ID( "MonsterHuntCatalog.MonsterNamesUnknownWeakness", "monster '%#' names weakness '%#' that is not an item with <%#> - the contract does not open", monster._id.c_str(),
                                  weakness._id.c_str(), MonsterHuntAlchemyFragment::kFragmentName );

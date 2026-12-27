@@ -8,7 +8,7 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Rendering/Renderer/VFX/VFXGPUSimulation.h"
 #include "Engine/World/Environment/Rain/RainOcclusionSettings.h"
@@ -72,7 +72,7 @@ namespace sw
         if ( bParticles )
         {
             // 복사 PSO 와 같은 포맷 한 곳
-            RHITextureDesc particleDesc      = RHITextureDesc::makeColorTarget( settings._resolution, settings._resolution, RenderPassKindInfo::find( "DepthHistory" ).getColorFormats()[0] );
+            RHITextureDesc particleDesc      = RHITextureDesc::makeColorTarget( settings._resolution, settings._resolution, RenderPassTypeInfo::find( "DepthHistory" ).getColorFormats()[0] );
             particleDesc._bIsUnorderedAccess = SW_TRUE;
             if ( _particleDepth.ensure( *pDevice, particleDesc, "RainOcclusionParticles" ) == RHITextureEnsureResult::Failed )
                 SW_LOG_ERROR_ONCE_ID( "FrameRainOcclusion.FailedCreateParticleDepth", "Failed to create the rain occlusion copy (R32 float RT + UAV) - GPU rain is not occluded" );

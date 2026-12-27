@@ -10,14 +10,14 @@ SW_TEST_FILE_BEGIN( TestGrowthLog )
 using namespace sw;
 
 /** @brief [GrowthLogTest] 기록한 수와 종류별 수를 센다 */
-SW_TEST_CASE( GrowthLogTest, CountsRecordsByKind )
+SW_TEST_CASE( GrowthLogTest, CountsRecordsByType )
 {
     GrowthLog log;
-    log.record( GrowthEventKind::Experience, "Geralt", "xp", 40, "contract griffin" );
-    log.record( GrowthEventKind::LevelUp, "Geralt", "level", 3, "contract griffin" );
-    log.record( GrowthEventKind::SkillRank, "Geralt", "power", 2, "" );
+    log.record( GrowthEventType::Experience, "Geralt", "xp", 40, "contract griffin" );
+    log.record( GrowthEventType::LevelUp, "Geralt", "level", 3, "contract griffin" );
+    log.record( GrowthEventType::SkillRank, "Geralt", "power", 2, "" );
     SW_EXPECT_EQUAL( 3u, log.getCount() );
-    SW_EXPECT_EQUAL( 1u, log.countKind( GrowthEventKind::LevelUp ) );
+    SW_EXPECT_EQUAL( 1u, log.countOfType( GrowthEventType::LevelUp ) );
 }
 
 /** @brief [GrowthLogTest] 용량을 넘으면 가장 오래된 줄이 사라지고 누적 수는 이어 센다 — 오래 돌아도 기록이 늘지 않는다 */
@@ -26,7 +26,7 @@ SW_TEST_CASE( GrowthLogTest, RingKeepsTheNewestEntries )
     GrowthLog log;
     for ( int64 index = 0; index < static_cast<int64>( GrowthLog::kCapacity ) + 3; ++index )
     {
-        log.record( GrowthEventKind::Gained, "party", "gold", index, "chest" );
+        log.record( GrowthEventType::Gained, "party", "gold", index, "chest" );
     }
     SW_EXPECT_EQUAL( GrowthLog::kCapacity, log.getCount() );
     SW_EXPECT_EQUAL( GrowthLog::kCapacity + 3, log.getRecordedCount() );

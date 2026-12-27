@@ -136,7 +136,7 @@ namespace sw::editor
      */
     struct EditorPanelRegistration : EditorExtensionRegistration
     {
-        SW_EDITOR_EXTENSION_KIND( "panel" );
+        SW_EDITOR_EXTENSION_TYPE( "panel" );
 
         EditorPanelCategory _category;
         unique_ptr<EditorPanel> ( *_pCreate )();
@@ -182,8 +182,8 @@ namespace sw::editor
         }
         /** @brief 실행 중에 들어온 id(콘솔 인자 · `-gv_` · 창 배치 파일 · 등록 목록)나 창 제목으로 찾습니다. 코드가 아는 패널은 `findPanel<T>()` 로 찾습니다. */
         EditorPanel* findPanelByID( string_view panelID ) const;
-        /** @brief 애셋 종류 @p kind 의 문서를 여는 패널(`EditorPanel::getDocumentKind`)입니다. 없으면 nullptr 입니다. */
-        EditorPanel* findDocumentPanel( const EditorAssetType& kind ) const;
+        /** @brief 애셋 종류 @p type 의 문서를 여는 패널(`EditorPanel::getDocumentType`)입니다. 없으면 nullptr 입니다. */
+        EditorPanel* findDocumentPanel( const EditorAssetType& type ) const;
         /** @brief 에셋 id @p assetPath 를 여는 패널입니다(`choosePanelForDocument`). 받는 패널이 없으면 nullptr 입니다. */
         EditorPanel* findPanelForDocument( string_view assetPath ) const;
         /**

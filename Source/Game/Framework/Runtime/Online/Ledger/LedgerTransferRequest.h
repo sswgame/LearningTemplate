@@ -2,7 +2,7 @@
  * @file LedgerTransferRequest.h
  * @brief 원장이 쓰는 타입을 정의합니다.
  * @details 보유자(계정, 에스크로, 발행, 소각), 이동 레그(leg), 잔액, 요청, 결과, 분개를 정의하고, 분개 키를 만드는 방법과 글자 규칙도 여기서 정한다.
- *          원장은 자산의 뜻을 모른다. 자산 id 는 `[0-9a-z_.-]` 48 자 이하이고, 종류(`LedgerAssetKind`)는 `LedgerAssetID::getKind` 가 접두 표 하나로 정한다. 뜻은 카탈로그가 준다.
+ *          원장은 자산의 뜻을 모른다. 자산 id 는 `[0-9a-z_.-]` 48 자 이하이고, 종류(`LedgerAssetType`)는 `LedgerAssetID::getType` 가 접두 표 하나로 정한다. 뜻은 카탈로그가 준다.
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
@@ -25,7 +25,7 @@ namespace sw
 
     /** @brief 원장 보유자의 종류입니다. 와이어와 저장에 쓰는 값이라 순서를 바꾸면 안 됩니다(저장 레코드는 열거자 이름으로 싣는다). */
     ENUM()
-    enum class LedgerHolderKind : uint8
+    enum class LedgerHolderType : uint8
     {
         Account = 0, ///< 플레이어 계정. 잔액이 음수가 되지 않는다(환불 회수 `_bAllowDebt` 만 예외로 빚을 허용한다)
         Escrow,      ///< 에스크로(경매, 우편 첨부). 음수가 되지 않는다. 도메인과 토큰으로 이름을 정한다
@@ -39,12 +39,12 @@ namespace sw
      * @details 접두는 저장된 id 의 글 꼴이라 바꾸지 않는다. 설정(거래 허용 종류)은 열거자 이름으로 싣는다.
      */
     ENUM()
-    enum class LedgerAssetKind : uint8
+    enum class LedgerAssetType : uint8
     {
         Currency = 0, ///< `cur.<이름>`. 지갑 화폐
         Item,         ///< `item.<이름>`. 개수로 쌓이는 아이템
         ItemInstance, ///< `item.<정의>-<16 진 16>`. 한 개마다 상태가 있는 아이템. 수량은 1 이다(`LedgerAssetID::isValidAmount`)
-        Custom,       ///< 위 꼴이 아닌 게임 고유 자산. 지갑 · 인벤토리에 비추지 않는다. `getKind` 가 앞 종류부터 맞춰 보므로 끝에 둔다
+        Custom,       ///< 위 꼴이 아닌 게임 고유 자산. 지갑 · 인벤토리에 비추지 않는다. `getType` 가 앞 종류부터 맞춰 보므로 끝에 둔다
         Count,
     };
 
@@ -60,14 +60,14 @@ namespace sw
         PROPERTY()
         uint64 _accountID{ 0 }; ///< Account 만
         PROPERTY()
-        LedgerHolderKind _kind{ LedgerHolderKind::Mint };
+        LedgerHolderType _type{ LedgerHolderType::Mint };
 
         static LedgerHolder makeAccount( uint64 accountID );
         static LedgerHolder makeEscrow( string_view domain, string_view token );
         static LedgerHolder makeMint();
         static LedgerHolder makeSink();
 
-        bool isSystem() const { return _kind == LedgerHolderKind::Mint || _kind == LedgerHolderKind::Sink; }
+        bool isSystem() const { return _type == LedgerHolderType::Mint || _type == LedgerHolderType::Sink; }
         /** @brief 계정 id 가 0 이거나, 도메인이나 토큰이 규칙 밖이거나, 모르는 종류면 false 입니다. */
         bool isValid() const;
         /**
@@ -113,8 +113,8 @@ namespace sw
 
         /** @brief @p text 가 규칙에 맞으면 그 값, 아니면 비어 있습니다. */
         [[nodiscard]] static optional<LedgerAssetID> tryParse( string_view text );
-        /** @brief 종류 @p kind 의 접두에 @p name 을 붙인 id 입니다. 붙인 글이 규칙 밖이거나 @p kind 로 읽히지 않으면 비어 있습니다. */
-        [[nodiscard]] static optional<LedgerAssetID> make( LedgerAssetKind kind, string_view name );
+        /** @brief 종류 @p type 의 접두에 @p name 을 붙인 id 입니다. 붙인 글이 규칙 밖이거나 @p type 로 읽히지 않으면 비어 있습니다. */
+        [[nodiscard]] static optional<LedgerAssetID> make( LedgerAssetType type, string_view name );
         /** @brief 인스턴스 아이템 id `item.<정의>-<16 진 16>` 입니다. 정의가 `[0-9a-z_]` 1..`kMaxItemDefIDSize` 밖이거나 @p instanceID 가 0 이면 비어 있습니다. */
         [[nodiscard]] static optional<LedgerAssetID> makeItemInstance( string_view defID, uint64 instanceID );
         /** @brief @p text 가 규칙에 맞으면 그 값, 아니면 빈 id 입니다. 빈 id 는 원장 · 처리기가 거절하므로, 받은 글을 그대로 넘겨 서버의 거절을 받는 자리(보내는 쪽 개발 도구 · 부하 봇)가 씁니다. 서버 로직은 쓰지 않는다. */
@@ -125,7 +125,7 @@ namespace sw
         const string& getText() const { return _text; }
         bool          isEmpty() const { return _text.empty(); }
         /** @brief 종류입니다. 빈 id 는 Custom 입니다. */
-        [[nodiscard]] LedgerAssetKind getKind() const;
+        [[nodiscard]] LedgerAssetType getType() const;
         /** @brief 종류 접두 뒤의 글입니다. Custom 은 글 전체, 인스턴스 아이템은 `<정의>-<16 진>` 입니다. */
         [[nodiscard]] string_view getName() const;
         /** @brief 정의 id 입니다. 인스턴스 아이템은 `item.<정의>`, 그 밖은 자기 자신입니다. */
@@ -281,7 +281,7 @@ namespace sw
 
     /** @brief 이동을 요청한 쪽입니다. 감사와 내역 표시에 쓰며, 저장 값이라 순서를 바꾸면 안 됩니다. */
     ENUM()
-    enum class LedgerInstigatorKind : uint8
+    enum class LedgerInstigatorType : uint8
     {
         System = 0, ///< 서버 로직(보상, 만료, 예약 작업)
         Player,     ///< 플레이어 요청(구매, 거래, 수령)
@@ -367,7 +367,7 @@ namespace sw
         string                _memo;   ///< 자유 글(GM 메모 · 티켓 번호), UTF-8
         UnixMilliseconds      _time;   ///< 서버 벽시계
         uint64                _instigatorID;
-        LedgerInstigatorKind  _instigatorKind;
+        LedgerInstigatorType  _instigatorType;
         uint8                 _bAllowDebt;
         uint8                 _bOwnerStorage;  ///< 보낸 계정 본인의 보관함(개인 창고)에 맡기는 이동이다. 귀속 장비도 맡김(Escrow)으로 간다(WoW 은행). 창고 맡기기만 켠다
         vector<LedgerItem>    _listMintItem;   ///< 발행(Mint)에서 나가는 인스턴스 아이템 다리마다 그 상태 하나. 상태 없는 발행은 원장이 `Invalid` 로 거절한다
@@ -438,7 +438,7 @@ namespace sw
         {
             for ( const HolderBalance& holderBalance : _listHolderBalance )
             {
-                if ( holderBalance._holder._kind == LedgerHolderKind::Account )
+                if ( holderBalance._holder._type == LedgerHolderType::Account )
                     outListChange.push_back( LedgerBalanceChange{ holderBalance._holder._accountID, holderBalance._balance } );
             }
         }
@@ -454,7 +454,7 @@ namespace sw
         UnixMilliseconds      _time{};
         uint64                _instigatorID{ 0 };
         uint64                _contentHash{ 0 }; ///< 레그, 사유, 빚 허용의 해시. 같은 키의 다른 내용을 판정한다
-        LedgerInstigatorKind  _instigatorKind{ LedgerInstigatorKind::System };
+        LedgerInstigatorType  _instigatorType{ LedgerInstigatorType::System };
 
         /** @brief 보유자 @p holder 의 자산별 증감(받으면 +, 내면 -)을 @p outListChange 에 더합니다. 그 보유자와 상관없는 다리는 건너뛴다(플레이어 내역 · GM 조회가 같은 셈을 쓴다). */
         void collectChanges( const LedgerHolder& holder, vector<LedgerBalance>& outListChange ) const

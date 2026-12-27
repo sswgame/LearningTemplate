@@ -60,8 +60,8 @@ namespace sw
         // 캠프는 `unit` 의 수치로 선다. 모르는 이름은 참조 표(`data_catalog_references.xml`)가 거르고, 표는 빈 값을 보지 않아 빠진 것은 여기서 거른다.
         for ( const LanePlacementDef& place : _placeCatalog.getAll() )
         {
-            if ( place._kind == LanePlacementKind::Camp && place._unit.empty() )
-                context.addError( "LaneBattleCatalog.CampWithoutUnit", "<Place id=\"%#\" kind=\"Camp\"> 에 unit 이 없다", place._id.c_str() );
+            if ( place._type == LanePlacementType::Camp && place._unit.empty() )
+                context.addError( "LaneBattleCatalog.CampWithoutUnit", "<Place id=\"%#\" type=\"Camp\"> 에 unit 이 없다", place._id.c_str() );
         }
         return result;
     }

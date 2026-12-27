@@ -1,7 +1,7 @@
 /**
  * @file NetTableID.h
  * @brief 표에서만 나오는 네트 번호(`NetTableID`)와 그 표(`NetIDTable`), 와이어에서 읽은 번호를 가르는 모음(`NetTableIDSet`), 오브젝트 id 구간(`NetObjectIDRange`)입니다.
- * @details 번호 공간마다 정책이 기반 정수와 범위를 준다. 복제 타입 번호(`NetObjectTypeID`)와 채널 메시지 종류(`NetMessageKindID`)는 정책이 달라 형식도 다르므로
+ * @details 번호 공간마다 정책이 기반 정수와 범위를 준다. 복제 타입 번호(`NetObjectTypeID`)와 채널 메시지 종류(`NetMessageTypeID`)는 정책이 달라 형식도 다르므로
  *          한쪽 번호를 다른 쪽 자리에 넘기면 컴파일되지 않는다. 번호는 게임 · 키트가 정의한 표에서만 나와 표에 없는 번호도 컴파일되지 않고,
  *          표 하나의 겹침 · 범위는 표를 만들 때 static_assert 가 본다. 한 세션에 표 둘이 함께 올라가면 `isDisjointWith` 를 static_assert 로 건다.
  *          와이어에서 읽은 정수를 번호로 바꾸는 길은 `NetTableIDSet::tryFromWire` 하나이고, 모음에 없는 번호는 거절한다.
@@ -29,7 +29,7 @@ namespace sw
     };
 
     /** @brief 채널 메시지 종류(`NetMessageChannel::registerMessage`)의 공간입니다. 첫 바이트로 라우팅되므로 엔진 · 키트 · 런타임 표와 겹치지 않게 게임 영역(`NetMessageRange::kGame` ~ 0xFF)만 쓴다. */
-    struct NetMessageKindPolicy
+    struct NetMessageTypePolicy
     {
         using Value                  = uint8;
         static constexpr uint32 kMin = NetMessageRange::kGame;
@@ -93,8 +93,8 @@ namespace sw
      * @struct NetIDTable
      * @brief 열거 @p TEnum 의 값 @p kValues 를 정책 @p TPolicy 공간의 번호로 내주는 표입니다. 열거자를 더하면 이 목록에도 넣어야 `get` 이 컴파일된다.
      * @code
-     *     enum class MyKind : uint8 { A = 1, B = 1 };
-     *     using MyTypes = NetObjectTypeTable<MyKind, MyKind::A, MyKind::B>; // 컴파일 실패: "번호가 겹치거나 정책 범위 밖이다"
+     *     enum class MyType : uint8 { A = 1, B = 1 };
+     *     using MyTypes = NetObjectTypeTable<MyType, MyType::A, MyType::B>; // 컴파일 실패: "번호가 겹치거나 정책 범위 밖이다"
      * @endcode
      */
     template <typename TPolicy, typename TEnum, TEnum... kValues>
@@ -183,12 +183,12 @@ namespace sw
 
     using NetObjectTypeID   = NetTableID<NetObjectTypePolicy>;
     using NetObjectTypeSet  = NetTableIDSet<NetObjectTypePolicy>;
-    using NetMessageKindID  = NetTableID<NetMessageKindPolicy>;
-    using NetMessageKindSet = NetTableIDSet<NetMessageKindPolicy>;
+    using NetMessageTypeID  = NetTableID<NetMessageTypePolicy>;
+    using NetMessageTypeSet = NetTableIDSet<NetMessageTypePolicy>;
     template <typename TEnum, TEnum... kValues>
     using NetObjectTypeTable = NetIDTable<NetObjectTypePolicy, TEnum, kValues...>;
     template <typename TEnum, TEnum... kValues>
-    using NetMessageKindTable = NetIDTable<NetMessageKindPolicy, TEnum, kValues...>;
+    using NetMessageTypeTable = NetIDTable<NetMessageTypePolicy, TEnum, kValues...>;
 
     /** @brief 복제 오브젝트 id 구간 `[_first, _end)` 입니다. 한 복제 서버의 구간들은 `isDisjoint` 를 static_assert 로 건다. */
     struct NetObjectIDRange

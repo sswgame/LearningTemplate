@@ -569,14 +569,14 @@ namespace sw
             (void)SocialBus::kLinksTopic.publish( *_dependencies._pBus, SocialLinkChanged{ accountID, otherID } ); // 실패는 발행이 로그로 남겼다. 다른 서버는 다음 로그인에 다시 읽는다
 
         if ( decision._bNotifyOtherRequested == SW_TRUE )
-            _notificationBuffer.push( SocialNotification{ SocialPresence{}, otherID, accountID, 0, SocialNotificationKind::FriendRequested } );
+            _notificationBuffer.push( SocialNotification{ SocialPresence{}, otherID, accountID, 0, SocialNotificationType::FriendRequested } );
         if ( decision._bNotifyBothAdded == SW_TRUE )
         {
-            _notificationBuffer.push( SocialNotification{ SocialPresence{}, otherID, accountID, 0, SocialNotificationKind::FriendAdded } );
-            _notificationBuffer.push( SocialNotification{ SocialPresence{}, accountID, otherID, 0, SocialNotificationKind::FriendAdded } );
+            _notificationBuffer.push( SocialNotification{ SocialPresence{}, otherID, accountID, 0, SocialNotificationType::FriendAdded } );
+            _notificationBuffer.push( SocialNotification{ SocialPresence{}, accountID, otherID, 0, SocialNotificationType::FriendAdded } );
         }
         if ( decision._bNotifyOtherRemoved == SW_TRUE )
-            _notificationBuffer.push( SocialNotification{ SocialPresence{}, otherID, accountID, 0, SocialNotificationKind::FriendRemoved } );
+            _notificationBuffer.push( SocialNotification{ SocialPresence{}, otherID, accountID, 0, SocialNotificationType::FriendRemoved } );
     }
 
     void SocialLogic::listLinks( AccountID accountID, uint64 requestTag )
@@ -814,7 +814,7 @@ namespace sw
             return;
         for ( const AccountID watcherID : watchersIt->second )
         {
-            _notificationBuffer.push( SocialNotification{ presence, watcherID, presence._accountID, 0, SocialNotificationKind::PresenceChanged } );
+            _notificationBuffer.push( SocialNotification{ presence, watcherID, presence._accountID, 0, SocialNotificationType::PresenceChanged } );
         }
     }
 

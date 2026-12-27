@@ -80,8 +80,8 @@ SW_TEST_CASE( FacialEditModelTest, TargetWeightEditFollowsTheUndoText )
     SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
     SW_REQUIRE_TRUE( model.isEditable() );
     SW_REQUIRE_EQUAL( size_t{ 3 }, model.getPoseRows().size() );
-    SW_EXPECT_TRUE( model.getPoseRows()[0]._kind == FacialPoseKind::Expression );
-    SW_EXPECT_TRUE( model.getPoseRows()[2]._kind == FacialPoseKind::Viseme );
+    SW_EXPECT_TRUE( model.getPoseRows()[0]._type == FacialPoseType::Expression );
+    SW_EXPECT_TRUE( model.getPoseRows()[2]._type == FacialPoseType::Viseme );
     SW_EXPECT_EQUAL( 1u, model.getPoseRows()[2]._listIndex ); // 비즘 목록 안의 번호
     SW_EXPECT_TRUE( model.getTargetRows().empty() );          // 고른 포즈가 없다
 
@@ -126,7 +126,7 @@ SW_TEST_CASE( FacialEditModelTest, DuplicateAndRemoveKeepOnePosePerList )
     SW_REQUIRE_EQUAL( size_t{ 4 }, model.getPoseRows().size() );
     SW_EXPECT_EQUAL( 1, model.getSelectedPose() );
     SW_EXPECT_TRUE( string_view{ model.getPoseRows()[1]._name } == "Happy_copy" );
-    SW_EXPECT_TRUE( model.getPoseRows()[1]._kind == FacialPoseKind::Expression );
+    SW_EXPECT_TRUE( model.getPoseRows()[1]._type == FacialPoseType::Expression );
     SW_EXPECT_EQUAL( size_t{ 2 }, model.getTargetRows().size() ); // 복사본의 타깃
 
     SW_EXPECT_TRUE( model.canRemoveSelectedPose() );

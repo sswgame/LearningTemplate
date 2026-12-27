@@ -26,13 +26,13 @@ namespace sw
     {
     }
 
-    bool AdventureWorldMap::loadLandmark( const XMLNode& node, AdventureLandmarkKind kind, ValidationContext& context )
+    bool AdventureWorldMap::loadLandmark( const XMLNode& node, AdventureLandmarkType type, ValidationContext& context )
     {
         auto [landmark, bLandmarkRead] = XMLFields::readProperties<AdventureLandmarkDef>( node, context );
         if ( bLandmarkRead == false )
             return false;
-        landmark._kind = kind; // 종류는 원소 이름이 정한다(칸이 아니다)
-        if ( kind == AdventureLandmarkKind::Tower && landmark._region.empty() )
+        landmark._type = type; // 종류는 원소 이름이 정한다(칸이 아니다)
+        if ( type == AdventureLandmarkType::Tower && landmark._region.empty() )
         {
             context.addError( "AdventureWorldMap.TowerNeedsRegionRegion", "tower '%#' needs region=\"...\" (the region it reveals)", landmark._id.c_str() );
             return false;
@@ -42,12 +42,12 @@ namespace sw
 
     bool AdventureWorldMap::loadTower( const XMLNode& node, ValidationContext& context )
     {
-        return loadLandmark( node, AdventureLandmarkKind::Tower, context );
+        return loadLandmark( node, AdventureLandmarkType::Tower, context );
     }
 
     bool AdventureWorldMap::loadShrine( const XMLNode& node, ValidationContext& context )
     {
-        return loadLandmark( node, AdventureLandmarkKind::Shrine, context );
+        return loadLandmark( node, AdventureLandmarkType::Shrine, context );
     }
 
     XMLElementReadResult AdventureWorldMap::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -106,7 +106,7 @@ namespace sw
                 continue; // 데이터에서 빠진 표지
             const size_t index = static_cast<size_t>( *found );
             // 마친 사당은 찾은 것이고, 사당만 마칠 수 있다. 같은 표지가 두 번 실리지 않는다.
-            const bool bShrine          = _catalog.getAt( index )._kind == AdventureLandmarkKind::Shrine;
+            const bool bShrine          = _catalog.getAt( index )._type == AdventureLandmarkType::Shrine;
             const bool bFirstSeen       = listSeen[index] == SW_FALSE;
             const bool bActivatedShrine = bShrine && bActivated == SW_TRUE;
             const bool bCompletionValid = bCompleted == SW_FALSE || bActivatedShrine;
@@ -123,20 +123,20 @@ namespace sw
         }
     }
 
-    optional<size_t> AdventureWorldMap::findLandmarkIndex( const hashed_string& id, AdventureLandmarkKind kind ) const
+    optional<size_t> AdventureWorldMap::findLandmarkIndex( const hashed_string& id, AdventureLandmarkType type ) const
     {
         const optional<int32> found = _catalog.findIndex( id );
         if ( found.has_value() == false )
             return nullopt;
         const size_t index = static_cast<size_t>( *found );
-        if ( _catalog.getAt( index )._kind != kind )
+        if ( _catalog.getAt( index )._type != type )
             return nullopt;
         return index;
     }
 
     optional<int32> AdventureWorldMap::activateTower( const hashed_string& towerID, AreaGraph& areaGraph )
     {
-        const optional<size_t> index = findLandmarkIndex( towerID, AdventureLandmarkKind::Tower );
+        const optional<size_t> index = findLandmarkIndex( towerID, AdventureLandmarkType::Tower );
         if ( index.has_value() == false || _listActivated[*index] == SW_TRUE )
             return nullopt;
         _listActivated[*index] = SW_TRUE;
@@ -145,7 +145,7 @@ namespace sw
 
     bool AdventureWorldMap::discoverShrine( const hashed_string& shrineID )
     {
-        const optional<size_t> index = findLandmarkIndex( shrineID, AdventureLandmarkKind::Shrine );
+        const optional<size_t> index = findLandmarkIndex( shrineID, AdventureLandmarkType::Shrine );
         if ( index.has_value() == false || _listActivated[*index] == SW_TRUE )
             return false;
         _listActivated[*index] = SW_TRUE;
@@ -154,7 +154,7 @@ namespace sw
 
     bool AdventureWorldMap::completeShrine( const hashed_string& shrineID )
     {
-        const optional<size_t> index = findLandmarkIndex( shrineID, AdventureLandmarkKind::Shrine );
+        const optional<size_t> index = findLandmarkIndex( shrineID, AdventureLandmarkType::Shrine );
         if ( index.has_value() == false || _listCompleted[*index] == SW_TRUE )
             return false;
         _listActivated[*index] = SW_TRUE;

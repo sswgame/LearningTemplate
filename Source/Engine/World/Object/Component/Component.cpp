@@ -401,7 +401,7 @@ namespace sw
         return true;
     }
 
-    bool Component::addPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind )
+    bool Component::addPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type )
     {
         if ( prerequisiteHandle.isValid() == false )
             return false;
@@ -416,8 +416,8 @@ namespace sw
         // 자기 자신을 선행 조건으로 추가하지 못하게 한다
         if ( prerequisiteHandle._componentID == _componentID && prerequisiteHandle._subTickID == subTickID )
             return false;
-        if ( deferIfStructureFrozen( Delegate<void( Component& )>( [subTickID, prerequisiteHandle, kind]( Component& self )
-        { (void)self.addPrerequisite( subTickID, prerequisiteHandle, kind ); } ) ) )
+        if ( deferIfStructureFrozen( Delegate<void( Component& )>( [subTickID, prerequisiteHandle, type]( Component& self )
+        { (void)self.addPrerequisite( subTickID, prerequisiteHandle, type ); } ) ) )
             return true;
 
         SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
@@ -433,13 +433,13 @@ namespace sw
         {
             if ( prerequisite._handle != prerequisiteHandle )
                 continue;
-            if ( prerequisite._kind == kind )
+            if ( prerequisite._type == type )
                 return true;
-            prerequisite._kind = kind; // 같은 간선의 종류만 바뀌었다 — 스테이지가 레벨 · 태스크 간선을 다시 가른다
+            prerequisite._type = type; // 같은 간선의 종류만 바뀌었다 — 스테이지가 레벨 · 태스크 간선을 다시 가른다
             markOwnerTickOrderDirty();
             return true;
         }
-        pInfo->_listPrerequisite.push_back( SubTickPrerequisite{ prerequisiteHandle, kind } );
+        pInfo->_listPrerequisite.push_back( SubTickPrerequisite{ prerequisiteHandle, type } );
         markOwnerTickOrderDirty();
         return true;
     }

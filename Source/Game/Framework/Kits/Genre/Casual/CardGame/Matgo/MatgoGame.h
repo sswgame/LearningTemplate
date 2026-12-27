@@ -27,7 +27,7 @@
 namespace sw
 {
     /** @brief 화투의 종류입니다. */
-    enum class HwatuKind : uint8
+    enum class HwatuType : uint8
     {
         Gwang = 0, ///< 광
         Yeol,      ///< 열끗(동물)
@@ -49,7 +49,7 @@ namespace sw
     {
         uint8       _month{ 0 };
         uint8       _piValue{ 0 }; ///< 피 장수로 세는 값이다(피 1, 쌍피 2, 그 밖 0)
-        HwatuKind   _kind{ HwatuKind::Pi };
+        HwatuType   _type{ HwatuType::Pi };
         HwatuRibbon _ribbon{ HwatuRibbon::None };
         uint8       _bGodori{ SW_FALSE };        ///< 고도리 새이다(2, 4, 8월 열끗)
         uint8       _bRainGwang{ SW_FALSE };     ///< 비광이다(12월 광)
@@ -157,9 +157,9 @@ namespace sw
         Finished,     ///< 누가 스톱했거나 나가리가 되었다
     };
 
-    /** @brief 행동의 종류입니다(`CardAction::_kind`). */
+    /** @brief 행동의 종류입니다(`CardAction::_type`). */
     ENUM()
-    enum class MatgoActionKind : uint8
+    enum class MatgoActionType : uint8
     {
         Play = 0, ///< `_cardID` 는 낼 패이고, `_targetID` 는 같은 월 바닥 두 장 중 먹을 패이다(없으면 센 것을 먹는다)
         Go,
@@ -170,7 +170,7 @@ namespace sw
     struct MatgoEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Played = 0, ///< `_cardID` 가 낸 패이다
             Flipped,    ///< `_cardID` 가 뒤집은 패이다
@@ -189,7 +189,7 @@ namespace sw
         optional<int32> _player{};
         int32           _value{ 0 };
         uint16          _cardID{ Card::kNoCard };
-        Kind            _kind{ Kind::Played };
+        Type            _type{ Type::Played };
     };
 
     /** @brief 한 사람의 패입니다. 고 횟수의 상한(손패 수)은 설정이 정해 `MatgoGame::serializeState` 가 본다. */

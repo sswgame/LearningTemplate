@@ -63,7 +63,7 @@ namespace
         int32 _closedCount{ 0 };
 
         void onEndpointOpened( StreamConnectionHandle, const NetAddress&, StreamOpenOrigin ) override { ++_openedCount; }
-        void onEndpointFrame( StreamConnectionHandle, StreamFrameKind, const uint8*, int32 ) override {}
+        void onEndpointFrame( StreamConnectionHandle, StreamFrameType, const uint8*, int32 ) override {}
         void onEndpointClosed( StreamConnectionHandle, StreamCloseReason ) override { ++_closedCount; }
     };
 
@@ -202,7 +202,7 @@ SW_TEST_CASE( StreamEndpointBenchTest, RequestServerUpdateCost, ._tags = "bench"
             request.writeBool( false );              // 추적 id 없음
             request.alignToByte();
             const StreamConnectionHandle handle = StreamConnectionHandle::make( static_cast<uint32>( index / kInFlightPerClient ), 1u );
-            SW_EXPECT_TRUE( server.handleFrame( handle, StreamFrameKind::Request, request.getBytes().data(), request.getByteCount() ) );
+            SW_EXPECT_TRUE( server.handleFrame( handle, StreamFrameType::Request, request.getBytes().data(), request.getByteCount() ) );
         }
         SW_REQUIRE_EQUAL( inFlightCount, dispatchedCount );
 

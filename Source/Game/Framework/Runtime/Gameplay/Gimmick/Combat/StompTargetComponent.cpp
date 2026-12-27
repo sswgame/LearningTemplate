@@ -18,7 +18,7 @@ namespace sw
     {
         if ( incoming._y >= 0.0f )
             return nullopt;
-        return SurfaceModifierComponent::computeVelocity( GelKind::Repulsion, incoming, float3{ 0.0f, 1.0f, 0.0f }, bounceSpeed );
+        return SurfaceModifierComponent::computeVelocity( GelType::Repulsion, incoming, float3{ 0.0f, 1.0f, 0.0f }, bounceSpeed );
     }
 
     bool StompTargetComponent::onVolumeActivated( const GameObject& activator )

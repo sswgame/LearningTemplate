@@ -39,7 +39,7 @@ namespace sw
             static expected<void> validateRetryLimit( const GameSettings& settings )
             {
                 if ( settings._onlineRequestRetryLimit < 0 )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "no request retry limit (onlineRequestRetryLimit in gamesettings)" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "no request retry limit (onlineRequestRetryLimit in gamesettings)" } );
                 return {};
             }
         };
@@ -89,19 +89,19 @@ namespace sw
     {
         const string& address = _settings._onlineServerAddress; // 개발 구성의 실행 인자 덮어쓰기는 게임 인스턴스가 이미 넣었다(`IGameSettingsOverride`)
         if ( address.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no server address (onlineServerAddress in gamesettings)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "no server address (onlineServerAddress in gamesettings)" } );
         if ( _settings._onlineGameBuild.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no game build text (onlineGameBuild in gamesettings)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "no game build text (onlineGameBuild in gamesettings)" } );
         expected<void> retryLimit = OnlineSessionSubsystemInternal::validateRetryLimit( _settings );
         if ( retryLimit.has_value() == false )
             return retryLimit;
         NetAddress serverAddress;
         if ( PlatformSocketUtil::resolveAddress( address, OnlineProtocolConstant::kDefaultPort, serverAddress ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the server address did not resolve", address } );
+            return unexpected( Error{ ErrorType::NotFound, "the server address did not resolve", address } );
         // 실패할 수 있는 준비(전송 · TLS)를 모두 마친 뒤에야 지금 연결을 닫는다 — 준비가 지면 연결이 그대로다(`startLocalServer` 와 같은 순서).
         unique_ptr<IStreamTransport> transport = StreamTransportFactory::createPlatformTransport();
         if ( transport == nullptr )
-            return unexpected( Error{ ErrorKind::Unsupported, "this platform has no stream transport" } );
+            return unexpected( Error{ ErrorType::Unsupported, "this platform has no stream transport" } );
         // 서버의 서비스 스트림은 늘 TLS 1.3 이다. 믿을 인증서가 비면 개발 구성만 개발 인증서를 못 박아 믿고, 배포 구성은 여기서 오류다.
         expected<unique_ptr<ITLSContext>> tlsContext = NetSecurity::createClientTLSContextFromAsset( game::getSubsystem<INetSecurityProvider>(), _settings._onlineTrustFile, "" );
         if ( tlsContext.has_value() == false )
@@ -128,17 +128,17 @@ namespace sw
     expected<void> OnlineSessionSubsystem::startLocalServer( string_view serverConfigPath )
     {
         if ( build::kShipping )
-            return unexpected( Error{ ErrorKind::Unsupported, "the in-process online server is a development tool" } );
+            return unexpected( Error{ ErrorType::Unsupported, "the in-process online server is a development tool" } );
         IOnlineLocalServerFactory* const pFactory = game::findSubsystem<IOnlineLocalServerFactory>();
         if ( pFactory == nullptr )
-            return unexpected( Error{ ErrorKind::Unsupported, "this build target has no online server code (a Client target does not build Server/ folders)", build::kTargetName } );
+            return unexpected( Error{ ErrorType::Unsupported, "this build target has no online server code (a Client target does not build Server/ folders)", build::kTargetName } );
         expected<void> retryLimit = OnlineSessionSubsystemInternal::validateRetryLimit( _settings );
         if ( retryLimit.has_value() == false )
             return retryLimit;
         // 예외 - 서비스 시각의 뿌리다(`OnlineServerService` 와 같은 자리). 새 서버와 전송이 선 뒤에야 지금 연결을 닫는다 - 설정이 틀리거나 전송이 없으면 연결이 그대로다.
         unique_ptr<IStreamTransport> transport = StreamTransportFactory::createPlatformTransport();
         if ( transport == nullptr )
-            return unexpected( Error{ ErrorKind::Unsupported, "this platform has no stream transport" } );
+            return unexpected( Error{ ErrorType::Unsupported, "this platform has no stream transport" } );
         expected<unique_ptr<IOnlineLocalServer>> server = pFactory->createLocalServer( serverConfigPath, DeterministicRunUtil::nowUnixMilliseconds() );
         if ( server.has_value() == false )
             return unexpected( server.error() );

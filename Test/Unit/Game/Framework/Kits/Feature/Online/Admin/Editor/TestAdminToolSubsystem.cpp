@@ -109,9 +109,9 @@ SW_TEST_CASE( AdminToolSubsystemTest, RefreshReadsTheAccountActedOn )
     SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kOther ), AdminToolSubsystemTestUtil::getLookupAccountID( session ) );
     SW_EXPECT_EQUAL( int64( 7 ), AdminToolSubsystemTestUtil::findLookupGold( session ) );
 
-    session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, 600, "gm.notice", "ticket" );
+    session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionType::ChatMute, 600, "gm.notice", "ticket" );
     SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kPlayer ), AdminToolSubsystemTestUtil::getLookupAccountID( session ) );
-    SW_EXPECT_TRUE( session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute] != UnixMilliseconds{} );
+    SW_EXPECT_TRUE( session.getLookup()._sanction._arrUntil[ServiceSanctionType::ChatMute] != UnixMilliseconds{} );
 }
 
 /** @brief 메모리 제공자도 서버처럼 답에 대상 계정을 담는다. */
@@ -140,19 +140,19 @@ SW_TEST_CASE( AdminToolSubsystemTest, FailedCommandDoesNotRefresh )
 SW_TEST_CASE( AdminToolSubsystemTest, BadDurationsAreRefusedBeforeSending )
 {
     AdminToolSubsystem session;
-    session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, 600, "gm.notice", "ticket" );
-    const UnixMilliseconds until = session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute];
+    session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionType::ChatMute, 600, "gm.notice", "ticket" );
+    const UnixMilliseconds until = session.getLookup()._sanction._arrUntil[ServiceSanctionType::ChatMute];
     SW_REQUIRE_TRUE( until != UnixMilliseconds{} );
     const int32 completedBefore = AdminToolSubsystemTestUtil::getCompletedCount( session );
 
-    session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, -1, "gm.notice", "ticket" );
+    session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionType::ChatMute, -1, "gm.notice", "ticket" );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( AdminMethod::SetSanction::kID, AdminToolSubsystemTestUtil::getLastMethod( session ) );
-    session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, std::numeric_limits<int64>::max(), "gm.notice", "ticket" );
+    session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionType::ChatMute, std::numeric_limits<int64>::max(), "gm.notice", "ticket" );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( completedBefore, AdminToolSubsystemTestUtil::getCompletedCount( session ) ); // 제공자에 닿지 않았다
     SW_EXPECT_EQUAL( 0, AdminToolSubsystemTestUtil::getPendingCount( session ) );
-    SW_EXPECT_TRUE( until == session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute] );
+    SW_EXPECT_TRUE( until == session.getLookup()._sanction._arrUntil[ServiceSanctionType::ChatMute] );
 
     session.requestSetMaintenance( "all", "maintenance.default", -5, "ticket" );
     SW_EXPECT_EQUAL( AdminMethod::SetMaintenance::kID, AdminToolSubsystemTestUtil::getLastMethod( session ) );
@@ -166,20 +166,20 @@ SW_TEST_CASE( AdminToolSubsystemTest, BadDurationsAreRefusedBeforeSending )
 SW_TEST_CASE( AdminToolSubsystemTest, ZeroDurationLiftsASanction )
 {
     AdminToolSubsystem session;
-    session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, 600, "gm.notice", "ticket" );
-    session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, 0, "gm.notice", "ticket" );
+    session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionType::ChatMute, 600, "gm.notice", "ticket" );
+    session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionType::ChatMute, 0, "gm.notice", "ticket" );
     SW_EXPECT_TRUE( session.getLastResult() == AdminResult::Ok );
-    SW_EXPECT_TRUE( session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute] == UnixMilliseconds{} );
+    SW_EXPECT_TRUE( session.getLookup()._sanction._arrUntil[ServiceSanctionType::ChatMute] == UnixMilliseconds{} );
 }
 
 /** @brief 메모리 제공자는 범위 제재를 거절한다. 받으면 범위 요청이 전체 제재로 걸린다. */
 SW_TEST_CASE( AdminToolSubsystemTest, ScopedSanctionNeverBecomesGlobal )
 {
     AdminToolSubsystem session;
-    session.requestScopedSanction( AdminToolSubsystemTestUtil::kPlayer, "channel.1", ServiceScopedSanctionKind::ChatMute, 600, "gm.notice", "ticket" );
+    session.requestScopedSanction( AdminToolSubsystemTestUtil::kPlayer, "channel.1", ServiceScopedSanctionType::ChatMute, 600, "gm.notice", "ticket" );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kUnavailable ) );
     session.requestLookup( AdminToolSubsystemTestUtil::kPlayer );
-    SW_EXPECT_TRUE( session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute] == UnixMilliseconds{} );
+    SW_EXPECT_TRUE( session.getLookup()._sanction._arrUntil[ServiceSanctionType::ChatMute] == UnixMilliseconds{} );
 }
 
 SW_TEST_CASE( AdminToolSubsystemTest, AuditRowsComeFromTheLastListing )

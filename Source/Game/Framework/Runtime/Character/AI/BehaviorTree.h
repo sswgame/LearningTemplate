@@ -31,10 +31,10 @@ namespace sw
 
     // 노드 종류의 목록이다. 칸은 이름(데이터 파일의 노드 원소 이름이다, `BehaviorTreeXML`), 자식 규칙으로 가른 분류(`BehaviorNodeCategory`),
     // 데이터 파일에서 그 종류가 읽고 쓰는 칸 구조체(`BehaviorTreeNodeData.h` — 그 헤더를 포함한 `BehaviorTreeAsset.cpp` · `BehaviorTree.cpp` 에서만 펼친다)다.
-    // 열거자(`BehaviorNodeKind`) · 분류(`BehaviorTree::getCategory`) · 종류와 칸 구조체의 짝(`BehaviorTreeXML`) · 시간 칸을 쓰는 종류(`BehaviorTree::addTimedNode`)가 여기서 나온다 — 종류를 더하면 여기 한 줄이고,
+    // 열거자(`BehaviorNodeType`) · 분류(`BehaviorTree::getCategory`) · 종류와 칸 구조체의 짝(`BehaviorTreeXML`) · 시간 칸을 쓰는 종류(`BehaviorTree::addTimedNode`)가 여기서 나온다 — 종류를 더하면 여기 한 줄이고,
     // 그 종류가 틱마다 하는 일(`BehaviorTreeRunner::tickNode`)과 읽은 칸으로 노드를 짓는 일(`BehaviorTreeAsset.cpp` 의 `BehaviorTreeReader::addNode`)은 각자의 갈래에 적는다.
     // clang-format off
-#define SW_BEHAVIOR_NODE_KIND_LIST( X )                                                                                                                                      \
+#define SW_BEHAVIOR_NODE_TYPE_LIST( X )                                                                                                                                      \
     X( Selector,            Composite, BehaviorSelectorParams )           /* 자식을 차례로 돌린다. 하나가 성공하면 성공 */                                                    \
     X( Sequence,            Composite, EmptyParams )                      /* 자식을 차례로 돌린다. 하나가 실패하면 실패 */                                                    \
     X( Inverter,            Decorator, EmptyParams )                      /* 자식의 성공과 실패를 뒤집는다 */                                                                \
@@ -50,14 +50,14 @@ namespace sw
     X( SubTree,             Leaf,      BehaviorSubTreeParams )            /* 데이터의 `<SubTree slot="…"/>`: 쓰는 쪽이 채운 트리를 돌린다(언리얼 Run Behavior Dynamic). `<SubTree tree="…"/>` 는 읽을 때 펼쳐 실행에는 없다 */
     // clang-format on
 
-#define SW_BEHAVIOR_NODE_KIND_ENUMERATOR( id, category, paramsType ) id,
-    /** @brief 노드 종류입니다(`SW_BEHAVIOR_NODE_KIND_LIST`). 이름이 데이터 파일의 노드 원소 이름이다(`BehaviorTreeXML`). */
+#define SW_BEHAVIOR_NODE_TYPE_ENUMERATOR( id, category, paramsType ) id,
+    /** @brief 노드 종류입니다(`SW_BEHAVIOR_NODE_TYPE_LIST`). 이름이 데이터 파일의 노드 원소 이름이다(`BehaviorTreeXML`). */
     ENUM()
-    enum class BehaviorNodeKind : uint8
+    enum class BehaviorNodeType : uint8
     {
-        SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_ENUMERATOR )
+        SW_BEHAVIOR_NODE_TYPE_LIST( SW_BEHAVIOR_NODE_TYPE_ENUMERATOR )
     };
-#undef SW_BEHAVIOR_NODE_KIND_ENUMERATOR
+#undef SW_BEHAVIOR_NODE_TYPE_ENUMERATOR
 
     /** @brief 자식 규칙으로 가른 노드 종류의 분류입니다(`BehaviorTree::getCategory`). 이름은 에디터 노드 목록의 분류 글이다. */
     ENUM()
@@ -119,7 +119,7 @@ namespace sw
         optional<int32>      _firstChild{};  ///< 잎은 비어 있다
         optional<int32>      _nextSibling{}; ///< 마지막 형제는 비어 있다
         int32                _count{ 0 };
-        BehaviorNodeKind     _type{ BehaviorNodeKind::Sequence };
+        BehaviorNodeType     _type{ BehaviorNodeType::Sequence };
         BehaviorAbortMode    _abortMode{ BehaviorAbortMode::None };
         uint8                _bReactive{ SW_FALSE }; ///< 셀렉터가 매 틱 앞 자식부터 다시 본다
     };
@@ -130,7 +130,7 @@ namespace sw
         Any = 0,         ///< 선언만 돼 있으면 된다
         Number,          ///< 실수 · 정수 · 참거짓
         Vector,          ///< 위치
-        SameKindAsFirst, ///< 같은 줄의 첫 칸 키와 같은 종류(`blackboard.copy` 의 받는 쪽)
+        SameTypeAsFirst, ///< 같은 줄의 첫 칸 키와 같은 종류(`blackboard.copy` 의 받는 쪽)
     };
 
     /** @brief 동작 칸 구조체의 키 칸 하나입니다. `make` 가 칸을 읽는 함수를 컴파일 때 짓는다. */
@@ -159,7 +159,7 @@ namespace sw
      */
     struct BlackboardActionKeys
     {
-        static constexpr const utf8* kEntryKind = "Blackboard action keys";
+        static constexpr const utf8* kEntryType = "Blackboard action keys";
 
         const utf8*               _pAction;
         const InstancedStructOps* _pParamsOps;
@@ -207,13 +207,13 @@ namespace sw
         /** @brief 자식을 @p count 번 되풀이합니다. 0 이면 자식이 실패할 때까지 되풀이합니다. */
         [[nodiscard]] expected<int32> addRepeat( optional<int32> parent, int32 count );
         /** @brief 시간 칸 하나를 쓰는 노드(`Cooldown` · `TimeLimit` · `Wait`)를 더합니다. 음수 시간은 0 이고, 다른 종류는 오류입니다. 이름은 종류 이름입니다. */
-        [[nodiscard]] expected<int32> addTimedNode( optional<int32> parent, BehaviorNodeKind type, Duration duration );
+        [[nodiscard]] expected<int32> addTimedNode( optional<int32> parent, BehaviorNodeType type, Duration duration );
         /** @brief 블랙보드 값 @p key 를 @p compare 로 @p value 와 비교하는 데코레이터입니다. 없는 키는 어떤 비교도 거짓입니다(언리얼 Arithmetic Key Operation). */
         template <typename T>
         [[nodiscard]] expected<int32> addBlackboardCondition( optional<int32> parent, const BlackboardKey<T>& key, CompareOp compare, float32 value,
                                                               BehaviorAbortMode abortMode = BehaviorAbortMode::None )
         {
-            static_assert( BlackboardKey<T>::kKind != BlackboardValueKind::Vector, "a position key has no number to compare" );
+            static_assert( BlackboardKey<T>::kType != BlackboardValueType::Vector, "a position key has no number to compare" );
             return addBlackboardConditionNamed( std::move( parent ), key._pName, compare, value, abortMode );
         }
         /** @brief 블랙보드 값 @p key 가 있는지(@p bSet 이 false 면 없는지) 보는 데코레이터입니다(언리얼 Basic Key Operation Is Set · Is Not Set). */
@@ -250,12 +250,12 @@ namespace sw
         const BehaviorNode& getNode( int32 index ) const { return _listNode[static_cast<size_t>( index )]; }
         int32               getNodeCount() const { return static_cast<int32>( _listNode.size() ); }
         /** @brief @p type 의 분류입니다. 정본은 이 함수 하나이고 런타임 검사 · 로더 · 에디터가 함께 본다. */
-        static BehaviorNodeCategory getCategory( BehaviorNodeKind type );
+        static BehaviorNodeCategory getCategory( BehaviorNodeType type );
         /** @brief @p type 노드가 자식 @p childCount 개를 가질 수 있으면 true 입니다(합성 하나 이상, 데코레이터 정확히 하나, 잎 0 개). */
-        static bool isChildCountValid( BehaviorNodeKind type, size_t childCount );
+        static bool isChildCountValid( BehaviorNodeType type, size_t childCount );
 
     private:
-        [[nodiscard]] expected<int32> addNode( optional<int32> parent, BehaviorNodeKind type, const utf8* pName );
+        [[nodiscard]] expected<int32> addNode( optional<int32> parent, BehaviorNodeType type, const utf8* pName );
         [[nodiscard]] expected<int32> addBlackboardConditionNamed( optional<int32> parent, const utf8* pKey, CompareOp compare, float32 value, BehaviorAbortMode abortMode );
         [[nodiscard]] expected<int32> addBlackboardPresenceNamed( optional<int32> parent, const utf8* pKey, bool bSet, BehaviorAbortMode abortMode );
 

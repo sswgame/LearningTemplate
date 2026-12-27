@@ -25,7 +25,7 @@ namespace sw
      */
     struct SW_API AssetCompanionRule
     {
-        static constexpr const utf8* kEntryKind = "Asset companion rule";
+        static constexpr const utf8* kEntryType = "Asset companion rule";
 
         const utf8*                _pName{ nullptr };     ///< 규칙 이름(로그 · 테스트)
         AssetCompanionPathFunction _pMakePath{ nullptr }; ///< 경로 함수

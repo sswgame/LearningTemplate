@@ -66,7 +66,7 @@ namespace sw
     /** @struct BuiltInAssetCacheRegistration @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있습니다. */
     struct BuiltInAssetCacheRegistration
     {
-        static constexpr const utf8* kEntryKind = "Built-in asset cache";
+        static constexpr const utf8* kEntryType = "Built-in asset cache";
 
         const utf8*              _pName;   ///< 등록 식별자(`SW_BUILT_IN_ASSET_CACHE` 의 id — 겹치면 두 자리와 함께 거절한다)
         CreateAssetCacheFunction _pCreate; ///< 만드는 함수

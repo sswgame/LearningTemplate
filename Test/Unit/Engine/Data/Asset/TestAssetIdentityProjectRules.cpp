@@ -21,31 +21,31 @@ namespace
     struct AssetIdentityCasesTestUtil
     {
         /** @brief 사례 파일의 결함 이름(파이썬 `asset_guid.Issue.kind`)입니다. */
-        static const utf8* getKindName( AssetIdentityIssueKind kind )
+        static const utf8* getTypeName( AssetIdentityIssueType type )
         {
-            switch ( kind )
+            switch ( type )
             {
-                case AssetIdentityIssueKind::DuplicateGUID:
+                case AssetIdentityIssueType::DuplicateGUID:
                     return "duplicate";
-                case AssetIdentityIssueKind::MissingMeta:
+                case AssetIdentityIssueType::MissingMeta:
                     return "missing-meta";
-                case AssetIdentityIssueKind::OrphanMeta:
+                case AssetIdentityIssueType::OrphanMeta:
                     return "orphan-meta";
-                case AssetIdentityIssueKind::InvalidMeta:
+                case AssetIdentityIssueType::InvalidMeta:
                     return "invalid-meta";
-                case AssetIdentityIssueKind::InvalidRedirect:
+                case AssetIdentityIssueType::InvalidRedirect:
                     return "invalid-redirect";
-                case AssetIdentityIssueKind::Unreadable:
+                case AssetIdentityIssueType::Unreadable:
                     return "unreadable";
             }
             return "";
         }
 
         /** @brief 결함 하나를 견줄 글(`종류\t에셋 id\t다른 쪽`)로 바꿉니다. */
-        static string makeIssueLine( string_view kind, string_view assetID, string_view otherAssetID )
+        static string makeIssueLine( string_view type, string_view assetID, string_view otherAssetID )
         {
             StringBuilder<constant::buffer::kMax512> builder;
-            builder.appendFormat( "%#\t%#\t%#", kind, assetID, otherAssetID );
+            builder.appendFormat( "%#\t%#\t%#", type, assetID, otherAssetID );
             return string( builder.view() );
         }
     };
@@ -81,14 +81,14 @@ SW_TEST_CASE( AssetIdentityProjectRulesTest, SharedCasesMatchThePythonTool )
         vector<string>             listActual;
         for ( const AssetIdentityIssue& issue : listIssue )
         {
-            listActual.push_back( AssetIdentityCasesTestUtil::makeIssueLine( AssetIdentityCasesTestUtil::getKindName( issue._kind ), issue._assetID, issue._otherAssetID ) );
+            listActual.push_back( AssetIdentityCasesTestUtil::makeIssueLine( AssetIdentityCasesTestUtil::getTypeName( issue._type ), issue._assetID, issue._otherAssetID ) );
         }
         const JSONValue issues = testCase.get( "_listIssue" );
         vector<string>  listExpected;
         for ( size_t issueIndex = 0; issueIndex < issues.size(); ++issueIndex )
         {
             const JSONValue issue = issues.at( issueIndex );
-            listExpected.push_back( AssetIdentityCasesTestUtil::makeIssueLine( issue.get( "_kind" ).asString(), issue.get( "_assetID" ).asString(), issue.get( "_otherAssetID" ).asString() ) );
+            listExpected.push_back( AssetIdentityCasesTestUtil::makeIssueLine( issue.get( "_type" ).asString(), issue.get( "_assetID" ).asString(), issue.get( "_otherAssetID" ).asString() ) );
         }
         VectorUtil::sort( listActual );
         VectorUtil::sort( listExpected );

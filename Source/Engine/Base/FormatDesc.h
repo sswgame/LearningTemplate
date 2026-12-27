@@ -75,7 +75,7 @@ namespace sw
         [[nodiscard]] bool readVersion( BitReader& reader ) const;
 
         /** @brief 판 @p fromVersion 을 @p toVersion 으로 올릴 수 없다는 오류를 남깁니다(새 판이면 `NewerThanSupported`, 아니면 `StepMissing`). 사슬마다 이것을 쓴다. */
-        static void reportCannotUpgrade( string_view kind, uint32 fromVersion, uint32 toVersion );
+        static void reportCannotUpgrade( string_view type, uint32 fromVersion, uint32 toVersion );
 
         /** @brief @p checked 가 오류면 `Format.HeadRefused` 를 남깁니다. 오류가 아니면 true 입니다. 로그 앞에 할 일(잠금 놓기)이 있는 읽기가 `check` 뒤에 부른다. */
         static bool report( const expected<void>& checked, string_view sourceName );

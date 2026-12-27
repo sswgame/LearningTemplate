@@ -12,7 +12,7 @@
 	<Launch variable="gv_firstMinigame" value="valleyrestore"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="valleyrestore" timeoutWall="60"/>
-	<WaitUntil watch="Farm.FarmerControllerKind" is="Player" timeoutFrames="60"/>
+	<WaitUntil watch="Farm.FarmerControllerType" is="Player" timeoutFrames="60"/>
 	<WaitUntil watch="Object.Exists" target="Villager.maren" equals="1" timeoutFrames="60"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<Expect watch="Object.Exists" target="Mailbox" equals="1"/>

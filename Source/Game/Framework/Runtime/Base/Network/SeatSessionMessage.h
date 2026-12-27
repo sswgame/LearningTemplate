@@ -146,13 +146,13 @@ namespace sw
     /** @brief 메시지 표와 상한입니다. */
     struct SeatSessionMessage
     {
-        using Welcome = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, SeatWelcomeBody>;
-        using Input   = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToServer, NetChannelKind::Unreliable, SeatInput>, NetRequestLimit::kPerTick>;
-        using Action  = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, SeatActionBody>, NetRequestLimit::kCommand>;
-        using State   = NetSenderChannelBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::Unreliable, SeatStateBody>;
-        using Record  = NetMessageBodyDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, SeatRecord>;
-        using Voice   = NetLimitedMessageDesc<NetMessageBodyDesc<5, NetMessageDirection::ToServer, NetChannelKind::Unreliable, SeatVoiceBody>, NetRequestLimit::kPerTick>;
-        using Heard   = NetMessageBodyDesc<6, NetMessageDirection::ToClient, NetChannelKind::Unreliable, SeatHeardBody>;
+        using Welcome = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, SeatWelcomeBody>;
+        using Input   = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToServer, NetChannelType::Unreliable, SeatInput>, NetRequestLimit::kPerTick>;
+        using Action  = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, SeatActionBody>, NetRequestLimit::kCommand>;
+        using State   = NetSenderChannelBodyDesc<3, NetMessageDirection::ToClient, NetChannelType::Unreliable, SeatStateBody>;
+        using Record  = NetMessageBodyDesc<4, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, SeatRecord>;
+        using Voice   = NetLimitedMessageDesc<NetMessageBodyDesc<5, NetMessageDirection::ToServer, NetChannelType::Unreliable, SeatVoiceBody>, NetRequestLimit::kPerTick>;
+        using Heard   = NetMessageBodyDesc<6, NetMessageDirection::ToClient, NetChannelType::Unreliable, SeatHeardBody>;
         using Table   = NetWorldMessageTable<NetMessageRange::kSeatSession, Welcome, Input, Action, State, Record, Voice, Heard>;
 
         static constexpr int32   kMaxSeatCount       = SeatSessionLimit::kMaxSeatCount;

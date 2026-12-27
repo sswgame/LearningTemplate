@@ -72,8 +72,8 @@ namespace sw::editor
                     ImGui::SameLine();
                     {
                         const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( state._resizeResolution == current );
-                        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Resize" ) } ) && current != 0 )
-                            outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Resize, float3{}, state._resizeResolution } );
+                        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Resize" ) } ) && current != 0 )
+                            outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandType::Resize, float3{}, state._resizeResolution } );
                     }
                 }
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TerrainResample" ) );
@@ -139,8 +139,8 @@ namespace sw::editor
                     drawResizeControls( viewModel, state, outListCommand );
                     {
                         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( state._bCanSave == false );
-                        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, state._bUnsaved ? "Save Terrain *" : "Save Terrain" } ) )
-                            outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Save, float3{}, 0 } );
+                        if ( EditorWidgets::drawButton( { EditorButtonType::Text, state._bUnsaved ? "Save Terrain *" : "Save Terrain" } ) )
+                            outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandType::Save, float3{}, 0 } );
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TerrainWriteAssets" ) );
                 }

@@ -1,12 +1,12 @@
 // EXPECT-GEN: sw::fixture::FixtureRecord
-// EXPECT-GEN: sw::fixture::FixtureKind
+// EXPECT-GEN: sw::fixture::FixtureType
 // EXPECT-GEN: _health
 // EXPECT-GEN: _level
 // EXPECT-GEN: _bAlive
-// EXPECT-GEN: _kind
+// EXPECT-GEN: _type
 // EXPECT-NOT-GEN: _notReflected
 // EXPECT-TYPE: sw::fixture::FixtureRecord
-// EXPECT-TYPE: sw::fixture::FixtureKind
+// EXPECT-TYPE: sw::fixture::FixtureType
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
@@ -15,7 +15,7 @@
 namespace sw::fixture
 {
     ENUM()
-    enum class FixtureKind : uint8
+    enum class FixtureType : uint8
     {
         First = 0,
         Second
@@ -30,7 +30,7 @@ namespace sw::fixture
         PROPERTY( Min = 0, Max = 10 )
         int32 _level{ 0 };
         PROPERTY()
-        FixtureKind _kind{ FixtureKind::First };
+        FixtureType _type{ FixtureType::First };
         PROPERTY()
         uint8 _bAlive : 1;
         int32 _notReflected{ 0 };

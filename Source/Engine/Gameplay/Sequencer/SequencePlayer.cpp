@@ -123,7 +123,7 @@ namespace sw
         // 처음 프레임 하나 바깥에서 들어온 구간 — 처음 프레임에 걸린 이벤트가 "이미 지난 것" 이 되지 않는다.
         const int32          frame = getCurrentFrame();
         SequencePlaybackStep step  = SequencePlaybackStep::makeEmpty( frame );
-        step._kind                 = SequencePlaybackStepKind::Start;
+        step._type                 = SequencePlaybackStepType::Start;
         step._previousFrame        = isReversed() ? frame + 1 : frame - 1;
         step.addSegment( step._previousFrame, frame );
         return step;
@@ -138,7 +138,7 @@ namespace sw
         _bPaused                  = SW_FALSE;
         SequencePlaybackStep step = SequencePlaybackStep::makeEmpty( getCurrentFrame() );
         step._previousFrame       = frameBefore;
-        step._kind                = SequencePlaybackStepKind::Jump;
+        step._type                = SequencePlaybackStepType::Jump;
         return step;
     }
 

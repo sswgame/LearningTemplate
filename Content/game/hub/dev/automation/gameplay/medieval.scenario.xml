@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 사실주의 중세 RPG 규칙(MedievalDemoComponent · maps/gameplay/medieval). 겹 갑옷의 부위 방어 → 차림새와 NPC → 방향 방어 · 패링 · 반격 · 연속기 · 기력 → 숫돌 → 글 배우기 · 연금 · 단조 → 아이템 저장 순서로 본다.
-     DefenseKind: 0 맞음, 2 막음, 4 패리. CraftResult: 0 성공, 2 배우지 않음. CraftQuality: 1 실패, 2 이상 성공. -->
+     DefenseType: 0 맞음, 2 막음, 4 패리. CraftResult: 0 성공, 2 배우지 않음. CraftQuality: 1 실패, 2 이상 성공. -->
 <Scenario name="game.gameplay.medieval" fixedDelta="0.0166667" timeoutFrames="20000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="guid:e91b5d07c3a24f68a0d4b7e2185c9f3a"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

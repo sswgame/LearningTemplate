@@ -35,7 +35,7 @@ namespace
         key._detailTolerance = 30.0f;
         key._detailRevision  = 1;
         asset._listEvidence.push_back( key );
-        const auto add = [&asset]( uint32 id, DialogueAssetNodeKind type, const utf8* pText ) -> DialogueAssetNode&
+        const auto add = [&asset]( uint32 id, DialogueAssetNodeType type, const utf8* pText ) -> DialogueAssetNode&
         {
             DialogueAssetNode node{};
             node._id   = id;
@@ -44,18 +44,18 @@ namespace
             asset._listNode.push_back( node );
             return asset._listNode.back();
         };
-        (void)add( kStart, DialogueAssetNodeKind::Start, "" );
-        add( kKey, DialogueAssetNodeKind::Dialogue, "A key" )._grant = hashed_string( "key" );
-        DialogueAssetNode& lock                                      = add( kLock, DialogueAssetNodeKind::Statement, "I never had a key" );
+        (void)add( kStart, DialogueAssetNodeType::Start, "" );
+        add( kKey, DialogueAssetNodeType::Dialogue, "A key" )._grant = hashed_string( "key" );
+        DialogueAssetNode& lock                                      = add( kLock, DialogueAssetNodeType::Statement, "I never had a key" );
         lock._evidence                                               = hashed_string( "key" );
         lock._locks                                                  = 1;
-        DialogueAssetNode& tic                                       = add( kTic, DialogueAssetNodeKind::Statement, "I was at the fair all evening long" );
+        DialogueAssetNode& tic                                       = add( kTic, DialogueAssetNodeType::Statement, "I was at the fair all evening long" );
         tic._tellFrom                                                = 0.25f;
         tic._tellTo                                                  = 0.9f;
-        DialogueAssetNode& open                                      = add( kOpen, DialogueAssetNodeKind::Dialogue, "Your hand shook" );
+        DialogueAssetNode& open                                      = add( kOpen, DialogueAssetNodeType::Dialogue, "Your hand shook" );
         open._shout                                                  = "There";
         open._trustRestore                                           = 1;
-        (void)add( kOver, DialogueAssetNodeKind::Dialogue, "Enough" );
+        (void)add( kOver, DialogueAssetNodeType::Dialogue, "Enough" );
         const auto link = [&asset]( uint32 linkID, uint32 from, uint32 offset, uint32 to )
         { asset._listLink.push_back( DialogueAssetLink{ linkID, DialogueGraphAsset::encodePin( from, offset ), DialogueGraphAsset::encodeInputPin( to ) } ); };
         link( 1, kStart, DialogueGraphAsset::kPinOffsetOut, kKey );

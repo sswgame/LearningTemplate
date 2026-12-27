@@ -124,7 +124,7 @@ namespace sw
         if ( _pWallet->trySpend( _pCatalog->getCurrency(), pMoon->_routeCost ) == false )
             return ScavengerActionResult::NotEnoughCredits;
         _pMoon = pMoon;
-        pushEvent( ScavengerEvent::Kind::Routed, nullopt, pMoon->_routeCost, pMoon->_id );
+        pushEvent( ScavengerEvent::Type::Routed, nullopt, pMoon->_routeCost, pMoon->_id );
         return ScavengerActionResult::Ok;
     }
 
@@ -163,7 +163,7 @@ namespace sw
             _outdoorDirector.setAllowedTags( vector<TagID>{ TagRegistry::requireNative( kOutdoorTag ) } );
         }
         resetCrew();
-        pushEvent( ScavengerEvent::Kind::Landed, nullopt, _facility.computeGroundValue(), _pMoon->_id );
+        pushEvent( ScavengerEvent::Type::Landed, nullopt, _facility.computeGroundValue(), _pMoon->_id );
         return ScavengerActionResult::Ok;
     }
 
@@ -202,7 +202,7 @@ namespace sw
         if ( _bDuskAnnounced == SW_FALSE && hour >= day._duskHour )
         {
             _bDuskAnnounced = SW_TRUE;
-            pushEvent( ScavengerEvent::Kind::Dusk, nullopt, 0 );
+            pushEvent( ScavengerEvent::Type::Dusk, nullopt, 0 );
         }
         if ( hour >= day._departHour )
             departShip( true );
@@ -434,7 +434,7 @@ namespace sw
             _pWallet->add( _pCatalog->getCurrency(), credits );
             _quota.addFulfilled( credits );
         }
-        pushEvent( ScavengerEvent::Kind::ScrapSold, nullopt, credits );
+        pushEvent( ScavengerEvent::Type::ScrapSold, nullopt, credits );
         return credits;
     }
 
@@ -509,7 +509,7 @@ namespace sw
         if ( scrap.isBody() )
         {
             _listCrew[static_cast<size_t>( scrap._bodyOf )]._bBodyRecovered = SW_TRUE;
-            pushEvent( ScavengerEvent::Kind::BodyRecovered, scrap._bodyOf, 0 );
+            pushEvent( ScavengerEvent::Type::BodyRecovered, scrap._bodyOf, 0 );
             return;
         }
         scrap._day = getDayIndex();
@@ -543,7 +543,7 @@ namespace sw
             body._bTwoHanded = SW_TRUE;
             (void)_facility.placeScrap( body, member._areaID );
         }
-        pushEvent( ScavengerEvent::Kind::PlayerDied, player, bLeftBehind ? 1 : 0 );
+        pushEvent( ScavengerEvent::Type::PlayerDied, player, bLeftBehind ? 1 : 0 );
         const bool bAutoDepartNeeded = bLeftBehind == false && countAlive() == 0 && _phase == ScavengerPhase::Landed;
         if ( bAutoDepartNeeded )
             departShip( true ); // 모두 죽었으므로 자동으로 이륙한다
@@ -571,7 +571,7 @@ namespace sw
             member._healthStateMachine.kill();
             handleDeath( static_cast<int32>( index ), true );
         }
-        pushEvent( ScavengerEvent::Kind::ShipDeparted, nullopt, bAuto ? 1 : 0 );
+        pushEvent( ScavengerEvent::Type::ShipDeparted, nullopt, bAuto ? 1 : 0 );
 
         const ScavengerPenaltyDef& penalty   = _pCatalog->getPenaltySettings();
         float32                    fineRatio = 0.0f;
@@ -585,7 +585,7 @@ namespace sw
         const int64 fine        = static_cast<int64>( static_cast<float32>( getCredits() ) * MathUtil::saturate( fineRatio ) );
         const bool  bCanPayFine = fine > 0 && _pWallet->trySpend( _pCatalog->getCurrency(), fine );
         if ( bCanPayFine )
-            pushEvent( ScavengerEvent::Kind::FinePaid, nullopt, static_cast<int32>( fine ) );
+            pushEvent( ScavengerEvent::Type::FinePaid, nullopt, static_cast<int32>( fine ) );
 
         int32                         overtimeBonus = 0;
         const ScavengerDeadlineResult deadline      = _quota.finishDay( _random, overtimeBonus );
@@ -593,11 +593,11 @@ namespace sw
         {
             if ( overtimeBonus > 0 )
                 _pWallet->add( _pCatalog->getCurrency(), overtimeBonus );
-            pushEvent( ScavengerEvent::Kind::QuotaMet, nullopt, _quota.getQuota() );
+            pushEvent( ScavengerEvent::Type::QuotaMet, nullopt, _quota.getQuota() );
         }
         else if ( deadline == ScavengerDeadlineResult::QuotaMissed )
         {
-            pushEvent( ScavengerEvent::Kind::QuotaMissed, nullopt, _quota.getFulfilled() );
+            pushEvent( ScavengerEvent::Type::QuotaMissed, nullopt, _quota.getFulfilled() );
         }
         _pClock->advanceToHour( _pCatalog->getDaySettings()._arrivalHour ); // 다음 날 아침이다
         _shop.advanceDay();
@@ -638,7 +638,7 @@ namespace sw
                 listKept.push_back( _listShipScrap[static_cast<size_t>( index )] );
         }
         _listShipScrap.swap( listKept );
-        pushEvent( ScavengerEvent::Kind::CrewWiped, nullopt, loseCount );
+        pushEvent( ScavengerEvent::Type::CrewWiped, nullopt, loseCount );
     }
 
     void ScavengerExpedition::resetCrew()
@@ -660,10 +660,10 @@ namespace sw
     {
         for ( const SpawnEvent& spawn : director.takeEvents() )
         {
-            if ( spawn._kind != SpawnEvent::Kind::Spawned )
+            if ( spawn._type != SpawnEvent::Type::Spawned )
                 continue;
             ScavengerEvent event;
-            event._kind    = ScavengerEvent::Kind::ThreatSpawned;
+            event._type    = ScavengerEvent::Type::ThreatSpawned;
             event._id      = spawn._entryID;
             event._value   = static_cast<int32>( spawn._spawnID );
             event._bIndoor = bIndoor ? SW_TRUE : SW_FALSE;
@@ -671,10 +671,10 @@ namespace sw
         }
     }
 
-    void ScavengerExpedition::pushEvent( ScavengerEvent::Kind kind, optional<int32> player, int32 value, const hashed_string& id )
+    void ScavengerExpedition::pushEvent( ScavengerEvent::Type type, optional<int32> player, int32 value, const hashed_string& id )
     {
         ScavengerEvent event;
-        event._kind   = kind;
+        event._type   = type;
         event._player = std::move( player );
         event._value  = value;
         event._id     = id;

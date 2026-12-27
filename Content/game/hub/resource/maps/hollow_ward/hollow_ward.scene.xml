@@ -383,9 +383,9 @@
 				<_listComponent>
 					<GimmickComponent _localID="12667660158642495557">
 						<_listNode>
-							<GimmickNodeDesc _id="lever" _kind="Interaction" _params="" />
-							<GimmickNodeDesc _id="latch" _kind="Latch" _params="" />
-							<GimmickNodeDesc _id="gate" _kind="Door" _params="openTime=1; openOffset=0 3.5 0" />
+							<GimmickNodeDesc _id="lever" _type="Interaction" _params="" />
+							<GimmickNodeDesc _id="latch" _type="Latch" _params="" />
+							<GimmickNodeDesc _id="gate" _type="Door" _params="openTime=1; openOffset=0 3.5 0" />
 						</_listNode>
 						<_listNodeTarget>
 							<item>55</item>

@@ -23,7 +23,7 @@ namespace sw
 
     /** @brief 움직이는 값의 종류입니다. 실수 필드는 보간하고, 그 밖은 단계적으로 바꿉니다(텍스트 표기로 씁니다). */
     ENUM()
-    enum class UIAnimatedValueKind : uint8
+    enum class UIAnimatedValueType : uint8
     {
         None,     ///< 해석하지 못했습니다.
         Float,    ///< 성분 1 ~ 4 개의 실수입니다(float32, float64, float2, float3, float4).
@@ -57,11 +57,11 @@ namespace sw
         static float32 evaluateCurve( BlendCurve curve, float32 normalizedTime );
 
         UIPropertyPath      _path{}; ///< 루트 필드부터 잎 필드까지의 연쇄입니다.
-        UIAnimatedValueKind _kind{ UIAnimatedValueKind::None };
+        UIAnimatedValueType _type{ UIAnimatedValueType::None };
         uint8               _componentCount{ 0 };                        ///< Float 의 성분 수입니다(1 ~ 4).
         ReflectBuiltinIndex _builtinIndex{ ReflectBuiltinIndex::kNone }; ///< 잎 타입의 내장 타입 자리입니다(Float 만 해당하며 float32, float64, float2, float3, float4).
 
-        bool isValid() const { return _kind != UIAnimatedValueKind::None; }
+        bool isValid() const { return _type != UIAnimatedValueType::None; }
 
         /**
          * @brief @p type(기반 타입 포함) 기준으로 경로 @p path 를 해석합니다(`UIBindingValue::resolvePath`). 컨테이너는 잎이어도 받지 않습니다.

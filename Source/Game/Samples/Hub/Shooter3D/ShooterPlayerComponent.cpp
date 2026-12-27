@@ -21,7 +21,7 @@
 #include "Engine/World/Character/Hit/MeleeHit.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Character/Socket/ResolvedSocketTable.h"
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -292,7 +292,7 @@ namespace sw
                         outHit._position = rayHit._point;
                         outHit._normal   = rayHit._normal;
                         outHit._objectID = rayHit._pObject->getObjectID();
-                        outHit._kind     = ProjectileHitKind::Target;
+                        outHit._type     = ProjectileHitType::Target;
                         return true;
                     }
                 }
@@ -301,7 +301,7 @@ namespace sw
                 outHit._position = ray.getPoint( solid );
                 outHit._normal   = normal;
                 outHit._objectID = projectile._payload < ShooterPlayerComponentInternal::kThrowPayload ? blockerID : 0; // 탄만 부서지는 소품을 때린다
-                outHit._kind     = ProjectileHitKind::Surface;
+                outHit._type     = ProjectileHitType::Surface;
                 return true;
             }
 
@@ -363,9 +363,9 @@ namespace sw
 
     ShooterPlayerComponent::~ShooterPlayerComponent() = default;
 
-    optional<PawnControllerKind> ShooterPlayerComponent::findControllerKind() const
+    optional<PawnControllerType> ShooterPlayerComponent::findControllerType() const
     {
-        return ControlSystem::findControllerKind( getOwner().getComponent<PawnComponent>() );
+        return ControlSystem::findControllerType( getOwner().getComponent<PawnComponent>() );
     }
 
     void ShooterPlayerComponent::copySetup( const ShooterPlayerComponent& source, const float3& spawnPosition )
@@ -503,7 +503,7 @@ namespace sw
         }
         (void)_hitMarkerTimer.update( stepTime );
         if ( _hitMarkerTimer.isActive() == false )
-            _markerKind = kMarkerNone;
+            _markerType = kMarkerNone;
         (void)_fireZone.update( stepTime );
         (void)_fireTick.update( stepTime );
         // 네트의 산 몸은 명령 걸음(`stepNetCommand`)이 탄을 진행한다. 쓰러진 몸의 명령은 걷지 않으므로 틱이 진행한다 — 죽은 뒤에도 쏜 탄 · 던진 것은 날아간다.
@@ -557,7 +557,7 @@ namespace sw
         frame._pitch = intent._controlPitch;
         frame._step  = _aimAssistStep;
         // 사람이 쥔 폰만 보조한다. AI · 재생 · 원격 조종은 제 시선을 그대로 낸다.
-        const bool bHumanAlive = findControllerKind() == PawnControllerKind::Player && isAlive();
+        const bool bHumanAlive = findControllerType() == PawnControllerType::Player && isAlive();
         frame._bAim            = bHumanAlive && _bFlashlight == SW_FALSE && intent.isDown( pPawn->findButton( hashed_string( Internal::kAimButton ) ) );
 
         const hashed_string   switchName( Internal::kAimSwitchButton );
@@ -753,9 +753,9 @@ namespace sw
         _soundQueue.queueEvent( _hitEnemySound );
     }
 
-    void ShooterPlayerComponent::raiseMarker( int32 kind )
+    void ShooterPlayerComponent::raiseMarker( int32 type )
     {
-        _markerKind = MathUtil::max( _markerKind, kind );
+        _markerType = MathUtil::max( _markerType, type );
     }
 
     float64 ShooterPlayerComponent::computeShotAccuracy() const
@@ -1060,7 +1060,7 @@ namespace sw
         if ( triggered( Internal::kFlashlightButton ) )
             _bFlashlight = _bFlashlight == SW_TRUE ? SW_FALSE : SW_TRUE;
         if ( triggered( Internal::kCycleThrowButton ) )
-            _throwKind = ( _throwKind + 1 ) % kThrowCount;
+            _throwType = ( _throwType + 1 ) % kThrowCount;
         if ( triggered( Internal::kThrowButton ) && isHandsFull() == false )
             throwItem( OrientationUtil::computeLookDirection( intent._controlYaw, intent._controlPitch + Internal::kThrowLift ) );
         if ( triggered( Internal::kCoverButton ) )
@@ -1166,20 +1166,20 @@ namespace sw
     {
         using Internal                        = ShooterPlayerComponentInternal;
         const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
-        const bool               bCannotThrow = _listThrowableID.size() != static_cast<size_t>( kThrowCount ) || _arrThrowCount[_throwKind] <= 0 || pProjectiles == nullptr;
+        const bool               bCannotThrow = _listThrowableID.size() != static_cast<size_t>( kThrowCount ) || _arrThrowCount[_throwType] <= 0 || pProjectiles == nullptr;
         if ( bCannotThrow )
             return;
-        const ProjectileDef* pDef = pProjectiles->find( _listThrowableID[static_cast<size_t>( _throwKind )].key() );
+        const ProjectileDef* pDef = pProjectiles->find( _listThrowableID[static_cast<size_t>( _throwType )].key() );
         if ( pDef == nullptr || pDef->_speed <= 0.0f )
         {
-            SW_LOG_ERROR_ID( "ShooterPlayer.ThrowableInvalid", "[Shooter] 투척물 %# 번의 탄 정의가 없거나 속도가 0 이다", _throwKind );
+            SW_LOG_ERROR_ID( "ShooterPlayer.ThrowableInvalid", "[Shooter] 투척물 %# 번의 탄 정의가 없거나 속도가 0 이다", _throwType );
             return;
         }
         const ResolvedShot shot       = ResolvedShot::resolve( *pDef, vector<ShotModifierDef>{}, vector<ShotModifierDef>{} );
         ProjectileState    projectile = ProjectileState::launch( shot, computeAimOrigin(), direction, PhysicsSubsystem::getConfiguredGravityMagnitude() );
-        projectile._payload           = Internal::kThrowPayload + static_cast<uint32>( _throwKind );
+        projectile._payload           = Internal::kThrowPayload + static_cast<uint32>( _throwType );
         (void)_bullets.spawn( projectile );
-        --_arrThrowCount[_throwKind];
+        --_arrThrowCount[_throwType];
     }
 
     float3 ShooterPlayerComponent::computeBulletWind( GameObjectManager& manager, Duration sinceShot ) const
@@ -1245,7 +1245,7 @@ namespace sw
                         burst( manager, static_cast<int32>( projectile._payload - Internal::kThrowPayload ), projectile._position );
                     continue;
                 }
-                const bool bNotAHit = event._kind != ProjectileEvent::Kind::Hit || projectile._payload >= static_cast<uint32>( kWeaponCount );
+                const bool bNotAHit = event._type != ProjectileEvent::Type::Hit || projectile._payload >= static_cast<uint32>( kWeaponCount );
                 if ( bNotAHit )
                     continue;
                 const ResolvedShot& shot      = _arrWeapon[projectile._payload].getShot();
@@ -1253,7 +1253,7 @@ namespace sw
                 SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeTracer( projectile._previousPosition, event._hit._position ) );
                 if ( shot._tracerWidth > 0.0f )
                     _listPendingTracer.push_back( TracerRequest{ shot._tracerColor, projectile._previousPosition, event._hit._position, shot._tracerWidth } );
-                if ( event._hit._kind == ProjectileHitKind::Surface )
+                if ( event._hit._type == ProjectileHitType::Surface )
                 {
                     EffectRequest effect;
                     effect._position = event._hit._position;
@@ -1339,9 +1339,9 @@ namespace sw
         }
     }
 
-    void ShooterPlayerComponent::burst( GameObjectManager& manager, int32 kind, const float3& position )
+    void ShooterPlayerComponent::burst( GameObjectManager& manager, int32 type, const float3& position )
     {
-        const ProjectileDef* pDef = findThrowableDef( kind );
+        const ProjectileDef* pDef = findThrowableDef( type );
         if ( pDef == nullptr )
             return;
         const float32 radius = pDef->_blastRadius;
@@ -1350,20 +1350,20 @@ namespace sw
         effect._color    = pDef->_tracerColor;
         effect._size     = radius;
         effect._lifetime = _hitEffectLifetime;
-        if ( kind == kThrowSmoke )
+        if ( type == kThrowSmoke )
         {
             // 시야 차단 · 탄 구멍은 연막 프리팹(SmokeCloudComponent)이 하고, 구는 볼륨 안개가 꺼진 씬에서 보이는 모습이다.
             spawnThrown( manager, _smokePrefab, position );
             effect._size     = radius * 2.0f;
             effect._lifetime = _smokeDuration;
         }
-        else if ( kind == kThrowFire )
+        else if ( type == kThrowFire )
         {
             _firePosition = position;
             _fireZone.start( _fireDuration );
             _fireTick.clear();
         }
-        else if ( kind == kThrowFlash )
+        else if ( type == kThrowFlash )
         {
             // 눈멂 · 굉음 · 연막 구멍은 섬광탄 프리팹(FlashbangComponent)이 한다
             spawnThrown( manager, _flashPrefab, position );
@@ -1412,18 +1412,18 @@ namespace sw
         _listThrownObject.push_back( pObject->getHandle() );
     }
 
-    const ProjectileDef* ShooterPlayerComponent::findThrowableDef( int32 kind ) const
+    const ProjectileDef* ShooterPlayerComponent::findThrowableDef( int32 type ) const
     {
         const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
-        const bool               bUnknownKind = kind < 0 || kind >= kThrowCount || _listThrowableID.size() != static_cast<size_t>( kThrowCount ) || pProjectiles == nullptr;
-        return bUnknownKind ? nullptr : pProjectiles->find( _listThrowableID[static_cast<size_t>( kind )].key() );
+        const bool               bUnknownType = type < 0 || type >= kThrowCount || _listThrowableID.size() != static_cast<size_t>( kThrowCount ) || pProjectiles == nullptr;
+        return bUnknownType ? nullptr : pProjectiles->find( _listThrowableID[static_cast<size_t>( type )].key() );
     }
 
     void ShooterPlayerComponent::refillThrows()
     {
         for ( int32& count : _arrThrowCount )
         {
-            count = _listThrowableID.empty() ? 0 : _throwsPerKind;
+            count = _listThrowableID.empty() ? 0 : _throwsPerType;
         }
     }
 
@@ -1614,7 +1614,7 @@ namespace sw
         GameObject&                              owner         = getOwner();
         const uint64                             ownerID       = getOwnerObjectID();
         const ProjectileCatalog*                 pProjectiles  = game::findSubsystem<const ProjectileCatalog>();
-        const SharedAssetRef<SurfaceKindCatalog> pSurfaceTable = SurfaceKindCatalog::findDefault(); // 못 읽으면 까닭을 남기고 탄착 섬광만 없다
+        const SharedAssetRef<SurfaceTypeCatalog> pSurfaceTable = SurfaceTypeCatalog::findDefault(); // 못 읽으면 까닭을 남기고 탄착 섬광만 없다
         // 네트: 서버는 쏜 클라이언트가 보던 시각으로 되감아 정하고(랙 보정), 클라이언트는 탄도선 · 탄착만 예측한다 — 맞음을 전달하지 않는다.
         ShooterNetPawnComponent* pNetPawn   = findNetPawn( manager );
         const bool               bRewound   = pNetPawn != nullptr && pNetPawn->isServer();
@@ -1733,8 +1733,8 @@ namespace sw
                 }
                 // 탄착 효과는 탄과 표면의 조합이다(표면 종류 표의 탄 맞음 줄). 표면 종류는 이 게임이 정한다: 적의 몸은 Flesh, 상자 · 바닥은 Default.
                 // shortcut: 맞은 콜라이더의 물리 재질(SurfaceSample::resolveHit)이 아니라 몸 · 엄폐 둘로 묻는다 — 아레나 소품마다 재질을 적으면 그 재질로 바꾼다.
-                const SurfaceKindDef* const pSurface =
-                    pProjectile != nullptr && pSurfaceTable != nullptr ? pSurfaceTable->findKind( hashed_string( bHitBody ? kSurfaceBody : kSurfaceCover ) ) : nullptr;
+                const SurfaceTypeDef* const pSurface =
+                    pProjectile != nullptr && pSurfaceTable != nullptr ? pSurfaceTable->findType( hashed_string( bHitBody ? kSurfaceBody : kSurfaceCover ) ) : nullptr;
                 const SurfaceReactionDef* pImpact = nullptr;
                 if ( pSurface != nullptr )
                 {
@@ -1778,7 +1778,7 @@ namespace sw
         if ( pKillcam == nullptr )
             return;
         pKillcam->recordShot( record );
-        const bool bLocalSolo = findControllerKind() == PawnControllerKind::Player && SceneNetContextSubsystem::findBoundFor( *this ) == nullptr;
+        const bool bLocalSolo = findControllerType() == PawnControllerType::Player && SceneNetContextSubsystem::findBoundFor( *this ) == nullptr;
         for ( const KillcamHit& hit : record.getHits() )
         {
             if ( hit._bKilled == SW_FALSE || isKillcamWorthy( bLocalSolo, getAdsBlend(), hit._distance, _killcamDistance ) == false )
@@ -1812,7 +1812,7 @@ namespace sw
             MeleeHit::makeBlade( swing._eye + forward * ( _meleeReach * 0.25f ), swing._eye + forward * _meleeReach, Internal::kMeleeBladeSamples, _listMeleeCurrent );
 
             MeleeHitParams params;
-            params._kind          = hashed_string( Internal::kMeleeButton );
+            params._type          = hashed_string( Internal::kMeleeButton );
             params._radius        = _meleeRadius;
             params._damage        = _meleeDamage;
             params._impulse       = _meleeImpulse;
@@ -1962,8 +1962,8 @@ namespace sw
         const bool bMarker = bAlive && _hitMarkerTimer.isActive();
         pViewModel->setCrosshairShown( bAlive && _bFlashlight == SW_FALSE );
         pViewModel->setHitMarkerShown( bMarker );
-        pViewModel->setHeadMarkerShown( bMarker && _markerKind == kMarkerHead );
-        pViewModel->setKillMarkerShown( bMarker && _markerKind == kMarkerKill );
+        pViewModel->setHeadMarkerShown( bMarker && _markerType == kMarkerHead );
+        pViewModel->setKillMarkerShown( bMarker && _markerType == kMarkerKill );
         const ShooterInvasionComponent* const pInvasion = owner.getComponent<ShooterInvasionComponent>();
         pViewModel->setInvasionWarningShown( pInvasion != nullptr && pInvasion->isWarning() );
         if ( _bServerHealth == SW_TRUE )

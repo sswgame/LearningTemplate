@@ -30,24 +30,24 @@ namespace sw
             static float3 getForwardOf( float32 heading ) { return OrientationUtil::computeLookDirection( heading, 0.0f ); }
             static float3 getRightOf( float32 heading ) { return float3{ MathUtil::cos( heading ), 0.0f, -MathUtil::sin( heading ) }; }
 
-            static uint8 getFlagsOf( CoasterPieceKind type )
+            static uint8 getFlagsOf( CoasterPieceType type )
             {
                 switch ( type )
                 {
-                    case CoasterPieceKind::Station:
+                    case CoasterPieceType::Station:
                         return CoasterSegmentFlag::kStation;
-                    case CoasterPieceKind::LiftHill:
+                    case CoasterPieceType::LiftHill:
                         return CoasterSegmentFlag::kLift;
-                    case CoasterPieceKind::Brakes:
+                    case CoasterPieceType::Brakes:
                         return CoasterSegmentFlag::kBrake;
-                    case CoasterPieceKind::Booster:
+                    case CoasterPieceType::Booster:
                         return CoasterSegmentFlag::kBooster;
-                    case CoasterPieceKind::Straight:
-                    case CoasterPieceKind::Drop:
-                    case CoasterPieceKind::Hill:
-                    case CoasterPieceKind::TurnLeft:
-                    case CoasterPieceKind::TurnRight:
-                    case CoasterPieceKind::Loop:
+                    case CoasterPieceType::Straight:
+                    case CoasterPieceType::Drop:
+                    case CoasterPieceType::Hill:
+                    case CoasterPieceType::TurnLeft:
+                    case CoasterPieceType::TurnRight:
+                    case CoasterPieceType::Loop:
                         return CoasterSegmentFlag::kNone;
                 }
                 return CoasterSegmentFlag::kNone;
@@ -192,28 +192,28 @@ namespace sw
             _listPoint[0]._flags = CoasterTrackInternal::getFlagsOf( piece._type );
         switch ( piece._type )
         {
-            case CoasterPieceKind::TurnLeft:
+            case CoasterPieceType::TurnLeft:
             {
                 appendTurn( piece, -1.0f );
                 break;
             }
-            case CoasterPieceKind::TurnRight:
+            case CoasterPieceType::TurnRight:
             {
                 appendTurn( piece, 1.0f );
                 break;
             }
-            case CoasterPieceKind::Loop:
+            case CoasterPieceType::Loop:
             {
                 appendLoop( piece );
                 break;
             }
-            case CoasterPieceKind::Station:
-            case CoasterPieceKind::Straight:
-            case CoasterPieceKind::LiftHill:
-            case CoasterPieceKind::Drop:
-            case CoasterPieceKind::Hill:
-            case CoasterPieceKind::Brakes:
-            case CoasterPieceKind::Booster:
+            case CoasterPieceType::Station:
+            case CoasterPieceType::Straight:
+            case CoasterPieceType::LiftHill:
+            case CoasterPieceType::Drop:
+            case CoasterPieceType::Hill:
+            case CoasterPieceType::Brakes:
+            case CoasterPieceType::Booster:
             {
                 appendProfile( piece._length, piece._height, piece._type, CoasterTrackInternal::getFlagsOf( piece._type ) );
                 break;
@@ -276,15 +276,15 @@ namespace sw
         return CoasterTrackInternal::getForwardOf( _heading );
     }
 
-    void CoasterTrackBuilder::appendProfile( float32 length, float32 height, CoasterPieceKind type, uint8 flags )
+    void CoasterTrackBuilder::appendProfile( float32 length, float32 height, CoasterPieceType type, uint8 flags )
     {
         const float32 horizontalLength = MathUtil::max( 0.1f, length );
         float32       rise             = 0.0f;
-        if ( type == CoasterPieceKind::LiftHill )
+        if ( type == CoasterPieceType::LiftHill )
             rise = MathUtil::abs( height );
-        else if ( type == CoasterPieceKind::Drop )
+        else if ( type == CoasterPieceType::Drop )
             rise = -MathUtil::abs( height );
-        const bool bHill = type == CoasterPieceKind::Hill;
+        const bool bHill = type == CoasterPieceType::Hill;
 
         // 경사가 있으면 실제 곡선이 길다. 간격이 넓어지지 않게 높이만큼 점을 더 둔다.
         const float32 estimatedLength = horizontalLength + MathUtil::abs( height ) * 1.6f;

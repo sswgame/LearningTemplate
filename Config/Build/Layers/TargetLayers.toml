@@ -47,7 +47,7 @@ gamehost = ["Dev", "Editor", "Host/App", "Host/Server", "Game/Framework", "Game/
 app = ["Dev/Game", "Editor", "Host/Server", "Game/Framework", "Game/Samples", "Programs"]
 server = ["Dev/Game", "Host/App", "Editor", "Game/Framework", "Game/Samples", "Programs"]
 # 게임 코드(GameFramework 공유 모듈 · 키트 · 게임)는 GPU 객체 · 셰이더 칸(`Engine/Rendering/Graphics/RHI` · `Engine/Rendering/Graphics/Shader` · 셰이더 원본 종류 `Rendering/Graphics/Core/ShaderSourceAsset.h`)을 전이로도 보지 않는다 — 게임 쪽 형식(`MeshBuildVertex` ·
-# `LightKind` · 머티리얼 · 메시의 렌더 프록시 분리 · `RenderState/` 의 렌더 상태 어휘)을 쓰고 GPU 칸으로 옮기는 일은 엔진 · 렌더러가 한다(언리얼 게임 모듈이 UMaterial · UStaticMesh 만 보는 자리).
+# `LightType` · 머티리얼 · 메시의 렌더 프록시 분리 · `RenderState/` 의 렌더 상태 어휘)을 쓰고 GPU 칸으로 옮기는 일은 엔진 · 렌더러가 한다(언리얼 게임 모듈이 UMaterial · UStaticMesh 만 보는 자리).
 # 연 RHI 헤더는 아래 `[allow]` 의 값 열거 하나다.
 # 디버그 그리기(`Engine/Rendering/Graphics/DebugDraw`)도 보지 않는다 — 모습을 디버그 선으로 내면 그리기가 없는 배포에서 판이 사라진다. 모습은 프리팹(`PrefabViewPool` · `PrefabPool`)으로 보이고,
 # 게임의 개발 전용 `Dev/` 만 아래 `[devAllow]` 가 연다(언리얼 `ENABLE_DRAW_DEBUG` 가 배포에서 그리기를 빼는 자리 — 여기는 include 자체를 막는다).

@@ -203,22 +203,22 @@ namespace sw
         return bExtentChanged || static_cast<uint32>( capabilities.currentTransform ) != _createdTransform;
     }
 
-    bool VulkanRHISwapChain::createSurface( VkInstance instance, void* pWindowHandle, void* pDisplayHandle, VulkanWsiKind wsiKind )
+    bool VulkanRHISwapChain::createSurface( VkInstance instance, void* pWindowHandle, void* pDisplayHandle, VulkanWsiType wsiType )
     {
         VkSurfaceKHR surface{ VK_NULL_HANDLE };
-        if ( createSurfaceHandle( instance, pWindowHandle, pDisplayHandle, wsiKind, surface ) == false )
+        if ( createSurfaceHandle( instance, pWindowHandle, pDisplayHandle, wsiType, surface ) == false )
             return false;
         _surface.attach( instance, surface );
         return true;
     }
 
-    bool VulkanRHISwapChain::createSurfaceHandle( VkInstance instance, void* pWindowHandle, [[maybe_unused]] void* pDisplayHandle, VulkanWsiKind wsiKind, VkSurfaceKHR& outSurface )
+    bool VulkanRHISwapChain::createSurfaceHandle( VkInstance instance, void* pWindowHandle, [[maybe_unused]] void* pDisplayHandle, VulkanWsiType wsiType, VkSurfaceKHR& outSurface )
     {
 #if defined( SW_PLATFORM_WINDOWS )
 
-        switch ( wsiKind )
+        switch ( wsiType )
         {
-            case VulkanWsiKind::Win32:
+            case VulkanWsiType::Win32:
             {
                 VkWin32SurfaceCreateInfoKHR createInfo{};
                 createInfo.sType     = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;
@@ -232,51 +232,51 @@ namespace sw
                 }
                 return true;
             }
-            case VulkanWsiKind::None:
-            case VulkanWsiKind::Xlib:
-            case VulkanWsiKind::Xcb:
-            case VulkanWsiKind::Wayland:
-            case VulkanWsiKind::Android:
+            case VulkanWsiType::None:
+            case VulkanWsiType::Xlib:
+            case VulkanWsiType::Xcb:
+            case VulkanWsiType::Wayland:
+            case VulkanWsiType::Android:
             {
-                SW_LOG_ERROR_ID( "Vulkan.VulkanWSIKindCannot", "Vulkan WSI kind %# cannot create a surface on Windows (only Win32 can).", static_cast<uint32>( wsiKind ) );
+                SW_LOG_ERROR_ID( "Vulkan.VulkanWSITypeCannot", "Vulkan WSI kind %# cannot create a surface on Windows (only Win32 can).", static_cast<uint32>( wsiType ) );
                 return false;
             }
         }
-        SW_LOG_ERROR_ID( "Vulkan.UnknownVulkanWSIKind", "Unknown Vulkan WSI kind %#.", static_cast<uint32>( wsiKind ) );
+        SW_LOG_ERROR_ID( "Vulkan.UnknownVulkanWSIType", "Unknown Vulkan WSI kind %#.", static_cast<uint32>( wsiType ) );
         return false;
 #elif defined( SW_PLATFORM_LINUX )
         // 아래 둘은 X11 길(xlib · xcb)만 읽는다. Wayland 는 핸들의 뜻이 달라 자기 길에서 따로 검사한다.
         Display* pDisplay = static_cast<Display*>( pDisplayHandle );
         Window   window   = static_cast<Window>( reinterpret_cast<uintptr_t>( pWindowHandle ) );
 
-        switch ( wsiKind )
+        switch ( wsiType )
         {
-            case VulkanWsiKind::Wayland:
+            case VulkanWsiType::Wayland:
             {
                 return VulkanRHISwapChainInternal::createWaylandSurface( instance, pWindowHandle, pDisplayHandle, outSurface );
             }
-            case VulkanWsiKind::Xlib:
+            case VulkanWsiType::Xlib:
             {
                 return VulkanRHISwapChainInternal::createXlibSurface( instance, pDisplay, window, outSurface );
             }
-            case VulkanWsiKind::Xcb:
+            case VulkanWsiType::Xcb:
             {
                 return VulkanRHISwapChainInternal::createXcbSurface( instance, pDisplay, window, outSurface );
             }
-            case VulkanWsiKind::None:
-            case VulkanWsiKind::Win32:
-            case VulkanWsiKind::Android:
+            case VulkanWsiType::None:
+            case VulkanWsiType::Win32:
+            case VulkanWsiType::Android:
             {
-                SW_LOG_ERROR_ID( "Vulkan.VulkanWSIKindCannot2", "Vulkan WSI kind %# cannot create a surface on Linux (instance creation picks Xlib, Xcb or Wayland).", static_cast<uint32>( wsiKind ) );
+                SW_LOG_ERROR_ID( "Vulkan.VulkanWSITypeCannot2", "Vulkan WSI kind %# cannot create a surface on Linux (instance creation picks Xlib, Xcb or Wayland).", static_cast<uint32>( wsiType ) );
                 return false;
             }
         }
-        SW_LOG_ERROR_ID( "Vulkan.UnknownVulkanWSIKind", "Unknown Vulkan WSI kind %#.", static_cast<uint32>( wsiKind ) );
+        SW_LOG_ERROR_ID( "Vulkan.UnknownVulkanWSIType", "Unknown Vulkan WSI kind %#.", static_cast<uint32>( wsiType ) );
         return false;
 #elif defined( SW_PLATFORM_ANDROID )
-        if ( wsiKind != VulkanWsiKind::Android || pWindowHandle == nullptr )
+        if ( wsiType != VulkanWsiType::Android || pWindowHandle == nullptr )
         {
-            SW_LOG_ERROR_ID( "Vulkan.AndroidNeedsNativeWindow", "Vulkan on Android needs an ANativeWindow surface (WSI kind %#, window %#)", static_cast<uint32>( wsiKind ), pWindowHandle );
+            SW_LOG_ERROR_ID( "Vulkan.AndroidNeedsNativeWindow", "Vulkan on Android needs an ANativeWindow surface (WSI kind %#, window %#)", static_cast<uint32>( wsiType ), pWindowHandle );
             return false;
         }
         VkAndroidSurfaceCreateInfoKHR createInfo{};

@@ -193,7 +193,7 @@ namespace
         const FighterInstance& fighter( int32 player ) const { return _match.getFighter( player ); }
         bool                   isState( int32 player, FighterState state ) const { return fighter( player )._state == state; }
 
-        int32 countEvents( FightingEvent::Kind kind )
+        int32 countEvents( FightingEvent::Type type )
         {
             vector<FightingEvent> listNew;
             _match.pollEvents( listNew );
@@ -204,7 +204,7 @@ namespace
             int32 count = 0;
             for ( const FightingEvent& event : _listEvent )
             {
-                count += event._kind == kind ? 1 : 0;
+                count += event._type == type ? 1 : 0;
             }
             return count;
         }
@@ -255,13 +255,13 @@ SW_TEST_CASE_F( FightingRulesTest, HitLandsOnStartupAndHitstunCountsFromTheNextF
     SW_EXPECT_EQUAL( kFightingMaxHealth - 10, fighter( 1 )._health );
     SW_EXPECT_TRUE( isState( 1, FighterState::Hitstun ) );
     SW_EXPECT_EQUAL( 12, fighter( 1 )._stateFrames );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::Hit ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::Hit ) );
 
     run( 12 );
     SW_EXPECT_TRUE( isState( 1, FighterState::Hitstun ) );
     run( 1 );
     SW_EXPECT_TRUE( isState( 1, FighterState::Neutral ) );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::Hit ) ); // 지속 프레임이 둘이어도 한 번만 맞는다
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::Hit ) ); // 지속 프레임이 둘이어도 한 번만 맞는다
 }
 
 /**
@@ -275,7 +275,7 @@ SW_TEST_CASE_F( FightingRulesTest, GuardFollowsAttackHeight )
     SW_EXPECT_EQUAL( kFightingMaxHealth - 2, fighter( 1 )._health ); // 가드 피해
     SW_EXPECT_TRUE( isState( 1, FighterState::Blockstun ) );
     SW_EXPECT_EQUAL( 6, fighter( 1 )._stateFrames );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::Blocked ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::Blocked ) );
 
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
     _arrHold[1]._direction = kFightingDown;
@@ -298,7 +298,7 @@ SW_TEST_CASE_F( FightingRulesTest, GuardFollowsAttackHeight )
     press( 0, kFightingButton4 );
     run( 8 );
     SW_EXPECT_EQUAL( kFightingMaxHealth, fighter( 1 )._health ); // 상단은 앉은 머리 위로 지나간다
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::Blocked ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::Blocked ) );
 }
 
 /**
@@ -313,7 +313,7 @@ SW_TEST_CASE_F( FightingRulesTest, SimultaneousStrikesTradeForBothPlayers )
     SW_EXPECT_EQUAL( kFightingMaxHealth - 10, fighter( 1 )._health );
     SW_EXPECT_TRUE( isState( 0, FighterState::Hitstun ) );
     SW_EXPECT_TRUE( isState( 1, FighterState::Hitstun ) );
-    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Kind::Hit ) );
+    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Type::Hit ) );
 }
 
 /**
@@ -327,7 +327,7 @@ SW_TEST_CASE_F( FightingRulesTest, StrikeBeatsThrowAndThrowsWhiffEachOther )
     SW_EXPECT_EQUAL( kFightingMaxHealth, fighter( 0 )._health );
     SW_EXPECT_EQUAL( kFightingMaxHealth - 10, fighter( 1 )._health );
     SW_EXPECT_TRUE( isState( 1, FighterState::Hitstun ) );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::ThrowGrab ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::ThrowGrab ) );
 
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
     pressBoth( kFightingButton4, kFightingButton3 );
@@ -335,14 +335,14 @@ SW_TEST_CASE_F( FightingRulesTest, StrikeBeatsThrowAndThrowsWhiffEachOther )
     SW_EXPECT_EQUAL( kFightingMaxHealth - 10, fighter( 0 )._health );
     SW_EXPECT_EQUAL( kFightingMaxHealth, fighter( 1 )._health );
     SW_EXPECT_TRUE( isState( 0, FighterState::Hitstun ) );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::ThrowGrab ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::ThrowGrab ) );
 
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
     pressBoth( kFightingButton4, kFightingButton4 );
     run( 3 );
     SW_EXPECT_TRUE( isState( 0, FighterState::Attacking ) );
     SW_EXPECT_TRUE( isState( 1, FighterState::Attacking ) );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::ThrowGrab ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::ThrowGrab ) );
 }
 
 /**
@@ -359,7 +359,7 @@ SW_TEST_CASE_F( FightingRulesTest, ThrowLandsUnlessTheFirstPressBreaksIt )
     run( _settings._throwBreakFrames );
     SW_EXPECT_EQUAL( kFightingMaxHealth - 30, fighter( 1 )._health );
     SW_EXPECT_TRUE( isState( 1, FighterState::Down ) );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::ThrowLanded ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::ThrowLanded ) );
 
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
     press( 0, kFightingButton4 );
@@ -368,14 +368,14 @@ SW_TEST_CASE_F( FightingRulesTest, ThrowLandsUnlessTheFirstPressBreaksIt )
     SW_EXPECT_TRUE( isState( 0, FighterState::Blockstun ) );
     SW_EXPECT_TRUE( isState( 1, FighterState::Blockstun ) );
     SW_EXPECT_EQUAL( kFightingMaxHealth, fighter( 1 )._health );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::ThrowBroken ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::ThrowBroken ) );
 
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
     press( 0, kFightingButton4 );
     run( 2 );
     press( 1, kFightingButton2 ); // 틀린 첫 시도
     press( 1, kFightingButton1 );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::ThrowBroken ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::ThrowBroken ) );
     run( _settings._throwBreakFrames );
     SW_EXPECT_EQUAL( kFightingMaxHealth - 30, fighter( 1 )._health );
 }
@@ -400,8 +400,8 @@ SW_TEST_CASE_F( FightingRulesTest, KnockoutsDecideRoundsAndTheMatch )
     SW_EXPECT_EQUAL( 1, _match.getRoundWins( 0 ) );
     SW_EXPECT_EQUAL( 0, _match.getRoundWins( 1 ) );
     SW_EXPECT_TRUE( _match.getSeries().getPhase() == RoundSeriesPhase::Intermission );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::Knockout ) );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::RoundEnd ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::Knockout ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::RoundEnd ) );
 
     run( 3 );
     SW_EXPECT_TRUE( _match.getSeries().getPhase() == RoundSeriesPhase::RoundActive );
@@ -415,7 +415,7 @@ SW_TEST_CASE_F( FightingRulesTest, KnockoutsDecideRoundsAndTheMatch )
     press( 0, kFightingButton3 );
     run( 2 );
     SW_EXPECT_EQUAL( 0, _match.getMatchWinner() );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::MatchEnd ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::MatchEnd ) );
     const int32 endFrame = getFrame( _match );
     run( 5 );
     SW_EXPECT_EQUAL( endFrame, getFrame( _match ) );
@@ -451,7 +451,7 @@ SW_TEST_CASE_F( FightingRulesTest, TimeOutComparesHealth )
     SW_EXPECT_EQUAL( -1, getLastRoundWinner( _match ) );
     run( 1 );
     SW_EXPECT_EQUAL( 0, getLastRoundWinner( _match ) );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::TimeOut ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::TimeOut ) );
 
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
     run( 4 );
@@ -465,20 +465,20 @@ SW_TEST_CASE_F( FightingRulesTest, RageEntersBelowThresholdAndArtSpendsIt )
 {
     SW_REQUIRE_TRUE( open( "special", "basic" ) );
     press( 0, kFightingButton1 );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::MoveStarted ) ); // 레이지가 아니라 나가지 않는다
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::MoveStarted ) ); // 레이지가 아니라 나가지 않는다
 
     SW_REQUIRE_TRUE( _match.setFighterHealth( 0, 40 ) );
     run( 1 );
     SW_EXPECT_EQUAL( SW_TRUE, fighter( 0 )._bRage );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::RageEntered ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::RageEntered ) );
 
     press( 0, kFightingButton1 );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::RageArt ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::RageArt ) );
     SW_EXPECT_EQUAL( SW_FALSE, fighter( 0 )._bRage );
     SW_EXPECT_EQUAL( SW_TRUE, fighter( 0 )._bRageUsed );
     run( 2 );
     SW_EXPECT_EQUAL( kFightingMaxHealth - 40, fighter( 1 )._health ); // 아츠를 내며 레이지가 끝나 배율이 붙지 않는다
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::RageEntered ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::RageEntered ) );
 }
 
 /**
@@ -501,18 +501,18 @@ SW_TEST_CASE_F( FightingRulesTest, HeatBurstOnceAndScalesDamage )
 {
     SW_REQUIRE_TRUE( open( "special", "basic" ) );
     press( 0, kFightingButton2 );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::MoveStarted ) ); // 히트를 끈 대전
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::MoveStarted ) ); // 히트를 끈 대전
 
     _settings._bHeatEnabled = SW_TRUE;
     SW_REQUIRE_TRUE( open( "special", "basic" ) );
     _arrHold[1]._direction = kFightingLeft; // 1 번의 앞이라 가드하지 않는다
     press( 0, kFightingButton2 );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::HeatActivated ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::HeatActivated ) );
     SW_EXPECT_EQUAL( SW_TRUE, fighter( 0 )._bHeatUsed );
     SW_EXPECT_EQUAL( _settings._heatFrames, fighter( 0 )._heatFrames );
     run( 10 );
     press( 0, kFightingButton2 ); // 두 번째는 나가지 않는다
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::MoveStarted ) );
     SW_EXPECT_EQUAL( kFightingMaxHealth, fighter( 1 )._health ); // 발동 기술의 피해는 0
 
     press( 0, kFightingButton3 ); // 추적 기술(14 프레임)
@@ -527,14 +527,14 @@ SW_TEST_CASE_F( FightingRulesTest, StanceOpensItsMovesUntilItExpires )
 {
     SW_REQUIRE_TRUE( open( "stancer", "basic" ) );
     press( 0, kFightingButton2 );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::MoveStarted ) ); // 자세가 아니라 나가지 않는다
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::MoveStarted ) ); // 자세가 아니라 나가지 않는다
 
     press( 0, kFightingButton1 );
     run( 10 );
     SW_EXPECT_EQUAL( 0, fighter( 0 )._stanceIndex );
     SW_EXPECT_TRUE( fighter( 0 )._posture == FighterPosture::Stance );
     press( 0, kFightingButton2 );
-    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Type::MoveStarted ) );
 
     SW_REQUIRE_TRUE( open( "stancer", "basic" ) );
     press( 0, kFightingButton1 );
@@ -560,7 +560,7 @@ SW_TEST_CASE_F( FightingRulesTest, SidestepEvadesLinearMovesButNotTracking )
     press( 0, kFightingButton4 ); // 직선, 14 프레임 발생
     tap( 1, kFightingUp );
     SW_EXPECT_TRUE( isState( 1, FighterState::Sidestep ) );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::Sidestep ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::Sidestep ) );
     run( 18 );
     SW_EXPECT_EQUAL( kFightingMaxHealth, fighter( 1 )._health );
     SW_EXPECT_TRUE( isState( 1, FighterState::Neutral ) );
@@ -637,7 +637,7 @@ SW_TEST_CASE_F( FightingRulesTest, ScrewAndBoundRelaunchTheAirborneTarget )
     run( 9 );
     press( 0, kFightingButton3 );
     run( 2 );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::Screw ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::Screw ) );
     SW_EXPECT_EQUAL( SW_TRUE, fighter( 1 )._bScrewUsed );
     SW_EXPECT_NEAR( _settings._screwVelocity, fighter( 1 )._velocityY, kFightingTolerance );
 
@@ -646,7 +646,7 @@ SW_TEST_CASE_F( FightingRulesTest, ScrewAndBoundRelaunchTheAirborneTarget )
     run( 9 );
     press( 0, kFightingButton4 );
     run( 2 );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::Bound ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::Bound ) );
     SW_EXPECT_EQUAL( SW_TRUE, fighter( 1 )._bBoundUsed );
 }
 
@@ -659,7 +659,7 @@ SW_TEST_CASE_F( FightingRulesTest, WallSplatOnlyNearTheWall )
     press( 0, kFightingButton3 );
     run( 2 );
     SW_EXPECT_TRUE( isState( 1, FighterState::Hitstun ) );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::WallSplat ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::WallSplat ) );
 
     _settings._wallSplatFrames = 3;
     _settings._downFrames      = 3;
@@ -673,7 +673,7 @@ SW_TEST_CASE_F( FightingRulesTest, WallSplatOnlyNearTheWall )
     press( 0, kFightingButton3 );
     run( 2 );
     SW_EXPECT_TRUE( isState( 1, FighterState::WallSplat ) );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::WallSplat ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::WallSplat ) );
     run( 3 );
     SW_EXPECT_TRUE( isState( 1, FighterState::Down ) );
     run( 3 );
@@ -690,7 +690,7 @@ SW_TEST_CASE_F( FightingRulesTest, GroundHitOnlyWhileTheTargetIsDown )
 {
     SW_REQUIRE_TRUE( open( "ender", "basic" ) );
     press( 0, kFightingButton2 );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::MoveStarted ) );
 
     press( 0, kFightingButton1 );
     run( 2 );
@@ -709,12 +709,12 @@ SW_TEST_CASE_F( FightingRulesTest, StringMoveOnlyInTheCancelWindow )
 {
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
     press( 0, kFightingButton2 );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::MoveStarted ) );
 
     press( 0, kFightingButton1 );
     run( 3 );
     press( 0, kFightingButton2 ); // 5 프레임째
-    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Type::MoveStarted ) );
     SW_EXPECT_EQUAL( 1, fighter( 0 )._moveIndex );
 }
 
@@ -729,9 +729,9 @@ SW_TEST_CASE_F( FightingRulesTest, BufferedMoveFiresOnlyInsideTheBufferWindow )
     press( 0, kFightingButton3 ); // 8 프레임째, 후딜 중
     SW_EXPECT_EQUAL( 2, fighter( 0 )._moveIndex );
     SW_EXPECT_TRUE( fighter( 0 )._bufferedMove >= 0 );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::MoveStarted ) );
     run( 3 );
-    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Type::MoveStarted ) );
 
     _settings._inputBufferFrames = 1;
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
@@ -739,7 +739,7 @@ SW_TEST_CASE_F( FightingRulesTest, BufferedMoveFiresOnlyInsideTheBufferWindow )
     run( 6 );
     press( 0, kFightingButton3 );
     run( 3 );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::MoveStarted ) );
     SW_EXPECT_EQUAL( -1, fighter( 0 )._bufferedMove );
 }
 
@@ -768,7 +768,7 @@ SW_TEST_CASE_F( FightingRulesTest, InputByteRoundTripsAndMissingPlayerIsNeutral 
     InputFrame pressLow;
     pressLow._buttons = kFightingButton3;
     _match.advanceFrame( vector<uint8>{ FightingMatch::encodeInput( pressLow ) } ); // 1 번의 입력이 없다
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::MoveStarted ) );
     SW_EXPECT_TRUE( isState( 1, FighterState::Neutral ) );
 }
 
@@ -1127,7 +1127,7 @@ SW_TEST_CASE( FightingTest, CatalogRefusesDuplicateFighterIDs )
     SW_EXPECT_TRUE( catalog.addFighter( fighter ).has_value() );
     const expected<int32> again = catalog.addFighter( fighter );
     SW_REQUIRE_FALSE( again.has_value() );
-    SW_EXPECT_TRUE( again.error().kind() == ErrorKind::AlreadyExists );
+    SW_EXPECT_TRUE( again.error().type() == ErrorType::AlreadyExists );
 }
 
 /**
@@ -1163,7 +1163,7 @@ SW_TEST_CASE_F( FightingRulesTest, WeaponSwitchChangesTheUsableMovesAndCoolsDown
     pressBack( kFightingButton2 );
     SW_EXPECT_TRUE( isState( 0, FighterState::Attacking ) );
     SW_EXPECT_EQUAL( 1, fighter( 0 )._weaponIndex );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::WeaponSwitched ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::WeaponSwitched ) );
 
     run( 12 ); // 진입 기술이 끝났고 쿨다운은 남았다
     pressBack( kFightingButton2 );
@@ -1173,7 +1173,7 @@ SW_TEST_CASE_F( FightingRulesTest, WeaponSwitchChangesTheUsableMovesAndCoolsDown
     run( 30 );
     pressBack( kFightingButton2 );
     SW_EXPECT_EQUAL( 0, fighter( 0 )._weaponIndex );
-    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Kind::WeaponSwitched ) );
+    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Type::WeaponSwitched ) );
 }
 
 /**
@@ -1229,7 +1229,7 @@ SW_TEST_CASE_F( FightingRulesTest, PlanarMatchJumpsOnUpAndNeverSidesteps )
     tap( 0, kFightingDown ); // 3D 라면 "d,n" 이 화면 바깥쪽 횡이동이다
     run( 1 );
     SW_EXPECT_TRUE( isState( 0, FighterState::Neutral ) );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::Sidestep ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::Sidestep ) );
 
     tap( 0, kFightingUpForward );
     SW_EXPECT_TRUE( fighter( 0 )._carryX > 0.0f ); // 0 번의 앞은 +x
@@ -1313,8 +1313,8 @@ SW_TEST_CASE_F( FightingRulesTest, ShieldCatchesWithoutDamageAndOpensTheCounter 
     SW_EXPECT_TRUE( isState( 0, FighterState::Attacking ) );     // 가드 경직도 없다 — 실드 기술이 이어진다
     SW_EXPECT_TRUE( fighter( 0 )._timeline.hasContact() );
     SW_EXPECT_TRUE( fighter( 1 )._timeline.wasBlocked() );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::Blocked ) );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::Hit ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::Blocked ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::Hit ) );
     press( 0, kFightingButton1 ); // 받아냈으므로 실드의 onHit 캔슬 창이 열렸다
     SW_EXPECT_EQUAL( *counterIndex, fighter( 0 )._moveIndex );
 
@@ -1330,7 +1330,7 @@ SW_TEST_CASE_F( FightingRulesTest, ShieldCatchesWithoutDamageAndOpensTheCounter 
     run( 2 );
     SW_EXPECT_EQUAL( kFightingMaxHealth - 10, fighter( 0 )._health );
     SW_EXPECT_TRUE( isState( 0, FighterState::Hitstun ) );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::Blocked ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::Blocked ) );
 }
 
 /**
@@ -1343,26 +1343,26 @@ SW_TEST_CASE_F( FightingRulesTest, ChainLimitAllowsEachMoveOncePerChain )
     press( 0, kFightingButton1 );
     run( 3 );
     press( 0, kFightingButton1 ); // 5 프레임째 — 캔슬 창 안
-    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Type::MoveStarted ) );
 
     _settings._bChainMoveOnce = SW_TRUE;
     SW_REQUIRE_TRUE( open( "beater", "basic" ) );
     press( 0, kFightingButton1 );
     run( 3 );
     press( 0, kFightingButton1 ); // 이번 연쇄에 이미 낸 기술
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::MoveStarted ) );
     press( 0, kFightingButton2 ); // 다른 기술로는 잇는다
-    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Type::MoveStarted ) );
     SW_EXPECT_EQUAL( uint32{ 3 }, fighter( 0 )._chainMask ); // 0 번 · 1 번 기술
     run( 3 );
     press( 0, kFightingButton1 ); // 연쇄의 앞에서 낸 기술로 돌아가지 못한다
     press( 0, kFightingButton2 );
-    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Type::MoveStarted ) );
 
     run( 12 );
     SW_REQUIRE_TRUE( isState( 0, FighterState::Neutral ) );
     press( 0, kFightingButton1 ); // 새 연쇄
-    SW_EXPECT_EQUAL( 3, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 3, countEvents( FightingEvent::Type::MoveStarted ) );
     SW_EXPECT_EQUAL( uint32{ 1 }, fighter( 0 )._chainMask );
 }
 
@@ -1411,7 +1411,7 @@ SW_TEST_CASE_F( FightingRulesTest, ProjectileFliesHitsAndVanishes )
     SW_EXPECT_EQUAL( kFightingMaxHealth - 8, fighter( 1 )._health );
     SW_EXPECT_TRUE( isState( 1, FighterState::Hitstun ) );
     SW_EXPECT_FALSE( fighter( 0 )._projectile.isActive() ); // 닿으면 사라진다
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::Hit ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::Hit ) );
 
     SW_REQUIRE_TRUE( open( "duelist", "duelist" ) );
     placeApart( 2.0f ); // 1 번은 가만히 서서 막는다
@@ -1425,7 +1425,7 @@ SW_TEST_CASE_F( FightingRulesTest, ProjectileFliesHitsAndVanishes )
     SW_EXPECT_EQUAL( kFightingMaxHealth - 1, fighter( 1 )._health );
     SW_EXPECT_TRUE( isState( 1, FighterState::Blockstun ) );
     SW_EXPECT_FALSE( fighter( 0 )._projectile.isActive() );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::Blocked ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::Blocked ) );
 }
 
 /**
@@ -1440,12 +1440,12 @@ SW_TEST_CASE_F( FightingRulesTest, ProjectileIsOneAtATimeAndExpires )
     SW_REQUIRE_TRUE( isState( 0, FighterState::Neutral ) );
     SW_REQUIRE_TRUE( fighter( 0 )._projectile.isActive() );
     press( 0, kFightingButton3 ); // 날아가는 동안에는 나가지 않는다
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::MoveStarted ) );
     run( 20 );
     SW_EXPECT_FALSE( fighter( 0 )._projectile.isActive() );
     SW_EXPECT_EQUAL( kFightingMaxHealth, fighter( 1 )._health );
     press( 0, kFightingButton3 );
-    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Kind::MoveStarted ) );
+    SW_EXPECT_EQUAL( 2, countEvents( FightingEvent::Type::MoveStarted ) );
 }
 
 /**
@@ -1498,8 +1498,8 @@ SW_TEST_CASE_F( FightingRulesTest, TrainingNeverEndsARoundAndRefillsHealth )
     run( 13 ); // 경직이 끝나 콤보가 비워진다
     SW_EXPECT_TRUE( isState( 1, FighterState::Neutral ) );
     SW_EXPECT_EQUAL( kFightingMaxHealth, fighter( 1 )._health );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::Knockout ) );
-    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Kind::TimeOut ) ); // 라운드 시간 5 프레임을 넘겼다
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::Knockout ) );
+    SW_EXPECT_EQUAL( 0, countEvents( FightingEvent::Type::TimeOut ) ); // 라운드 시간 5 프레임을 넘겼다
     SW_EXPECT_TRUE( _match.getSeries().getPhase() == RoundSeriesPhase::RoundActive );
     SW_EXPECT_EQUAL( -1, getLastRoundWinner( _match ) );
 }
@@ -1527,8 +1527,8 @@ SW_TEST_CASE_F( FightingRulesTest, PlanarMatchIsFirstToTwoRounds )
     run( 1 );
     SW_EXPECT_EQUAL( 2, _match.getRoundWins( 0 ) );
     SW_EXPECT_EQUAL( 0, _match.getMatchWinner() );
-    SW_EXPECT_EQUAL( 3, countEvents( FightingEvent::Kind::RoundEnd ) );
-    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::MatchEnd ) );
+    SW_EXPECT_EQUAL( 3, countEvents( FightingEvent::Type::RoundEnd ) );
+    SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Type::MatchEnd ) );
 }
 
 /**

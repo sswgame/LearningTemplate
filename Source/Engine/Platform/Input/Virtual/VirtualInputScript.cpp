@@ -48,9 +48,9 @@ namespace sw
 
     bool VirtualInputScript::makeSlotEvent( uint32 frameIndex, const InputKey& slot, bool bDown, RawInputEvent& outEvent ) const
     {
-        switch ( slot._deviceKind )
+        switch ( slot._deviceType )
         {
-            case InputDeviceKind::Keyboard:
+            case InputDeviceType::Keyboard:
             {
                 if ( slot._controlIndex >= static_cast<uint16>( Key::Count ) )
                     return false;
@@ -58,7 +58,7 @@ namespace sw
                 outEvent      = bDown ? RawInputEvent::makeKeyDown( key ) : RawInputEvent::makeKeyUp( key );
                 return true;
             }
-            case InputDeviceKind::Mouse:
+            case InputDeviceType::Mouse:
             {
                 if ( slot._controlIndex >= static_cast<uint16>( MouseButton::Count ) )
                     return false;
@@ -68,7 +68,7 @@ namespace sw
                                                   : RawInputEvent::makeMouseButtonUp( button, pointer._x, pointer._y );
                 return true;
             }
-            case InputDeviceKind::Gamepad:
+            case InputDeviceType::Gamepad:
             {
                 // 트리거(100, 101)와 스틱은 축이다. `addGamepadAxis` 로 낸다.
                 if ( slot._controlIndex >= static_cast<uint16>( GamepadButton::Count ) )
@@ -77,12 +77,12 @@ namespace sw
                 outEvent                   = bDown ? RawInputEvent::makeGamepadButtonDown( button, slot._deviceIndex ) : RawInputEvent::makeGamepadButtonUp( button, slot._deviceIndex );
                 return true;
             }
-            case InputDeviceKind::Touch:
+            case InputDeviceType::Touch:
             {
                 if ( slot._controlIndex >= kMaxTouchPointerCount )
                     return false;
                 const int2 pointer = getPointerPosition( frameIndex );
-                outEvent           = RawInputEvent::makeTouch( bDown ? RawInputEventKind::TouchDown : RawInputEventKind::TouchUp, slot._controlIndex, pointer._x, pointer._y );
+                outEvent           = RawInputEvent::makeTouch( bDown ? RawInputEventType::TouchDown : RawInputEventType::TouchUp, slot._controlIndex, pointer._x, pointer._y );
                 return true;
             }
             default:
@@ -136,7 +136,7 @@ namespace sw
         for ( size_t index = _listEntry.size(); index > 0; --index )
         {
             const VirtualInputScriptEntry& entry = _listEntry[index - 1];
-            if ( entry._frameIndex <= frameIndex && entry._event._type == RawInputEventKind::MouseMove )
+            if ( entry._frameIndex <= frameIndex && entry._event._type == RawInputEventType::MouseMove )
                 return int2{ entry._event._payload._mouseData._x, entry._event._payload._mouseData._y };
         }
         return int2{};
@@ -216,7 +216,7 @@ namespace sw
     const VirtualInputScriptEntry* VirtualInputScript::findSpanEnd( size_t startIndex ) const
     {
         const VirtualInputScriptEntry& start = _listEntry[startIndex];
-        if ( start._pressFrameIndex != VirtualInputScriptEntry::kNoPress || start._event._type == RawInputEventKind::TouchMove )
+        if ( start._pressFrameIndex != VirtualInputScriptEntry::kNoPress || start._event._type == RawInputEventType::TouchMove )
             return nullptr;
         for ( size_t index = startIndex + 1; index < _listEntry.size(); ++index )
         {

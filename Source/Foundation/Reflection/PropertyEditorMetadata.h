@@ -215,7 +215,7 @@ namespace sw
      */
     struct SW_API TypeEditorMetadataSource : EditorMetadataRowTable
     {
-        static constexpr const utf8* kEntryKind = "Type editor metadata";
+        static constexpr const utf8* kEntryType = "Type editor metadata";
 
         /** @brief 줄들을 묶음에 넣습니다. */
         void fill( TypeEditorMetadataSet& outSet ) const;
@@ -227,7 +227,7 @@ namespace sw
     /** @struct EnumEditorMetadataSource @brief 개발 전용 생성 단위 하나가 올리는 열거형 줄입니다(`TypeEditorMetadataSource` 의 짝). */
     struct SW_API EnumEditorMetadataSource : EditorMetadataRowTable
     {
-        static constexpr const utf8* kEntryKind = "Enum editor metadata";
+        static constexpr const utf8* kEntryType = "Enum editor metadata";
 
         /** @brief 줄들을 열거형 묶음에 넣습니다. */
         void fill( EnumEditorMetadata& outMetadata ) const;

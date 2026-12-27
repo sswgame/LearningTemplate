@@ -138,7 +138,7 @@ namespace sw
         , _lastResult{}
         , _listCounterRow{}
         , _listCounterCommand{}
-        , _counterKind{}
+        , _counterType{}
         , _counterPlace{}
         , _bShelvesDirty{ SW_TRUE }
         , _bApplying{ SW_FALSE }
@@ -148,11 +148,11 @@ namespace sw
 
     CommerceDemoComponent::~CommerceDemoComponent() = default;
 
-    bool CommerceDemoComponent::selectKiosk( const hashed_string& kind, const hashed_string& place )
+    bool CommerceDemoComponent::selectKiosk( const hashed_string& type, const hashed_string& place )
     {
         if ( isStarted() == false )
             return false;
-        _counterKind  = kind;
+        _counterType  = type;
         _counterPlace = place;
         vector<CommerceKioskRow> listRow;
         collectKioskRows( listRow );
@@ -197,19 +197,19 @@ namespace sw
         const Inventory& bag = pCharacter->requireBag();
 
         StringBuilder<constant::buffer::kMax256> title;
-        title.appendFormat( "%#   %# %#   %#", _counterKind.c_str(), getGold(), _currency.c_str(), _lastResult.c_str() );
+        title.appendFormat( "%#   %# %#   %#", _counterType.c_str(), getGold(), _currency.c_str(), _lastResult.c_str() );
         addHeaderRow( string( title.view() ) );
-        if ( _counterKind == hashed_string( CommerceDemoComponentInternal::kShopPanel ) )
+        if ( _counterType == hashed_string( CommerceDemoComponentInternal::kShopPanel ) )
             collectShopKioskRows( bag, *pCharacter );
-        else if ( _counterKind == hashed_string( CommerceDemoComponentInternal::kStoragePanel ) )
+        else if ( _counterType == hashed_string( CommerceDemoComponentInternal::kStoragePanel ) )
             collectStorageKioskRows( bag );
-        else if ( _counterKind == hashed_string( CommerceDemoComponentInternal::kPostPanel ) )
+        else if ( _counterType == hashed_string( CommerceDemoComponentInternal::kPostPanel ) )
             collectPostKioskRows( bag );
-        else if ( _counterKind == hashed_string( CommerceDemoComponentInternal::kAuctionPanel ) )
+        else if ( _counterType == hashed_string( CommerceDemoComponentInternal::kAuctionPanel ) )
             collectAuctionKioskRows( bag );
-        else if ( _counterKind == hashed_string( CommerceDemoComponentInternal::kGuildPanel ) )
+        else if ( _counterType == hashed_string( CommerceDemoComponentInternal::kGuildPanel ) )
             collectGuildKioskRows();
-        else if ( _counterKind == hashed_string( CommerceDemoComponentInternal::kBoxPanel ) )
+        else if ( _counterType == hashed_string( CommerceDemoComponentInternal::kBoxPanel ) )
             collectBoxKioskRows();
         outListRow = _listCounterRow;
     }
@@ -1030,7 +1030,7 @@ namespace sw
         {
             for ( const WorldClockEvent& event : pState->getClockEvents() )
             {
-                if ( event._kind == WorldClockEvent::Kind::DayChanged )
+                if ( event._type == WorldClockEvent::Type::DayChanged )
                     runDayAdvance();
             }
         }

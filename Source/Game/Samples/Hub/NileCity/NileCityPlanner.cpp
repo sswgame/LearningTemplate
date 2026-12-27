@@ -33,7 +33,7 @@ namespace sw
             {
                 const size_t comma = text.find( ',' );
                 if ( comma == string_view::npos )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the cell has no comma (expected x,y)", text } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the cell has no comma (expected x,y)", text } );
                 const string_view xText = StringUtil::trim( text.substr( 0, comma ) );
                 const string_view yText = StringUtil::trim( text.substr( comma + 1 ) );
                 int32             x{ 0 };
@@ -42,10 +42,10 @@ namespace sw
                 else if ( xText == "farm" )
                     x = layout._farmX;
                 else if ( StringUtil::parseInt( xText, x ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the cell's x is neither a number nor road / farm", text } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the cell's x is neither a number nor road / farm", text } );
                 int32 y{ 0 };
                 if ( StringUtil::parseInt( yText, y ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the cell's y is not a number", text } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the cell's y is not a number", text } );
                 return int2{ x, y };
             }
 
@@ -152,8 +152,8 @@ namespace sw
                 continue; // 주석 · 글 노드
             NileAutoPlanStep step{};
             step._bRoad                 = node.isNamed( "Road" );
-            const bool bKnownKind       = step._bRoad || node.isNamed( "Building" );
-            auto [def, bPropertiesRead] = bKnownKind ? XMLFields::readProperties<NileAutoPlanStepDef>( node, context ) : PropertyReadResult<NileAutoPlanStepDef>{};
+            const bool bKnownType       = step._bRoad || node.isNamed( "Building" );
+            auto [def, bPropertiesRead] = bKnownType ? XMLFields::readProperties<NileAutoPlanStepDef>( node, context ) : PropertyReadResult<NileAutoPlanStepDef>{};
             step._def                   = std::move( def );
             const bool bBlockInPlan     = 1 <= step._def._block && step._def._block <= 3;
             // 도로는 건물 id 가 없고 건물은 있어야 한다.

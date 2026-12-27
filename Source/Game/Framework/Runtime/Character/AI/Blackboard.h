@@ -22,7 +22,7 @@ namespace sw
 {
     /** @brief 값의 종류입니다. */
     ENUM()
-    enum class BlackboardValueKind : uint8
+    enum class BlackboardValueType : uint8
     {
         None = 0,
         Float,
@@ -39,7 +39,7 @@ namespace sw
         uint64              _object{ 0 };
         float32             _float{ 0.0f };
         int32               _int{ 0 };
-        BlackboardValueKind _type{ BlackboardValueKind::None };
+        BlackboardValueType _type{ BlackboardValueType::None };
 
         /** @brief 비교에 쓰는 수치입니다. 참거짓과 오브젝트는 0 이 아니면 1 입니다. */
         float32 computeNumeric() const;
@@ -48,7 +48,7 @@ namespace sw
         /** @brief 디버거가 보이는 글입니다(종류에 맞는 값 — `1.5` · `true` · `(1, 2, 3)` · `#id`). */
         fixed_string<constant::buffer::kMax128> formatText() const;
         /** @brief 수로 읽고 쓰는 종류(실수 · 정수 · 참거짓)이면 true 입니다(`Blackboard::setNumberByName` · 트리의 수 키 검사). */
-        static bool isNumberKind( BlackboardValueKind kind ) { return kind == BlackboardValueKind::Float || kind == BlackboardValueKind::Int || kind == BlackboardValueKind::Bool; }
+        static bool isNumberType( BlackboardValueType type ) { return type == BlackboardValueType::Float || type == BlackboardValueType::Int || type == BlackboardValueType::Bool; }
     };
 
     /** @brief 데이터(장면 · 프리팹의 조종자 칸)가 선언하는 키 하나입니다. 언리얼 `UBlackboardData` 의 키 항목(`FBlackboardEntry`) 자리다. */
@@ -60,7 +60,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Blackboard key name" )
         hashed_string _name{};
         PROPERTY( Required, Tooltip = "Kind of value the key holds" )
-        BlackboardValueKind _kind{ BlackboardValueKind::None };
+        BlackboardValueType _type{ BlackboardValueType::None };
     };
 
     struct WorldOrigin;
@@ -87,27 +87,27 @@ namespace sw
     template <>
     struct BlackboardValueTraits<float32>
     {
-        static constexpr BlackboardValueKind kKind = BlackboardValueKind::Float;
+        static constexpr BlackboardValueType kType = BlackboardValueType::Float;
     };
     template <>
     struct BlackboardValueTraits<int32>
     {
-        static constexpr BlackboardValueKind kKind = BlackboardValueKind::Int;
+        static constexpr BlackboardValueType kType = BlackboardValueType::Int;
     };
     template <>
     struct BlackboardValueTraits<bool>
     {
-        static constexpr BlackboardValueKind kKind = BlackboardValueKind::Bool;
+        static constexpr BlackboardValueType kType = BlackboardValueType::Bool;
     };
     template <>
     struct BlackboardValueTraits<float3>
     {
-        static constexpr BlackboardValueKind kKind = BlackboardValueKind::Vector;
+        static constexpr BlackboardValueType kType = BlackboardValueType::Vector;
     };
     template <>
     struct BlackboardValueTraits<uint64>
     {
-        static constexpr BlackboardValueKind kKind = BlackboardValueKind::Object;
+        static constexpr BlackboardValueType kType = BlackboardValueType::Object;
     };
 
     /**
@@ -118,7 +118,7 @@ namespace sw
     struct BlackboardKey : HashedNameLiteral
     {
         using ValueType                            = T;
-        static constexpr BlackboardValueKind kKind = BlackboardValueTraits<T>::kKind;
+        static constexpr BlackboardValueType kType = BlackboardValueTraits<T>::kType;
 
         using HashedNameLiteral::HashedNameLiteral;
     };
@@ -141,13 +141,13 @@ namespace sw
         template <typename... TKeys>
         void declare( const TKeys&... keys )
         {
-            ( declareKey( hashed_string{ keys._pName }, keys._hash, TKeys::kKind ), ... );
+            ( declareKey( hashed_string{ keys._pName }, keys._hash, TKeys::kType ), ... );
         }
         /**
          * @brief 데이터가 정한 키(`BlackboardKeyDeclaration`)를 선언합니다. 같은 이름이 코드에서 다른 종류로 선언됐으면 `declare` 와 같이 오류 로그와 어설트입니다.
          * @details 이름이 비었거나 종류가 `None` 이면 오류를 남기고 선언하지 않는다(값 칸이 없는 키다).
          */
-        void declareByName( const hashed_string& name, BlackboardValueKind kind );
+        void declareByName( const hashed_string& name, BlackboardValueType type );
 
         template <typename T>
         void set( const BlackboardKey<T>& key, const typename BlackboardKey<T>::ValueType& value )
@@ -161,7 +161,7 @@ namespace sw
         [[nodiscard]] optional<T> get( const BlackboardKey<T>& key ) const
         {
             const BlackboardValue* pValue = findDeclared( key._hash, key._pName );
-            if ( pValue == nullptr || pValue->_type == BlackboardValueKind::None )
+            if ( pValue == nullptr || pValue->_type == BlackboardValueType::None )
                 return nullopt;
             return loadValue( *pValue, static_cast<const T*>( nullptr ) );
         }
@@ -192,7 +192,7 @@ namespace sw
         /** @brief 선언한 키 @p name 의 값입니다. 선언에 없으면 nullptr, 두지 않았으면 종류가 `None` 입니다. 디버거 · 감시 값 · 데이터 조건이 읽는다. */
         const BlackboardValue* findValue( const hashed_string& name ) const;
         /** @brief 선언한 키 @p name 의 종류입니다. 선언에 없으면 `None` 입니다. */
-        BlackboardValueKind getDeclaredKind( const hashed_string& name ) const;
+        BlackboardValueType getDeclaredType( const hashed_string& name ) const;
         /** @brief 위치 키 @p name 의 값입니다. 선언에 없거나 위치 키가 아니면 오류를 남기고 비어 있습니다. 두지 않았어도 비어 있습니다. */
         [[nodiscard]] optional<float3> findPositionByName( const hashed_string& name ) const;
         /** @brief 수치 키(실수 · 정수 · 참거짓) @p name 에 @p value 를 그 키의 종류로 둡니다. 선언에 없거나 수치 키가 아니면 오류를 남기고 false 입니다. */
@@ -207,16 +207,16 @@ namespace sw
         void collectKeys( vector<hashed_string>& outListKey ) const;
 
     private:
-        /** @brief 선언 하나입니다. 값의 종류(`_value._type`)는 두지 않았으면 `None`, 두면 `_kind` 다. */
+        /** @brief 선언 하나입니다. 값의 종류(`_value._type`)는 두지 않았으면 `None`, 두면 `_type` 다. */
         struct Entry
         {
             hashed_string       _name{};
             NameHash            _hash{ 0 };
-            BlackboardValueKind _kind{ BlackboardValueKind::None };
+            BlackboardValueType _type{ BlackboardValueType::None };
             BlackboardValue     _value{};
         };
 
-        void             declareKey( const hashed_string& name, NameHash hash, BlackboardValueKind kind );
+        void             declareKey( const hashed_string& name, NameHash hash, BlackboardValueType type );
         optional<uint32> findIndex( NameHash hash ) const;
         optional<uint32> findIndexByName( const hashed_string& name ) const;
         /** @brief 코드 키의 칸 번호입니다. 선언하지 않은 키면 오류 로그와 어설트이고 비어 있습니다(선언을 빠뜨린 코드다). */

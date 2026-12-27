@@ -77,7 +77,7 @@ namespace sw
                 vector<hashed_string> listSetItem;
                 for ( const EquipmentCondition& condition : from._listEquipCondition )
                 {
-                    const bool bSetCondition = condition._kind == EquipmentConditionKind::SetComplete || condition._kind == EquipmentConditionKind::SetPieces;
+                    const bool bSetCondition = condition._type == EquipmentConditionType::SetComplete || condition._type == EquipmentConditionType::SetPieces;
                     listSetItem.clear();
                     if ( bSetCondition && pSetLookup != nullptr )
                         pSetLookup->collectSetItems( condition._uniqueID, listSetItem );
@@ -89,7 +89,7 @@ namespace sw
                         bool bEdge = false;
                         if ( bSetCondition )
                             bEdge = VectorUtil::contains( listSetItem, to._id );
-                        else if ( condition._kind == EquipmentConditionKind::EquippedTag )
+                        else if ( condition._type == EquipmentConditionType::EquippedTag )
                             bEdge = to.hasTagUnder( condition._tag );
                         if ( bEdge )
                             outListTarget.push_back( toIndex );

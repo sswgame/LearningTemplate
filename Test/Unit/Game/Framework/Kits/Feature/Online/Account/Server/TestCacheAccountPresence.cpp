@@ -62,10 +62,10 @@ namespace
 
         const OnlineProtocolEntry& getProtocol() const override { return AccountProtocol::kOnlineEntry; }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
-        void                       onServicePush( uint16 kind, BitReader& body ) override
+        void                       onServicePush( uint16 type, BitReader& body ) override
         {
             AccountRevokedPush push;
-            if ( kind == AccountMethod::Revoked::kKind && AccountProtocol::MessageTypes::read( body, push ) == LayoutReadResult::Ok )
+            if ( type == AccountMethod::Revoked::kType && AccountProtocol::MessageTypes::read( body, push ) == LayoutReadResult::Ok )
                 _listReasonCode.push_back( push._reasonCode );
         }
 

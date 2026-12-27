@@ -33,7 +33,7 @@ namespace sw
             /// @brief Spawner 의 maxCount(Reset 사이에 내는 수) · maxAlive(동시에 살려 두는 수)의 천장. 0 을 "무제한" 으로 두면 타이머에 묶인 스포너가 오브젝트를 끝없이 늘린다.
             static constexpr int32 kMaxSpawnerCount = 256;
 
-            static GimmickParamInfo makeParam( const utf8* pName, const utf8* pDefault, GimmickParamKind type = GimmickParamKind::Number )
+            static GimmickParamInfo makeParam( const utf8* pName, const utf8* pDefault, GimmickParamType type = GimmickParamType::Number )
             {
                 GimmickParamInfo paramInfo;
                 paramInfo._name        = hashed_string( pName );
@@ -45,35 +45,35 @@ namespace sw
             /** @brief 종류 @p type 의 에셋을 가리키는 매개변수입니다. 기본값은 비어 있다(가리키지 않음). */
             static GimmickParamInfo makeAssetParam( const utf8* pName, const AssetTypeDesc& type )
             {
-                GimmickParamInfo paramInfo = makeParam( pName, "", GimmickParamKind::Asset );
+                GimmickParamInfo paramInfo = makeParam( pName, "", GimmickParamType::Asset );
                 paramInfo._pAssetType      = &type;
                 return paramInfo;
             }
 
-            static GimmickNodeKind makeKind( const utf8* pName, GimmickNodeCategory category, std::initializer_list<const utf8*> listInput,
+            static GimmickNodeType makeType( const utf8* pName, GimmickNodeCategory category, std::initializer_list<const utf8*> listInput,
                                              std::initializer_list<const utf8*> listOutput, std::initializer_list<GimmickParamInfo> listParam, uint16 floatCount,
-                                             uint16 intCount, GimmickNodeKind::InitializeFunction pInitialize, GimmickNodeKind::StepFunction pStep,
-                                             GimmickNodeKind::StepFunction pCommit = nullptr, GimmickNodeKind::StateRangeFunction pIsStateInRange = nullptr )
+                                             uint16 intCount, GimmickNodeType::InitializeFunction pInitialize, GimmickNodeType::StepFunction pStep,
+                                             GimmickNodeType::StepFunction pCommit = nullptr, GimmickNodeType::StateRangeFunction pIsStateInRange = nullptr )
             {
-                GimmickNodeKind kind;
-                kind._name     = hashed_string( pName );
-                kind._category = category;
+                GimmickNodeType type;
+                type._name     = hashed_string( pName );
+                type._category = category;
                 for ( const utf8* pPort : listInput )
                 {
-                    kind._listInput.push_back( hashed_string( pPort ) );
+                    type._listInput.push_back( hashed_string( pPort ) );
                 }
                 for ( const utf8* pPort : listOutput )
                 {
-                    kind._listOutput.push_back( hashed_string( pPort ) );
+                    type._listOutput.push_back( hashed_string( pPort ) );
                 }
-                kind._listParam.assign( listParam.begin(), listParam.end() );
-                kind._floatStateCount = floatCount;
-                kind._intStateCount   = intCount;
-                kind._pInitialize     = pInitialize;
-                kind._pStep           = pStep;
-                kind._pCommit         = pCommit;
-                kind._pIsStateInRange = pIsStateInRange;
-                return kind;
+                type._listParam.assign( listParam.begin(), listParam.end() );
+                type._floatStateCount = floatCount;
+                type._intStateCount   = intCount;
+                type._pInitialize     = pInitialize;
+                type._pStep           = pStep;
+                type._pCommit         = pCommit;
+                type._pIsStateInRange = pIsStateInRange;
+                return type;
             }
 
             static bool isInRange( int32 value, int32 minValue, int32 maxValue ) { return minValue <= value && value <= maxValue; }
@@ -749,17 +749,17 @@ namespace sw
             _outputBits &= ~( 1u << port );
     }
 
-    optional<uint32> GimmickNodeKind::findInput( const hashed_string& name ) const
+    optional<uint32> GimmickNodeType::findInput( const hashed_string& name ) const
     {
         return VectorUtil::findIndex<uint32>( _listInput, name );
     }
 
-    optional<uint32> GimmickNodeKind::findOutput( const hashed_string& name ) const
+    optional<uint32> GimmickNodeType::findOutput( const hashed_string& name ) const
     {
         return VectorUtil::findIndex<uint32>( _listOutput, name );
     }
 
-    optional<uint32> GimmickNodeKind::findParam( const hashed_string& name ) const
+    optional<uint32> GimmickNodeType::findParam( const hashed_string& name ) const
     {
         return VectorUtil::findIndexBy<&GimmickParamInfo::_name, uint32>( _listParam, name );
     }
@@ -768,7 +768,7 @@ namespace sw
     {
         // 종류 이름이 hashed_string 이라 이름 풀(코어 범위)이 선 뒤에 채운다 — 서브시스템 기동이 그 순서를 지킨다. 다시 세우면 처음부터 채운다.
         _registry.clear();
-        GimmickNodeRegistry::registerBuiltinKinds( _registry );
+        GimmickNodeRegistry::registerBuiltinTypes( _registry );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -779,123 +779,123 @@ namespace sw
 
     GimmickNodeRegistry::GimmickNodeRegistry()
         : _registry{ "GimmickNodeRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase }
-        , _kindHashIndex{}
+        , _typeHashIndex{}
     {
     }
 
     void GimmickNodeRegistry::clear()
     {
         _registry.clear();
-        _kindHashIndex = NameHashIndex<uint32>{};
+        _typeHashIndex = NameHashIndex<uint32>{};
     }
 
-    bool GimmickNodeRegistry::registerKind( const GimmickNodeKind& kind )
+    bool GimmickNodeRegistry::registerType( const GimmickNodeType& type )
     {
-        const bool bTooManyPorts = kind._listInput.size() > GimmickNodeRegistryInternal::kMaxPortCount ||
-                                   kind._listOutput.size() > GimmickNodeRegistryInternal::kMaxPortCount;
+        const bool bTooManyPorts = type._listInput.size() > GimmickNodeRegistryInternal::kMaxPortCount ||
+                                   type._listOutput.size() > GimmickNodeRegistryInternal::kMaxPortCount;
         // 상태 슬롯 상한은 회로 상태의 스키마 결합형 상한이다. 여기서 막아 두면 만들어진 회로의 상태는 늘 쓸 수 있다.
-        const bool bTooManySlots = kind._floatStateCount > GimmickNodeState::kMaxSlotCount || kind._intStateCount > GimmickNodeState::kMaxSlotCount;
+        const bool bTooManySlots = type._floatStateCount > GimmickNodeState::kMaxSlotCount || type._intStateCount > GimmickNodeState::kMaxSlotCount;
         // 대상 종류 없는 에셋 매개변수는 아무 경로나 받고, 다른 형식에 단 종류는 아무도 보지 않는다.
-        const bool bBadAssetParam = VectorUtil::findIndexIf( kind._listParam, []( const GimmickParamInfo& paramInfo )
-        { return ( paramInfo._type == GimmickParamKind::Asset ) != ( paramInfo._pAssetType != nullptr ); } )
+        const bool bBadAssetParam = VectorUtil::findIndexIf( type._listParam, []( const GimmickParamInfo& paramInfo )
+        { return ( paramInfo._type == GimmickParamType::Asset ) != ( paramInfo._pAssetType != nullptr ); } )
                                         .has_value();
-        const bool bInvalidKind   = bTooManyPorts || bTooManySlots || bBadAssetParam || kind._pStep == nullptr;
-        if ( bInvalidKind )
+        const bool bInvalidType   = bTooManyPorts || bTooManySlots || bBadAssetParam || type._pStep == nullptr;
+        if ( bInvalidType )
             return false;
-        const expected<void> assigned = _kindHashIndex.assign( kind._name.view(), kind._name.getHash() );
+        const expected<void> assigned = _typeHashIndex.assign( type._name.view(), type._name.getHash() );
         if ( assigned.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Gimmick.NodeKindHashClash", "Logic circuit node kind names '%#' share a 32-bit name hash - circuit states record the kind by that hash; rename one", assigned.error().detail() );
+            SW_LOG_ERROR_ID( "Gimmick.NodeTypeHashClash", "Logic circuit node kind names '%#' share a 32-bit name hash - circuit states record the kind by that hash; rename one", assigned.error().detail() );
             return false;
         }
-        return _registry.addOwnedLogged( make_unique<GimmickNodeKind>( kind ), "Logic circuit node kind", kind._name.view() ) == RegistrationResult::Added;
+        return _registry.addOwnedLogged( make_unique<GimmickNodeType>( type ), "Logic circuit node kind", type._name.view() ) == RegistrationResult::Added;
     }
 
-    const GimmickNodeKind* GimmickNodeRegistry::findKind( const hashed_string& name ) const
+    const GimmickNodeType* GimmickNodeRegistry::findType( const hashed_string& name ) const
     {
         return _registry.findByName( name.view() );
     }
 
-    void GimmickNodeRegistry::registerBuiltinKinds( GimmickNodeRegistry& inoutRegistry )
+    void GimmickNodeRegistry::registerBuiltinTypes( GimmickNodeRegistry& inoutRegistry )
     {
         using Internal                          = GimmickNodeRegistryInternal;
         constexpr GimmickNodeCategory kS        = GimmickNodeCategory::Trigger;
         constexpr GimmickNodeCategory kO        = GimmickNodeCategory::Operator;
         constexpr GimmickNodeCategory kA        = GimmickNodeCategory::Actuator;
-        constexpr GimmickParamKind    kV        = GimmickParamKind::Vector;
-        constexpr GimmickParamKind    kT        = GimmickParamKind::Text;
-        const GimmickNodeKind         arrKind[] = {
+        constexpr GimmickParamType    kV        = GimmickParamType::Vector;
+        constexpr GimmickParamType    kT        = GimmickParamType::Text;
+        const GimmickNodeType         arrType[] = {
             // 트리거
-            Internal::makeKind( "Volume", kS, {}, { "Occupied", "Empty", "OnEnter", "OnExit" }, { Internal::makeParam( "minCount", "1" ) }, 0, 1, nullptr,
+            Internal::makeType( "Volume", kS, {}, { "Occupied", "Empty", "OnEnter", "OnExit" }, { Internal::makeParam( "minCount", "1" ) }, 0, 1, nullptr,
                                 &Internal::stepVolume ),
-            Internal::makeKind( "PressurePlate", kS, {}, { "Pressed", "OnPress", "OnRelease" },
+            Internal::makeType( "PressurePlate", kS, {}, { "Pressed", "OnPress", "OnRelease" },
                                 { Internal::makeParam( "threshold", "1" ), Internal::makeParam( "latch", "0" ) }, 0, 1, nullptr, &Internal::stepPressurePlate ),
-            Internal::makeKind( "Laser", kS, {}, { "Blocked", "Clear", "OnBlock", "OnClear" }, { Internal::makeParam( "range", "10" ), Internal::makeParam( "direction", "0 0 1", kV ) },
+            Internal::makeType( "Laser", kS, {}, { "Blocked", "Clear", "OnBlock", "OnClear" }, { Internal::makeParam( "range", "10" ), Internal::makeParam( "direction", "0 0 1", kV ) },
                                 0, 1, nullptr, &Internal::stepBinaryTrigger ),
-            Internal::makeKind( "Signal", kS, {}, { "Active", "Inactive", "OnActivate", "OnDeactivate" }, {}, 0, 1, nullptr, &Internal::stepBinaryTrigger ),
-            Internal::makeKind( "Proximity", kS, {}, { "Near", "Far", "OnApproach", "OnLeave" },
+            Internal::makeType( "Signal", kS, {}, { "Active", "Inactive", "OnActivate", "OnDeactivate" }, {}, 0, 1, nullptr, &Internal::stepBinaryTrigger ),
+            Internal::makeType( "Proximity", kS, {}, { "Near", "Far", "OnApproach", "OnLeave" },
                                 { Internal::makeParam( "radius", "3" ), Internal::makeParam( "tag", "", kT ), Internal::makeParam( "planar", "0" ) }, 0, 1, nullptr,
                                 &Internal::stepProximity ),
-            Internal::makeKind( "Timer", kS, { "Enable", "Reset" }, { "OnTick", "Running" },
+            Internal::makeType( "Timer", kS, { "Enable", "Reset" }, { "OnTick", "Running" },
                                 { Internal::makeParam( "interval", "1" ), Internal::makeParam( "startEnabled", "1" ), Internal::makeParam( "repeat", "1" ) }, 0, 2, nullptr,
                                 &Internal::stepTimer ),
-            Internal::makeKind( "Damage", kS, { "Reset" }, { "OnDamaged", "Broken" }, { Internal::makeParam( "threshold", "0" ), Internal::makeParam( "health", "0" ) }, 1, 2, nullptr,
+            Internal::makeType( "Damage", kS, { "Reset" }, { "OnDamaged", "Broken" }, { Internal::makeParam( "threshold", "0" ), Internal::makeParam( "health", "0" ) }, 1, 2, nullptr,
                                 &Internal::stepDamage, nullptr, &Internal::isEventStateInRange ),
-            Internal::makeKind( "Interaction", kS, {}, { "OnUsed", "Toggled" }, {}, 0, 2, nullptr, &Internal::stepInteraction, nullptr, &Internal::isEventStateInRange ),
-            Internal::makeKind( "Constant", kS, {}, { "Out" }, { Internal::makeParam( "value", "1" ) }, 0, 0, nullptr, &Internal::stepConstant ),
+            Internal::makeType( "Interaction", kS, {}, { "OnUsed", "Toggled" }, {}, 0, 2, nullptr, &Internal::stepInteraction, nullptr, &Internal::isEventStateInRange ),
+            Internal::makeType( "Constant", kS, {}, { "Out" }, { Internal::makeParam( "value", "1" ) }, 0, 0, nullptr, &Internal::stepConstant ),
             // 연산자
-            Internal::makeKind( "And", kO, { "A", "B", "C", "D" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepAnd ),
-            Internal::makeKind( "Or", kO, { "A", "B", "C", "D" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepOr ),
-            Internal::makeKind( "Xor", kO, { "A", "B", "C", "D" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepXor ),
-            Internal::makeKind( "Not", kO, { "In" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepNot ),
-            Internal::makeKind( "Toggle", kO, { "In", "Reset" }, { "Out" }, { Internal::makeParam( "start", "0" ) }, 0, 1, &Internal::initializeStartBit, &Internal::stepToggle ),
-            Internal::makeKind( "Latch", kO, { "Set", "Reset" }, { "Out" }, { Internal::makeParam( "start", "0" ) }, 0, 1, &Internal::initializeStartBit, &Internal::stepLatch ),
-            Internal::makeKind( "Counter", kO, { "Count", "Down", "Reset" }, { "Reached", "OnReached", "OnFail" },
+            Internal::makeType( "And", kO, { "A", "B", "C", "D" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepAnd ),
+            Internal::makeType( "Or", kO, { "A", "B", "C", "D" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepOr ),
+            Internal::makeType( "Xor", kO, { "A", "B", "C", "D" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepXor ),
+            Internal::makeType( "Not", kO, { "In" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepNot ),
+            Internal::makeType( "Toggle", kO, { "In", "Reset" }, { "Out" }, { Internal::makeParam( "start", "0" ) }, 0, 1, &Internal::initializeStartBit, &Internal::stepToggle ),
+            Internal::makeType( "Latch", kO, { "Set", "Reset" }, { "Out" }, { Internal::makeParam( "start", "0" ) }, 0, 1, &Internal::initializeStartBit, &Internal::stepLatch ),
+            Internal::makeType( "Counter", kO, { "Count", "Down", "Reset" }, { "Reached", "OnReached", "OnFail" },
                                 { Internal::makeParam( "target", "1" ), Internal::makeParam( "window", "0" ) }, 0, 2, nullptr, &Internal::stepCounter ),
-            Internal::makeKind( "Delay", kO, { "In" }, { "Out" }, { Internal::makeParam( "seconds", "1" ) }, 0,
+            Internal::makeType( "Delay", kO, { "In" }, { "Out" }, { Internal::makeParam( "seconds", "1" ) }, 0,
                                 static_cast<uint16>( Internal::kDelayQueueStart + Internal::kDelayCapacity ), nullptr, &Internal::stepDelay, &Internal::commitDelay,
                                 &Internal::isDelayStateInRange ),
-            Internal::makeKind( "Pulse", kO, { "In" }, { "Out" }, { Internal::makeParam( "seconds", "1" ) }, 0, 1, nullptr, &Internal::stepPulse ),
-            Internal::makeKind( "Sequence", kO, { "In0", "In1", "In2", "In3", "In4", "In5", "In6", "In7", "Reset" }, { "Done", "OnFail", "OnStep" },
+            Internal::makeType( "Pulse", kO, { "In" }, { "Out" }, { Internal::makeParam( "seconds", "1" ) }, 0, 1, nullptr, &Internal::stepPulse ),
+            Internal::makeType( "Sequence", kO, { "In0", "In1", "In2", "In3", "In4", "In5", "In6", "In7", "Reset" }, { "Done", "OnFail", "OnStep" },
                                 { Internal::makeParam( "count", "2" ), Internal::makeParam( "wrongCountsAsFirst", "1" ) }, 0, 2, nullptr, &Internal::stepSequence, nullptr,
                                 &Internal::isSequenceStateInRange ),
             // 액추에이터
-            Internal::makeKind( "Door", kA, { "Open", "Toggle", "Lock" }, { "Opened", "Closed", "Moving", "OnOpened", "OnClosed" },
+            Internal::makeType( "Door", kA, { "Open", "Toggle", "Lock" }, { "Opened", "Closed", "Moving", "OnOpened", "OnClosed" },
                                 { Internal::makeParam( "openTime", "1" ), Internal::makeParam( "closeTime", "1" ), Internal::makeParam( "startOpen", "0" ),
                                   Internal::makeParam( "openOffset", "0 0 0", kV ), Internal::makeParam( "openRotation", "0 0 0", kV ) },
                                 1, 1, &Internal::initializeDoor, &Internal::stepDoor ),
-            Internal::makeKind( "Mover", kA, { "Enable", "Reverse", "Restart" }, { "AtStart", "AtEnd", "Moving", "OnArrive" },
+            Internal::makeType( "Mover", kA, { "Enable", "Reverse", "Restart" }, { "AtStart", "AtEnd", "Moving", "OnArrive" },
                                 { Internal::makeParam( "speed", "1" ), Internal::makeParam( "mode", "Once", kT ), Internal::makeParam( "curve", "Linear", kT ),
                                   Internal::makeParam( "pause", "0" ), Internal::makeParam( "autoStart", "1" ), Internal::makeParam( "length", "0" ),
                                   Internal::makeParam( "faceForward", "0" ) },
                                 1, 5, &Internal::initializeMover, &Internal::stepMover, nullptr, &Internal::isMoverStateInRange ),
-            Internal::makeKind( "Elevator", kA, { "Up", "Down", "Call0", "Call1", "Call2", "Call3" }, { "Moving", "OnArrive", "AtBottom", "AtTop" },
+            Internal::makeType( "Elevator", kA, { "Up", "Down", "Call0", "Call1", "Call2", "Call3" }, { "Moving", "OnArrive", "AtBottom", "AtTop" },
                                 { Internal::makeParam( "floors", "0 4", kT ), Internal::makeParam( "speed", "2" ), Internal::makeParam( "startFloor", "0" ),
                                   Internal::makeParam( "axis", "0 1 0", kV ) },
                                 static_cast<uint16>( 1 + Internal::kMaxElevatorFloor ), 2, &Internal::initializeElevator, &Internal::stepElevator, nullptr,
                                 &Internal::isElevatorStateInRange ),
-            Internal::makeKind( "Rotator", kA, { "Enable", "Reverse" }, { "Rotating", "AtTarget", "AtRest" },
+            Internal::makeType( "Rotator", kA, { "Enable", "Reverse" }, { "Rotating", "AtTarget", "AtRest" },
                                 { Internal::makeParam( "speed", "90" ), Internal::makeParam( "targetAngle", "0" ), Internal::makeParam( "autoStart", "1" ),
                                   Internal::makeParam( "axis", "0 1 0", kV ) },
                                 1, 0, nullptr, &Internal::stepRotator ),
-            Internal::makeKind( "Spawner", kA, { "Spawn", "Reset" }, { "OnSpawn", "Exhausted" },
+            Internal::makeType( "Spawner", kA, { "Spawn", "Reset" }, { "OnSpawn", "Exhausted" },
                                 { Internal::makeParam( "maxCount", "1" ), Internal::makeAssetParam( "prefab", PrefabAssetType::kAssetType ), Internal::makeParam( "offset", "0 0 0", kV ),
                                   Internal::makeParam( "maxAlive", "256" ) }, // 적지 않으면 천장(`kMaxSpawnerCount`)이다 — 있던 회로의 누계 동작은 그대로다
                                 0, 1, &Internal::initializeSpawner, &Internal::stepSpawner ),
-            Internal::makeKind( "Hazard", kA, { "Enable" }, { "Active", "OnActivate", "OnDamageTick" },
+            Internal::makeType( "Hazard", kA, { "Enable" }, { "Active", "OnActivate", "OnDamageTick" },
                                 { Internal::makeParam( "onTime", "1" ), Internal::makeParam( "offTime", "0" ), Internal::makeParam( "phase", "0" ),
                                   Internal::makeParam( "startEnabled", "1" ), Internal::makeParam( "damage", "10" ), Internal::makeParam( "damageInterval", "0.5" ) },
                                 0, 2, &Internal::initializeHazard, &Internal::stepHazard ),
-            Internal::makeKind( "Light", kA, { "On", "Toggle" }, { "Lit" }, { Internal::makeParam( "startOn", "0" ), Internal::makeParam( "intensity", "1" ) }, 0, 1, nullptr,
+            Internal::makeType( "Light", kA, { "On", "Toggle" }, { "Lit" }, { Internal::makeParam( "startOn", "0" ), Internal::makeParam( "intensity", "1" ) }, 0, 1, nullptr,
                                 &Internal::stepSwitch ),
-            Internal::makeKind( "Sound", kA, { "Play" }, { "OnPlay" }, { Internal::makeAssetParam( "sound", AudioPlayableAsset::kAssetType ) }, 0, 0, nullptr, &Internal::stepSound ),
-            Internal::makeKind( "Enable", kA, { "Enable", "Toggle" }, { "Enabled" }, { Internal::makeParam( "startEnabled", "1" ) }, 0, 1, &Internal::initializeEnable,
+            Internal::makeType( "Sound", kA, { "Play" }, { "OnPlay" }, { Internal::makeAssetParam( "sound", AudioPlayableAsset::kAssetType ) }, 0, 0, nullptr, &Internal::stepSound ),
+            Internal::makeType( "Enable", kA, { "Enable", "Toggle" }, { "Enabled" }, { Internal::makeParam( "startEnabled", "1" ) }, 0, 1, &Internal::initializeEnable,
                                 &Internal::stepSwitch ),
-            Internal::makeKind( "Flag", kA, { "In" }, { "On" }, { Internal::makeParam( "flag", "", GimmickParamKind::Flag ) }, 0, 0, &Internal::initializeFlag, &Internal::stepFlag ),
+            Internal::makeType( "Flag", kA, { "In" }, { "On" }, { Internal::makeParam( "flag", "", GimmickParamType::Flag ) }, 0, 0, &Internal::initializeFlag, &Internal::stepFlag ),
         };
-        for ( const GimmickNodeKind& kind : arrKind )
+        for ( const GimmickNodeType& type : arrType )
         {
-            [[maybe_unused]] const bool bAdded = inoutRegistry.registerKind( kind );
+            [[maybe_unused]] const bool bAdded = inoutRegistry.registerType( type );
             SW_ASSERT( bAdded );
         }
     }

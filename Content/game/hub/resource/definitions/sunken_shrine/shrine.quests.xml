@@ -5,8 +5,8 @@
 -->
 <QuestCatalog>
 	<Quest id="sunken_rite" name="가라앉은 의식">
-		<Stage id="relic" next="idol" text="유물고의 개흙게를 몰아내고 상자를 연다"><Objective kind="Clear" target="reliquary"/></Stage>
-		<Stage id="idol" next="done" text="수문의 물을 빼고 지성소의 수렁 우상을 쓰러뜨린다"><Objective kind="DefeatSpecies" target="mire_idol"/></Stage>
+		<Stage id="relic" next="idol" text="유물고의 개흙게를 몰아내고 상자를 연다"><Objective type="Clear" target="reliquary"/></Stage>
+		<Stage id="idol" next="done" text="수문의 물을 빼고 지성소의 수렁 우상을 쓰러뜨린다"><Objective type="DefeatSpecies" target="mire_idol"/></Stage>
 		<Stage id="done" complete="true"><Reward gold="40"/></Stage>
 	</Quest>
 </QuestCatalog>

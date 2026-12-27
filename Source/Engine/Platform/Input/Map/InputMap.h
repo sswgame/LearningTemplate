@@ -407,7 +407,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /**
          * @brief 런타임에 액션의 키 바인딩을 바꿉니다. 바인딩 종류는 그대로이며, Chord 는 방아쇠만 바뀌고 수식 키는 남습니다.
-         * @details 키 하나로 바꿀 수 없는 종류(합성 축, 스틱 등)면 바꾸지 않고 경고를 남긴 뒤 false 를 반환한다(`BindingKinds::findRebindSlotIndex`).
+         * @details 키 하나로 바꿀 수 없는 종류(합성 축, 스틱 등)면 바꾸지 않고 경고를 남긴 뒤 false 를 반환한다(`BindingTypes::findRebindSlotIndex`).
          *          단일 키로 바꿔 버리면 에디터에서 `Ctrl+S` 를 다시 잡을 때 수식 키가, A/D 축을 다시 잡을 때 축이 사라지기 때문이다.
          *          가상 커서가 마우스로 바꾸는 패드 버튼으로 바꾸려 해도 거절한다(맵 읽기와 같은 검사, `reportVirtualCursorConflict`).
          */
@@ -439,7 +439,7 @@ namespace sw
          */
         [[nodiscard]] bool findSameLayerInputConflict( const hashed_string& action, uint32 bindIndex, hashed_string& outOtherAction ) const;
         /**
-         * @brief 바인딩 @p bindIndex 가 리바인딩으로 바꾸는 슬롯(`BindingKinds::findRebindSlotIndex`)의 현재 키를 반환합니다.
+         * @brief 바인딩 @p bindIndex 가 리바인딩으로 바꾸는 슬롯(`BindingTypes::findRebindSlotIndex`)의 현재 키를 반환합니다.
          * @return 액션이나 바인딩이 없거나 키 하나로 바꿀 수 없는 종류면 false 입니다.
          */
         [[nodiscard]] bool findRebindSlot( const hashed_string& action, uint32 bindIndex, InputKey& outSlot ) const;
@@ -553,7 +553,7 @@ namespace sw
          * @brief @p action 의 바인딩 가운데 @p pAccept 가 받고 장치가 @p device 인(비면 아무 장치) 첫 것입니다(맵 파일의 바인딩 순서). 없으면 nullptr 입니다.
          * @details 자동화의 액션 단계가 누를 바인딩을 이 규칙으로 고르고, 시나리오 녹화가 같은 규칙의 역으로 액션을 찾는다(두 곳이 규칙을 따로 들었다).
          */
-        const ActionBinding* findFirstBinding( const hashed_string& action, bool ( ActionBinding::*pAccept )() const, optional<InputDeviceKind> device ) const;
+        const ActionBinding* findFirstBinding( const hashed_string& action, bool ( ActionBinding::*pAccept )() const, optional<InputDeviceType> device ) const;
 
         bool wasActionTriggered( const hashed_string& action ) const;
         bool wasActionTriggered( ActionHandle handle ) const;
@@ -835,7 +835,7 @@ namespace sw
          * @brief 바인딩 하나를 만들 때 공통으로 거치는 앞부분입니다. 레이어를 보장하고 액션을 목록에 올린 뒤, 레이어 인덱스를 캐시한 빈 바인딩을 반환합니다.
          * @details 모든 `bind*` 가 이 함수와 `commitBinding` 을 거친다. 종류별 필드(슬롯, 데드존, 배율 등)는 이 함수를 부르는 쪽이 채운다.
          */
-        ActionBinding beginBinding( const hashed_string& action, BindingKind kind, ActionTrigger trigger, const hashed_string& layer );
+        ActionBinding beginBinding( const hashed_string& action, BindingType type, ActionTrigger trigger, const hashed_string& layer );
         /** @brief 바인딩을 현재 값 · 기본 값 · 새 상태로 든 원소(`BindingEntry`) 하나로 액션에 넣습니다. */
         void commitBinding( const hashed_string& action, InputActionValueType valueType, const ActionBinding& binding );
         /**

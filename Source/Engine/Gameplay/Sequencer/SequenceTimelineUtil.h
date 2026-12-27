@@ -35,7 +35,7 @@ namespace sw
 
     /** @brief 시퀀스가 카메라 쪽에 내는 신호의 종류입니다. 듣는 쪽(게임 프레임워크의 카메라)이 블렌드 · 흔들림 · 대기 뷰로 바꿉니다. */
     ENUM()
-    enum class SequenceCameraSignalKind : uint8
+    enum class SequenceCameraSignalType : uint8
     {
         CutBegin       ENUMERATOR( DisplayName = "cut" ) = 0,      ///< 덮는 카메라 컷이 바뀌었다 — 대상 카메라의 디렉터가 `_preset` 을 켠다
         CinematicBegin ENUMERATOR( DisplayName = "blend in" ),     ///< 컷이 없던 때 첫 컷이 시작했다 — 게임 카메라 화면에서 `_blend` 동안 섞어 들어간다
@@ -60,7 +60,7 @@ namespace sw
         Duration                 _blend{};                              ///< 시네마틱 시작 · 끝 · 컷 바뀜: 섞는 시간(초). 0 이면 끊어 바꾼다(컷 바뀜은 `_blendFrames` 를 플레이어가 벽시계 초로 바꾼다)
         int32                    _blendFrames{ 0 };                     ///< 컷 바뀜: 앞 컷에서 섞는 프레임(그 컷의 Ease In, 역방향이면 Ease Out). 0 이면 끊는다
         BlendCurve               _blendCurve{ BlendCurve::SmoothStep }; ///< 컷 바뀜: 섞는 곡선(그 컷의 이징 곡선)
-        SequenceCameraSignalKind _kind{ SequenceCameraSignalKind::CutBegin };
+        SequenceCameraSignalType _type{ SequenceCameraSignalType::CutBegin };
     };
 
     /** @brief 지난 이벤트 항목 하나입니다(`SequencePlayerComponent::registerSequenceEvent`). 항목은 알림 동안만 유효한 사본이고, 대상은 바인딩이 묶인 오브젝트입니다(없으면 무효). */
@@ -188,7 +188,7 @@ namespace sw
         SequenceSpanContext( float32 framesPerSecond, float32 playRate );
     };
 
-    /** @brief 구간 종류의 동작 — 들어갈 때, 머무는 프레임마다, 나갈 때(멈춤 · 되감기 포함)입니다. 없는 단계는 nullptr 입니다. 종류 표의 줄이 가리킨다(`SequenceItemKindInfo::_pSpanHandler`). */
+    /** @brief 구간 종류의 동작 — 들어갈 때, 머무는 프레임마다, 나갈 때(멈춤 · 되감기 포함)입니다. 없는 단계는 nullptr 입니다. 종류 표의 줄이 가리킨다(`SequenceItemTypeInfo::_pSpanHandler`). */
     struct SequenceSpanHandler
     {
         void ( *_pEnter )( const SequenceSpanContext& context );
@@ -243,7 +243,7 @@ namespace sw
          */
         static float32 sampleRigSlotWeight( const SequenceKeyTrack& track, float32 frame );
         /**
-         * @brief 스폰 항목(`SequenceItemKind::Spawn`)을 @p frame 에 맞춥니다 — 구간 시작 `getPrerollFrames` 프레임 앞부터 프리팹을 꺼 둔 채 스폰하고, 구간 동안 켜고, 구간(끝)이 지나거나 되감아
+         * @brief 스폰 항목(`SequenceItemType::Spawn`)을 @p frame 에 맞춥니다 — 구간 시작 `getPrerollFrames` 프레임 앞부터 프리팹을 꺼 둔 채 스폰하고, 구간 동안 켜고, 구간(끝)이 지나거나 되감아
          *        창을 벗어나면 지웁니다. 스폰한 오브젝트는 @p inoutListSpawned 가 기억하고 그 항목의 바인딩이 된다(`SequenceBindingView`). 오브젝트 이름은 바인딩 이름이다.
          * @details 프리롤 동안 꺼 둔 채 두는 까닭: 프리팹의 메시 · 머티리얼 · 애니메이션 에셋이 읽히고 PSO 가 만들어져(`FrameRenderer` 가 씬의 머티리얼마다 만든다) 컷의 첫 프레임이
          *          튀지 않는다. 스폰은 컴포넌트 틱 중이면 상태가 틱 뒤에 채워지므로(`PrefabCache::spawn`) 끄기도 틱 뒤로 미룬다. 프리팹 캐시가 없는 매니저는 오류를 남기고 아무것도 하지 않는다.
@@ -256,7 +256,7 @@ namespace sw
          * @brief 구간 처리기가 있는 항목(애니메이션 · 소리 · 자막)을 @p frame 에 맞춥니다 — 구간에 들어가면 들어가기, 머무는 동안 머물기, 벗어나면 나가기를 부른다(`SequenceSpanHandler`).
          * @details 구간 상태는 @p inoutListSpan 이 쥔다(항목 번호로 찾는다). 대상이 필요한 항목인데 바인딩이 묶이지 않았으면 들어가지 않는다.
          *          구간은 상태다 — 지금 프레임이 안이면 들어가 있고 밖이면 나가 있다(방향 · 점프와 상관없이 바뀔 때 한 번). 한 갱신에 통째로 지나친 구간은 들어가지 않는다(언리얼 섹션 평가).
-         *          @p pOutListEntered 가 있으면 이번에 들어간 항목을 더한다(재생 기록 `SequenceHistoryKind::Span`).
+         *          @p pOutListEntered 가 있으면 이번에 들어간 항목을 더한다(재생 기록 `SequenceHistoryType::Span`).
          */
         static void applySpans( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, int32 frame, float32 framesPerSecond, float32 playRate,
                                 vector<SequenceSpanState>& inoutListSpan, vector<const SequenceTrackItem*>* pOutListEntered = nullptr );

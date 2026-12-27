@@ -259,7 +259,7 @@ namespace sw
         }
         const HousingPartCatalogRootDef& root = _pCatalog->getRoot();
         // 소켓: 붙는 부품의 같은 종류 소켓(없으면 원점)을 대상 소켓에 맞춘다(발하임 스냅 점과 같은 점 대 점). 날 자리에서 가장 가까운 짝이 반지름 안이면 이긴다.
-        if ( part._snapKind.empty() == false )
+        if ( part._snapType.empty() == false )
         {
             float32 bestDistanceSq = root._socketSnapRadius * root._socketSnapRadius;
             // 미리보기는 프레임마다 여기를 지난다. 소켓이 닿을 수 없이 먼 배치는 부품 · 소켓을 보지 않고 거리 하나로 넘긴다.
@@ -275,14 +275,14 @@ namespace sw
                     continue;
                 for ( const HousingSocketDef& targetSocket : pTargetPart->_listSocket )
                 {
-                    if ( targetSocket._kind != part._snapKind )
+                    if ( targetSocket._type != part._snapType )
                         continue;
                     const float2  socketPosition = target._transform._position + Internal::rotate( float2{ targetSocket._position._x, targetSocket._position._z }, target._transform._yaw );
                     const float32 yaw            = Internal::wrapYaw( target._transform._yaw + static_cast<float32>( targetSocket._quarterTurns ) * MathUtil::kHalfPi );
                     bool          bOwnSocket     = false;
                     for ( const HousingSocketDef& ownSocket : part._listSocket )
                     {
-                        if ( ownSocket._kind != part._snapKind )
+                        if ( ownSocket._type != part._snapType )
                             continue;
                         bOwnSocket           = true;
                         const float2  center = socketPosition - Internal::rotate( float2{ ownSocket._position._x, ownSocket._position._z }, yaw );
@@ -702,7 +702,7 @@ namespace sw
             return result;
         static_cast<void>( _placementIDAllocator.allocate() );
         Edit edit;
-        edit._kind      = EditKind::Place;
+        edit._type      = EditType::Place;
         edit._after     = placement;
         edit._amount    = check._cost;
         edit._materials = materials;
@@ -730,7 +730,7 @@ namespace sw
         if ( result != HousingPlaceResult::Ok )
             return result;
         Edit edit;
-        edit._kind      = EditKind::Remove;
+        edit._type      = EditType::Remove;
         edit._before    = removed;
         edit._amount    = refund;
         edit._materials = std::move( materialRefund );
@@ -758,7 +758,7 @@ namespace sw
         if ( result != HousingPlaceResult::Ok )
             return result;
         Edit edit;
-        edit._kind             = EditKind::Move;
+        edit._type             = EditType::Move;
         edit._before           = before;
         edit._after            = before;
         edit._after._transform = check._transform;
@@ -772,15 +772,15 @@ namespace sw
             return HousingPlaceResult::NothingToUndo;
         const Edit&        edit   = _listEdit[_editCursor - 1];
         HousingPlaceResult result = HousingPlaceResult::Ok;
-        switch ( edit._kind )
+        switch ( edit._type )
         {
-            case EditKind::Place:
+            case EditType::Place:
                 result = tryRemove( edit._after._placementID, edit._amount, edit._materials );
                 break;
-            case EditKind::Remove:
+            case EditType::Remove:
                 result = tryInsert( edit._before, edit._amount, edit._materials );
                 break;
-            case EditKind::Move:
+            case EditType::Move:
                 result = tryRelocate( edit._before._placementID, edit._before._transform );
                 break;
         }
@@ -795,15 +795,15 @@ namespace sw
             return HousingPlaceResult::NothingToRedo;
         const Edit&        edit   = _listEdit[_editCursor];
         HousingPlaceResult result = HousingPlaceResult::Ok;
-        switch ( edit._kind )
+        switch ( edit._type )
         {
-            case EditKind::Place:
+            case EditType::Place:
                 result = tryInsert( edit._after, edit._amount, edit._materials );
                 break;
-            case EditKind::Remove:
+            case EditType::Remove:
                 result = tryRemove( edit._before._placementID, edit._amount, edit._materials );
                 break;
-            case EditKind::Move:
+            case EditType::Move:
                 result = tryRelocate( edit._after._placementID, edit._after._transform );
                 break;
         }
@@ -921,19 +921,19 @@ namespace sw
         if ( bRedo ? canRedo() == false : canUndo() == false )
             return;
         const Edit& edit = _listEdit[bRedo ? _editCursor : _editCursor - 1];
-        switch ( edit._kind )
+        switch ( edit._type )
         {
-            case EditKind::Place:
+            case EditType::Place:
             {
                 outListTarget.push_back( edit._after._transform );
                 break;
             }
-            case EditKind::Remove:
+            case EditType::Remove:
             {
                 outListTarget.push_back( edit._before._transform );
                 break;
             }
-            case EditKind::Move:
+            case EditType::Move:
             {
                 outListTarget.push_back( edit._before._transform );
                 outListTarget.push_back( edit._after._transform );

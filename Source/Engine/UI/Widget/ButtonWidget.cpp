@@ -49,9 +49,9 @@ namespace sw
         // 버블: 안의 텍스트와 이미지가 먼저 지나가고 버튼이 받는다. 누른 동안은 포인터를 잡아 경로의 잎이 버튼이다. 누름은 잡기다(`isPressed`) — :pressed 무효화도 잡기가 한다.
         if ( phase != UIRoutePhase::Bubble || event._button != MouseButton::Left )
             return UIReply::makeUnhandled();
-        if ( event._kind == UIPointerEventKind::Down )
+        if ( event._type == UIPointerEventType::Down )
             return UIReply::makeHandled().capturePointer().requestFocus( getID() );
-        if ( event._kind == UIPointerEventKind::Up && isPressed() )
+        if ( event._type == UIPointerEventType::Up && isPressed() )
         {
             // 누른 위젯과 뗀 위젯이 같을 때만 클릭이다(밖으로 끌고 나가 떼면 취소).
             float2 local{};

@@ -58,7 +58,7 @@ namespace sw
 
     /** @brief 씬을 여는 까닭입니다. 요청마다 적는다(기본값이 없다) — 게임 흐름이 반응할 로드인지가 여기서 갈린다. */
     ENUM()
-    enum class SceneLoadKind : uint8
+    enum class SceneLoadType : uint8
     {
         Travel, ///< 게임이 씬을 옮겨 간다(게임 흐름 · 시나리오 · 게임 코드) — 로딩 화면 · 로드 이벤트가 따른다
         Tool,   ///< 도구가 씬을 연다(편집기 열기 · 버그 리포트 재현 · 누수 프로브) — 게임 흐름은 반응하지 않는다
@@ -69,8 +69,8 @@ namespace sw
      * @details 누가 요청했든(게임 흐름 · 시나리오 · 편집기) `loadSceneAsync` 가 파일을 읽기 앞에 낸다. 띄우지 못한 로드도 답이 빈 핸들로 끝난다. 로딩 화면 · 로드 이벤트는 요청한 쪽이 아니라 이 알림에 붙는다 —
      *          그래야 어느 길로 열어도 같은 로딩 화면 · 같은 시작 시점이다(언리얼 `FCoreUObjectDelegates::PreLoadMap` 을 로딩 화면 모듈이 구독하는 것과 같다).
      */
-    using SceneLoadRequestedHandler  = Delegate<void( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future )>;
-    using SceneLoadRequestedDelegate = MulticastDelegate<void( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future )>;
+    using SceneLoadRequestedHandler  = Delegate<void( const string& scenePath, SceneLoadType type, const TaskFuture<SceneHandle>& future )>;
+    using SceneLoadRequestedDelegate = MulticastDelegate<void( const string& scenePath, SceneLoadType type, const TaskFuture<SceneHandle>& future )>;
 
     /** @brief 월드의 플레이가 바뀐다는 알림입니다 — 시작은 활성 씬의 `beginPlay` 앞, 끝은 `endPlay` 뒤에 옵니다(`SceneSubsystem::setScenePlaying`). */
     using WorldPlayChangedDelegate = MulticastDelegate<void( bool bPlaying )>;
@@ -168,7 +168,7 @@ namespace sw
          *          아닙니다. 대기열은 한 자리이므로 새 요청은 앞의 것을 밀어내고, 밀려난 쪽의
          *          future 는 빈 핸들로 끝납니다(영원히 끝나지 않는 future 는 없습니다).
          */
-        TaskFuture<SceneHandle> loadSceneAsync( string_view path, SceneLoadKind kind );
+        TaskFuture<SceneHandle> loadSceneAsync( string_view path, SceneLoadType type );
         /** @brief @p handle 의 씬입니다. 내려갔거나 빈 핸들이면 nullptr 입니다. */
         [[nodiscard]] Scene* resolveScene( const SceneHandle& handle ) const;
         /**
@@ -421,7 +421,7 @@ namespace sw
          * @details 요청 경로와 대기열 경로가 같은 자리로 모입니다 — 대기열에 넣은 요청자가 쥔 future 와 실제 로드의 약속이
          *          갈리지 않게.
          */
-        bool dispatchLoad( string_view path, TaskPromise<SceneHandle> promise, SceneLoadKind kind );
+        bool dispatchLoad( string_view path, TaskPromise<SceneHandle> promise, SceneLoadType type );
         /** @brief 워커에서 씬을 로드하는 잡 본문입니다. TaskArgs 는 AsyncSceneLoadState shared_ptr 와 경로 문자열입니다. */
         static void loadSceneAsyncJob( const TaskArgs& args );
         /** @brief 대기열 요청이 있으면 비우고 그 약속을 빈 핸들로 채웁니다(요청자의 future 가 끝나지 않은 채 남지 않게). */
@@ -461,8 +461,8 @@ namespace sw
         shared_ptr<AsyncSceneLoadState> _asyncLoad;
         string                          _queuedPath;
         string                          _inFlightPath;  ///< 지금 도는 로드의 경로(`dispatchLoad`). 대기열 요청이 다른 경로면 그 로드를 멈춘다
-        SceneLoadKind                   _inFlightKind;  ///< `_inFlightPath` 를 요청한 까닭
-        SceneLoadKind                   _queuedKind;    ///< `_queuedPath` 를 요청한 까닭
+        SceneLoadType                   _inFlightType;  ///< `_inFlightPath` 를 요청한 까닭
+        SceneLoadType                   _queuedType;    ///< `_queuedPath` 를 요청한 까닭
         string                          _chunkWaitPath; ///< 미룬 청크(`AssetManager::prepareSceneChunks`)가 준비되기를 기다리는 씬 — 비어 있지 않으면 로드를 아직 띄우지 않았다(약속은 `_asyncLoad`)
         /** @brief 대기열에 든 요청의 약속. 대기열은 한 자리이므로 이것도 하나다. */
         TaskPromise<SceneHandle> _queuedPromise;

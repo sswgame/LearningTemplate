@@ -15,7 +15,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-// 구글 답(purchases.products · voidedpurchases)은 바깥 문서라 `JSONFields::readExternal` 로 읽는다. 쓰지 않는 키(`kind` · `regionCode` · `consumptionState`)는 넘긴다.
+// 구글 답(purchases.products · voidedpurchases)은 바깥 문서라 `JSONFields::readExternal` 로 읽는다. 쓰지 않는 키(`type` · `regionCode` · `consumptionState`)는 넘긴다.
 // 구글은 int64 를 글("1700000000000")로 보낸다. 그 칸(시각)만 `LooseNumber` 로 글을 받고, 나머지는 JSON 형식이 맞아야 읽힌다.
 namespace sw
 {
@@ -168,7 +168,7 @@ namespace sw
     expected<void> GoogleReceiptValidator::readPayload( string_view payload, ReceiptQuery& outQuery ) const
     {
         if ( splitPayload( payload, outQuery._productID, outQuery._queryKey ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "google receipt must be <product id>|<purchase token>" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "google receipt must be <product id>|<purchase token>" } );
         return {};
     }
 
@@ -193,20 +193,20 @@ namespace sw
         using Internal = GoogleReceiptValidatorInternal;
         string     url;
         HTTPMethod method = HTTPMethod::Get;
-        switch ( call._kind )
+        switch ( call._type )
         {
-            case ReceiptCall::Kind::Validate:
+            case ReceiptCall::Type::Validate:
             {
                 url = makeProductURL( call._query._productID, call._query._queryKey );
                 break;
             }
-            case ReceiptCall::Kind::ConfirmDelivery:
+            case ReceiptCall::Type::ConfirmDelivery:
             {
                 url    = makeAcknowledgeURL( call._query._productID, call._query._queryKey );
                 method = HTTPMethod::Post;
                 break;
             }
-            case ReceiptCall::Kind::RefundPage:
+            case ReceiptCall::Type::RefundPage:
             {
                 url = makeVoidedURL( getRefundPollSpan().getQueryStartTime(), call._pageToken );
                 break;

@@ -248,11 +248,11 @@ SW_TEST_CASE( AutomationPerBackendTest, SplitPartsTogetherMakeTheIndependentAssi
 /**
  * @brief [AutomationPerBackendTest] 그림 · 기록을 판정하는 단계는 등록이 백엔드 판정이라고 말하고, 이 프로세스에 등록이 없는 에디터 단계는 데이터의 `everyBackend` 로 모두에게 간다
  */
-SW_TEST_CASE( AutomationPerBackendTest, BackendEvaluationComesFromTheStepNotAKindTable )
+SW_TEST_CASE( AutomationPerBackendTest, BackendEvaluationComesFromTheStepNotATypeTable )
 {
-    for ( const sw::string_view kind : { "ExpectImage", "ExpectImagesDiffer", "Record" } )
+    for ( const sw::string_view type : { "ExpectImage", "ExpectImagesDiffer", "Record" } )
     {
-        const sw::AutomationStepRegistration* pStep = sw::AutomationStepRegistry::find( kind );
+        const sw::AutomationStepRegistration* pStep = sw::AutomationStepRegistry::find( type );
         SW_REQUIRE_TRUE( pStep != nullptr );
         SW_EXPECT_TRUE( pStep->_bBackendEvaluation );
     }

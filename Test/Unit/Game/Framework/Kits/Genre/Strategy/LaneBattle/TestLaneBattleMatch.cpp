@@ -15,10 +15,10 @@ bool loadSmallCatalog( sw::LaneBattleCatalog& outCatalog )
         "<Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
         "<Item id=\"blade\" cost=\"300\" attack=\"10\"/><Item id=\"cleaver\" cost=\"1000\" from=\"blade\" attack=\"40\"/>"
         "<Unit id=\"minion\" gold=\"20\" experience=\"40\"/><Unit id=\"turret\" health=\"500\"/><Unit id=\"nexus\" health=\"500\"/><Unit id=\"ward\" health=\"1\"/>"
-        "<Place id=\"s0\" kind=\"Spawn\" team=\"0\" x=\"30\" y=\"4\"/><Place id=\"s1\" kind=\"Spawn\" team=\"1\" x=\"30\" y=\"56\"/>"
-        "<Place id=\"m0\" kind=\"LanePoint\" lane=\"mid\" x=\"30\" y=\"8\"/><Place id=\"m1\" kind=\"LanePoint\" lane=\"mid\" x=\"30\" y=\"52\"/>"
-        "<Place id=\"t0\" kind=\"Turret\" team=\"0\" x=\"30\" y=\"18\"/><Place id=\"t1\" kind=\"Turret\" team=\"1\" x=\"30\" y=\"42\"/>"
-        "<Place id=\"n0\" kind=\"Nexus\" team=\"0\" x=\"30\" y=\"10\"/><Place id=\"n1\" kind=\"Nexus\" team=\"1\" x=\"30\" y=\"50\"/>"
+        "<Place id=\"s0\" type=\"Spawn\" team=\"0\" x=\"30\" y=\"4\"/><Place id=\"s1\" type=\"Spawn\" team=\"1\" x=\"30\" y=\"56\"/>"
+        "<Place id=\"m0\" type=\"LanePoint\" lane=\"mid\" x=\"30\" y=\"8\"/><Place id=\"m1\" type=\"LanePoint\" lane=\"mid\" x=\"30\" y=\"52\"/>"
+        "<Place id=\"t0\" type=\"Turret\" team=\"0\" x=\"30\" y=\"18\"/><Place id=\"t1\" type=\"Turret\" team=\"1\" x=\"30\" y=\"42\"/>"
+        "<Place id=\"n0\" type=\"Nexus\" team=\"0\" x=\"30\" y=\"10\"/><Place id=\"n1\" type=\"Nexus\" team=\"1\" x=\"30\" y=\"50\"/>"
         "</LaneBattleCatalog>";
     return outCatalog.loadFromDetachedText( text );
 }
@@ -40,7 +40,7 @@ SW_TEST_CASE( LaneBattleTest, ValidatesCommands )
     sw::LaneBattleMatch match;
     SW_EXPECT_TRUE( match.initialize( catalog, 3 ) );
     sw::LaneCommand pick;
-    pick._kind     = sw::LaneCommandKind::Draft;
+    pick._type     = sw::LaneCommandType::Draft;
     pick._champion = 1;
     pick._id       = "a";
     SW_EXPECT_FALSE( match.submit( pick ) );
@@ -48,17 +48,17 @@ SW_TEST_CASE( LaneBattleTest, ValidatesCommands )
     SW_EXPECT_TRUE( match.getPhase() == sw::LanePhase::Battle );
 
     sw::LaneCommand buy;
-    buy._kind = sw::LaneCommandKind::Buy;
+    buy._type = sw::LaneCommandType::Buy;
     buy._id   = "blade";
     SW_EXPECT_TRUE( match.submit( buy ) );
     SW_EXPECT_EQUAL( 700, match.computePrice( 0, "cleaver" ) );
 
     sw::LaneCommand cast;
-    cast._kind  = sw::LaneCommandKind::Cast;
+    cast._type  = sw::LaneCommandType::Cast;
     cast._point = sw::float2{ 30.0f, 12.0f };
     SW_EXPECT_FALSE( match.submit( cast ) ); // 배우지 않은 스킬
     sw::LaneCommand learn;
-    learn._kind = sw::LaneCommandKind::LearnSkill;
+    learn._type = sw::LaneCommandType::LearnSkill;
     SW_EXPECT_TRUE( match.submit( learn ) );
     SW_EXPECT_FALSE( match.submit( learn ) ); // 레벨 1 은 점수 하나
     learn._slot = 3;
@@ -76,7 +76,7 @@ SW_TEST_CASE( LaneBattleTest, ClampsUntrustedValues )
         "<Champion id=\"c\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/><Champion id=\"d\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/>"
         "<Ability id=\"blink\" aim=\"Point\" effect=\"Blink\" range=\"6\"/><Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
         "<Unit id=\"minion\"/><Unit id=\"turret\"/><Unit id=\"nexus\"/><Unit id=\"ward\"/>"
-        "<Place id=\"s0\" kind=\"Spawn\" team=\"0\" x=\"30\" y=\"4\"/><Place id=\"s1\" kind=\"Spawn\" team=\"1\" x=\"30\" y=\"56\"/>"
+        "<Place id=\"s0\" type=\"Spawn\" team=\"0\" x=\"30\" y=\"4\"/><Place id=\"s1\" type=\"Spawn\" team=\"1\" x=\"30\" y=\"56\"/>"
         "</LaneBattleCatalog>";
     sw::LaneBattleCatalog pair;
     SW_EXPECT_TRUE( pair.loadFromDetachedText( pairText ) );
@@ -87,7 +87,7 @@ SW_TEST_CASE( LaneBattleTest, ClampsUntrustedValues )
         drafting.step();
     }
     sw::LaneCommand swap;
-    swap._kind  = sw::LaneCommandKind::DraftSwap;
+    swap._type  = sw::LaneCommandType::DraftSwap;
     swap._slot  = 1; // 챔피언 0 은 자리 0 이다
     swap._value = 0;
     SW_EXPECT_FALSE( drafting.submit( swap ) );
@@ -102,7 +102,7 @@ SW_TEST_CASE( LaneBattleTest, ClampsUntrustedValues )
     stepUntilBattle( match );
 
     sw::LaneCommand move;
-    move._kind  = sw::LaneCommandKind::Move;
+    move._type  = sw::LaneCommandType::Move;
     move._point = sw::float2{ -500.0f, 500.0f };
     SW_EXPECT_TRUE( match.submit( move ) );
     SW_EXPECT_NEAR( 0.0f, match.getChampions()[0]._destination._x, 0.001f );
@@ -118,10 +118,10 @@ SW_TEST_CASE( LaneBattleTest, ReplayReachesTheSameState )
     SW_EXPECT_TRUE( match.initialize( catalog, 5 ) );
     stepUntilBattle( match );
     sw::LaneCommand move;
-    move._kind  = sw::LaneCommandKind::SetBot;
+    move._type  = sw::LaneCommandType::SetBot;
     move._value = 0;
     SW_EXPECT_TRUE( match.submit( move ) );
-    move._kind  = sw::LaneCommandKind::Move;
+    move._type  = sw::LaneCommandType::Move;
     move._point = sw::float2{ 30.0f, 20.0f };
     SW_EXPECT_TRUE( match.submit( move ) );
     for ( int32 step = 0; step < 1200; ++step )
@@ -143,7 +143,7 @@ SW_TEST_CASE( LaneBattleTest, ShutdownPaysBounty )
         "<Ability id=\"bolt\" shape=\"Line\" range=\"60\" amount=\"10000\"/><Ability id=\"blink\" aim=\"Point\" effect=\"Blink\" range=\"6\"/>"
         "<Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
         "<Unit id=\"minion\"/><Unit id=\"turret\" health=\"500\"/><Unit id=\"nexus\" health=\"500\"/><Unit id=\"ward\" health=\"1\"/>"
-        "<Place id=\"s0\" kind=\"Spawn\" team=\"0\" x=\"10\" y=\"4\"/><Place id=\"s1\" kind=\"Spawn\" team=\"1\" x=\"10\" y=\"56\"/>"
+        "<Place id=\"s0\" type=\"Spawn\" team=\"0\" x=\"10\" y=\"4\"/><Place id=\"s1\" type=\"Spawn\" team=\"1\" x=\"10\" y=\"56\"/>"
         "</LaneBattleCatalog>";
     sw::LaneBattleCatalog catalog;
     SW_EXPECT_TRUE( catalog.loadFromDetachedText( text ) );
@@ -156,13 +156,13 @@ SW_TEST_CASE( LaneBattleTest, ShutdownPaysBounty )
     {
         command           = sw::LaneCommand{};
         command._champion = champion;
-        command._kind     = sw::LaneCommandKind::SetBot;
+        command._type     = sw::LaneCommandType::SetBot;
         SW_EXPECT_TRUE( match.submit( command ) );
-        command._kind = sw::LaneCommandKind::LearnSkill;
+        command._type = sw::LaneCommandType::LearnSkill;
         SW_EXPECT_TRUE( match.submit( command ) );
     }
     command        = sw::LaneCommand{};
-    command._kind  = sw::LaneCommandKind::Cast;
+    command._type  = sw::LaneCommandType::Cast;
     command._point = sw::float2{ 1.0e30f, 1.0e30f };
     SW_EXPECT_FALSE( match.submit( command ) ); // 판의 몇 배를 넘는 겨눔은 거절한다(방향이 0 이 되면 모두가 맞는다)
     const float32 opening = match.getChampions()[0]._gold;
@@ -221,8 +221,8 @@ SW_TEST_CASE( LaneBattleTest, ChaseEndsWhenTheTargetHides )
         "<Champion id=\"b\" range=\"2\" speed=\"6\" sight=\"30\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/>"
         "<Ability id=\"blink\" aim=\"Point\" effect=\"Blink\" range=\"6\"/><Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
         "<Unit id=\"minion\"/><Unit id=\"turret\"/><Unit id=\"nexus\"/><Unit id=\"ward\"/>"
-        "<Place id=\"s0\" kind=\"Spawn\" team=\"0\" x=\"10\" y=\"10\"/><Place id=\"s1\" kind=\"Spawn\" team=\"1\" x=\"20\" y=\"10\"/>"
-        "<Place id=\"brush\" kind=\"Brush\" x=\"30\" y=\"10\" radius=\"3\"/>"
+        "<Place id=\"s0\" type=\"Spawn\" team=\"0\" x=\"10\" y=\"10\"/><Place id=\"s1\" type=\"Spawn\" team=\"1\" x=\"20\" y=\"10\"/>"
+        "<Place id=\"brush\" type=\"Brush\" x=\"30\" y=\"10\" radius=\"3\"/>"
         "</LaneBattleCatalog>";
     sw::LaneBattleCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( text ) );
@@ -235,16 +235,16 @@ SW_TEST_CASE( LaneBattleTest, ChaseEndsWhenTheTargetHides )
     {
         sw::LaneCommand manual;
         manual._champion = champion;
-        manual._kind     = sw::LaneCommandKind::SetBot;
+        manual._type     = sw::LaneCommandType::SetBot;
         SW_REQUIRE_TRUE( match.submit( manual ) );
     }
     sw::LaneCommand attack;
-    attack._kind  = sw::LaneCommandKind::Attack;
+    attack._type  = sw::LaneCommandType::Attack;
     attack._value = hidden;
     SW_REQUIRE_TRUE( match.submit( attack ) );
     sw::LaneCommand hide;
     hide._champion = 1;
-    hide._kind     = sw::LaneCommandKind::Move;
+    hide._type     = sw::LaneCommandType::Move;
     hide._point    = sw::float2{ 30.0f, 10.0f };
     SW_REQUIRE_TRUE( match.submit( hide ) );
     const float32 health = match.getUnits()[static_cast<size_t>( hidden )]._health;
@@ -267,7 +267,7 @@ SW_TEST_CASE( LaneBattleTest, ServerJudgesGuardAndParry )
         "<Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
         "<Unit id=\"minion\"/><Unit id=\"turret\"/><Unit id=\"nexus\"/><Unit id=\"ward\"/>"
         "<Defense parryStagger=\"2\"><Parry><Window grade=\"Riposte\" early=\"0.25\" late=\"0.05\"/></Parry></Defense>"
-        "<Place id=\"s0\" kind=\"Spawn\" team=\"0\" x=\"10\" y=\"4\"/><Place id=\"s1\" kind=\"Spawn\" team=\"1\" x=\"10\" y=\"56\"/>"
+        "<Place id=\"s0\" type=\"Spawn\" team=\"0\" x=\"10\" y=\"4\"/><Place id=\"s1\" type=\"Spawn\" team=\"1\" x=\"10\" y=\"56\"/>"
         "</LaneBattleCatalog>";
     sw::LaneBattleCatalog catalog;
     SW_EXPECT_TRUE( catalog.loadFromDetachedText( text ) );
@@ -279,25 +279,25 @@ SW_TEST_CASE( LaneBattleTest, ServerJudgesGuardAndParry )
     {
         command           = sw::LaneCommand{};
         command._champion = champion;
-        command._kind     = sw::LaneCommandKind::SetBot;
+        command._type     = sw::LaneCommandType::SetBot;
         SW_EXPECT_TRUE( match.submit( command ) );
-        command._kind = sw::LaneCommandKind::LearnSkill;
+        command._type = sw::LaneCommandType::LearnSkill;
         SW_EXPECT_TRUE( match.submit( command ) );
     }
     command           = sw::LaneCommand{};
     command._champion = 1;
-    command._kind     = sw::LaneCommandKind::Guard;
+    command._type     = sw::LaneCommandType::Guard;
     SW_EXPECT_TRUE( match.submit( command ) );
     SW_EXPECT_FALSE( match.submit( command ) ); // 쿨다운
     const float32 health = match.getUnits()[static_cast<size_t>( match.getChampions()[1]._unit )]._health;
     sw::LaneCommand cast;
-    cast._kind  = sw::LaneCommandKind::Cast;
+    cast._type  = sw::LaneCommandType::Cast;
     cast._point = sw::float2{ 10.0f, 56.0f };
     SW_EXPECT_TRUE( match.submit( cast ) );
     SW_EXPECT_NEAR( health, match.getUnits()[static_cast<size_t>( match.getChampions()[1]._unit )]._health, 0.001f );
     SW_EXPECT_EQUAL( 1, match.getChampions()[1]._parryCount );
     sw::LaneCommand move;
-    move._kind  = sw::LaneCommandKind::Move;
+    move._type  = sw::LaneCommandType::Move;
     move._point = sw::float2{ 20.0f, 4.0f };
     SW_EXPECT_FALSE( match.submit( move ) ); // 패리당해 굳었다
     sw::LaneBattleMatch replayed;

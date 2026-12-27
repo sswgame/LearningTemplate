@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   RTS 매치 미니게임(starskirmish)의 주둔 · 성문 · 점령 · 첩보 시나리오.
-  판 꾸미기와 명령은 개발 명령(skirmish.spawn · spawnEnemy · command)이고 명령 값(RTSCommandKind)으로 월드에 들어간다.
+  판 꾸미기와 명령은 개발 명령(skirmish.spawn · spawnEnemy · command)이고 명령 값(RTSCommandType)으로 월드에 들어간다.
   실행: App -scenario=dev/game/automation/star_skirmish/star_skirmish_garrison.scenario.xml -unattended
 -->
 <Scenario name="game.star_skirmish.star_skirmish_garrison" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

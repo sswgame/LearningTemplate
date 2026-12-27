@@ -88,13 +88,13 @@ namespace sw::editor
                 ImGui::TextUnformatted( row._name.c_str() );
                 ImGui::TableSetColumnIndex( 1 );
                 bool bShown = row._bShown != SW_FALSE;
-                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##shown", &bShown } ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##shown", &bShown } ) )
                     _viewModel.setLayerShown( row._name, bShown );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataLayers", "ShownTip" ) );
                 EditorAutomationTags::recordFormat( "dataLayers.shown.%#", row._name );
                 ImGui::TableSetColumnIndex( 2 );
                 bool bInitiallyActive = row._bInitiallyActive != SW_FALSE;
-                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##initial", &bInitiallyActive } ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##initial", &bInitiallyActive } ) )
                     _viewModel.setLayerInitiallyActive( row._name, bInitiallyActive );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataLayers", "InitialTip" ) );
                 ImGui::TableSetColumnIndex( 3 );

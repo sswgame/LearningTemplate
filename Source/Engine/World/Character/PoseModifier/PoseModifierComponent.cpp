@@ -435,7 +435,7 @@ namespace sw
         if ( _asset == nullptr )
             return false;
         return ContainerUtil::containsIf( _asset->getTargets(), []( const RigTargetDef& target )
-        { return target._kind == RigTargetKind::Socket && target.isExternal() == false; } );
+        { return target._type == RigTargetType::Socket && target.isExternal() == false; } );
     }
 
     const PoseModifierComponent::SkeletalMeshBinding* PoseModifierComponent::findUnitBinding( const hashed_string& skeletalMeshName ) const
@@ -516,7 +516,7 @@ namespace sw
         if ( pRigidObject != nullptr || pRigidFrame != nullptr )
         {
             // 강체 유닛(본 없는 장비 부품)이다. 소켓만 대상이 될 수 있고 소켓 로컬은 오브젝트 원점 기준이다.
-            const SocketDef* pDef = ( def._kind == RigTargetKind::Socket && pBinding->_sockets != nullptr ) ? pBinding->_sockets->findSocket( def._socket ) : nullptr;
+            const SocketDef* pDef = ( def._type == RigTargetType::Socket && pBinding->_sockets != nullptr ) ? pBinding->_sockets->findSocket( def._socket ) : nullptr;
             if ( pDef == nullptr )
             {
                 SW_LOG_ERROR_ID( "PoseModifier.RigTargetRigidUnit", "Rig '%#': target '%#' on rigid skeletalMesh '%#' must name one of its sockets (it has no bones) - '%#' not found", label, def._name.c_str(),
@@ -531,7 +531,7 @@ namespace sw
         if ( def._skeletalMesh.empty() == false )
         {
             pTargetUnit = findUnitByName( def._skeletalMesh, &sockets );
-            if ( pTargetUnit != nullptr && def._kind == RigTargetKind::Socket )
+            if ( pTargetUnit != nullptr && def._type == RigTargetType::Socket )
             {
                 const SocketDef* pDef = ( sockets != nullptr ) ? sockets->findSocket( def._socket ) : nullptr;
                 if ( pDef == nullptr )
@@ -596,13 +596,13 @@ namespace sw
                 external._spaceBone = spaceBone;
             }
 
-            if ( def._kind == RigTargetKind::Point )
+            if ( def._type == RigTargetType::Point )
             {
                 external._bHostPoint = SW_TRUE;
                 continue;
             }
 
-            if ( def._kind == RigTargetKind::Object )
+            if ( def._type == RigTargetType::Object )
             {
                 GameObject* pObject = findObjectByName( def._object );
                 if ( pObject == nullptr )

@@ -18,11 +18,11 @@ namespace sw
             ParsedRangeTerm& term = listTerm.emplace_back();
             term._text            = part;
             term._number          = 0.0;
-            term._kind            = RangeTermKind::Invalid;
+            term._type            = RangeTermType::Invalid;
             term._bNegate         = SW_FALSE;
             if ( StringUtil::parseDouble( part, term._number ) )
             {
-                term._kind = RangeTermKind::Number;
+                term._type = RangeTermType::Number;
                 continue;
             }
             const bool bNegate = part.front() == '-';
@@ -30,9 +30,9 @@ namespace sw
             term._name         = bNegate ? part.substr( 1 ) : part;
             // 필드 이름은 `_` 로 시작한다(필드 이름 규칙). 그 밖의 이름은 상수다.
             if ( term._name.empty() == false && term._name.front() == '_' )
-                term._kind = StringUtil::isIdentifier( term._name ) ? RangeTermKind::Field : RangeTermKind::Invalid;
+                term._type = StringUtil::isIdentifier( term._name ) ? RangeTermType::Field : RangeTermType::Invalid;
             else if ( TypeSpelling::isScopedIdentifier( term._name ) )
-                term._kind = RangeTermKind::Constant;
+                term._type = RangeTermType::Constant;
         }
         return listTerm;
     }
@@ -63,7 +63,7 @@ namespace sw
         , _elementIdentity{}
         , _keyTypeName{}
         , _elementNested{ nullptr }
-        , _containerKind{ ContainerKind::None }
+        , _containerCategory{ ContainerCategory::None }
         , _bIsContainer{ SW_FALSE }
         , _bInvalid{ SW_FALSE }
         , _bInPlaceElementWrite{ SW_FALSE }
@@ -74,7 +74,7 @@ namespace sw
 
     bool ParsedContainerNode::isFlatOrderedSequence() const
     {
-        return _bIsContainer == SW_TRUE && _containerKind == ContainerKind::Sequence && _keyTypeName.empty() && _elementNested == nullptr && _bInPlaceElementWrite == SW_TRUE;
+        return _bIsContainer == SW_TRUE && _containerCategory == ContainerCategory::Sequence && _keyTypeName.empty() && _elementNested == nullptr && _bInPlaceElementWrite == SW_TRUE;
     }
 
     ParsedEnumeratorInfo::ParsedEnumeratorInfo() noexcept
@@ -122,7 +122,7 @@ namespace sw
         , _fullyQualifiedName{}
         , _element{ nullptr }
         , _enum{ nullptr }
-        , _kind{ LayoutValueKind::Ineligible }
+        , _type{ LayoutValueType::Ineligible }
         , _listMathMember{}
         , _bPacked{ SW_FALSE }
         , _bIntegerMath{ SW_FALSE }

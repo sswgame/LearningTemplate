@@ -182,7 +182,7 @@ namespace sw
         // 환불 · 선물은 가상 화폐로 산 확정 상품에만 연다 — 확률 상품은 뽑은 뒤 되돌릴 수 없고, 결제 상품은 스토어가 환불한다
         const bool bShopOnlyOk      = ( def._refundDays == 0 && def._bGiftable == false ) || ( def.isRandom() == false && def.isRealMoney() == false );
         const bool bGiftGrantsOk    = def._bGiftable == false || ContainerUtil::containsIf( def._listGrant, []( const LedgerAssetAmount& grant )
-        { return grant._assetID.getKind() == LedgerAssetKind::Currency; } ) == false;
+        { return grant._assetID.getType() == LedgerAssetType::Currency; } ) == false;
         const bool bTryOnOk         = def._tryOnSlot.empty() == def._tryOnItem.empty();
         const bool bPayOk           = def.isRealMoney() == ( def._payAmount > 0 );
         const bool bPriceXorProduct = def._listPrice.empty() != def._listProduct.empty();
@@ -194,7 +194,7 @@ namespace sw
         const bool bCashShopOk      = bShopOnlyOk && bGiftGrantsOk && bTryOnOk && bPayOk;
         // 장비 개체는 상태를 실은 발행으로만 생긴다(`LedgerStore::stageTransfer`) — 상품에 적으면 결제 뒤에야 거절되므로 읽을 때 막는다
         const auto isInstance = []( const auto& leg )
-        { return leg._assetID.getKind() == LedgerAssetKind::ItemInstance; };
+        { return leg._assetID.getType() == LedgerAssetType::ItemInstance; };
         const bool bNoInstance   = ContainerUtil::containsIf( def._listPrice, isInstance ) == false && ContainerUtil::containsIf( def._listGrant, isInstance ) == false &&
                                    ContainerUtil::containsIf( def._listDrop, isInstance ) == false;
         const bool bShapeOk      = bNoInstance && bHasReward && bPriceXorProduct && bCountsOk && bWindowOk && bDropShapeOk && bPeriodOk && bCashShopOk;
@@ -227,7 +227,7 @@ namespace sw
     {
         const auto findEquipment = [pItems]( const LedgerAssetID& assetID ) -> const ItemDef*
         {
-            const ItemDef* pDef = assetID.getKind() == LedgerAssetKind::Item && pItems != nullptr ? pItems->find( hashed_string( assetID.getName() ) ) : nullptr;
+            const ItemDef* pDef = assetID.getType() == LedgerAssetType::Item && pItems != nullptr ? pItems->find( hashed_string( assetID.getName() ) ) : nullptr;
             return pDef != nullptr && pDef->hasInstanceData() ? pDef : nullptr;
         };
         // 원장이 거절하는 개체(`LedgerItemState::isValid`)를 파는 상품은 구매마다 진다 — 기동 때 거른다
@@ -280,10 +280,10 @@ namespace sw
     {
         auto isUndefined = [&currencies, pItems]( const LedgerAssetID& assetID )
         {
-            const LedgerAssetKind kind = assetID.getKind();
-            if ( kind == LedgerAssetKind::Currency )
+            const LedgerAssetType type = assetID.getType();
+            if ( type == LedgerAssetType::Currency )
                 return currencies.findCurrency( assetID.getText() ) == nullptr;
-            return kind == LedgerAssetKind::Item && ( pItems == nullptr || pItems->find( hashed_string( assetID.getDefinitionID().getName() ) ) == nullptr );
+            return type == LedgerAssetType::Item && ( pItems == nullptr || pItems->find( hashed_string( assetID.getDefinitionID().getName() ) ) == nullptr );
         };
         for ( const OfferDef& def : _listOffer )
         {

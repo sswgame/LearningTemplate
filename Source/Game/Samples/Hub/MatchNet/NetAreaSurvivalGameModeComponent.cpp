@@ -88,7 +88,7 @@ namespace sw
         for ( const SurvivalCommand& command : getMatch().getCommandLog() )
         {
             // 0 번은 호스트다. 봇은 명령을 내지 않으므로 남은 생존자의 명령은 원격의 것이다.
-            count += command._survivor != kPlayer && command._kind != SurvivalCommandKind::SetBot ? 1 : 0;
+            count += command._survivor != kPlayer && command._type != SurvivalCommandType::SetBot ? 1 : 0;
         }
         return count;
     }

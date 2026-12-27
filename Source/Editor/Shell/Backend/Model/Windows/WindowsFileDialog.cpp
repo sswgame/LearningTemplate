@@ -66,19 +66,19 @@ namespace sw
         const wstring filterText = makeFilterText( params );
         ofn.lpstrFilter          = filterText.c_str();
         // 저장은 새 이름을 받아야 하고 덮어쓰기는 묻는다(Linux 대화상자의 `--confirm-overwrite` 와 같다). 있는 파일만 받는 것은 열기뿐이다(D4-10 B12).
-        ofn.Flags = OFN_EXPLORER | OFN_NOCHANGEDIR | ( params._type == FileDialogParams::Kind::Save ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST );
-        if ( params._bEnableMultiselect && params._type == FileDialogParams::Kind::Open )
+        ofn.Flags = OFN_EXPLORER | OFN_NOCHANGEDIR | ( params._type == FileDialogParams::Type::Save ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST );
+        if ( params._bEnableMultiselect && params._type == FileDialogParams::Type::Open )
             ofn.Flags |= OFN_ALLOWMULTISELECT;
 
         BOOL result = FALSE;
         switch ( params._type )
         {
-            case FileDialogParams::Kind::Open:
+            case FileDialogParams::Type::Open:
             {
                 result = GetOpenFileNameW( &ofn );
                 break;
             }
-            case FileDialogParams::Kind::Save:
+            case FileDialogParams::Type::Save:
             {
                 result = GetSaveFileNameW( &ofn );
                 break;

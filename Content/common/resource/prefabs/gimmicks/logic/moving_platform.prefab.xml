@@ -39,7 +39,7 @@
 			</SplineComponent>
 			<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
 				<_listNode>
-					<GimmickNodeDesc _id="move" _kind="Mover" _params="speed=2; mode=PingPong; pause=0.5" />
+					<GimmickNodeDesc _id="move" _type="Mover" _params="speed=2; mode=PingPong; pause=0.5" />
 				</_listNode>
 				<_listNodeTarget>
 					<item>0</item>

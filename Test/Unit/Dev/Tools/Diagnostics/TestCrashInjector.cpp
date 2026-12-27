@@ -47,10 +47,10 @@ namespace
     }
 
     /** @brief 자식 인자 `<종류 번호>|<보고 폴더>[|<보고 시한 초>]` 를 만듭니다(`|` 는 Windows 경로에 들 수 없다). */
-    string makeCrashChildArgument( CrashInjectionKind kind, const string& folder, uint32 deadlineSeconds = 0 )
+    string makeCrashChildArgument( CrashInjectionType type, const string& folder, uint32 deadlineSeconds = 0 )
     {
         StringBuilder<constant::buffer::kMax1024> argument;
-        argument.appendFormat( "%#|%#", static_cast<int32>( kind ), folder );
+        argument.appendFormat( "%#|%#", static_cast<int32>( type ), folder );
         if ( deadlineSeconds > 0 )
             argument.appendFormat( "|%#", deadlineSeconds );
         return string( argument.view() );
@@ -69,18 +69,18 @@ namespace
     #endif
     }
 
-    /** @brief 자식이 죽을 방식 하나 — `EveryCrashKindLeavesAReport/<번호>` 의 매개변수다. */
+    /** @brief 자식이 죽을 방식 하나 — `EveryCrashTypeLeavesAReport/<번호>` 의 매개변수다. */
     struct CrashCase
     {
-        CrashInjectionKind _kind;
+        CrashInjectionType _type;
         const utf8*        _pName;
     };
     constexpr CrashCase kArrCrashCase[] = {
-        {    CrashInjectionKind::AccessViolation,      "access-violation"},
-        {      CrashInjectionKind::StackOverflow,        "stack-overflow"},
-        {CrashInjectionKind::WorkerStackOverflow, "worker-stack-overflow"},
-        {              CrashInjectionKind::Abort,                 "abort"},
-        {    CrashInjectionKind::PureVirtualCall,     "pure-virtual-call"},
+        {    CrashInjectionType::AccessViolation,      "access-violation"},
+        {      CrashInjectionType::StackOverflow,        "stack-overflow"},
+        {CrashInjectionType::WorkerStackOverflow, "worker-stack-overflow"},
+        {              CrashInjectionType::Abort,                 "abort"},
+        {    CrashInjectionType::PureVirtualCall,     "pure-virtual-call"},
     };
 } // namespace
 
@@ -91,8 +91,8 @@ SW_TEST_CHILD_ROLE( CrashInjectionTest, ChildCrashesAsRequested )
 {
     const string              argument = test::getChildRoleArgument();
     const vector<string_view> listPart = StringUtil::split( argument, "|" );
-    int32                     kindCode = 0;
-    SW_REQUIRE_TRUE_MSG( listPart.size() >= 2 && StringUtil::parseInt( listPart[0], kindCode ), argument );
+    int32                     typeCode = 0;
+    SW_REQUIRE_TRUE_MSG( listPart.size() >= 2 && StringUtil::parseInt( listPart[0], typeCode ), argument );
     CrashHandler handler;
     handler.setReportFolder( listPart[1] );
     if ( listPart.size() >= 3 )
@@ -106,7 +106,7 @@ SW_TEST_CHILD_ROLE( CrashInjectionTest, ChildCrashesAsRequested )
     // 오류 보고 창(WER)이 떠서 부모가 시한까지 기다리지 않게 한다 — 핸들러가 처리하면 원래 뜨지 않는다(처리하지 못했을 때를 위한 것).
     ::SetErrorMode( SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX );
     #endif
-    CrashInjector::crash( static_cast<CrashInjectionKind>( kindCode ) );
+    CrashInjector::crash( static_cast<CrashInjectionType>( typeCode ) );
     SW_EXPECT_TRUE_MSG( false, "CrashInjector::crash returned instead of crashing" );
 }
 
@@ -115,13 +115,13 @@ SW_TEST_CHILD_ROLE( CrashInjectionTest, ChildCrashesAsRequested )
  * @details 스택 오버플로: 넘친 스택에서 덤프를 쓰면 다시 넘쳐 덤프가 0 바이트다(Windows), 작업 스레드에도 대체 스택이 있어야 한다(POSIX).
  *          abort · 순수 가상 호출: CRT 가 `__fastfail` 로 끝내면 필터에 아예 들어오지 않는다(Windows).
  */
-SW_TEST_CASE_EACH( CrashInjectionTest, EveryCrashKindLeavesAReport, kArrCrashCase, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+SW_TEST_CASE_EACH( CrashInjectionTest, EveryCrashTypeLeavesAReport, kArrCrashCase, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
     const AbsolutePath folder = test::makeScratchPath( param._pName );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
 
     const test::ChildRunResult child =
-        test::runChildRole( "CrashInjectionTest.ChildCrashesAsRequested", makeCrashChildArgument( param._kind, folder.str() ), kCrashChildTimeoutSeconds );
+        test::runChildRole( "CrashInjectionTest.ChildCrashesAsRequested", makeCrashChildArgument( param._type, folder.str() ), kCrashChildTimeoutSeconds );
     SW_REQUIRE_TRUE_MSG( child._bLaunched && child._bTimedOut == false, param._pName );
     StringBuilder<constant::buffer::kMax1024> message;
     message.appendFormat( "%# - last output:%#", param._pName, child.getOutputTail() );
@@ -129,7 +129,7 @@ SW_TEST_CASE_EACH( CrashInjectionTest, EveryCrashKindLeavesAReport, kArrCrashCas
     expectCrashFiles( folder.str(), param._pName );
     #if defined( SW_PLATFORM_WINDOWS )
     // 접근 위반의 자세한 이유(쓰기 · 대상 주소 · 모듈)는 필터가 아닌 보고 스레드가 만든다 — 그 길이 끊기지 않았는지 본다.
-    if ( param._kind == CrashInjectionKind::AccessViolation )
+    if ( param._type == CrashInjectionType::AccessViolation )
     {
         string stackText;
         SW_EXPECT_TRUE( FileUtil::readTextFile( FileUtil::toDiskPath( findReportFile( folder.str(), "stack.txt" ) ), stackText ).has_value() );
@@ -149,7 +149,7 @@ SW_TEST_CASE( CrashInjectionTest, StuckReportStillEndsAndKeepsTheStackFile, ._ta
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
 
     const test::ChildRunResult child =
-        test::runChildRole( "CrashInjectionTest.ChildCrashesAsRequested", makeCrashChildArgument( CrashInjectionKind::StderrHeld, folder.str(), kStuckReportDeadlineSeconds ), kCrashChildTimeoutSeconds );
+        test::runChildRole( "CrashInjectionTest.ChildCrashesAsRequested", makeCrashChildArgument( CrashInjectionType::StderrHeld, folder.str(), kStuckReportDeadlineSeconds ), kCrashChildTimeoutSeconds );
     SW_REQUIRE_TRUE( child._bLaunched && child._bTimedOut == false );
     SW_EXPECT_TRUE( ( child._exitCode.has_value() && *child._exitCode != 0 ) );
     StringBuilder<constant::buffer::kMax1024> message;
@@ -169,7 +169,7 @@ SW_TEST_CASE( CrashInjectionTest, FailedAssertNamesItsExpressionBeforeStopping, 
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
 
     const test::ChildRunResult child =
-        test::runChildRole( "CrashInjectionTest.ChildCrashesAsRequested", makeCrashChildArgument( CrashInjectionKind::AssertFailure, folder.str() ), kCrashChildTimeoutSeconds );
+        test::runChildRole( "CrashInjectionTest.ChildCrashesAsRequested", makeCrashChildArgument( CrashInjectionType::AssertFailure, folder.str() ), kCrashChildTimeoutSeconds );
     SW_REQUIRE_TRUE( child._bLaunched && child._bTimedOut == false );
     SW_EXPECT_TRUE( ( child._exitCode.has_value() && *child._exitCode != 0 ) );
     const bool                                bNamesExpression = child._output.find( "[SW_ASSERT] bProbeHolds" ) != string::npos;

@@ -70,7 +70,7 @@ namespace sw
         _listRule   = std::move( listRule );
         ScheduleDef schedule;
         schedule._jobID       = kJobID;
-        schedule._kind        = ScheduleKind::Daily;
+        schedule._type        = ScheduleType::Daily;
         schedule._minuteOfDay = minuteOfDay;
         if ( _pScheduler->registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &ServiceTTLMonitor::onScheduledRun, this ) ) == false )
         {

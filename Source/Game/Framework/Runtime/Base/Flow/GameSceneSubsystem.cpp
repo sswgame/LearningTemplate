@@ -223,7 +223,7 @@ namespace sw
             return false;
         }
         // 로딩 화면 · 로드 이벤트는 받아들임 알림(`onSceneLoadRequested`)이 붙인다 — 시나리오 · 게임 코드가 연 씬도 같은 길이다.
-        if ( pSceneManager->loadSceneAsync( scenePath, SceneLoadKind::Travel ).isValid() == false )
+        if ( pSceneManager->loadSceneAsync( scenePath, SceneLoadType::Travel ).isValid() == false )
         {
             SW_LOG_ERROR_ID( "GameSceneSubsystem.SceneCouldNotRequested", "The %# scene '%#' could not be requested", pWhich, scenePath.c_str() );
             endSessionTravel( sessionTravel );
@@ -237,9 +237,9 @@ namespace sw
         return true;
     }
 
-    void GameSceneSubsystem::onSceneLoadRequested( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future )
+    void GameSceneSubsystem::onSceneLoadRequested( const string& scenePath, SceneLoadType type, const TaskFuture<SceneHandle>& future )
     {
-        if ( kind != SceneLoadKind::Travel )
+        if ( type != SceneLoadType::Travel )
             return; // 도구가 연 씬(편집기 · 진단)은 게임 흐름이 아니다
         // 로드가 끝날 때까지 세이브를 막는다 — 언리얼 게임도 로딩 화면 동안 세이브를 받지 않는다(맵이 반쯤 섰다).
         _listPendingSceneLoad.push_back( PendingSceneLoad{ scenePath, future, _saveBlockList.block( "scene.loading" ), kGameplayTravel, SceneLoadedFunction{}, SceneActivatedFunction{} } );

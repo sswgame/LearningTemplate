@@ -93,7 +93,7 @@ function(sw_scan_reflection_inputs_internal OUT_HEADERS OUT_OTHERS TARGET_NAME S
 endfunction()
 
 # 대상의 폴더 둘. 생성 C++(.cpp · .inl · .h)는 `Intermediate/Generated/Reflection/<묶음>/<타깃>`, 빌드 도구만 읽는 것(목록 · 스탬프 · 응답 파일 · depfile)은
-# `Intermediate/Reflection/<묶음>/<타깃>` 이다(언리얼 `Intermediate/Build` 와 `Inc` 의 나눔). 묶음은 모듈 종류 KIND(매니페스트 `_kind` 의 소문자)가 정한다 — 타깃 이름으로 추측하지 않는다.
+# `Intermediate/Reflection/<묶음>/<타깃>` 이다(언리얼 `Intermediate/Build` 와 `Inc` 의 나눔). 묶음은 모듈 종류 KIND(매니페스트 `_type` 의 소문자)가 정한다 — 타깃 이름으로 추측하지 않는다.
 # 묶음을 더할 때 고치는 곳은 아래 표 한 줄이다. 줄이 없는 종류(gameframework · editor · devfeature)와 종류 없는 타깃(Engine 계열 · 실행 파일, KIND 가 빈 글)은 Engine 이다.
 function(sw_get_reflection_dirs_internal OUT_GENERATED OUT_INTERMEDIATE TARGET_NAME KIND)
 	set(group_of_game Game)
@@ -398,7 +398,7 @@ endfunction()
 
 # ------------------------------------------------------------------------------
 # 1) sw_add_reflection_step — REFLECT · ENUM 헤더 → .gen.cpp / .gen.meta.cpp, REFLECT · ENUM .cpp → .cpp.gen.inl(그 .cpp 끝에서 include)
-# KIND: 모듈 종류(매니페스트 `_kind` 의 소문자) — 산출 폴더 묶음을 정한다(`sw_get_reflection_dirs_internal`). 모듈 팩토리만 주고, 비우면 Engine 묶음이다.
+# KIND: 모듈 종류(매니페스트 `_type` 의 소문자) — 산출 폴더 묶음을 정한다(`sw_get_reflection_dirs_internal`). 모듈 팩토리만 주고, 비우면 Engine 묶음이다.
 # HEADERS. 정의 · include 자리는 타깃 속성에서 온다(ReflectionParser.target.rsp). .gen.cpp는 Unity 배치에서 제외 (ODR)
 # 루트가 Tools(ReflectionParser) 이후 Engine을 호출해야 이 스텝이 살아 있음
 # MODULE_LOCAL: 이 타깃의 타입을 다른 모듈이 링크하지 않는다(게임 모듈). 실행 파일 타깃은 저절로 이렇게 본다.

@@ -94,8 +94,8 @@ namespace sw
     X( void, requestBackgroundStop, ( EditorHandle editor ) )                                                                                                                                   \
     /** 지금 이 모듈을 내리면 안 되면 true 입니다(다른 스레드가 이 모듈 코드에 있다 — 열린 파일 대화상자). 인스턴스가 없어도 부를 수 있다. 호스트가 리로드 잡음으로 건다. */                    \
     X( bool, isReloadHeld, () )                                                                                                                                                                 \
-    /** 헤드리스 에셋 임포트입니다(인스턴스 없이 부른다). kind 는 EditorImportKind, writeMode 는 WriteMode 다. 남은 문제 수, 설정을 못 읽거나 모르는 종류 · 모드면 음수입니다. */               \
-    X( int32, importAssets, ( uint32 kind, uint32 writeMode, const ISubsystemLocator* pService ) )                                                                                              \
+    /** 헤드리스 에셋 임포트입니다(인스턴스 없이 부른다). type 는 EditorImportType, writeMode 는 WriteMode 다. 남은 문제 수, 설정을 못 읽거나 모르는 종류 · 모드면 음수입니다. */               \
+    X( int32, importAssets, ( uint32 type, uint32 writeMode, const ISubsystemLocator* pService ) )                                                                                              \
     /** 헤드리스 로컬라이제이션 작업입니다(인스턴스 없이 부른다). task 는 EditorLocalizationTask, pPoPath 는 ImportPo 만 읽는다. 0 이면 성공입니다. */                                          \
     X( int32, runLocalizationTask, ( uint32 task, const utf8* pPoPath, const utf8* pProjectArgument, const ISubsystemLocator* pService ) )                                                      \
     /** 헤드리스 에셋 참조 검사입니다(인스턴스 없이 부른다). 문제 수, 칸 목록이나 트리를 못 읽으면 음수입니다. */                                                                               \
@@ -116,7 +116,7 @@ namespace sw
 
     /** @brief 헤드리스 임포트가 다루는 원본 종류입니다. C ABI 로는 uint32 로 건넵니다. */
     ENUM()
-    enum class EditorImportKind : uint32
+    enum class EditorImportType : uint32
     {
         Texture        = 0, ///< `Content/<도메인>/raw/textures/` 의 이미지 → DDS(`App --import-textures` · `--check-textures`)
         Model          = 1, ///< `Content/<도메인>/raw/models/` 의 glTF → `.mesh`(`App --import-models` · `--check-models`)

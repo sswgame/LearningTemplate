@@ -37,7 +37,7 @@ namespace
     /** @brief 모든 쓰기를 거절하는 쓰기 게이트입니다(`FileWritePolicy::registerWriteFilter`). */
     sw::expected<void> rejectEveryWrite( const sw::FileWriteTarget& target )
     {
-        return sw::unexpected( sw::Error{ sw::ErrorKind::Unsupported, "test gate refuses every write", target.getPath().str() } );
+        return sw::unexpected( sw::Error{ sw::ErrorType::Unsupported, "test gate refuses every write", target.getPath().str() } );
     }
 
     // 경로 구간 판정은 접은 형식만 받는다 — 범용 글(`toLower` 결과 · 키에서 꺼낸 `str()`)이 들어가면 컴파일 오류여야 한다(리눅스에서 대소문자만 다른 바깥 폴더를 안으로 봤다).
@@ -891,7 +891,7 @@ SW_TEST_CASE( FileTest, CheckedInReadOnlyFileIsNotRemovedOrMoved )
     SW_EXPECT_FALSE( sw::FileUtil::renamePath( locked, controlled.join( "moved.txt" ) ).has_value() );
     SW_EXPECT_FALSE( sw::FileUtil::copyFile( loose, locked ).has_value() );
     const sw::expected<void> lockedWrite = sw::FileWritePolicy::validateWriteAllowed( locked ); // 경로를 스스로 여는 서드파티 저장(DDS · SQLite)이 쓰기 전에 묻는 입구다
-    SW_EXPECT_TRUE( lockedWrite.has_value() == false && lockedWrite.error().kind() == sw::ErrorKind::AccessDenied );
+    SW_EXPECT_TRUE( lockedWrite.has_value() == false && lockedWrite.error().type() == sw::ErrorType::AccessDenied );
     SW_EXPECT_TRUE( sw::FileUtil::removeFile( loose ).has_value() ); // 규칙 밖의 읽기 전용(속성이 따라온 사본)은 정리가 지운다
     rule.reset();                                                    // 떼어 둔 호스트 규칙은 범위가 끝날 때 빈 칸에 돌아온다
 
@@ -1036,7 +1036,7 @@ SW_TEST_CASE( FileTest, WriteFilterRefusesEveryMutatingEntry )
 
     // 게이트 거절은 입구 결과의 종류로도 갈린다(OS 실패 `ExternalFailure` 와 다르다)
     const auto isDenied = []( const sw::expected<void>& result )
-    { return result.has_value() == false && result.error().kind() == sw::ErrorKind::AccessDenied; };
+    { return result.has_value() == false && result.error().type() == sw::ErrorType::AccessDenied; };
     bool bWritten  = false;
     bool bAppended = false;
     bool bTrashed  = false;
@@ -1190,12 +1190,12 @@ SW_TEST_CASE( FileTest, QuietWriteFileReportsTheResult )
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, false ).has_value() );
     const vector<uint8>  changed{ 9 };
     const expected<void> refused = FileUtil::writeFile( path, changed.data(), changed.size(), quiet );
-    SW_EXPECT_TRUE( refused.has_value() == false && refused.error().kind() == ErrorKind::AccessDenied );
+    SW_EXPECT_TRUE( refused.has_value() == false && refused.error().type() == ErrorType::AccessDenied );
     SW_REQUIRE_TRUE( FileUtil::readFile( path, read ).has_value() );
     SW_EXPECT_TRUE( read == bytes );
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, true ).has_value() );
     const expected<void> empty = FileUtil::writeFile( path, nullptr, 0, quiet );
-    SW_EXPECT_TRUE( empty.has_value() == false && empty.error().kind() == ErrorKind::ExternalFailure );
+    SW_EXPECT_TRUE( empty.has_value() == false && empty.error().type() == ErrorType::ExternalFailure );
 }
 
 namespace

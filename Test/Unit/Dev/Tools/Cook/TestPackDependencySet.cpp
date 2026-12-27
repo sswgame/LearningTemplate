@@ -122,10 +122,10 @@ namespace
             text.appendFormat( "<GameSettings startMap=\"game/x/maps/a.scene.xml\">%#</GameSettings>", requiredData );
             addText( inoutFiles, inoutSource, "game/x/data/gamesettings.xml", string( text.view() ) );
             StringBuilder<constant::buffer::kMax512> gameManifest;
-            gameManifest.appendFormat( R"(<ContentPack><Depends pack="common"/><Data kind="gamesettings" asset="%#"/></ContentPack>)", kSettingsGUID );
+            gameManifest.appendFormat( R"(<ContentPack><Depends pack="common"/><Data type="gamesettings" asset="%#"/></ContentPack>)", kSettingsGUID );
             addText( inoutFiles, inoutSource, "game/x/x.pack.xml", string( gameManifest.view() ) );
             StringBuilder<constant::buffer::kMax512> commonManifest;
-            commonManifest.appendFormat( R"(<ContentPack><Data kind="items" asset="%#"/><Data kind="appearance" folder="definitions/appearance"/></ContentPack>)", kItemsGUID );
+            commonManifest.appendFormat( R"(<ContentPack><Data type="items" asset="%#"/><Data type="appearance" folder="definitions/appearance"/></ContentPack>)", kItemsGUID );
             addText( inoutFiles, inoutSource, "common/common.pack.xml", string( commonManifest.view() ) );
             inoutSource._mapGUID.try_emplace( kSettingsGUID, "game/x/data/gamesettings.xml" );
             inoutSource._mapGUID.try_emplace( kItemsGUID, "common/definitions/catalogs/common.items.xml" );
@@ -139,7 +139,7 @@ namespace
             inoutFiles._listGameDomain.push_back( "game/y" );
             addText( inoutFiles, inoutSource, "game/y/data/gamesettings.xml", "<GameSettings startMap=\"game/y/maps/b.scene.xml\" />" );
             StringBuilder<constant::buffer::kMax512> manifest;
-            manifest.appendFormat( R"(<ContentPack><Data kind="gamesettings" asset="%#"/></ContentPack>)", kOtherSettingsGUID );
+            manifest.appendFormat( R"(<ContentPack><Data type="gamesettings" asset="%#"/></ContentPack>)", kOtherSettingsGUID );
             addText( inoutFiles, inoutSource, "game/y/y.pack.xml", string( manifest.view() ) );
             inoutSource._mapGUID.try_emplace( kOtherSettingsGUID, "game/y/data/gamesettings.xml" );
         }
@@ -153,12 +153,12 @@ namespace
         {
             PackCookRules     rules   = Util::makeRules();
             PackEntryCatalog& presets = rules._listEntryCatalog.emplace_back();
-            presets._kind             = "preset";
+            presets._type             = "preset";
             presets._suffix           = ".characterpresets.xml";
             presets._entryElement     = "CharacterAppearance";
             presets._idAttribute      = "id";
             PackEntryCatalog& visuals = rules._listEntryCatalog.emplace_back();
-            visuals._kind             = "visual";
+            visuals._type             = "visual";
             visuals._suffix           = ".itemvisuals.xml";
             visuals._entryElement     = "ItemVisual";
             visuals._idAttribute      = "id";
@@ -167,11 +167,11 @@ namespace
             return rules;
         }
 
-        static void addField( PackCookRules& inoutRules, const utf8* pField, const utf8* pKind )
+        static void addField( PackCookRules& inoutRules, const utf8* pField, const utf8* pType )
         {
             PackEntryIDField& field = inoutRules._listEntryIDField.emplace_back();
             field._field            = pField;
-            field._kind             = pKind;
+            field._type             = pType;
         }
 
         /** @brief 쓰는 프리셋 Farmer(외형 body_farmer → 부모 body_base) · 안 쓰는 Knight 를 둡니다. @p requiredData 는 게임 설정의 줄입니다. */
@@ -287,7 +287,7 @@ SW_TEST_CASE( PackReachabilityTest, CatalogKeysNameEntriesByType )
                                                        "table" ) );
     PackCookRules     rules = Util::makeRules();
     PackEntryCatalog& items = rules._listEntryCatalog.emplace_back();
-    items._kind             = "item";
+    items._type             = "item";
     items._suffix           = ".items.xml";
     items._entryElement     = "Item";
     items._idAttribute      = "id";
@@ -395,14 +395,14 @@ SW_TEST_CASE( PackReachabilityTest, AlwaysCookRulesAreRoots )
     SW_EXPECT_EQUAL( 1u, result._rootCount );
 }
 
-/** @brief [PackReachabilityTest] 게임 설정의 `<RequiredData kind pack>` 이 그 팩의 자리(폴더면 그 아래 전부)를 뿌리로 더하고, 적지 않은 종류는 담지 않는다 */
-SW_TEST_CASE( PackReachabilityTest, RequiredDataAddsTheNamedKindOnly )
+/** @brief [PackReachabilityTest] 게임 설정의 `<RequiredData type pack>` 이 그 팩의 자리(폴더면 그 아래 전부)를 뿌리로 더하고, 적지 않은 종류는 담지 않는다 */
+SW_TEST_CASE( PackReachabilityTest, RequiredDataAddsTheNamedTypeOnly )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
     PackDependencyFiles     files;
     Util::MemorySource source;
-    Util::addGame( files, source, R"(<RequiredData kind="appearance" pack="common"/>)" );
+    Util::addGame( files, source, R"(<RequiredData type="appearance" pack="common"/>)" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
     Util::addText( files, source, "common/definitions/appearance/appearance.itemvisuals.xml", R"(<Visuals><Part mesh="common/models/knight.mesh"/></Visuals>)" );
     Util::addText( files, source, "common/definitions/appearance/appearance.slots.xml", "<Slots/>" );
@@ -430,10 +430,10 @@ SW_TEST_CASE( PackReachabilityTest, ListedPacksAddTheirLinesAndAutomationOnlyPac
         files._bIncludeAutomation = bIncludeAutomation;
         Util::addText( files, source, "game/x/data/gamesettings.xml", "<GameSettings startMap=\"game/x/maps/a.scene.xml\" />" );
         Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
-        Util::addText( files, source, "game/x/x.pack.xml", R"(<ContentPack><Depends pack="game/m"/><Depends pack="game/t" automationOnly="true"/><Data kind="gamesettings" asset="000000000000000000000000000000a1"/></ContentPack>)" );
-        Util::addText( files, source, "game/m/m.pack.xml", R"(<ContentPack><Data kind="crops" owner="m" asset="000000000000000000000000000000c1"/></ContentPack>)" );
+        Util::addText( files, source, "game/x/x.pack.xml", R"(<ContentPack><Depends pack="game/m"/><Depends pack="game/t" automationOnly="true"/><Data type="gamesettings" asset="000000000000000000000000000000a1"/></ContentPack>)" );
+        Util::addText( files, source, "game/m/m.pack.xml", R"(<ContentPack><Data type="crops" owner="m" asset="000000000000000000000000000000c1"/></ContentPack>)" );
         Util::addText( files, source, "game/m/data/crops.xml", "<Crops/>" );
-        const string automationPackManifest = R"(<ContentPack automationOnly="true"><Data kind="benchscene" asset="000000000000000000000000000000d1"/></ContentPack>)";
+        const string automationPackManifest = R"(<ContentPack automationOnly="true"><Data type="benchscene" asset="000000000000000000000000000000d1"/></ContentPack>)";
         if ( bIncludeAutomation )
         {
             Util::addText( files, source, "game/t/t.pack.xml", automationPackManifest );
@@ -470,7 +470,7 @@ SW_TEST_CASE( PackReachabilityTest, DLCDoesNotChangeTheBaseGame )
         Util::addGame( files, source, "" );
         files._listDomain = { "common", "game/x", "dlc/winter" };
         Util::addText( files, source, "game/x/maps/a.scene.xml", pSceneText );
-        Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data kind="crops" owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
+        Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data type="crops" owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
         Util::addText( files, source, "dlc/winter/data/crops.xml", pDLCText );
         source._mapGUID.try_emplace( "000000000000000000000000000000c1", "dlc/winter/data/crops.xml" );
         Util::addBinary( files, "common/models/shared.mesh" );
@@ -515,7 +515,7 @@ SW_TEST_CASE( PackReachabilityTest, DLCFilesFollowTheGameRulesOfTheSameRelativeP
     Util::addGame( files, source, "" );
     files._listDomain = { "common", "game/x", "dlc/winter" };
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
-    Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data kind="crops" owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
+    Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data type="crops" owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
     Util::addText( files, source, "dlc/winter/data/crops.xml", "<Crops/>" );
     source._mapGUID.try_emplace( "000000000000000000000000000000c1", "dlc/winter/data/crops.xml" );
     Util::addText( files, source, "dlc/winter/maps/ice/cave.scene.xml", R"(<Scene><Entity mesh="dlc/winter/models/icicle.mesh"/></Scene>)" );
@@ -550,7 +550,7 @@ SW_TEST_CASE( PackReachabilityTest, DLCUsesOnlyReleasedBaseAssets )
     Util::addGame( files, source, "" );
     files._listDomain = { "common", "game/x", "dlc/winter" };
     Util::addText( files, source, "game/x/maps/a.scene.xml", R"(<Scene><Entity mesh="common/models/shared.mesh"/><Entity mesh="common/models/extra.mesh"/></Scene>)" );
-    Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data kind="crops" owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
+    Util::addText( files, source, "dlc/winter/winter.pack.xml", R"(<ContentPack dlcAppID="10"><Data type="crops" owner="winter" asset="000000000000000000000000000000c1"/></ContentPack>)" );
     Util::addText( files, source, "dlc/winter/data/crops.xml", R"(<Crops><Part mesh="common/models/shared.mesh"/></Crops>)" );
     source._mapGUID.try_emplace( "000000000000000000000000000000c1", "dlc/winter/data/crops.xml" );
     Util::addBinary( files, "common/models/shared.mesh" );
@@ -571,16 +571,16 @@ SW_TEST_CASE( PackReachabilityTest, DLCUsesOnlyReleasedBaseAssets )
 }
 
 /** @brief [PackReachabilityTest] 의존 팩의 매니페스트가 적지 않은 필수 데이터 종류는 자리를 모르므로 쿠킹 오류다 */
-SW_TEST_CASE( PackReachabilityTest, UnknownRequiredDataKindIsAnError )
+SW_TEST_CASE( PackReachabilityTest, UnknownRequiredDataTypeIsAnError )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
     PackDependencyFiles     files;
     Util::MemorySource source;
-    Util::addGame( files, source, R"(<RequiredData kind="quests" pack="common"/>)" );
+    Util::addGame( files, source, R"(<RequiredData type="quests" pack="common"/>)" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
 
-    SW_EXPECT_LOG( "PackReachability.RequiredDataKindUnknown" );
+    SW_EXPECT_LOG( "PackReachability.RequiredDataTypeUnknown" );
     PackDependencySet result;
     SW_EXPECT_FALSE( Util::collect( params, Util::makeRules(), files, source, result ) );
 }
@@ -649,9 +649,9 @@ SW_TEST_CASE( PackReachabilityTest, DeclarationTablesOfEveryDomainAreRoots )
     PackDependencyFiles     files;
     Util::MemorySource source;
     files._listDomain = { "engine", "common", "game/x" };
-    Util::addText( files, source, "engine/engine.pack.xml", R"(<ContentPack><Data kind="tags" asset="000000000000000000000000000000e1"/></ContentPack>)" );
+    Util::addText( files, source, "engine/engine.pack.xml", R"(<ContentPack><Data type="tags" asset="000000000000000000000000000000e1"/></ContentPack>)" );
     Util::addText( files, source, "game/x/x.pack.xml",
-                   R"(<ContentPack><Data kind="tags" asset="000000000000000000000000000000e2"/><Data kind="flags" asset="000000000000000000000000000000e3"/></ContentPack>)" );
+                   R"(<ContentPack><Data type="tags" asset="000000000000000000000000000000e2"/><Data type="flags" asset="000000000000000000000000000000e3"/></ContentPack>)" );
     Util::addText( files, source, "engine/definitions/catalogs/engine.tags.xml", "<TagTable/>" );
     Util::addText( files, source, "game/x/data/tags.xml", "<TagTable/>" );
     Util::addText( files, source, "game/x/data/flags.xml", "<FlagTable/>" );
@@ -669,7 +669,7 @@ SW_TEST_CASE( PackReachabilityTest, DeclarationTablesOfEveryDomainAreRoots )
     SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "game/y/data/tags.xml" ) ) );
 
     // 공용 매니페스트가 적은 표가 있지만 제외 규칙이 뺐다
-    Util::addText( files, source, "common/common.pack.xml", R"(<ContentPack><Data kind="flags" asset="000000000000000000000000000000e4"/></ContentPack>)" );
+    Util::addText( files, source, "common/common.pack.xml", R"(<ContentPack><Data type="flags" asset="000000000000000000000000000000e4"/></ContentPack>)" );
     files._uniqueExisting.insert( "common/definitions/catalogs/common.flags.xml" );
     source._mapGUID.try_emplace( "000000000000000000000000000000e4", "common/definitions/catalogs/common.flags.xml" );
     SW_EXPECT_LOG( "PackReachability.DeclarationTableExcluded" );
@@ -786,7 +786,7 @@ SW_TEST_CASE( PackReachabilityTest, RequiredDataCatalogIsWhole )
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
     PackDependencyFiles     files;
     Util::MemorySource source;
-    EntryUtil::addCatalogs( files, source, R"(<RequiredData kind="appearance" pack="common"/>)", R"(<Scene><Component _presetID="Farmer"/></Scene>)" );
+    EntryUtil::addCatalogs( files, source, R"(<RequiredData type="appearance" pack="common"/>)", R"(<Scene><Component _presetID="Farmer"/></Scene>)" );
 
     PackDependencySet result;
     SW_REQUIRE_TRUE( Util::collect( params, EntryUtil::makeRules(), files, source, result ) );
@@ -881,10 +881,10 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesMergeAfterTheEngineRules )
     maps._listPattern.push_back( "game/x/levels/**" );
     PackEntryIDField& villagers = game._listEntryIDField.emplace_back();
     villagers._field            = "_listVillagerPreset";
-    villagers._kind             = "preset";
+    villagers._type             = "preset";
     PackEntryIDField& body      = game._listEntryIDField.emplace_back();
     body._field                 = "body"; // 엔진 칸과 같은 이름
-    body._kind                  = "preset";
+    body._type                  = "preset";
 
     SW_REQUIRE_TRUE( rules.mergeGameRules( vector<string>{ "game/x/" }, game ) );
     SW_REQUIRE_EQUAL( size_t( 3 ), rules._listAlwaysCook.size() );
@@ -898,7 +898,7 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesMergeAfterTheEngineRules )
     SW_REQUIRE_EQUAL( size_t( 4 ), rules._listEntryIDField.size() );
     SW_EXPECT_FALSE( rules._listEntryIDField[1]._scope.isApplicableTo( "game/x/data/a.xml" ) ); // 엔진 body 칸은 이 게임 팩에서 물러난다
     SW_EXPECT_EQUAL( string( "_listVillagerPreset" ), rules._listEntryIDField[2]._field );
-    SW_EXPECT_EQUAL( string( "preset" ), rules._listEntryIDField[3]._kind );
+    SW_EXPECT_EQUAL( string( "preset" ), rules._listEntryIDField[3]._type );
 
     SW_REQUIRE_TRUE( rules.mergeGameRules( vector<string>{ "game/x" }, game ) ); // 같은 게임을 다시 합쳐도 늘지 않는다
     SW_EXPECT_EQUAL( size_t( 3 ), rules._listAlwaysCook.size() );
@@ -1073,7 +1073,7 @@ SW_TEST_CASE( PackReachabilityTest, AssetLayerFilesAreRoots )
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
-    Util::addText( files, source, "game/x/layers/zones/engine/environment/default.surfacekinds.xml", R"(<SurfaceKindCatalog><Kind name="Ice" _zoneProfile="game/x/zones/ice.zone.xml"/></SurfaceKindCatalog>)" );
+    Util::addText( files, source, "game/x/layers/zones/engine/environment/default.surfacekinds.xml", R"(<SurfaceTypeCatalog><Kind name="Ice" _zoneProfile="game/x/zones/ice.zone.xml"/></SurfaceTypeCatalog>)" );
     Util::addText( files, source, "game/x/zones/ice.zone.xml", "<Zone/>" );
     Util::addText( files, source, "game/x/zones/unused.zone.xml", "<Zone/>" );
     files._listGameLayerRoot.emplace_back().push_back( "game/x/layers/zones" );

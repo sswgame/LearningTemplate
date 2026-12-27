@@ -217,13 +217,13 @@ namespace sw
         if ( linkGameAPI( gameLibrary ) == false )
         {
             _gameAPI = {};
-            return unexpected( Error{ ErrorKind::Unsupported, "the game API table could not be bound (see the log)" } );
+            return unexpected( Error{ ErrorType::Unsupported, "the game API table could not be bound (see the log)" } );
         }
 
         if ( createGameInstance() == false )
         {
             _gameAPI = {};
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the game instance could not be created (see the log)" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "the game instance could not be created (see the log)" } );
         }
 
         restoreGameState();

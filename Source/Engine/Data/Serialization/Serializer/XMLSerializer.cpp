@@ -503,21 +503,21 @@ namespace sw
                     const bool         bSkipsEmpty = prop._metadata->hasFlag( PropertyMetadataFlag::kSkipIfEmpty ) && context.shouldWriteEmptyValues() == false;
                     switch ( PropertySerializer::classifyProperty( prop ) )
                     {
-                        case PropertyFieldKind::BitField:
-                        case PropertyFieldKind::KeyUnitDuration:
+                        case PropertyFieldCategory::BitField:
+                        case PropertyFieldCategory::KeyUnitDuration:
                         {
                             // 불리언 글 · 칸의 `Units` 로 센 수다(`formatPropertyText`).
                             backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatPropertyText( prop, instance, context ).c_str() );
                             break;
                         }
-                        case PropertyFieldKind::Optional:
+                        case PropertyFieldCategory::Optional:
                         {
                             // optional 은 원소를 속성 하나로 쓰고, 빈 값은 쓰지 않는다(읽기가 없는 속성을 빈 값으로 받는다).
                             if ( PropertySerializer::isOptionalEmpty( prop, instance ) == false )
                                 backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatPropertyText( prop, instance, context ).c_str() );
                             break;
                         }
-                        case PropertyFieldKind::Container:
+                        case PropertyFieldCategory::Container:
                         {
                             // 프로퍼티 이름이 곧 컨테이너 요소다. 그 안에 원소들이 들어간다.
                             if ( bSkipsEmpty && prop._container._pWrapper->getSize( propValue.get() ) == 0 )
@@ -529,7 +529,7 @@ namespace sw
                             backend.endMap();
                             break;
                         }
-                        case PropertyFieldKind::Value:
+                        case PropertyFieldCategory::Value:
                         {
                             const TypeInfo* pNestedType = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
                             if ( pNestedType != nullptr )
@@ -557,13 +557,13 @@ namespace sw
             {
                 switch ( PropertySerializer::classifyProperty( prop ) )
                 {
-                    case PropertyFieldKind::BitField:
-                    case PropertyFieldKind::Optional:
-                    case PropertyFieldKind::KeyUnitDuration:
+                    case PropertyFieldCategory::BitField:
+                    case PropertyFieldCategory::Optional:
+                    case PropertyFieldCategory::KeyUnitDuration:
                         return false;
-                    case PropertyFieldKind::Container:
+                    case PropertyFieldCategory::Container:
                         return true;
-                    case PropertyFieldKind::Value:
+                    case PropertyFieldCategory::Value:
                         return ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) != nullptr;
                 }
                 return false;
@@ -683,7 +683,7 @@ namespace sw
                         return;
                     // 비트필드는 그 비트만 쓴다. 불리언이 아닌 글("ture")은 false 로 삼키지 않고 실패로 남긴다.
                     // 비트필드 · 시간 길이 칸(칸의 `Units` 로 읽는다) · optional 칸(원소 하나)은 칸째 읽기를 탄다.
-                    const bool bWholeField = PropertySerializer::classifyProperty( prop ) != PropertyFieldKind::Value;
+                    const bool bWholeField = PropertySerializer::classifyProperty( prop ) != PropertyFieldCategory::Value;
                     const bool bApplied    = bWholeField ? PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, stringValue, _context )
                                                          : SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ pPropPointer }, prop._typeName, prop.findValueBinding(), stringValue, _context );
                     _session.finishField( bApplied ? FieldReadResult::Read : FieldReadResult::FieldFailed, [&]
@@ -717,9 +717,9 @@ namespace sw
                         return ReflectVisitFlow::Continue;
                     }
                     // 원소로 적힌 칸(`isElementProperty`)만 따로 읽고, 나머지는 속성 하나다(optional 은 없으면 빈 값 — `applyPropertyDefault`).
-                    const PropertyFieldKind kind        = PropertySerializer::classifyProperty( prop );
-                    const TypeInfo* const   pNestedType = kind == PropertyFieldKind::Value ? ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) : nullptr;
-                    if ( kind == PropertyFieldKind::Container )
+                    const PropertyFieldCategory category    = PropertySerializer::classifyProperty( prop );
+                    const TypeInfo* const       pNestedType = category == PropertyFieldCategory::Value ? ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context ) : nullptr;
+                    if ( category == PropertyFieldCategory::Container )
                         state.readContainerProperty( prop );
                     else if ( pNestedType != nullptr )
                         state.readNestedProperty( prop, *pNestedType );

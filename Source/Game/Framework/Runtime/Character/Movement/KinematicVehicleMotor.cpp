@@ -102,7 +102,7 @@ namespace sw
             _velocity._z += forward._z * _settings._boost._impulse;
         }
         _boost.extendTo( duration );
-        pushEvent( KinematicVehicleEvent::Kind::BoostStarted, source );
+        pushEvent( KinematicVehicleEvent::Type::BoostStarted, source );
     }
 
     void KinematicVehicleMotor::launch( float32 verticalSpeed, float32 glideGravity )
@@ -112,7 +112,7 @@ namespace sw
         _velocity._y  = verticalSpeed;
         _glideGravity = glideGravity;
         _bAirborne    = SW_TRUE;
-        pushEvent( KinematicVehicleEvent::Kind::LeftGround, 0 );
+        pushEvent( KinematicVehicleEvent::Type::LeftGround, 0 );
     }
 
     void KinematicVehicleMotor::update( const KinematicVehicleInput& input, const StepSeconds step )
@@ -201,7 +201,7 @@ namespace sw
 
         // 8) 부스트 시간.
         if ( _boost.update( step ) )
-            pushEvent( KinematicVehicleEvent::Kind::BoostEnded, 0 );
+            pushEvent( KinematicVehicleEvent::Type::BoostEnded, 0 );
 
         // 9) 위치 · 위아래.
         _position._x += _velocity._x * deltaTime;
@@ -370,7 +370,7 @@ namespace sw
             {
                 _driftDirection = steerSign;
                 _driftCharge    = 0.0f;
-                pushEvent( KinematicVehicleEvent::Kind::DriftStarted, steerSign );
+                pushEvent( KinematicVehicleEvent::Type::DriftStarted, steerSign );
             }
             return;
         }
@@ -388,13 +388,13 @@ namespace sw
         _driftCharge += deltaTime;
         const int32 tier = getDriftTier();
         if ( tier > previousTier )
-            pushEvent( KinematicVehicleEvent::Kind::DriftTierReached, tier );
+            pushEvent( KinematicVehicleEvent::Type::DriftTierReached, tier );
 
         _nitroGauge.add( drift._nitroFillPerSecond * deltaTime );
         while ( _nitroCount < drift._maxNitroCount && _nitroGauge.takeOne() )
         {
             ++_nitroCount;
-            pushEvent( KinematicVehicleEvent::Kind::NitroCharged, _nitroCount );
+            pushEvent( KinematicVehicleEvent::Type::NitroCharged, _nitroCount );
         }
         if ( _nitroCount >= drift._maxNitroCount )
             _nitroGauge.reset(); // 가득이면 쓸 때까지 더 차지 않는다. 눈금은 `getNitroGauge` 가 1 로 보인다
@@ -410,10 +410,10 @@ namespace sw
         const int32 tier = bReward && _settings._boost._bEnabled ? getDriftTier() : 0;
         _driftDirection  = 0;
         _driftCharge     = 0.0f;
-        pushEvent( KinematicVehicleEvent::Kind::DriftEnded, tier );
+        pushEvent( KinematicVehicleEvent::Type::DriftEnded, tier );
         if ( tier > 0 )
         {
-            pushEvent( KinematicVehicleEvent::Kind::MiniTurbo, tier );
+            pushEvent( KinematicVehicleEvent::Type::MiniTurbo, tier );
             startBoost( _settings._drift._arrMiniTurboBoost[tier - 1], tier );
         }
     }
@@ -428,14 +428,14 @@ namespace sw
             {
                 _velocity._y = air._jumpSpeed;
                 _bAirborne   = SW_TRUE;
-                pushEvent( KinematicVehicleEvent::Kind::Jumped, 0 );
+                pushEvent( KinematicVehicleEvent::Type::Jumped, 0 );
             }
             else if ( _position._y - groundHeight > _settings._groundSnapDistance )
             {
                 // 턱 너머로 땅이 꺼졌다 — 앞으로 날아간다.
                 _velocity._y = 0.0f;
                 _bAirborne   = SW_TRUE;
-                pushEvent( KinematicVehicleEvent::Kind::LeftGround, 0 );
+                pushEvent( KinematicVehicleEvent::Type::LeftGround, 0 );
             }
             else
             {
@@ -453,7 +453,7 @@ namespace sw
             _velocity._y  = 0.0f;
             _bAirborne    = SW_FALSE;
             _glideGravity = 0.0f;
-            pushEvent( KinematicVehicleEvent::Kind::Landed, 0 );
+            pushEvent( KinematicVehicleEvent::Type::Landed, 0 );
         }
     }
 
@@ -479,7 +479,7 @@ namespace sw
         updateForwardSpeed( input, deltaTime, speed );
         speed += _settings._inertia.computeAlongAcceleration( speed, here._tangent._y, _settings._rail._rollingResistance, deltaTime ) * deltaTime;
         if ( _boost.update( step ) )
-            pushEvent( KinematicVehicleEvent::Kind::BoostEnded, 0 );
+            pushEvent( KinematicVehicleEvent::Type::BoostEnded, 0 );
 
         float32 distance = _railDistance + speed * deltaTime;
         if ( _pRail->isClosed() )
@@ -490,7 +490,7 @@ namespace sw
         {
             distance = MathUtil::clamp( distance, 0.0f, _pRail->getLength() );
             if ( distance != _railDistance ) // 끝에 닿은 걸음에만 — 끝에 서 있는 동안은 다시 알리지 않는다
-                pushEvent( KinematicVehicleEvent::Kind::RailEnded, distance > 0.0f ? 1 : -1 );
+                pushEvent( KinematicVehicleEvent::Type::RailEnded, distance > 0.0f ? 1 : -1 );
             speed = 0.0f;
         }
         _railDistance              = distance;
@@ -503,10 +503,10 @@ namespace sw
         _bAirborne = SW_FALSE;
     }
 
-    void KinematicVehicleMotor::pushEvent( KinematicVehicleEvent::Kind kind, int32 value )
+    void KinematicVehicleMotor::pushEvent( KinematicVehicleEvent::Type type, int32 value )
     {
         KinematicVehicleEvent event;
-        event._kind  = kind;
+        event._type  = type;
         event._value = value;
         _eventBuffer.push( event );
     }

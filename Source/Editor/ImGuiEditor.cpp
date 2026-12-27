@@ -257,8 +257,8 @@ namespace sw::editor
             }
 
             /** @brief 뷰의 렌더 타깃 핸들 · 크기 · 창 안 자리를 호스트 형식으로 씁니다. @p pView 가 없으면 빈 값이며, 이번 프레임에 그 뷰를 그리지 않았다는 뜻입니다. */
-            /** @brief 게임 스레드 쪽 — 넘긴 UI 프레임이 뷰 @p kind 를 요청했으면 그 렌더 타깃과 그린 자리를 @p pOutTarget 에 씁니다(아니면 빈 값). */
-            static void writeViewport( const SubsystemCollection* pScope, EditorViewKind kind, ViewportTarget* pOutTarget )
+            /** @brief 게임 스레드 쪽 — 넘긴 UI 프레임이 뷰 @p type 를 요청했으면 그 렌더 타깃과 그린 자리를 @p pOutTarget 에 씁니다(아니면 빈 값). */
+            static void writeViewport( const SubsystemCollection* pScope, EditorViewType type, ViewportTarget* pOutTarget )
             {
                 if ( pOutTarget == nullptr )
                     return;
@@ -267,10 +267,10 @@ namespace sw::editor
                     return;
                 const EditorRenderViewSubsystem& views = pScope->get<EditorRenderViewSubsystem>();
                 const EditorUIFrameOutput        frame = views.getPublishedUIFrame();
-                if ( frame.isViewRequested( kind ) == false )
+                if ( frame.isViewRequested( type ) == false )
                     return;
-                const EditorViewTarget&              view = views.getViewTarget( kind );
-                const EditorUIFrameOutput::ViewMark& mark = frame._arrView[kind];
+                const EditorViewTarget&              view = views.getViewTarget( type );
+                const EditorUIFrameOutput::ViewMark& mark = frame._arrView[type];
                 pOutTarget->_renderTarget                 = view._renderTarget;
                 pOutTarget->_width                        = view._width;
                 pOutTarget->_height                       = view._height;
@@ -1079,12 +1079,12 @@ namespace sw::editor
 
     void ImGuiEditor::getGameViewport( ViewportTarget* pOutTarget ) const
     {
-        ImGuiEditorInternal::writeViewport( _editorScope.get(), EditorViewKind::Game, pOutTarget );
+        ImGuiEditorInternal::writeViewport( _editorScope.get(), EditorViewType::Game, pOutTarget );
     }
 
     void ImGuiEditor::getSceneViewport( ViewportTarget* pOutTarget ) const
     {
-        ImGuiEditorInternal::writeViewport( _editorScope.get(), EditorViewKind::Scene, pOutTarget );
+        ImGuiEditorInternal::writeViewport( _editorScope.get(), EditorViewType::Scene, pOutTarget );
     }
 
     uint32 ImGuiEditor::getPreviewSceneViews( PreviewSceneView* pOutView, uint32 capacity ) const
@@ -1199,8 +1199,8 @@ namespace sw::editor
     }
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
-    SW_DEFINE_EDITOR_EXTENSION_KIND( EditorFrameStepRegistration )
-    SW_DEFINE_EDITOR_EXTENSION_KIND( EditorGameStepRegistration )
+    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorFrameStepRegistration )
+    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorGameStepRegistration )
 } // namespace sw::editor
 
 // ==============================================================================

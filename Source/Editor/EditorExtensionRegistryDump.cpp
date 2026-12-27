@@ -31,7 +31,7 @@ namespace sw::editor
                 using Registry = NamedEntryRegistry<TRegistration>;
                 for ( uint32 index = 0; index < Registry::getCount(); ++index )
                 {
-                    SW_LOG_INFO_ID( "EditorExtensionRegistryDump.EditorExtensionRegistry", "EditorExtensionRegistry|%#|%#", TRegistration::kKindName, Registry::getAt( index )._pID );
+                    SW_LOG_INFO_ID( "EditorExtensionRegistryDump.EditorExtensionRegistry", "EditorExtensionRegistry|%#|%#", TRegistration::kTypeName, Registry::getAt( index )._pID );
                 }
             }
         };

@@ -226,28 +226,28 @@ SW_TEST_CASE( MeshModifierSweepTest, BendWithoutAnAngleIsIdentity )
 }
 
 // 범위 시각화 종류는 선언이 적는다(`withRange`) — 이름 · 힌트 글로 짐작하지 않는다. 값 종류와 맞지 않는 종류는 선언이 받지 않는다.
-SW_TEST_CASE( MeshModifierSweepTest, RangeKindIsDeclaredNotGuessed )
+SW_TEST_CASE( MeshModifierSweepTest, RangeTypeIsDeclaredNotGuessed )
 {
     MeshModifierStack stack;
     MeshModifierSweepTestUtil::makeStack( stack, "bend" );
-    vector<ModifierRangeKind> listKind;
+    vector<ModifierRangeType> listType;
     for ( const MeshModifierParamDef& def : stack.findModifier( 0 )->getParamDefs() )
     {
-        listKind.push_back( def._rangeKind );
+        listType.push_back( def._rangeType );
     }
-    SW_EXPECT_TRUE( VectorUtil::contains( listKind, ModifierRangeKind::Direction ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( listKind, ModifierRangeKind::LowerLimit ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( listKind, ModifierRangeKind::UpperLimit ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listType, ModifierRangeType::Direction ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listType, ModifierRangeType::LowerLimit ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listType, ModifierRangeType::UpperLimit ) );
 
     const MeshModifierParamDef named{
         "Radius",
-        MeshModifierParamKind::Float,
+        MeshModifierParamType::Float,
         { 0.0f, 1.0f },
         float3{ 0.0f, 0.0f, 0.0f }
     };
-    SW_EXPECT_TRUE( named._rangeKind == ModifierRangeKind::None );                          // 이름이 `Radius` 여도 선언하지 않으면 그리지 않는다
-    SW_EXPECT_FALSE( named.withRange( ModifierRangeKind::Center ).hasAcceptedRangeKind() ); // 중심은 Vector3 다
-    SW_EXPECT_TRUE( named.withRange( ModifierRangeKind::Radius ).hasAcceptedRangeKind() );
+    SW_EXPECT_TRUE( named._rangeType == ModifierRangeType::None );                          // 이름이 `Radius` 여도 선언하지 않으면 그리지 않는다
+    SW_EXPECT_FALSE( named.withRange( ModifierRangeType::Center ).hasAcceptedRangeType() ); // 중심은 Vector3 다
+    SW_EXPECT_TRUE( named.withRange( ModifierRangeType::Radius ).hasAcceptedRangeType() );
 }
 
 // 비틀기는 주축을 도는 회전이라 주축 좌표와 축에서의 거리가 그대로다.
@@ -300,26 +300,26 @@ SW_TEST_CASE( MeshModifierSweepTest, CollisionDeformPushesOutOfEachShape )
 // GPU 종류 번호는 등록이 정한다: 번호마다 등록이 정확히 하나이고(셰이더 switch 가 번호로 가른다), 만든 모디파이어가 그 번호를 들며,
 // supportsGPU 를 재정의한 모디파이어(Displace Limits)도 번호가 있다(없으면 make 가 조용히 CPU 로 떨어진다).
 // 묶음(카테고리 Group — Deformable · World Warp)은 제 기록 없이 하위 스택을 잇는 것이라 번호가 없다.
-SW_TEST_CASE( MeshModifierSweepTest, GPUKindsAreClaimedOncePerRegistration )
+SW_TEST_CASE( MeshModifierSweepTest, GPUTypesAreClaimedOncePerRegistration )
 {
     vector<const MeshModifierRegistration*> listRegistration;
     MeshModifierRegistry::getRegistrations( listRegistration );
-    vector<uint32> listClaimCount( MeshModifierGPUProgram::getKindCount(), 0u );
+    vector<uint32> listClaimCount( MeshModifierGPUProgram::getTypeCount(), 0u );
     for ( const MeshModifierRegistration* pRegistration : listRegistration )
     {
         const unique_ptr<MeshModifier> modifier = MeshModifierRegistry::create( pRegistration->_pID );
         SW_REQUIRE_TRUE( modifier != nullptr );
-        const optional<uint32> kind = modifier->getGPUKind();
-        SW_EXPECT_TRUE_MSG( kind.has_value() == pRegistration->_gpuKind.has_value(), pRegistration->_pID );
+        const optional<uint32> type = modifier->getGPUType();
+        SW_EXPECT_TRUE_MSG( type.has_value() == pRegistration->_gpuType.has_value(), pRegistration->_pID );
         const bool bGroup = string_view( pRegistration->_pCategory ) == "Group";
         if ( modifier->supportsGPU() && bGroup == false )
-            SW_EXPECT_TRUE_MSG( kind.has_value(), pRegistration->_pID );
-        if ( pRegistration->_gpuKind.has_value() )
+            SW_EXPECT_TRUE_MSG( type.has_value(), pRegistration->_pID );
+        if ( pRegistration->_gpuType.has_value() )
         {
-            const bool bInRange = *pRegistration->_gpuKind < listClaimCount.size();
+            const bool bInRange = *pRegistration->_gpuType < listClaimCount.size();
             SW_EXPECT_TRUE_MSG( bInRange, pRegistration->_pID );
             if ( bInRange )
-                ++listClaimCount[*pRegistration->_gpuKind];
+                ++listClaimCount[*pRegistration->_gpuType];
         }
     }
     for ( const uint32 claimCount : listClaimCount )
@@ -383,7 +383,7 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, SetTargetRefusesWhenUnsaved )
 
     const expected<void> refused = session.setTargetData( GameObjectHandle{}, "test/procedural_b.mesh", makeTriangleData() );
     SW_REQUIRE_FALSE( refused.has_value() );
-    SW_EXPECT_TRUE( refused.error().kind() == ErrorKind::AlreadyExists );
+    SW_EXPECT_TRUE( refused.error().type() == ErrorType::AlreadyExists );
     SW_EXPECT_EQUAL( string( "test/procedural_a.mesh" ), session.getMeshPath() );
     SW_EXPECT_EQUAL( 1, session.getStack().getModifierCount() );
     SW_EXPECT_TRUE( session.getUndoStack().canUndo() );
@@ -476,17 +476,17 @@ SW_TEST_CASE( MeshModifierParamEditTest, ListActionWorksOnWholeRows )
     using Edit = MeshModifierParamUtil;
     using Util = MeshModifierSweepTestUtil;
     vector<float32> list{ 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f }; // 행 3 개(stride 2)
-    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::MoveUp, 1 }, list, Edit::kUnlimitedCount, 2 ) );
+    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionType::MoveUp, 1 }, list, Edit::kUnlimitedCount, 2 ) );
     SW_EXPECT_TRUE( Util::isSameList( list, { 3.0f, 4.0f, 1.0f, 2.0f, 5.0f, 6.0f } ) );
-    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::MoveDown, 1 }, list, Edit::kUnlimitedCount, 2 ) );
+    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionType::MoveDown, 1 }, list, Edit::kUnlimitedCount, 2 ) );
     SW_EXPECT_TRUE( Util::isSameList( list, { 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
-    SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionKind::MoveDown, 2 }, list, Edit::kUnlimitedCount, 2 ) ); // 마지막 행
-    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::Duplicate, 0 }, list, Edit::kUnlimitedCount, 2 ) );
+    SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionType::MoveDown, 2 }, list, Edit::kUnlimitedCount, 2 ) ); // 마지막 행
+    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionType::Duplicate, 0 }, list, Edit::kUnlimitedCount, 2 ) );
     SW_EXPECT_TRUE( Util::isSameList( list, { 3.0f, 4.0f, 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
-    SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionKind::Duplicate, 0 }, list, 4, 2 ) ); // 행 4 개로 상한에 찼다
-    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::Remove, 1 }, list, Edit::kUnlimitedCount, 2 ) );
+    SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionType::Duplicate, 0 }, list, 4, 2 ) ); // 행 4 개로 상한에 찼다
+    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionType::Remove, 1 }, list, Edit::kUnlimitedCount, 2 ) );
     SW_EXPECT_TRUE( Util::isSameList( list, { 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
-    SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionKind::Remove, 3 }, list, Edit::kUnlimitedCount, 2 ) ); // 범위 밖
+    SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionType::Remove, 3 }, list, Edit::kUnlimitedCount, 2 ) ); // 범위 밖
     SW_EXPECT_EQUAL( size_t{ 6 }, list.size() );
 }
 

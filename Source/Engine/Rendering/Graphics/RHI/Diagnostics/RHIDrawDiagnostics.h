@@ -68,8 +68,8 @@ namespace sw
          * @param mismatchMask 셰이더가 읽는데 쓰지 않은 칸과 블록 밖에 쓴 칸의 비트(`RHIRootConstants::consumeForDraw`)
          */
         void reportRootConstantsMismatch( const utf8* pOperation, uint32 requiredDwords, uint32 writtenMask, uint32 mismatchMask ) const;
-        /** @brief 슬롯(@p pKind — "b" · "t" · "u")에 건 번호가 등록되지 않아(해제했거나 다른 종류의 번호다) 그 칸을 비운 채 그립니다. 백엔드가 낼 때 판정한다. */
-        void reportDescriptorNotRegistered( const utf8* pKind, uint32 slot, RHIDescriptorIndex index ) const;
+        /** @brief 슬롯(@p pType — "b" · "t" · "u")에 건 번호가 등록되지 않아(해제했거나 다른 종류의 번호다) 그 칸을 비운 채 그립니다. 백엔드가 낼 때 판정한다. */
+        void reportDescriptorNotRegistered( const utf8* pType, uint32 slot, RHIDescriptorIndex index ) const;
         /** @brief 인덱스 드로우에 인덱스 버퍼를 걸지 않아 그 드로우를 버렸음을 알립니다(다섯 백엔드가 같다 — 앞 드로우의 인덱스 버퍼로 그리지 않는다). */
         void reportIndexBufferUnbound() const;
         /** @brief 인덱스 드로우에 건 인덱스 버퍼가 해제돼 핸들로 찾을 수 없어 그 드로우를 버렸음을 알립니다. */

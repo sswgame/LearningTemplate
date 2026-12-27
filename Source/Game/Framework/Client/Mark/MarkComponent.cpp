@@ -44,28 +44,28 @@ namespace sw
             static constexpr float4 kHelpColor{ 0.3f, 0.9f, 0.4f, 1.0f };
             static constexpr float4 kItemColor{ 0.9f, 0.8f, 0.3f, 1.0f };
 
-            static float4 getColor( PingKind kind )
+            static float4 getColor( PingType type )
             {
-                switch ( kind )
+                switch ( type )
                 {
-                    case PingKind::Enemy:
+                    case PingType::Enemy:
                     {
                         return kEnemyColor;
                     }
-                    case PingKind::Danger:
+                    case PingType::Danger:
                     {
                         return kDangerColor;
                     }
-                    case PingKind::Move:
+                    case PingType::Move:
                     {
                         return kMoveColor;
                     }
-                    case PingKind::Item:
+                    case PingType::Item:
                     {
                         return kItemColor;
                     }
-                    case PingKind::Help:
-                    case PingKind::Count:
+                    case PingType::Help:
+                    case PingType::Count:
                     {
                         break;
                     }
@@ -153,7 +153,7 @@ namespace sw
         const GameObjectManager* const pManager = findManager();
         const GameObject* const        pTarget  = pManager != nullptr && target.isValid() ? pManager->resolveGameObject( target ) : nullptr;
         const bool                     bEnemy   = pTarget != nullptr && CoopGroupComponent::isAlly( getOwner(), *pTarget ) == false;
-        return position.has_value() && markAt( bEnemy ? PingKind::Enemy : PingKind::Move, *position, bEnemy ? target : GameObjectHandle{} );
+        return position.has_value() && markAt( bEnemy ? PingType::Enemy : PingType::Move, *position, bEnemy ? target : GameObjectHandle{} );
     }
 
     bool MarkComponent::isSpotHeld() const
@@ -180,7 +180,7 @@ namespace sw
         // 같은 대상을 다시 세우면 거두므로(핑의 토글) 이미 단 적은 건너뛴다.
         if ( bNothing || hasTargetMark( target ) )
             return;
-        (void)markAt( PingKind::Enemy, *position, target ); // 도배 제한이면 다음 틱에 다시 본다
+        (void)markAt( PingType::Enemy, *position, target ); // 도배 제한이면 다음 틱에 다시 본다
     }
 
     bool MarkComponent::hasTargetMark( const GameObjectHandle& target ) const
@@ -212,7 +212,7 @@ namespace sw
             vector<CoopPing> listOwn;
             for ( const Mark& mark : _board.getMarks() )
             {
-                listOwn.push_back( CoopPing{ mark._position, mark._kind, mark._target } );
+                listOwn.push_back( CoopPing{ mark._position, mark._type, mark._target } );
             }
             pGroup->setHostMarks( std::move( listOwn ) );
         }
@@ -223,20 +223,20 @@ namespace sw
         rebuildMarkers( manager );
     }
 
-    bool MarkComponent::markAhead( const string& kindName )
+    bool MarkComponent::markAhead( const string& typeName )
     {
-        const optional<PingKind> kind = tryParseEnum<PingKind>( kindName.c_str() );
-        if ( kind.has_value() == false || *kind == PingKind::Count )
+        const optional<PingType> type = tryParseEnum<PingType>( typeName.c_str() );
+        if ( type.has_value() == false || *type == PingType::Count )
             return false;
-        return placeAhead( *kind );
+        return placeAhead( *type );
     }
 
-    bool MarkComponent::placeAhead( PingKind kind )
+    bool MarkComponent::placeAhead( PingType type )
     {
         GameObjectHandle       target;
         const optional<float3> position = findAimPoint( target );
-        const GameObjectHandle tagged   = kind == PingKind::Enemy ? target : GameObjectHandle{};
-        return position.has_value() && markAt( kind, *position, tagged );
+        const GameObjectHandle tagged   = type == PingType::Enemy ? target : GameObjectHandle{};
+        return position.has_value() && markAt( type, *position, tagged );
     }
 
     void MarkComponent::followTargets( GameObjectManager& manager )
@@ -308,7 +308,7 @@ namespace sw
         return world.getTranslation() + direction * _rules._reach;
     }
 
-    bool MarkComponent::markAt( PingKind kind, const float3& position, const GameObjectHandle& target )
+    bool MarkComponent::markAt( PingType type, const float3& position, const GameObjectHandle& target )
     {
         // 협동 파티의 클라이언트는 서버에 청하고, 돌아온 팀 표식을 그린다. 서버(리슨 서버의 호스트)는 제 보드를 팀에 넘기고 제 동료에게 명령한다
         const GameObjectManager* const pManager = findManager();
@@ -317,16 +317,16 @@ namespace sw
         // 클라이언트도 서버 규칙으로 보드에 먼저 적는다: 서버가 버릴 요청은 보내지 않고, 쌍안경 · 발견 표시가 매 틱 다시 청해 거두지 않는다.
         PingBoard&       board  = bClient ? _sentBoard : _board;
         const MarkRules& rules  = bClient ? pGroup->getMarkRules() : _rules;
-        const MarkResult result = board.place( kind, position, rules, target );
+        const MarkResult result = board.place( type, position, rules, target );
         if ( result == MarkResult::TooSoon )
             return false;
         if ( bClient )
         {
-            pGroup->submitMark( kind, position, target );
+            pGroup->submitMark( type, position, target );
             return true;
         }
         if ( pGroup != nullptr && result == MarkResult::Placed )
-            pGroup->commandHostParty( kind, position, target );
+            pGroup->commandHostParty( type, position, target );
         syncMarkers();
         return true;
     }
@@ -337,29 +337,29 @@ namespace sw
         if ( pUI == nullptr || _screen.find() != nullptr )
             return false;
         vector<string> listLabel;
-        for ( int32 index = 0; index < static_cast<int32>( PingKind::Count ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( PingType::Count ); ++index )
         {
-            listLabel.push_back( string( getEnumName( static_cast<PingKind>( index ) ) ) );
+            listLabel.push_back( string( getEnumName( static_cast<PingType>( index ) ) ) );
         }
         // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
-        const RadialMenuScreen::SelectDelegate onSelect = SW_DELEGATE_METHOD( RadialMenuScreen::SelectDelegate, &MarkComponent::selectKind, this );
+        const RadialMenuScreen::SelectDelegate onSelect = SW_DELEGATE_METHOD( RadialMenuScreen::SelectDelegate, &MarkComponent::selectType, this );
 
         _screen = UIOwnedScreen( *pUI, RadialMenuScreen::open( *pUI, _wheelDocument.path(), listLabel, onSelect ) );
         return _screen.isHeld();
     }
 
-    void MarkComponent::selectKind( int32 index )
+    void MarkComponent::selectType( int32 index )
     {
-        if ( 0 <= index && index < static_cast<int32>( PingKind::Count ) )
-            (void)placeAhead( static_cast<PingKind>( index ) );
+        if ( 0 <= index && index < static_cast<int32>( PingType::Count ) )
+            (void)placeAhead( static_cast<PingType>( index ) );
     }
 
-    string MarkComponent::describeKinds() const
+    string MarkComponent::describeTypes() const
     {
         StringBuilder<constant::buffer::kMax256> builder;
         for ( const Mark& mark : _board.getMarks() )
         {
-            builder.appendFormat( "%#%#", builder.view().empty() ? "" : ",", getEnumName( mark._kind ) );
+            builder.appendFormat( "%#%#", builder.view().empty() ? "" : ",", getEnumName( mark._type ) );
         }
         return builder.view().empty() ? string( "-" ) : string( builder.view() );
     }
@@ -400,20 +400,20 @@ namespace sw
         // `followTargets` 가 번호로 짝짓으므로 자기 표식을 먼저 둔다
         for ( const Mark& mark : _board.getMarks() )
         {
-            createMarker( manager, mark._kind, mark._position );
-            outlineTarget( manager, mark._kind, mark._target );
+            createMarker( manager, mark._type, mark._position );
+            outlineTarget( manager, mark._type, mark._target );
         }
         for ( const CoopPing& mark : _listTeamMark )
         {
             // 대상이 있으면 보낸 때의 자리가 아니라 대상의 지금 자리에 선다
             const GameObject* const     pTarget = mark._target.isValid() ? manager.resolveGameObject( mark._target ) : nullptr;
             const SceneComponent* const pRoot   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
-            createMarker( manager, mark._kind, pRoot != nullptr ? pRoot->getWorldPosition() : mark._position );
-            outlineTarget( manager, mark._kind, mark._target );
+            createMarker( manager, mark._type, pRoot != nullptr ? pRoot->getWorldPosition() : mark._position );
+            outlineTarget( manager, mark._type, mark._target );
         }
     }
 
-    void MarkComponent::createMarker( GameObjectManager& manager, PingKind kind, const float3& position )
+    void MarkComponent::createMarker( GameObjectManager& manager, PingType type, const float3& position )
     {
         GameObject* const pObject = manager.createGameObject( hashed_string( "PingMark" ) );
         if ( pObject == nullptr )
@@ -422,7 +422,7 @@ namespace sw
         SceneComponent* const pRoot = pObject->addComponent<SceneComponent>();
         if ( pRoot != nullptr )
             pRoot->setWorldPosition( position );
-        const float4                  color = MarkComponentInternal::getColor( kind );
+        const float4                  color = MarkComponentInternal::getColor( type );
         MinimapMarkerComponent* const pDot  = pObject->addComponent<MinimapMarkerComponent>();
         if ( pDot != nullptr )
             pDot->setStyle( color, true );
@@ -431,19 +431,19 @@ namespace sw
         if ( pLabel != nullptr )
         {
             pLabel->setArrowColor( SRGBColor{ color._x, color._y, color._z, color._w } );
-            pLabel->setLabel( getEnumName( kind ) );
+            pLabel->setLabel( getEnumName( type ) );
         }
         _listMarker.push_back( pObject->getHandle() );
     }
 
-    void MarkComponent::outlineTarget( GameObjectManager& manager, PingKind kind, const GameObjectHandle& target )
+    void MarkComponent::outlineTarget( GameObjectManager& manager, PingType type, const GameObjectHandle& target )
     {
         const GameObject* const pTarget = target.isValid() ? manager.resolveGameObject( target ) : nullptr;
         // 자기 표식과 팀 표식이 같은 대상을 가리키면 한 번만 건다
         if ( pTarget == nullptr || VectorUtil::addUnique( _listOutlined, target ) == false )
             return;
         // 태그한 대상은 벽 너머에서도 윤곽이 보인다(에이펙스 · 배틀필드의 스팟). shortcut: 태그 뒤에 붙는 메시는 다음 표식 변화 때 받는다
-        const float4      color = MarkComponentInternal::getColor( kind );
+        const float4      color = MarkComponentInternal::getColor( type );
         InstanceHighlight highlight{};
         highlight._style   = InstanceHighlightStyle::OccludedOutline;
         highlight._color   = Color::decodeSRGB( float3{ color._x, color._y, color._z } );

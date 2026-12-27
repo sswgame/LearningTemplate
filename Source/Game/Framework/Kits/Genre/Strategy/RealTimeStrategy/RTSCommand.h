@@ -25,7 +25,7 @@ namespace sw
 {
     /** @brief 명령 종류입니다. 바이트에 들어가므로 새 종류는 `Count` 앞에만 더합니다. */
     ENUM()
-    enum class RTSCommandKind : uint8
+    enum class RTSCommandType : uint8
     {
         Smart = 0,   ///< 오른쪽 클릭 — 유닛마다 `issueSmart`(목표 유닛이 있으면 그것)
         GroupMove,   ///< 무리 이동 · 공격 이동(`issueGroupMove`)
@@ -59,7 +59,7 @@ namespace sw
         hashed_string     _defID{};          ///< Build 는 건물, Train 은 유닛 카탈로그 id, Trade 는 파는 자원
         hashed_string     _boughtResource{}; ///< Trade 가 사는 자원
         int2              _cell{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 };
-        RTSCommandKind    _kind{ RTSCommandKind::Smart };
+        RTSCommandType    _type{ RTSCommandType::Smart };
         uint8             _bQueue{ SW_FALSE };              ///< 명령 대기열 뒤에 붙인다(쉬프트)
         uint8             _bAttackMove{ SW_FALSE };         ///< GroupMove 가 공격 이동이다
         uint8             _bFormation{ SW_FALSE };          ///< GroupMove 가 대형을 이룬다

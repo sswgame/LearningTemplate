@@ -310,7 +310,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesInTagAttributesAreFollowed
                                      "  <DevCommand line=\"netplay.start dedicated 1 scene=guid:0000000000000000000000000000f1e2\"/>\n"
                                      "  <ExpectLog id=\"Scene.Opened\" contains=\"'guid:0000000000000000000000000000f1e2' (2 objects)\" count=\"1\"/>\n"
                                      "  <DevCommand line=\"scene.open guid:0000000000000000000000000000dead\"/>\n"
-                                     "  <GimmickNodeDesc _kind=\"Spawner\" _params=\"maxCount=3; prefab=guid:0000000000000000000000000000f1e2; offset=0 1 0\"/>\n"
+                                     "  <GimmickNodeDesc _type=\"Spawner\" _params=\"maxCount=3; prefab=guid:0000000000000000000000000000f1e2; offset=0 1 0\"/>\n"
                                      "</Scenario>\n";
     const vector<string>  listPath = extractPaths( params, kText, AssetReferenceSyntax::XML );
     SW_REQUIRE_EQUAL( listPath.size(), static_cast<size_t>( 5 ) );
@@ -340,9 +340,9 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedCasesMatchThePythonTool )
     {
         const JSONValue            testCase = listCase.at( caseIndex );
         const string               syntax   = testCase.get( "_syntax" ).asString();
-        const AssetReferenceSyntax kind     = syntax == "JSON" ? AssetReferenceSyntax::JSON : ( syntax == "CMake" ? AssetReferenceSyntax::CMake : AssetReferenceSyntax::XML );
+        const AssetReferenceSyntax type     = syntax == "JSON" ? AssetReferenceSyntax::JSON : ( syntax == "CMake" ? AssetReferenceSyntax::CMake : AssetReferenceSyntax::XML );
         vector<AssetReference>     listReference;
-        params.extract( testCase.get( "_text" ).asString(), kind, listReference );
+        params.extract( testCase.get( "_text" ).asString(), type, listReference );
         vector<string> listActual;
         for ( const AssetReference& reference : listReference )
         {

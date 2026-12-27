@@ -59,7 +59,7 @@ namespace sw
                 IPlayerNotificationSink* const pNotifications = game::findSubsystem<IPlayerNotificationSink>();
                 const bool                     bKnownReason   = reason != KickReason::None && reason < KickReason::Count;
                 if ( pNotifications != nullptr && bKnownReason )
-                    pNotifications->postNotification( kNotificationKeys[static_cast<size_t>( reason ) - 1], Duration::fromSeconds( 6 ), PlayerNotificationKind::Info );
+                    pNotifications->postNotification( kNotificationKeys[static_cast<size_t>( reason ) - 1], Duration::fromSeconds( 6 ), PlayerNotificationType::Info );
             }
 
             /** @brief 활성 씬의 방 설정 초안(`ContentRulesComponent::isRoomDraft`)에서 선언 기본값과 다르게 고른 값을 로비 설정으로 옮깁니다. 범위 검사는 매치 서버가 다시 한다. */
@@ -425,9 +425,9 @@ namespace sw
         (void)session.get<AccountClient>().readSanctions();
     }
 
-    void HubOnlineFlow::requestSubmitAppeal( OnlineSessionSubsystem& session, ServiceSanctionKind kind, string_view text )
+    void HubOnlineFlow::requestSubmitAppeal( OnlineSessionSubsystem& session, ServiceSanctionType type, string_view text )
     {
-        (void)session.get<AccountClient>().submitAppeal( kind, text );
+        (void)session.get<AccountClient>().submitAppeal( type, text );
     }
 
     void HubOnlineFlow::requestCreateLobby( OnlineSessionSubsystem& session, string_view modeID, int32 maxMemberCount, string_view minigame )
@@ -1116,12 +1116,12 @@ namespace sw
         const MailView* const pParcel = findCachedParcel( session );
         if ( pParcel == nullptr )
             return;
-        requestClaimParcel( session, pParcel->_mailKey, pParcel->_kind );
+        requestClaimParcel( session, pParcel->_mailKey, pParcel->_type );
     }
 
-    void HubOnlineFlow::requestClaimParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailKind kind )
+    void HubOnlineFlow::requestClaimParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailType type )
     {
-        (void)session.get<MailboxClient>().call<MailboxMethod::Claim>( MailboxMailRequest{ mailKey, kind },
+        (void)session.get<MailboxClient>().call<MailboxMethod::Claim>( MailboxMailRequest{ mailKey, type },
                                                                        SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::Claim>, &HubOnlineFlow::onParcelClaimed, this ) );
     }
 
@@ -1141,12 +1141,12 @@ namespace sw
         const MailView* const pParcel = findCachedParcel( session );
         if ( pParcel == nullptr )
             return;
-        requestReturnParcel( session, pParcel->_mailKey, pParcel->_kind );
+        requestReturnParcel( session, pParcel->_mailKey, pParcel->_type );
     }
 
-    void HubOnlineFlow::requestReturnParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailKind kind )
+    void HubOnlineFlow::requestReturnParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailType type )
     {
-        (void)session.get<MailboxClient>().call<MailboxMethod::ReturnParcel>( MailboxMailRequest{ mailKey, kind },
+        (void)session.get<MailboxClient>().call<MailboxMethod::ReturnParcel>( MailboxMailRequest{ mailKey, type },
                                                                               SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::ReturnParcel>, &HubOnlineFlow::onParcelReturned, this ) );
     }
 

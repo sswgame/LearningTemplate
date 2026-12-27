@@ -234,7 +234,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
             }
         }
         fixed_string<constant::buffer::kMax512> text;
-        formatTruncated( text, "the entry catalog row '%#' (%#, <%# %#>) found no entry - the cook would select nothing from it", rule._kind, rule._suffix, rule._entryElement,
+        formatTruncated( text, "the entry catalog row '%#' (%#, <%# %#>) found no entry - the cook would select nothing from it", rule._type, rule._suffix, rule._entryElement,
                                     rule._idAttribute );
         SW_EXPECT_TRUE_MSG( entryCount > 0u, text );
     }
@@ -250,7 +250,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
             continue;
         const DataCatalogKeyTarget*             pTarget = catalogKeys.findKeyTarget( rule._catalogKeyTag );
         fixed_string<constant::buffer::kMax512> text;
-        formatTruncated( text, "the entry catalog row '%#' names CatalogKey tag '%#' whose <CatalogKey> row in %# is missing or points at another element than <%#>", rule._kind,
+        formatTruncated( text, "the entry catalog row '%#' names CatalogKey tag '%#' whose <CatalogKey> row in %# is missing or points at another element than <%#>", rule._type,
                                     rule._catalogKeyTag, DataCatalogReferenceRules::kTableAssetID, rule._entryElement );
         SW_EXPECT_TRUE_MSG( pTarget != nullptr && pTarget->_entry == rule._entryElement, text );
     }
@@ -261,9 +261,9 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     {
         scan._uniqueAllowed.insert( field._field );
         fixed_string<constant::buffer::kMax256> text;
-        formatTruncated( text, "_listEntryIDField row '%#' names unknown kind '%#'", field._field, field._kind );
+        formatTruncated( text, "_listEntryIDField row '%#' names unknown kind '%#'", field._field, field._type );
         SW_EXPECT_TRUE_MSG( ContainerUtil::containsIf( rules._listEntryCatalog, [&field]( const PackEntryCatalog& rule )
-        { return rule._kind == field._kind; } ),
+        { return rule._type == field._type; } ),
                             text );
     }
     for ( const PackEntryIDFieldExemption& exemption : exemptions->_listExempt )

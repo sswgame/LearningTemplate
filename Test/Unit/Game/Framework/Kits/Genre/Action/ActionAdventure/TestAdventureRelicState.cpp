@@ -30,8 +30,8 @@ namespace
         bool open()
         {
             static constexpr const utf8* kRegions = "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
-                                                    "<Prop id=\"crate\" at=\"2,0\" kind=\"Metal\"/><Prop id=\"rock\" at=\"2,-2\" kind=\"Rock\"/>"
-                                                    "<Prop id=\"left\" at=\"-4,-2\" kind=\"Wood\"/><Prop id=\"right\" at=\"-4,-3\" kind=\"Wood\"/>"
+                                                    "<Prop id=\"crate\" at=\"2,0\" type=\"Metal\"/><Prop id=\"rock\" at=\"2,-2\" type=\"Rock\"/>"
+                                                    "<Prop id=\"left\" at=\"-4,-2\" type=\"Wood\"/><Prop id=\"right\" at=\"-4,-3\" type=\"Wood\"/>"
                                                     "<Plate id=\"plate\" at=\"-3,0\" radius=\"1\" flag=\"adventureRelicTest.plate\"/>"
                                                     "</Region></AdventureRegionCatalog>";
             test::declareTestFlags( { "adventureRelicTest.visited", "adventureRelicTest.plate" } );
@@ -375,7 +375,7 @@ SW_TEST_CASE( AdventureRelicStateTest, AscendMovesUpOverTimeAndDropsOutsideTheCe
     test::declareTestFlags( { "adventureRelicTest.visited" } );
     RelicFixture bench;
     SW_REQUIRE_TRUE( bench._regions.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
-                                                          "<Prop id=\"arch\" at=\"0,0\" kind=\"Ceiling\"/></Region></AdventureRegionCatalog>",
+                                                          "<Prop id=\"arch\" at=\"0,0\" type=\"Ceiling\"/></Region></AdventureRegionCatalog>",
                                                           "AdventureRelicStateTest" ) );
     bench._relicState.reset( bench._regions, bench._rules );
     bench.select( AdventurePower::Ascend );
@@ -434,7 +434,7 @@ SW_TEST_CASE( AdventureRelicStateTest, RegionReadsCellsAndRefusesRaceWithoutTime
     SW_EXPECT_LOG( "Adventure.RegionSkipped" );
     AdventureRegionCatalog broken;
     SW_EXPECT_FALSE( broken.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
-                                                  "<Plate id=\"race\" at=\"0,0\" radius=\"1\" flag=\"adventureRelicTest.plate\" kind=\"Race\" end=\"2,0\"/></Region></AdventureRegionCatalog>",
+                                                  "<Plate id=\"race\" at=\"0,0\" radius=\"1\" flag=\"adventureRelicTest.plate\" type=\"Race\" end=\"2,0\"/></Region></AdventureRegionCatalog>",
                                                   "AdventureRelicStateTest" ) );
 }
 

@@ -9,10 +9,10 @@
 	<Launch variable="gv_firstScene" value="guid:9cb9fa1f20546c963c99f1ac5b977697"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="object.place Walker -3 0.05 0"/>
-	<WaitUntil watch="Surface.GroundKind" target="Walker" is="Stone" timeoutFrames="60"/> <!-- 돌 바닥에 섰다 -->
+	<WaitUntil watch="Surface.GroundType" target="Walker" is="Stone" timeoutFrames="60"/> <!-- 돌 바닥에 섰다 -->
 	<Expect watch="Appearance.SurfaceChannel" target="Walker" key="Wet" atMost="0.01"/>
 	<Expect watch="Surface.RainExposure" target="Walker" atMost="0.01"/>
-	<Expect watch="Surface.GroundKind" target="Walker" is="Stone"/>
+	<Expect watch="Surface.GroundType" target="Walker" is="Stone"/>
 	<DevCommand line="surface.probe Walker"/>
 	<!-- 젖음 · 마름 · 씻김은 속도 × 게임 시간이라 고정 진행의 길이가 내용이다. 비 노출 · 잠긴 비율은 자리로 바로 정해진다. -->
 
@@ -34,7 +34,7 @@
 	<DevCommand line="surface.set Walker Wound 1"/>
 	<DevCommand line="object.place Walker 3 0.05 0"/>
 	<WaitUntil watch="Surface.Submersion" target="Walker" near="0.167" tolerance="0.03" timeout="8"/>
-	<WaitUntil watch="Surface.GroundKind" target="Walker" is="Water" timeoutFrames="60"/> <!-- 디딘 표면은 잠긴 비율보다 뒤에 잰다 -->
+	<WaitUntil watch="Surface.GroundType" target="Walker" is="Water" timeoutFrames="60"/> <!-- 디딘 표면은 잠긴 비율보다 뒤에 잰다 -->
 	<AdvanceSimulation frames="120"/> <!-- 얕은 물에 게임 시간 2 초(젖는 양이 시간의 결과) -->
 	<Expect watch="Appearance.SurfaceChannel" target="Walker" key="Wet" atLeast="0.04"/>
 

@@ -153,7 +153,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCTEXT( "EdFacial", "HeadPrefab", "Head prefab (skeletal mesh with morph targets on its root)" ) );
         (void)EditorWidgets::drawTextField( "##facial.body", _model.editBodyPrefabPath(), EditorWidth::fill() );
         EditorAutomationTags::record( "facial.bodyField" );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
             _model.commitBodyPrefabPath();
         EditorAutomationTags::record( "facial.spawn" );
         EditorWidgets::drawTooltip( SW_LOCTEXT( "EdFacial", "SpawnTip", "Place the head in the preview scene - the edited rig drives its morph targets" ) );
@@ -188,8 +188,8 @@ namespace sw::editor
         const vector<FacialPoseRow>& listPoseRow = _model.getPoseRows();
         if ( listPoseRow.empty() )
             return;
-        const utf8* const pExpressionLabel = SW_LOCTEXT( "EdFacial", "KindExpression", "Expression" );
-        const utf8* const pVisemeLabel     = SW_LOCTEXT( "EdFacial", "KindViseme", "Viseme" );
+        const utf8* const pExpressionLabel = SW_LOCTEXT( "EdFacial", "TypeExpression", "Expression" );
+        const utf8* const pVisemeLabel     = SW_LOCTEXT( "EdFacial", "TypeViseme", "Viseme" );
         // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다(래그돌 바디 표와 같다).
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##facial.poses", { { "Pose" }, { "Kind" }, { "Targets" } }, kTableFlags,
@@ -208,7 +208,7 @@ namespace sw::editor
                     EditorAutomationTags::recordFormat( "facial.pose.%#", rowIndex );
                 }
                 ImGui::TableSetColumnIndex( 1 );
-                ImGui::TextUnformatted( row._kind == FacialPoseKind::Expression ? pExpressionLabel : pVisemeLabel );
+                ImGui::TextUnformatted( row._type == FacialPoseType::Expression ? pExpressionLabel : pVisemeLabel );
                 ImGui::TableSetColumnIndex( 2 );
                 ImGui::Text( "%u", row._targetCount );
             }
@@ -246,14 +246,14 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCTEXT( "EdFacial", "Voice", "Voice (its imported viseme track drives the visemes)" ) );
         (void)EditorWidgets::drawTextField( "##facial.voice", _model.editVoicePath(), EditorWidth::fill() );
         EditorAutomationTags::record( "facial.voiceField" );
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCTEXT( "EdFacial", "LoadTrack", "Load Track" ),
+        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdFacial", "LoadTrack", "Load Track" ),
                                                                    SW_LOCTEXT( "EdFacial", "LoadTrackTip", "Read the viseme track of this voice - scrub it with the playback bar or the time field" ) ) ) )
             _model.loadVoiceTrack();
         EditorAutomationTags::record( "facial.loadTrack" );
         {
             const bool               bCannotSpeak  = _model.hasBody( getPreviewScene() ) == false || _model.editVoicePath().empty(); // 머리나 음성이 없으면 말할 것이 없다
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCannotSpeak );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCTEXT( "EdFacial", "Speak", "Speak" ),
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdFacial", "Speak", "Speak" ),
                                                                              SW_LOCTEXT( "EdFacial", "SpeakTip", "Let the head speak this voice the way the game does" ) ) ) )
                 _model.speakVoice( getPreviewScene() );
         }

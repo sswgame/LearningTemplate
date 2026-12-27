@@ -25,7 +25,7 @@ namespace sw
             static bool isWithin( const float2& a, const float2& b, float32 radius ) { return float2::getDistanceSquared( a, b ) <= radius * radius; }
 
             /** @brief 길을 막고, 올라설 수 있고, 폭탄에 부서지는 물체인지입니다. */
-            static bool isSolid( AdventurePropKind kind ) { return kind == AdventurePropKind::Rock || kind == AdventurePropKind::Ice; }
+            static bool isSolid( AdventurePropType type ) { return type == AdventurePropType::Rock || type == AdventurePropType::Ice; }
 
             /** @brief 표에 없는 물체(기둥 · 불러낸 것)의 id `<머리>_<번호>` 입니다. */
             static hashed_string makeSerialID( const utf8* pHead, int32 serial )
@@ -35,11 +35,11 @@ namespace sw
                 return hashed_string( builder.view() );
             }
 
-            static AdventurePropState makeProp( const hashed_string& id, AdventurePropKind kind, const float2& position )
+            static AdventurePropState makeProp( const hashed_string& id, AdventurePropType type, const float2& position )
             {
                 AdventurePropState prop;
                 prop._id       = id;
-                prop._kind     = kind;
+                prop._type     = type;
                 prop._position = position;
                 prop._listTrail.push_back( position );
                 return prop;
@@ -54,7 +54,7 @@ namespace sw
         {
             for ( const AdventurePropDef& def : region._listProp )
             {
-                _listProp.push_back( AdventureRelicStateInternal::makeProp( def._id, def._kind, def._position ) );
+                _listProp.push_back( AdventureRelicStateInternal::makeProp( def._id, def._type, def._position ) );
             }
         }
         _heldProp    = hashed_string{};
@@ -130,7 +130,7 @@ namespace sw
     bool AdventureRelicState::isOverSolidProp( const float2& position ) const
     {
         return ContainerUtil::containsIf( _listProp, [&position]( const AdventurePropState& prop )
-        { return AdventureRelicStateInternal::isSolid( prop._kind ) && AdventureRelicStateInternal::isWithin( position, prop._position, kBlockRadius ); } );
+        { return AdventureRelicStateInternal::isSolid( prop._type ) && AdventureRelicStateInternal::isWithin( position, prop._position, kBlockRadius ); } );
     }
 
     void AdventureRelicState::reset( const AdventureRegionCatalog& regions, const AdventureRelicRules& rules )
@@ -206,7 +206,7 @@ namespace sw
         float32             nearestDistance = reach * reach;
         for ( AdventurePropState& prop : _listProp )
         {
-            const bool bSkipped = prop._kind == AdventurePropKind::Ceiling || accept( prop ) == false;
+            const bool bSkipped = prop._type == AdventurePropType::Ceiling || accept( prop ) == false;
             if ( bSkipped )
                 continue;
             const float32 distance = float2::getDistanceSquared( prop._position, position );
@@ -272,7 +272,7 @@ namespace sw
             const AdventurePropState* const pSeen = findNearest( position, rules._reach, any );
             if ( pSeen == nullptr )
                 return useResult;
-            _copiedKind       = pSeen->_kind;
+            _copiedType       = pSeen->_type;
             _bCopied          = SW_TRUE;
             useResult._propID = pSeen->_id;
             useResult._result = AdventureRelicResult::Remembered;
@@ -286,7 +286,7 @@ namespace sw
         ++_copyCount;
         const float2        point = position + forward * rules._holdDistance;
         const hashed_string id    = AdventureRelicStateInternal::makeSerialID( "copy", _copyCount );
-        _listProp.push_back( AdventureRelicStateInternal::makeProp( id, _copiedKind, point ) );
+        _listProp.push_back( AdventureRelicStateInternal::makeProp( id, _copiedType, point ) );
         useResult._propID = id;
         useResult._point  = point;
         useResult._result = AdventureRelicResult::Summoned;
@@ -312,7 +312,7 @@ namespace sw
             AdventurePropState& prop = _listProp[propIndex - 1];
             if ( AdventureRelicStateInternal::isWithin( prop._position, _bomb, rules._bombRadius ) == false )
                 continue;
-            if ( AdventureRelicStateInternal::isSolid( prop._kind ) )
+            if ( AdventureRelicStateInternal::isSolid( prop._type ) )
             {
                 removeProp( prop._id );
                 ++_brokenCount;
@@ -321,7 +321,7 @@ namespace sw
             // 나머지는 폭심에서 밀려난다(폭심에 겹친 것은 방향이 없어 그대로다).
             const float2  away     = prop._position - _bomb;
             const float32 distance = away.getLength();
-            if ( distance > MathUtil::kLooseEpsilon && prop._kind != AdventurePropKind::Ceiling )
+            if ( distance > MathUtil::kLooseEpsilon && prop._type != AdventurePropType::Ceiling )
                 prop._velocity = away * ( rules._strikeSpeed / distance );
         }
         return useResult;
@@ -380,7 +380,7 @@ namespace sw
                     break;
                 }
                 const auto isMetal = [this]( const AdventurePropState& prop )
-                { return prop._kind == AdventurePropKind::Metal && prop._id != _frozenProp; }; // 멈춘 것은 들리지 않는다
+                { return prop._type == AdventurePropType::Metal && prop._id != _frozenProp; }; // 멈춘 것은 들리지 않는다
                 if ( const AdventurePropState* const pMetal = findNearest( position, rules._reach, isMetal ) )
                 {
                     _heldProp = pMetal->_id;
@@ -436,7 +436,7 @@ namespace sw
                 { return true; };
                 if ( const AdventurePropState* const pPart = findNearest( position, rules._reach, any ) )
                 {
-                    _fusedKind = pPart->_kind;
+                    _fusedType = pPart->_type;
                     _bFused    = SW_TRUE;
                     report( *pPart, AdventureRelicResult::Fused );
                     removeProp( useResult._propID ); // 여기부터 pPart 는 없다
@@ -473,7 +473,7 @@ namespace sw
                 }
                 for ( const AdventurePropState& prop : _listProp )
                 {
-                    const bool bAbove = prop._kind == AdventurePropKind::Ceiling && AdventureRelicStateInternal::isWithin( prop._position, position, rules._reach );
+                    const bool bAbove = prop._type == AdventurePropType::Ceiling && AdventureRelicStateInternal::isWithin( prop._position, position, rules._reach );
                     if ( bAbove == false )
                         continue;
                     _bAscending   = SW_TRUE;
@@ -589,8 +589,8 @@ namespace sw
             recordTrail();
         }
         const AdventurePropState* const pHeldMetal = findProp( _heldProp );
-        const bool                      bWearing   = _bStowed == SW_FALSE && ( bMetalGear || ( _bFused == SW_TRUE && _fusedKind == AdventurePropKind::Metal ) );
-        const bool                      bAttracts  = ( pHeldMetal != nullptr && pHeldMetal->_kind == AdventurePropKind::Metal ) || bWearing;
+        const bool                      bWearing   = _bStowed == SW_FALSE && ( bMetalGear || ( _bFused == SW_TRUE && _fusedType == AdventurePropType::Metal ) );
+        const bool                      bAttracts  = ( pHeldMetal != nullptr && pHeldMetal->_type == AdventurePropType::Metal ) || bWearing;
         _bSparking                                 = SW_FALSE;
         if ( _bStorm == SW_TRUE )
         {
@@ -608,7 +608,7 @@ namespace sw
                 else
                 {
                     const auto isMetal = []( const AdventurePropState& prop )
-                    { return prop._kind == AdventurePropKind::Metal; };
+                    { return prop._type == AdventurePropType::Metal; };
                     if ( const AdventurePropState* const pMetal = findNearest( position, rules._reach * 2.0f, isMetal ) )
                     {
                         tick._bStruckGround     = true;
@@ -640,11 +640,11 @@ namespace sw
         if ( countPillar() >= kMaxPillarCount )
         {
             // 가장 오래된 것이 앞에 있다
-            if ( const AdventurePropState* const pOldest = VectorUtil::findBy<&AdventurePropState::_kind>( _listProp, AdventurePropKind::Ice ) )
+            if ( const AdventurePropState* const pOldest = VectorUtil::findBy<&AdventurePropState::_type>( _listProp, AdventurePropType::Ice ) )
                 removeProp( pOldest->_id );
         }
         ++_pillarSerial;
-        _listProp.push_back( AdventureRelicStateInternal::makeProp( AdventureRelicStateInternal::makeSerialID( "pillar", _pillarSerial ), AdventurePropKind::Ice, point ) );
+        _listProp.push_back( AdventureRelicStateInternal::makeProp( AdventureRelicStateInternal::makeSerialID( "pillar", _pillarSerial ), AdventurePropType::Ice, point ) );
     }
 
     bool AdventureRelicState::isPlateWeighed( const AdventurePuzzleDef& plate, const float2& playerPosition ) const
@@ -658,7 +658,7 @@ namespace sw
         for ( const AdventurePropState& prop : _listProp )
         {
             // 손에 든 것은 아직 내려놓지 않았다.
-            const bool bResting = prop._kind != AdventurePropKind::Ceiling && prop._id != _heldProp &&
+            const bool bResting = prop._type != AdventurePropType::Ceiling && prop._id != _heldProp &&
                                   AdventureRelicStateInternal::isWithin( prop._position, plate._position, plate._radius );
             if ( bResting )
                 return true;
@@ -683,7 +683,7 @@ namespace sw
             return false;
         for ( const AdventurePropState& prop : _listProp )
         {
-            const bool bSolid  = AdventureRelicStateInternal::isSolid( prop._kind );
+            const bool bSolid  = AdventureRelicStateInternal::isSolid( prop._type );
             const bool bRidden = isRiding() && ( prop._id == _ridingProp || prop._root == _ridingProp );
             if ( bSolid == false || bRidden )
                 continue;
@@ -716,15 +716,15 @@ namespace sw
     {
         if ( _bFused == SW_FALSE )
             return 0;
-        switch ( _fusedKind )
+        switch ( _fusedType )
         {
-            case AdventurePropKind::Metal:
+            case AdventurePropType::Metal:
                 return rules._metalFuseBonus;
-            case AdventurePropKind::Rock:
-            case AdventurePropKind::Ice:
+            case AdventurePropType::Rock:
+            case AdventurePropType::Ice:
                 return rules._rockFuseBonus;
-            case AdventurePropKind::Wood:
-            case AdventurePropKind::Ceiling:
+            case AdventurePropType::Wood:
+            case AdventurePropType::Ceiling:
                 return rules._woodFuseBonus;
         }
         return 0;
@@ -735,7 +735,7 @@ namespace sw
         int32 count = 0;
         for ( const AdventurePropState& prop : _listProp )
         {
-            if ( prop._kind == AdventurePropKind::Ice )
+            if ( prop._type == AdventurePropType::Ice )
                 ++count;
         }
         return count;

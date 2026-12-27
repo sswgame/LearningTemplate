@@ -9,7 +9,7 @@
 #include "Engine/World/Environment/Surface/SurfaceDeformGrid.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/World/Environment/Surface/SurfaceFootprintSubsystem.h"
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Environment/Surface/SurfaceStampDef.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -78,10 +78,10 @@ namespace
             return def;
         }
 
-        /** @brief @p kind 의 사본에서 소리를 뺀 종류입니다 — 이벤트 라이브러리는 게임 것이라 이 테스트가 싣지 않는다. 표본이 가리키므로 테스트가 표본보다 오래 쥔다. */
-        static SurfaceKindDef makeSilent( const SurfaceKindDef& kind )
+        /** @brief @p type 의 사본에서 소리를 뺀 종류입니다 — 이벤트 라이브러리는 게임 것이라 이 테스트가 싣지 않는다. 표본이 가리키므로 테스트가 표본보다 오래 쥔다. */
+        static SurfaceTypeDef makeSilent( const SurfaceTypeDef& type )
         {
-            SurfaceKindDef silent = kind;
+            SurfaceTypeDef silent = type;
             for ( SurfaceReactionDef& reaction : silent._listReaction )
             {
                 reaction._sound = hashed_string{};
@@ -89,12 +89,12 @@ namespace
             return silent;
         }
 
-        /** @brief 종류 @p kind(표본보다 오래 산다)를 젖음 @p wetness 로 @p point 에서 밟은 표면 질의 결과입니다(`SurfaceSample::_pKind`). */
-        static SurfaceSample makeSample( const SurfaceKindDef& kind, const float3& point, float32 wetness )
+        /** @brief 종류 @p type(표본보다 오래 산다)를 젖음 @p wetness 로 @p point 에서 밟은 표면 질의 결과입니다(`SurfaceSample::_pType`). */
+        static SurfaceSample makeSample( const SurfaceTypeDef& type, const float3& point, float32 wetness )
         {
             SurfaceSample sample;
-            sample._pKind    = &kind;
-            sample._material = kind._name;
+            sample._pType    = &type;
+            sample._material = type._name;
             sample._point    = point;
             sample._normal   = float3{ 0.0f, 1.0f, 0.0f };
             sample._wetness  = wetness;
@@ -422,14 +422,14 @@ SW_TEST_CASE( SurfaceDeformSystemTest, SegmentAndFootstepsStampTheLayer )
     SW_EXPECT_TRUE( deform.getHeightAt( 0.8f, 0.0f ) < -0.02f );
     SW_EXPECT_NEAR( 0.0f, deform.getHeightAt( 0.0f, 0.5f ), 1.0e-6f );
 
-    const SharedAssetRef<SurfaceKindCatalog> pTable = SurfaceKindCatalog::findDefault();
+    const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
-    const SurfaceKindDef* pSnow  = pTable->findKind( "Snow" );
-    const SurfaceKindDef* pStone = pTable->findKind( "Stone" );
+    const SurfaceTypeDef* pSnow  = pTable->findType( "Snow" );
+    const SurfaceTypeDef* pStone = pTable->findType( "Stone" );
     SW_REQUIRE_NOT_NULL( pSnow );
     SW_REQUIRE_NOT_NULL( pStone );
-    const SurfaceKindDef       silentSnow  = SurfaceDeformTestUtil::makeSilent( *pSnow );
-    const SurfaceKindDef       silentStone = SurfaceDeformTestUtil::makeSilent( *pStone );
+    const SurfaceTypeDef       silentSnow  = SurfaceDeformTestUtil::makeSilent( *pSnow );
+    const SurfaceTypeDef       silentStone = SurfaceDeformTestUtil::makeSilent( *pStone );
     SurfaceFootprintSubsystem& footprints  = manager.getSubsystem<SurfaceFootprintSubsystem>();
     footprints.addFootstep( SurfaceDeformTestUtil::makeSample( silentStone, float3{ 0.0f, 0.0f, 2.0f }, 0.0f ), *pTable, 0.0f, 0 );
     SW_EXPECT_EQUAL( 0u, footprints.getPlacedCount() );
@@ -450,12 +450,12 @@ SW_TEST_CASE( SurfaceDeformSystemTest, WetFeetLeaveFadingWetPrintsThatDry )
     GameObjectManager                      manager;
     SurfaceDeformSubsystem&                deform     = manager.getSubsystem<SurfaceDeformSubsystem>();
     SurfaceFootprintSubsystem&             footprints = manager.getSubsystem<SurfaceFootprintSubsystem>();
-    const SharedAssetRef<SurfaceKindCatalog> pTable     = SurfaceKindCatalog::findDefault();
+    const SharedAssetRef<SurfaceTypeCatalog> pTable     = SurfaceTypeCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
-    const SurfaceKindDef* pStone = pTable->findKind( "Stone" );
+    const SurfaceTypeDef* pStone = pTable->findType( "Stone" );
     SW_REQUIRE_NOT_NULL( pStone );
-    const SurfaceKindDef silentStone = SurfaceDeformTestUtil::makeSilent( *pStone );
-    const SurfaceKindDef silentWater = SurfaceDeformTestUtil::makeSilent( pTable->getWaterKind() );
+    const SurfaceTypeDef silentStone = SurfaceDeformTestUtil::makeSilent( *pStone );
+    const SurfaceTypeDef silentWater = SurfaceDeformTestUtil::makeSilent( pTable->getWaterType() );
     const uint64         ownerObjectID = 7;
     footprints.addFootstep( SurfaceDeformTestUtil::makeSample( silentWater, float3{ 0.0f, 0.0f, 0.0f }, 1.0f ), *pTable, 0.0f, ownerObjectID );
     if constexpr ( build::kWithClientCode == false )
@@ -499,13 +499,13 @@ SW_TEST_CASE( SurfaceDeformSystemTest, VanishedObjectRecordsAreRemoved )
 {
     GameObjectManager                      manager;
     SurfaceFootprintSubsystem&             footprints = manager.getSubsystem<SurfaceFootprintSubsystem>();
-    const SharedAssetRef<SurfaceKindCatalog> pTable     = SurfaceKindCatalog::findDefault();
+    const SharedAssetRef<SurfaceTypeCatalog> pTable     = SurfaceTypeCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
-    const SurfaceKindDef* pStone = pTable->findKind( "Stone" );
+    const SurfaceTypeDef* pStone = pTable->findType( "Stone" );
     SW_REQUIRE_NOT_NULL( pStone );
     GameObject* const pAlive = manager.createGameObject();
     SW_REQUIRE_NOT_NULL( pAlive );
-    const SurfaceKindDef silentStone = SurfaceDeformTestUtil::makeSilent( *pStone );
+    const SurfaceTypeDef silentStone = SurfaceDeformTestUtil::makeSilent( *pStone );
     const SurfaceSample  stoneStep   = SurfaceDeformTestUtil::makeSample( silentStone, float3{ 0.0f, 0.0f, 0.0f }, 0.0f );
 
     footprints.addFootstep( stoneStep, *pTable, 0.0f, pAlive->getObjectID() );
@@ -802,12 +802,12 @@ SW_TEST_CASE( SurfaceDeformSystemTest, WaterFootstepRaisesARippleThatDiesDown )
     GameObjectManager                        manager;
     SurfaceDeformSubsystem&                  deform     = manager.getSubsystem<SurfaceDeformSubsystem>();
     SurfaceFootprintSubsystem&               footprints = manager.getSubsystem<SurfaceFootprintSubsystem>();
-    const SharedAssetRef<SurfaceKindCatalog> pTable     = SurfaceKindCatalog::findDefault();
+    const SharedAssetRef<SurfaceTypeCatalog> pTable     = SurfaceTypeCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
-    const SurfaceKindDef* pStone = pTable->findKind( "Stone" );
+    const SurfaceTypeDef* pStone = pTable->findType( "Stone" );
     SW_REQUIRE_NOT_NULL( pStone );
-    const SurfaceKindDef silentStone = SurfaceDeformTestUtil::makeSilent( *pStone );
-    const SurfaceKindDef silentWater = SurfaceDeformTestUtil::makeSilent( pTable->getWaterKind() );
+    const SurfaceTypeDef silentStone = SurfaceDeformTestUtil::makeSilent( *pStone );
+    const SurfaceTypeDef silentWater = SurfaceDeformTestUtil::makeSilent( pTable->getWaterType() );
     footprints.addFootstep( SurfaceDeformTestUtil::makeSample( silentStone, float3{ 3.0f, 0.0f, 0.0f }, 0.0f ), *pTable, 0.0f, 0 );
     SW_EXPECT_EQUAL( 0u, deform.getRippleCount() );
     footprints.addFootstep( SurfaceDeformTestUtil::makeSample( silentWater, float3{ 0.0f, 0.0f, 0.0f }, 1.0f ), *pTable, 0.0f, 0 );

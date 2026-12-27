@@ -26,7 +26,7 @@ namespace sw
         EngineSubsystemLinkResult linkEngineSubsystems( EngineRegistrationList& list, const ISubsystemLocator& subsystems )
         {
             if ( s_pLinkedRegistrationList.load( std::memory_order_acquire ) != nullptr )
-                return EngineSubsystemLinkResult{ EngineSubsystemLinkKind::AlreadyLinked, nullptr }; // 칸은 프로세스에 하나라 앞 엔진의 목록을 그대로 둔다
+                return EngineSubsystemLinkResult{ EngineSubsystemLinkType::AlreadyLinked, nullptr }; // 칸은 프로세스에 하나라 앞 엔진의 목록을 그대로 둔다
             const EngineSubsystemLinkResult result = list.linkSubsystemSlots( subsystems );
             if ( result.isLinked() )
                 s_pLinkedRegistrationList.store( &list, std::memory_order_release );

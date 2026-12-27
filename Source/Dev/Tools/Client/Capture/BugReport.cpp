@@ -155,7 +155,7 @@ namespace sw
                 if ( bOtherScene )
                 {
                     // 다른 씬이면 원래 씬을 연다(사본은 그 순간의 기록일 뿐 — 열어서 저장하면 BugReport 폴더에 쓰게 된다). 로드는 워커가 하고 교체는 이 스레드가 한다.
-                    const TaskFuture<SceneHandle> future = sceneManager.loadSceneAsync( report._scenePath, SceneLoadKind::Tool );
+                    const TaskFuture<SceneHandle> future = sceneManager.loadSceneAsync( report._scenePath, SceneLoadType::Tool );
                     if ( future.waitFor( kSceneLoadTimeout ) == false )
                         return DevCommandFailure::makeFormat( "bugreport.goto: the scene '%#' did not load in time", report._scenePath );
                     sceneManager.updateTransitions();
@@ -299,7 +299,7 @@ namespace sw
         utf8 arrFileName[LocalCalendarTime::kFileNameTextLength + 1];
         localTime.writeFileNameText( arrFileName );
         // 같은 초에 다른 프로세스(병렬 실행)가 같은 이름을 고를 수 있다 — 만들기가 곧 자리 잡기다.
-        return FileUtil::reserveUniquePath( root.join( arrFileName ), {}, FileEntryKind::Folder, BugReportInternal::kMaxSameSecondSuffix );
+        return FileUtil::reserveUniquePath( root.join( arrFileName ), {}, FileEntryType::Folder, BugReportInternal::kMaxSameSecondSuffix );
     }
 
     AbsolutePath BugReport::findLatestFolder( const AbsolutePath& root )

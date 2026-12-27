@@ -21,13 +21,13 @@ namespace sw::editor
         WaveModifier()
             : MeshModifier()
             , _amplitudeParam{
-                  addParam( MeshModifierParamDef{ "Amplitude", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Amplitude", MeshModifierParamType::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Wave", "Wave height", "m" ) )
         },
-            _wavelengthParam{ addParam( MeshModifierParamDef{ "Wavelength", MeshModifierParamKind::Float, kWavelengthRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Wave", "Distance between crests", "m" ) ) },
-            _phaseParam{ addParam( MeshModifierParamDef{ "Phase", MeshModifierParamKind::Float, kAngleRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Wave", "Wave offset", "deg" ) ) },
-            _decayParam{ addParam( MeshModifierParamDef{ "Decay", MeshModifierParamKind::Float, kAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Falloff", "How fast the wave fades with distance" ) ) },
-            _speedParam{ addParam( MeshModifierParamDef{ "Speed", MeshModifierParamKind::Float, kMultiTurnRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Animation", "Phase change per second of preview time", "deg/s" ) ) }
+            _wavelengthParam{ addParam( MeshModifierParamDef{ "Wavelength", MeshModifierParamType::Float, kWavelengthRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Wave", "Distance between crests", "m" ) ) },
+            _phaseParam{ addParam( MeshModifierParamDef{ "Phase", MeshModifierParamType::Float, kAngleRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Wave", "Wave offset", "deg" ) ) },
+            _decayParam{ addParam( MeshModifierParamDef{ "Decay", MeshModifierParamType::Float, kAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Falloff", "How fast the wave fades with distance" ) ) },
+            _speedParam{ addParam( MeshModifierParamDef{ "Speed", MeshModifierParamType::Float, kMultiTurnRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Animation", "Phase change per second of preview time", "deg/s" ) ) }
         {
         }
 
@@ -59,13 +59,13 @@ namespace sw::editor
         FlagWaveModifier()
             : MeshModifier()
             , _amplitudeParam{
-                  addParam( MeshModifierParamDef{ "Amplitude", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Amplitude", MeshModifierParamType::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Shape", "Wave height; 0 leaves the mesh unchanged", "m" ) )
         },
-            _wavelengthParam{ addParam( MeshModifierParamDef{ "Wavelength", MeshModifierParamKind::Float, kWavelengthRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Shape", "Distance between wave crests", "m" ) ) },
-            _speedParam{ addParam( MeshModifierParamDef{ "Speed", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Animation", "How fast waves travel; 0 freezes them" ) ) },
-            _fixedAxisParam{ addParam( MeshModifierParamDef{ "Fixed Axis", MeshModifierParamKind::Axis, { 0.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Range", "Axis along which the fixed edge is measured" ) ) },
-            _fixedPositionParam{ addParam( MeshModifierParamDef{ "Fixed Position", MeshModifierParamKind::Float, kDistanceRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Range", "Distance from the bounds start that stays still", "m" ) ) }
+            _wavelengthParam{ addParam( MeshModifierParamDef{ "Wavelength", MeshModifierParamType::Float, kWavelengthRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Shape", "Distance between wave crests", "m" ) ) },
+            _speedParam{ addParam( MeshModifierParamDef{ "Speed", MeshModifierParamType::Float, kSignedAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Animation", "How fast waves travel; 0 freezes them" ) ) },
+            _fixedAxisParam{ addParam( MeshModifierParamDef{ "Fixed Axis", MeshModifierParamType::Axis, { 0.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Range", "Axis along which the fixed edge is measured" ) ) },
+            _fixedPositionParam{ addParam( MeshModifierParamDef{ "Fixed Position", MeshModifierParamType::Float, kDistanceRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Range", "Distance from the bounds start that stays still", "m" ) ) }
         {
         }
 
@@ -104,13 +104,13 @@ namespace sw::editor
         RippleModifier()
             : MeshModifier()
             , _amplitudeParam{
-                  addParam( MeshModifierParamDef{ "Amplitude", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Amplitude", MeshModifierParamType::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Ripple", "Ripple height", "m" ) )
         },
-            _wavelengthParam{ addParam( MeshModifierParamDef{ "Wavelength", MeshModifierParamKind::Float, kWavelengthRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Ripple", "Distance between rings", "m" ) ) },
-            _phaseParam{ addParam( MeshModifierParamDef{ "Phase", MeshModifierParamKind::Float, kAngleRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Ripple", "Ring offset", "deg" ) ) },
-            _decayParam{ addParam( MeshModifierParamDef{ "Decay", MeshModifierParamKind::Float, kAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Falloff", "How fast the rings fade away from the center" ) ) },
-            _speedParam{ addParam( MeshModifierParamDef{ "Speed", MeshModifierParamKind::Float, kMultiTurnRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Animation", "Phase change per second of preview time", "deg/s" ) ) }
+            _wavelengthParam{ addParam( MeshModifierParamDef{ "Wavelength", MeshModifierParamType::Float, kWavelengthRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Ripple", "Distance between rings", "m" ) ) },
+            _phaseParam{ addParam( MeshModifierParamDef{ "Phase", MeshModifierParamType::Float, kAngleRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Ripple", "Ring offset", "deg" ) ) },
+            _decayParam{ addParam( MeshModifierParamDef{ "Decay", MeshModifierParamType::Float, kAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Falloff", "How fast the rings fade away from the center" ) ) },
+            _speedParam{ addParam( MeshModifierParamDef{ "Speed", MeshModifierParamType::Float, kMultiTurnRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Animation", "Phase change per second of preview time", "deg/s" ) ) }
         {
         }
 
@@ -142,13 +142,13 @@ namespace sw::editor
         DynamicRippleModifier()
             : MeshModifier()
             , _amplitudeParam{
-                  addParam( MeshModifierParamDef{ "Amplitude", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Amplitude", MeshModifierParamType::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Shape", "Ripple height; 0 leaves the mesh unchanged", "m" ) )
         },
-            _wavelengthParam{ addParam( MeshModifierParamDef{ "Wavelength", MeshModifierParamKind::Float, kWavelengthRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Shape", "Distance between rings", "m" ) ) },
-            _speedParam{ addParam( MeshModifierParamDef{ "Speed", MeshModifierParamKind::Float, kRingSpeedRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Animation", "How fast rings travel outward; 0 freezes them", "m/s" ) ) },
-            _dampingParam{ addParam( MeshModifierParamDef{ "Damping", MeshModifierParamKind::Float, kAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Range", "How fast rings fade with distance; 0 means no fading" ) ) },
-            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kFarDistanceRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Radius ).withLayout( "Range", "Maximum reach of the ripple; 0 means unlimited", "m" ) ) }
+            _wavelengthParam{ addParam( MeshModifierParamDef{ "Wavelength", MeshModifierParamType::Float, kWavelengthRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Shape", "Distance between rings", "m" ) ) },
+            _speedParam{ addParam( MeshModifierParamDef{ "Speed", MeshModifierParamType::Float, kRingSpeedRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Animation", "How fast rings travel outward; 0 freezes them", "m/s" ) ) },
+            _dampingParam{ addParam( MeshModifierParamDef{ "Damping", MeshModifierParamType::Float, kAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Range", "How fast rings fade with distance; 0 means no fading" ) ) },
+            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamType::Float, kFarDistanceRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Radius ).withLayout( "Range", "Maximum reach of the ripple; 0 means unlimited", "m" ) ) }
         {
         }
 
@@ -185,13 +185,13 @@ namespace sw::editor
         TreeBendModifier()
             : MeshModifier()
             , _strengthParam{
-                  addParam( MeshModifierParamDef{ "Strength", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Strength", MeshModifierParamType::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Shape", "Bend amount; 0 leaves the mesh unchanged" ) )
         },
-            _windParam{ addParam( MeshModifierParamDef{ "Wind Direction", MeshModifierParamKind::Vector3, { -1.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Shape", "Direction the mesh bends toward" ) ) },
-            _swayParam{ addParam( MeshModifierParamDef{ "Sway", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.5f, 0.0f, 0.0f } }.withLayout( "Animation", "Portion of the bend that oscillates over time; 0 is static" ) ) },
-            _frequencyParam{ addParam( MeshModifierParamDef{ "Frequency", MeshModifierParamKind::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Animation", "Sway oscillations per second; 0 stops swaying", "Hz" ) ) },
-            _rootHeightParam{ addParam( MeshModifierParamDef{ "Root Height", MeshModifierParamKind::Float, kDistanceRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Shape", "Height above the bounds bottom below which nothing bends", "m" ) ) }
+            _windParam{ addParam( MeshModifierParamDef{ "Wind Direction", MeshModifierParamType::Vector3, { -1.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Shape", "Direction the mesh bends toward" ) ) },
+            _swayParam{ addParam( MeshModifierParamDef{ "Sway", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 0.5f, 0.0f, 0.0f } }.withLayout( "Animation", "Portion of the bend that oscillates over time; 0 is static" ) ) },
+            _frequencyParam{ addParam( MeshModifierParamDef{ "Frequency", MeshModifierParamType::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Animation", "Sway oscillations per second; 0 stops swaying", "Hz" ) ) },
+            _rootHeightParam{ addParam( MeshModifierParamDef{ "Root Height", MeshModifierParamType::Float, kDistanceRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Shape", "Height above the bounds bottom below which nothing bends", "m" ) ) }
         {
         }
 

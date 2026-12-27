@@ -248,12 +248,12 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DevPropertiesAreFoundOnlyByRequireProperty
 SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataDescFillsItsColumns )
 {
     static constexpr sw::PropertyMetadataText kText[] = {
-        {sw::PropertyMetadataTextKind::DefaultValue,     "7"},
-        {   sw::PropertyMetadataTextKind::AssetType, "Atlas"},
-        {   sw::PropertyMetadataTextKind::RepNotify, "onRep"},
+        {sw::PropertyMetadataTextType::DefaultValue,     "7"},
+        {   sw::PropertyMetadataTextType::AssetType, "Atlas"},
+        {   sw::PropertyMetadataTextType::RepNotify, "onRep"},
     };
     static constexpr sw::PropertyMetadataDesc kDesc{ sw::PropertyMetadataFlag::kHasMinRange | sw::PropertyMetadataFlag::kReplicated, 2.0f, 1.0f,
-                                                     sw::ReflectUnitKind::None, 12u, kText, 3u };
+                                                     sw::ReflectUnitType::None, 12u, kText, 3u };
     sw::PropertyMetadata                      metadata;
     kDesc.applyTo( metadata );
     SW_EXPECT_TRUE( metadata.hasFlag( sw::PropertyMetadataFlag::kHasMinRange ) );
@@ -275,9 +275,9 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataDescFillsItsColumns )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, NestedContainerDescOwnsItsLevels )
 {
-    static constexpr sw::NestedContainerDesc   kInner{ sw::ContainerKind::Sequence, "vector", "int32", "", nullptr, nullptr };
-    static constexpr sw::NestedContainerDesc   kOuter{ sw::ContainerKind::Sequence, "vector", "vector<int32>", "", nullptr, &kInner };
-    static constexpr sw::PropertyContainerDesc kContainer{ sw::ContainerKind::Sequence, "vector<int32>", nullptr, nullptr, &kOuter };
+    static constexpr sw::NestedContainerDesc   kInner{ sw::ContainerCategory::Sequence, "vector", "int32", "", nullptr, nullptr };
+    static constexpr sw::NestedContainerDesc   kOuter{ sw::ContainerCategory::Sequence, "vector", "vector<int32>", "", nullptr, &kInner };
+    static constexpr sw::PropertyContainerDesc kContainer{ sw::ContainerCategory::Sequence, "vector<int32>", nullptr, nullptr, &kOuter };
     static constexpr sw::PropertyDesc          kDesc{ "_grid", "vector<vector<int32>>", 0u, nullptr, &kContainer };
 
     sw::PropertyInfo copy;
@@ -286,7 +286,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, NestedContainerDescOwnsItsLevels )
         copy = original;
     }
     SW_EXPECT_TRUE( copy._bIsContainer == SW_TRUE );
-    SW_EXPECT_TRUE( copy._container._kind == sw::ContainerKind::Sequence );
+    SW_EXPECT_TRUE( copy._container._category == sw::ContainerCategory::Sequence );
     SW_EXPECT_TRUE( copy._container._typeName == sw::hashed_string( "vector" ) );
     SW_EXPECT_TRUE( copy._container._keyTypeName.empty() );
     SW_EXPECT_TRUE( copy._container._elementTypeName == sw::hashed_string( "vector<int32>" ) );
@@ -635,7 +635,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DynamicMethodInvoke )
     funcInfo._hashName = sw::hashed_string( "addScore" );
     // 인자 타입의 갈래는 컴파일 때 정해진다 — 원격 호출 · 이벤트 배선이 부를 때마다 이름으로 찾지 않는다.
     static_assert( sw::ReflectTypeOpsOf<int32>::kOps._builtinIndex == sw::ReflectBuiltinIndex::kint32 && sw::ReflectTypeOpsOf<int32>::kOps._bEnum == SW_FALSE );
-    static_assert( sw::ReflectTypeOpsOf<sw::ReflectBuiltinKind>::kOps._builtinIndex == sw::ReflectBuiltinIndex::kNone && sw::ReflectTypeOpsOf<sw::ReflectBuiltinKind>::kOps._bEnum == SW_TRUE );
+    static_assert( sw::ReflectTypeOpsOf<sw::ReflectBuiltinType>::kOps._builtinIndex == sw::ReflectBuiltinIndex::kNone && sw::ReflectTypeOpsOf<sw::ReflectBuiltinType>::kOps._bEnum == SW_TRUE );
     funcInfo._listParameter.push_back( sw::FunctionParameterInfo( "delta", "int32", &sw::ReflectTypeOpsOf<int32>::kOps ) );
     funcInfo._invoker = SW_DELEGATE_LAMBDA( sw::Delegate<sw::TaskValue( void*, const sw::TaskArgs& )>, []( void* pInvokeTarget, const sw::TaskArgs& args ) -> sw::TaskValue
     {
@@ -2288,22 +2288,22 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RetiredTypeNameReuseIsReported )
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, ClassAndEnumWithTheSameNameAreAClash )
 {
-    const sw::test::ScopedTestModule scopedModule( "TestKindClash" );
+    const sw::test::ScopedTestModule scopedModule( "TestTypeClash" );
     sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
     sw::TypeInfo                     type;
-    type._name               = sw::hashed_string( "KindClashTwin" );
-    type._fullyQualifiedName = sw::hashed_string( "swtest::left::KindClashTwin" );
-    type._moduleName         = sw::hashed_string( "TestKindClash" );
+    type._name               = sw::hashed_string( "TypeClashTwin" );
+    type._fullyQualifiedName = sw::hashed_string( "swtest::left::TypeClashTwin" );
+    type._moduleName         = sw::hashed_string( "TestTypeClash" );
     registry.registerClass( type );
 
     sw::EnumInfo enumInfo;
-    enumInfo._name               = sw::hashed_string( "KindClashTwin" );
-    enumInfo._fullyQualifiedName = sw::hashed_string( "swtest::right::KindClashTwin" );
-    enumInfo._moduleName         = sw::hashed_string( "TestKindClash" );
+    enumInfo._name               = sw::hashed_string( "TypeClashTwin" );
+    enumInfo._fullyQualifiedName = sw::hashed_string( "swtest::right::TypeClashTwin" );
+    enumInfo._moduleName         = sw::hashed_string( "TestTypeClash" );
     enumInfo._size               = 1;
     SW_EXPECT_LOG( "Reflection.TypeNameHashClash" );
     registry.registerEnum( enumInfo );
-    SW_EXPECT_TRUE( registry.findWireTypeNameByHash( sw::hashed_string::computeHash( "KindClashTwin" ) ) == sw::hashed_string( "KindClashTwin" ) ); // 먼저 든 클래스를 지킨다
+    SW_EXPECT_TRUE( registry.findWireTypeNameByHash( sw::hashed_string::computeHash( "TypeClashTwin" ) ) == sw::hashed_string( "TypeClashTwin" ) ); // 먼저 든 클래스를 지킨다
 }
 
 /**

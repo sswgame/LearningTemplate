@@ -107,7 +107,7 @@ namespace sw::editor
                 // 컴포넌트 id 와 오브젝트 id 는 겹칠 수 있어 노드 id 글을 나눈다
                 const ScopedEditorID idScope( reinterpret_cast<void*>( static_cast<uintptr_t>( row._id ) ) );
                 const bool           bComponent = row._bComponent != SW_FALSE;
-                EditorTreeNodeDesc   desc{ EditorTreeNodeKind::Node, row._name.c_str(), EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen, bComponent ? "##component" : "##object" };
+                EditorTreeNodeDesc   desc{ EditorTreeNodeType::Node, row._name.c_str(), EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen, bComponent ? "##component" : "##object" };
                 desc._bLeaf = bComponent || row._bHasChildren == SW_FALSE;
                 if ( desc._bLeaf == false )
                 {

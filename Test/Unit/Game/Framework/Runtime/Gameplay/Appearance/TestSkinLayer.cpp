@@ -34,8 +34,8 @@ namespace
             , _database{}
         {
             load( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)" );
-            load( R"(<ItemVisualCatalog><ItemVisual id="body"><Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
-                <ItemVisual id="helm"><Part name="Shell" kind="SocketPrefab" prefab="helm.prefab" socket="Head"/></ItemVisual></ItemVisualCatalog>)" );
+            load( R"(<ItemVisualCatalog><ItemVisual id="body"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
+                <ItemVisual id="helm"><Part name="Shell" type="SocketPrefab" prefab="helm.prefab" socket="Head"/></ItemVisual></ItemVisualCatalog>)" );
             load( R"(<CustomizationSchemaCatalog><Palette id="Lips"><Swatch name="Red" color="0.8 0.05 0.1 1"/><Swatch name="Nude" color="0.7 0.45 0.4 1"/></Palette></CustomizationSchemaCatalog>)" );
             load( R"(<SkinLayerCatalog>
                 <SkinLayer id="lipstick" category="Makeup" mask="lips.dds" palette="Lips" roughness="0.15" roughnessWeight="1" smearResistance="0.2"/>

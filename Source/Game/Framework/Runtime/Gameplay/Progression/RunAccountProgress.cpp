@@ -24,8 +24,8 @@ namespace sw
                 } );
             }
 
-            /** @brief 랭크가 모두 카탈로그의 @p kind 선택지이고, 겹치지 않고, 1 ~ 최대 안이면 true 입니다. */
-            static bool isAllowedBuild( const RunUpgradeCatalog& catalog, const RunBuild& build, RunUpgradeKind kind )
+            /** @brief 랭크가 모두 카탈로그의 @p type 선택지이고, 겹치지 않고, 1 ~ 최대 안이면 true 입니다. */
+            static bool isAllowedBuild( const RunUpgradeCatalog& catalog, const RunBuild& build, RunUpgradeType type )
             {
                 for ( const SkillRank& rank : build._listRank )
                 {
@@ -35,7 +35,7 @@ namespace sw
                     {
                         same += other._id == rank._id ? 1 : 0;
                     }
-                    const bool bAllowed = pDef != nullptr && pDef->_kind == kind && same == 1 && 1 <= rank._rank && rank._rank <= pDef->_maxRank;
+                    const bool bAllowed = pDef != nullptr && pDef->_type == type && same == 1 && 1 <= rank._rank && rank._rank <= pDef->_maxRank;
                     if ( bAllowed == false )
                         return false;
                 }
@@ -70,8 +70,8 @@ namespace sw
 
         if ( _keepsakeID.empty() == false && _bondBuild.getRank( _keepsakeID ) == 0 )
             return false;
-        return Internal::isAllowedBuild( catalog, _permanent, RunUpgradeKind::Permanent ) && Internal::isAllowedBuild( catalog, _conditions, RunUpgradeKind::Condition ) &&
-               Internal::isAllowedBuild( catalog, _bondBuild, RunUpgradeKind::Keepsake );
+        return Internal::isAllowedBuild( catalog, _permanent, RunUpgradeType::Permanent ) && Internal::isAllowedBuild( catalog, _conditions, RunUpgradeType::Condition ) &&
+               Internal::isAllowedBuild( catalog, _bondBuild, RunUpgradeType::Keepsake );
     }
 
     void RunAccountProgress::load( const RunUpgradeCatalog& catalog, const GameModeComponent& gameMode )

@@ -46,7 +46,7 @@ namespace sw
      *          리플렉션 열거형이다 — 끝 줄 · 보고 · 스크립트가 읽는 이름(`GoldenMismatch`)은 `getEnumName` 이 준다. 행 감시 스레드는 시작할 때 복사한 이름을 쓴다(`AutomationHangWatchdog::start`).
      */
     ENUM()
-    enum class AutomationFailureKind : uint8
+    enum class AutomationFailureType : uint8
     {
         Assertion,           ///< 단언이 졌다(`<Expect>` · `<Fail/>` · 창이 일찍 닫힘 …)
         WaitTimeout,         ///< 대기가 시한까지 기다렸다(시작 조건 · `<WaitUntil>` · `timeoutFrames` · 벽시계)
@@ -79,22 +79,22 @@ namespace sw
          * @brief 진 판정입니다. 결과는 종류가 정한다 — 읽기 오류는 `LoadError`, 처리하지 않은 로그는 `UnhandledLog`, 시한 · 정지 · 행은 `TimedOut`, 나머지는 `Failed`.
          * @param stepLocation 진 단계의 자리(`AutomationStep::describe`). 단계와 무관하면 빈 글
          */
-        [[nodiscard]] SW_DEV_ENGINE_API static AutomationRunResult failed( AutomationFailureKind kind, string_view reason, string_view stepLocation );
+        [[nodiscard]] SW_DEV_ENGINE_API static AutomationRunResult failed( AutomationFailureType type, string_view reason, string_view stepLocation );
 
         /** @brief `failed` 의 서식판입니다(`%#`, 단계 자리 없음). 까닭 글을 짓는 StringBuilder 를 부르는 곳마다 적지 않는다(256 바이트, 넘치면 늘어 잘리지 않는다). */
         template <typename... Args>
-        [[nodiscard]] static AutomationRunResult failedFormat( AutomationFailureKind kind, string_view format, Args&&... args )
+        [[nodiscard]] static AutomationRunResult failedFormat( AutomationFailureType type, string_view format, Args&&... args )
         {
             StringBuilder<constant::buffer::kMax256> reason;
             reason.appendFormat( format, std::forward<Args>( args )... );
-            return failed( kind, reason.view(), {} );
+            return failed( type, reason.view(), {} );
         }
 
         /**
-         * @brief 통과로 끝맺은 판정에 실패 줄이 있으면 첫 실패 줄(@p firstFailure, 종류 @p firstKind)을 까닭으로 한 실패로 바꿉니다. 실패 줄이 없거나 통과가 아니면 그대로입니다.
+         * @brief 통과로 끝맺은 판정에 실패 줄이 있으면 첫 실패 줄(@p firstFailure, 종류 @p firstType)을 까닭으로 한 실패로 바꿉니다. 실패 줄이 없거나 통과가 아니면 그대로입니다.
          * @details 끝 단계 이름(`<Pass/>`)이 실패의 까닭이 되는 길을 여기서 막는다.
          */
-        [[nodiscard]] SW_DEV_ENGINE_API AutomationRunResult concludeWithFailures( string_view firstFailure, AutomationFailureKind firstKind ) const;
+        [[nodiscard]] SW_DEV_ENGINE_API AutomationRunResult concludeWithFailures( string_view firstFailure, AutomationFailureType firstType ) const;
 
         /**
          * @brief 통과한 판정에 처리하지 않은 로그 줄(@p listUnhandled)이 남았으면 `UnhandledLog` 로 바꿉니다 — 까닭은 첫 줄과 남은 수(`… (+2)`)입니다. 줄이 없거나 통과가 아니면 그대로입니다.
@@ -110,9 +110,9 @@ namespace sw
         [[nodiscard]] SW_DEV_ENGINE_API AutomationRunResult withRepeatKey( string_view key ) const;
 
         AutomationResult getResult() const { return _result; }
-        /** @brief 진 판정이면 true 입니다(통과 · 건너뜀이 아니다). 종류(`getFailureKind`)는 이때만 뜻이 있다. */
+        /** @brief 진 판정이면 true 입니다(통과 · 건너뜀이 아니다). 종류(`getFailureType`)는 이때만 뜻이 있다. */
         bool                  isFailure() const { return isPassedOrSkipped( _result ) == false; }
-        AutomationFailureKind getFailureKind() const { return _kind; }
+        AutomationFailureType getFailureType() const { return _type; }
         /** @brief 까닭 한 줄입니다(통과면 빈 글). */
         const string& getReason() const { return _reason; }
         /** @brief 진 단계의 자리입니다(모르면 빈 글). */
@@ -124,14 +124,14 @@ namespace sw
         SW_DEV_ENGINE_API string describe() const;
 
     private:
-        AutomationRunResult( AutomationResult result, AutomationFailureKind kind, string_view reason, string_view stepLocation, bool bSkippedByBuild );
+        AutomationRunResult( AutomationResult result, AutomationFailureType type, string_view reason, string_view stepLocation, bool bSkippedByBuild );
 
-        /** @brief 종류 @p kind 가 정하는 결과입니다(`failed`). */
-        static AutomationResult getResultOf( AutomationFailureKind kind );
+        /** @brief 종류 @p type 가 정하는 결과입니다(`failed`). */
+        static AutomationResult getResultOf( AutomationFailureType type );
 
     private:
         AutomationResult       _result;
-        AutomationFailureKind  _kind;                ///< 진 판정의 종류(통과 · 건너뜀이면 뜻이 없다)
+        AutomationFailureType  _type;                ///< 진 판정의 종류(통과 · 건너뜀이면 뜻이 없다)
         uint8                  _bSkippedByBuild : 1; ///< 시나리오가 선언한 빌드 구성으로 건너뛰었다(`skipped` 가 정한다)
         [[maybe_unused]] uint8 _reserved        : 7;
         string                 _reason;

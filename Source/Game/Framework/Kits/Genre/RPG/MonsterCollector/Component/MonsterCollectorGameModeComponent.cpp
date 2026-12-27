@@ -529,7 +529,7 @@ namespace sw
             return false;
         for ( const MonsterGrowthEvent& growth : listGrowth )
         {
-            if ( growth._kind == MonsterGrowthEvent::Kind::MoveLearnBlocked )
+            if ( growth._type == MonsterGrowthEvent::Type::MoveLearnBlocked )
                 addPendingMove( member, growth._id );
         }
         return true;
@@ -568,11 +568,11 @@ namespace sw
         SW_LOG_INFO_ID( "MonsterCollector.Thrown", "[MonsterCollector] a ball at '%#' (from behind: %#, shakes %#)", target._speciesID.c_str(), bBackHit, result._shakes );
         if ( result._bCaught )
         {
-            getSoundQueue().queueEvent( _arrEventSound[MonsterBattleEventKind::Captured] );
+            getSoundQueue().queueEvent( _arrEventSound[MonsterBattleEventType::Captured] );
             acceptCapture( target );
             return true;
         }
-        getSoundQueue().queueEvent( _arrEventSound[MonsterBattleEventKind::BrokeFree] );
+        getSoundQueue().queueEvent( _arrEventSound[MonsterBattleEventType::BrokeFree] );
         vector<MonsterInstance> listFoe;
         listFoe.push_back( target );
         startBattle( listFoe, true, 1 );
@@ -717,8 +717,8 @@ namespace sw
 
     void MonsterCollectorGameModeComponent::queueBattleSound( const MonsterBattleEvent& event )
     {
-        getSoundQueue().queueEvent( _arrEventSound[event._kind] );
-        const MonsterMoveDef* const pMove = event._kind == MonsterBattleEvent::Kind::MoveUsed ? _pCatalog->findMove( event._id ) : nullptr;
+        getSoundQueue().queueEvent( _arrEventSound[event._type] );
+        const MonsterMoveDef* const pMove = event._type == MonsterBattleEvent::Type::MoveUsed ? _pCatalog->findMove( event._id ) : nullptr;
         if ( pMove != nullptr )
             getSoundQueue().queueEvent( pMove->_useSound );
     }
@@ -731,15 +731,15 @@ namespace sw
         for ( const MonsterBattleEvent& event : _listBattleEvent )
         {
             queueBattleSound( event );
-            if ( event._kind == MonsterBattleEvent::Kind::Fainted )
+            if ( event._type == MonsterBattleEvent::Type::Fainted )
                 SW_LOG_INFO_ID( "MonsterCollector.Fainted", "[MonsterCollector] '%#' of team %# fainted", event._id.c_str(), MonsterBattle::computeTeam( event._position ) );
-            else if ( event._kind == MonsterBattleEvent::Kind::TraitTriggered )
+            else if ( event._type == MonsterBattleEvent::Type::TraitTriggered )
                 SW_LOG_INFO_ID( "MonsterCollector.TraitTriggered", "[MonsterCollector] '%#' took effect at position %#", event._id.c_str(), event._position );
-            else if ( event._kind == MonsterBattleEvent::Kind::LevelUp )
+            else if ( event._type == MonsterBattleEvent::Type::LevelUp )
                 SW_LOG_INFO_ID( "MonsterCollector.LevelUp", "[MonsterCollector] a party monster reached level %#", event._value );
-            else if ( event._kind == MonsterBattleEvent::Kind::BrokeFree )
+            else if ( event._type == MonsterBattleEvent::Type::BrokeFree )
                 SW_LOG_INFO_ID( "MonsterCollector.BrokeFree", "[MonsterCollector] '%#' broke free after %# shakes", event._id.c_str(), event._value );
-            else if ( event._kind == MonsterBattleEvent::Kind::MoveLearnBlocked )
+            else if ( event._type == MonsterBattleEvent::Type::MoveLearnBlocked )
                 addPendingMove( event._partyIndex, event._id );
         }
         const MatchResult result = run._battle.getResult();

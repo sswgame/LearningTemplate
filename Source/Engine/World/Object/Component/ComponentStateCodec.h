@@ -91,7 +91,7 @@ namespace sw
         // ---- 정적 등록(`ComponentStateCodecAutoRegister`)이 쓰는 이름 → 항목 표 면(`NamedEntryRegistry`) ----
         // 정적 등록은 형식 이름으로 올라 같은 이름이 두 번 오면 거절 로그를 남긴다. 게임 인스턴스의 등록(`subscribe`)은 이름 없이 올라 인스턴스가 둘인 테스트도 겹치지 않는다.
 
-        static constexpr const utf8* kEntryKind = "Component state codec";
+        static constexpr const utf8* kEntryType = "Component state codec";
         const utf8*                  getEntryName() const { return _pTypeName; }
         /** @brief 형식을 묻는 함수와 뜨기 · 되돌리기가 모두 찼으면 true 입니다. */
         bool isEntryValid() const;

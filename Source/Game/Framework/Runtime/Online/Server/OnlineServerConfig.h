@@ -123,7 +123,7 @@ namespace sw
         string _cacheName{};
         /** @brief 이 서버의 디렉터리 등록 종류(`game`, `lobby`)입니다. */
         PROPERTY( Required )
-        string _serverKind{};
+        string _serverType{};
         /** @brief 이 서버의 지역(`kr`, `us-west`)입니다. 매칭과 서버 고르기가 같은 지역을 먼저 고릅니다. */
         PROPERTY( Required )
         string _region{};

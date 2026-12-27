@@ -147,10 +147,10 @@ namespace sw
         if ( pCatalog == nullptr )
             return;
         // 판이 거절하는 명령(재료 부족 · 거리 · 쿨다운)은 false 다. 차례로 내 보는 자리는 첫 성공에서 멈춘다.
-        const auto send = [&director]( SurvivalCommandKind kind, int32 value, const float2& point, const hashed_string& id )
+        const auto send = [&director]( SurvivalCommandType type, int32 value, const float2& point, const hashed_string& id )
         {
             SurvivalCommand command;
-            command._kind  = kind;
+            command._type  = type;
             command._value = value;
             command._point = point;
             command._id    = id;
@@ -161,7 +161,7 @@ namespace sw
         if ( move._x != 0.0f || move._y != 0.0f )
         {
             const float2 goal{ self._position._x + move._x * kMoveLead, self._position._y + move._y * kMoveLead };
-            (void)send( SurvivalCommandKind::Move, 0, goal, hashed_string{} );
+            (void)send( SurvivalCommandType::Move, 0, goal, hashed_string{} );
         }
 
         const auto computeDistanceSquared = [&self]( const float2& point )
@@ -170,7 +170,7 @@ namespace sw
         };
         if ( input.wasActionTriggered( _attackAction ) )
         {
-            SurvivalCommandKind kind   = SurvivalCommandKind::Attack;
+            SurvivalCommandType type   = SurvivalCommandType::Attack;
             int32               target = kNoSurvivalIndex;
             float32             best   = kAimRange * kAimRange;
             for ( int32 index = 0; index < static_cast<int32>( match.getSurvivors().size() ); ++index )
@@ -189,31 +189,31 @@ namespace sw
                 const float32           distance = computeDistanceSquared( wild._position );
                 if ( wild.isAlive() == false || distance > best )
                     continue;
-                kind   = SurvivalCommandKind::Hunt;
+                type   = SurvivalCommandType::Hunt;
                 target = index;
                 best   = distance;
             }
             if ( target != kNoSurvivalIndex )
-                (void)send( kind, target, float2{}, hashed_string{} );
+                (void)send( type, target, float2{}, hashed_string{} );
         }
         if ( input.wasActionTriggered( _interactAction ) )
         {
             bool bOpened = false;
             for ( int32 index = 0; index < static_cast<int32>( match.getChests().size() ) && bOpened == false; ++index )
             {
-                bOpened = send( SurvivalCommandKind::Open, index, float2{}, hashed_string{} );
+                bOpened = send( SurvivalCommandType::Open, index, float2{}, hashed_string{} );
             }
             if ( bOpened == false )
-                (void)send( SurvivalCommandKind::Gather, 0, float2{}, hashed_string{} );
+                (void)send( SurvivalCommandType::Gather, 0, float2{}, hashed_string{} );
         }
         if ( input.wasActionTriggered( _craftAction ) )
         {
             for ( const SurvivalGearDef& gear : pCatalog->getGear().getAll() )
             {
                 const bool bOwned = self._bag.hasItem( gear._id ) && gear._slot != SurvivalGearSlot::Food;
-                if ( bOwned || send( SurvivalCommandKind::Craft, 0, float2{}, gear._id ) == false )
+                if ( bOwned || send( SurvivalCommandType::Craft, 0, float2{}, gear._id ) == false )
                     continue;
-                (void)send( SurvivalCommandKind::Equip, 0, float2{}, gear._id );
+                (void)send( SurvivalCommandType::Equip, 0, float2{}, gear._id );
                 break;
             }
         }
@@ -221,7 +221,7 @@ namespace sw
         {
             for ( const SurvivalGearDef& gear : pCatalog->getGear().getAll() )
             {
-                if ( send( SurvivalCommandKind::Use, 0, float2{}, gear._id ) )
+                if ( send( SurvivalCommandType::Use, 0, float2{}, gear._id ) )
                     break;
             }
         }

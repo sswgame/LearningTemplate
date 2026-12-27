@@ -32,7 +32,7 @@ namespace sw
 
     /** @brief 타격의 종류입니다. 절단은 베기만 합니다. */
     ENUM()
-    enum class StrikeKind : uint8
+    enum class StrikeType : uint8
     {
         Blunt = 0,
         Slash,
@@ -110,7 +110,7 @@ namespace sw
         float32         _damage{ 0.0f };
         float32         _poiseDamage{ 0.0f };
         HitZone         _zone{ HitZone::Front };
-        StrikeKind      _kind{ StrikeKind::Blunt };
+        StrikeType      _type{ StrikeType::Blunt };
         uint8           _bBack{ SW_FALSE };
         uint8           _bCounter{ SW_FALSE }; ///< 카운터 창 안의 정면 타격(`StrikeState::isCounter`)
         uint8           _bHeavy{ SW_FALSE };

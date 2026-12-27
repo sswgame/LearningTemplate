@@ -28,7 +28,7 @@ namespace
         static RESPValue makeBulk( string_view text )
         {
             RESPValue value;
-            value._type = RESPValueKind::BulkString;
+            value._type = RESPValueType::BulkString;
             value._bytes.assign( text.data(), text.size() );
             return value;
         }
@@ -53,11 +53,11 @@ SW_TEST_CASE( RESPCodecTest, CommandIsAnArrayOfBulkStrings )
 }
 
 // 다섯 종류 값과 널 두 모양, 중첩 배열을 읽는다.
-SW_TEST_CASE( RESPCodecTest, ParsesEveryValueKind )
+SW_TEST_CASE( RESPCodecTest, ParsesEveryValueType )
 {
     RESPValue value;
     SW_REQUIRE_TRUE( Util::parseOne( "+OK\r\n", value ) == StreamParseResult::Complete );
-    SW_EXPECT_TRUE( value._type == RESPValueKind::SimpleString );
+    SW_EXPECT_TRUE( value._type == RESPValueType::SimpleString );
     SW_EXPECT_TRUE( value.isText( "OK" ) );
 
     SW_REQUIRE_TRUE( Util::parseOne( "-ERR bad\r\n", value ) == StreamParseResult::Complete );
@@ -69,7 +69,7 @@ SW_TEST_CASE( RESPCodecTest, ParsesEveryValueKind )
     SW_EXPECT_EQUAL( value._integer, int64{ -42 } );
 
     SW_REQUIRE_TRUE( Util::parseOne( "$0\r\n\r\n", value ) == StreamParseResult::Complete );
-    SW_EXPECT_TRUE( value._type == RESPValueKind::BulkString );
+    SW_EXPECT_TRUE( value._type == RESPValueType::BulkString );
     SW_EXPECT_TRUE( value._bytes.empty() );
 
     SW_REQUIRE_TRUE( Util::parseOne( "$-1\r\n", value ) == StreamParseResult::Complete );
@@ -238,7 +238,7 @@ SW_TEST_CASE( RESPCodecTest, IncompleteArrayResumesWhereItStopped )
         SW_REQUIRE_EQUAL( value._listElement[0]._listElement.size(), size_t{ 2 } );
         SW_EXPECT_EQUAL( value._listElement[0]._listElement[0]._integer, int64{ 1 } );
         SW_EXPECT_TRUE( value._listElement[0]._listElement[1].isText( "abc" ) );
-        SW_EXPECT_TRUE( value._listElement[1]._type == RESPValueKind::Array );
+        SW_EXPECT_TRUE( value._listElement[1]._type == RESPValueType::Array );
         SW_EXPECT_TRUE( value._listElement[1]._listElement.empty() );
         SW_EXPECT_TRUE( value._listElement[2].isText( "tail" ) );
         SW_EXPECT_TRUE( parser.next( value ) == StreamParseResult::NeedMore );
@@ -319,7 +319,7 @@ SW_TEST_CASE( RESPCodecTest, IntegerTextAcceptsOnlyExactIntegers )
     }
 
     RESPValue integer;
-    integer._type    = RESPValueKind::Integer;
+    integer._type    = RESPValueType::Integer;
     integer._integer = 7;
     SW_EXPECT_TRUE( integer.tryReadIntegerText( number ) );
     SW_EXPECT_EQUAL( number, int64{ 7 } );

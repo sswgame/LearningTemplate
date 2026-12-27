@@ -31,10 +31,10 @@ namespace sw
             static constexpr float32     kChoiceWeight     = 2.0f;
             static constexpr int32       kLastFloor        = -1; ///< 음수 층 번호는 끝에서 센다
 
-            static RunNodeRule makeNodeRule( const utf8* pKind, float32 weight )
+            static RunNodeRule makeNodeRule( const utf8* pType, float32 weight )
             {
                 RunNodeRule rule;
-                rule._kind   = hashed_string( pKind );
+                rule._type   = hashed_string( pType );
                 rule._weight = weight;
                 return rule;
             }
@@ -78,14 +78,14 @@ namespace sw
                 const RunUpgradeDef* pDef = catalog.find( id );
                 if ( pDef == nullptr )
                     return false;
-                if ( pDef->_kind == RunUpgradeKind::Keepsake )
+                if ( pDef->_type == RunUpgradeType::Keepsake )
                 {
                     if ( _bondBuild.getRank( id ) == 0 && _bondBuild.take( catalog, id ) == false )
                         return false;
                     _keepsakeID = id;
                     return true;
                 }
-                if ( pDef->_kind == RunUpgradeKind::Condition )
+                if ( pDef->_type == RunUpgradeType::Condition )
                     return _conditions.cycle( catalog, id );         // 최대 랭크에서 다시 고르면 끈다
                 if ( _permanent.buy( catalog, id, _gold ) == false ) // 영구 강화는 금화를 낸다
                     return false;
@@ -159,10 +159,10 @@ namespace sw
         return pNode != nullptr ? pNode->_floor : RunMap::kStart;
     }
 
-    hashed_string SurvivorsRun::getNodeKind() const
+    hashed_string SurvivorsRun::getNodeType() const
     {
         const RunNode* pNode = _map.findNode( _map.getCurrent() );
-        return pNode != nullptr ? pNode->_kind : hashed_string{};
+        return pNode != nullptr ? pNode->_type : hashed_string{};
     }
 
     bool SurvivorsRun::takeUpgrade( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, const hashed_string& id, int32 rankCount )
@@ -198,11 +198,11 @@ namespace sw
     {
         _listChoice.clear();
         _listChoice.push_back( hashed_string( SurvivorsRunInternal::kStart ) );
-        for ( const RunUpgradeKind kind : { RunUpgradeKind::Keepsake, RunUpgradeKind::Condition, RunUpgradeKind::Permanent } )
+        for ( const RunUpgradeType type : { RunUpgradeType::Keepsake, RunUpgradeType::Condition, RunUpgradeType::Permanent } )
         {
             for ( const RunUpgradeDef& def : catalog.getAll() )
             {
-                if ( def._kind == kind )
+                if ( def._type == type )
                     _listChoice.push_back( def._id );
             }
         }
@@ -264,22 +264,22 @@ namespace sw
     {
         if ( _map.moveTo( nodeIndex ) == false )
             return;
-        const hashed_string kind = _map.findNode( nodeIndex )->_kind;
+        const hashed_string type = _map.findNode( nodeIndex )->_type;
         _phase                   = SurvivorsPhase::Playing;
         _listChoice.clear();
         _segmentElapsed    = 0.0f;
-        _segmentSpawnScale = kind == hashed_string( SurvivorsRunInternal::kHorde ) ? rules._hordeScale : 1.0f;
-        if ( kind == hashed_string( SurvivorsRunInternal::kShrine ) )
+        _segmentSpawnScale = type == hashed_string( SurvivorsRunInternal::kHorde ) ? rules._hordeScale : 1.0f;
+        if ( type == hashed_string( SurvivorsRunInternal::kShrine ) )
         {
             _wound = 0.0f;
             computeStats( catalog, rules );
             _playerHP = _playerMaxHP;
         }
-        if ( kind == hashed_string( SurvivorsRunInternal::kChaos ) )
+        if ( type == hashed_string( SurvivorsRunInternal::kChaos ) )
         {
             // 저주가 붙은 축복 하나를 바로 받는다.
             vector<hashed_string> listPick;
-            _build.roll( catalog, RunBuild::makeMask( RunUpgradeKind::Boon ), static_cast<int32>( catalog.getCount() ), _random, listPick, &_permanent );
+            _build.roll( catalog, RunBuild::makeMask( RunUpgradeType::Boon ), static_cast<int32>( catalog.getCount() ), _random, listPick, &_permanent );
             for ( const hashed_string& id : listPick )
             {
                 if ( catalog.find( id )->_curseRooms > 0 && _build.take( catalog, id, &_permanent ) )
@@ -287,7 +287,7 @@ namespace sw
             }
             computeStats( catalog, rules );
         }
-        const bool bElite = kind == hashed_string( SurvivorsRunInternal::kElite ) || kind == hashed_string( SurvivorsRunInternal::kBoss );
+        const bool bElite = type == hashed_string( SurvivorsRunInternal::kElite ) || type == hashed_string( SurvivorsRunInternal::kBoss );
         if ( bElite )
         {
             for ( int32 index = 0; index < rules._eliteCount; ++index )
@@ -524,8 +524,8 @@ namespace sw
 
     void SurvivorsRun::rollLevelChoices( const RunUpgradeCatalog& catalog )
     {
-        const uint32 kindMask = RunBuild::makeMask( RunUpgradeKind::Boon ) | RunBuild::makeMask( RunUpgradeKind::Weapon ) | RunBuild::makeMask( RunUpgradeKind::Passive ) | RunBuild::makeMask( RunUpgradeKind::Evolution );
-        _build.roll( catalog, kindMask, kLevelChoiceCount, _random, _listChoice, &_permanent );
+        const uint32 typeMask = RunBuild::makeMask( RunUpgradeType::Boon ) | RunBuild::makeMask( RunUpgradeType::Weapon ) | RunBuild::makeMask( RunUpgradeType::Passive ) | RunBuild::makeMask( RunUpgradeType::Evolution );
+        _build.roll( catalog, typeMask, kLevelChoiceCount, _random, _listChoice, &_permanent );
         if ( _listChoice.empty() == false )
             return;
         _pendingLevelCount = 0; // 더 고를 것이 없으면 레벨만 오른다
@@ -554,7 +554,7 @@ namespace sw
         _listChoice.clear();
         for ( const int32 node : listNode )
         {
-            _listChoice.push_back( _map.findNode( node )->_kind );
+            _listChoice.push_back( _map.findNode( node )->_type );
         }
         _phase = SurvivorsPhase::Path;
     }

@@ -101,7 +101,7 @@ namespace sw
         ControllerComponent::onPostLoad();
         for ( const BlackboardKeyDeclaration& key : _listBlackboardKey )
         {
-            _blackboard.declareByName( key._name, key._kind );
+            _blackboard.declareByName( key._name, key._type );
         }
     }
 
@@ -449,8 +449,8 @@ namespace sw
     optional<float32> AIControllerComponent::readBlackboardNumber( const hashed_string& key ) const
     {
         const BlackboardValue* const pValue = _blackboard.findValue( key );
-        if ( pValue == nullptr || pValue->_type == BlackboardValueKind::None )
+        if ( pValue == nullptr || pValue->_type == BlackboardValueType::None )
             return nullopt;
-        return pValue->_type == BlackboardValueKind::Vector ? pValue->_vector.getLength() : pValue->computeNumeric();
+        return pValue->_type == BlackboardValueType::Vector ? pValue->_vector.getLength() : pValue->computeNumeric();
     }
 } // namespace sw

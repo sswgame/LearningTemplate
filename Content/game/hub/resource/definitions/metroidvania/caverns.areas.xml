@@ -6,6 +6,6 @@
 	<Area id="hall" name="Hall" region="caverns" x="0" y="0" w="13" h="10"/>
 	<Area id="gallery" name="Gallery" region="caverns" x="13" y="0" w="12" h="10"/>
 	<Area id="throne" name="Throne" region="caverns" x="25" y="0" w="15" h="10"/>
-	<Link from="hall" to="gallery" kind="Passage"/>
-	<Link from="gallery" to="throne" kind="Ledge" requires="ability_wings"/>
+	<Link from="hall" to="gallery" type="Passage"/>
+	<Link from="gallery" to="throne" type="Ledge" requires="ability_wings"/>
 </AreaGraph>

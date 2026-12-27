@@ -77,9 +77,9 @@ namespace sw::test
                 return true;
             for ( const AutomationStep& step : scenario.getSteps() )
             {
-                if ( step._kind == "ExpectExitWithin" || step._kind == "CloseWindow" )
+                if ( step._type == "ExpectExitWithin" || step._type == "CloseWindow" )
                     return true;
-                const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+                const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
                 if ( pRegistration != nullptr && pRegistration->_bEndsWithPass )
                     return true;
             }
@@ -121,7 +121,7 @@ namespace sw::test
                 bool bEndsWithPass = scenario.getTestParams()._load.has_value();
                 for ( const AutomationStep& step : scenario.getSteps() )
                 {
-                    const AutomationStepRegistration* pEnding = AutomationStepRegistry::find( step._kind );
+                    const AutomationStepRegistration* pEnding = AutomationStepRegistry::find( step._type );
                     bEndsWithPass                             = bEndsWithPass || ( pEnding != nullptr && pEnding->_bEndsWithPass );
                 }
                 SW_EXPECT_EQUAL( string(), makeFailureText( bEndsWithPass, path, "no step ends the scenario with a pass (<Pass/> or <ExpectExitWithin>)" ) );
@@ -138,7 +138,7 @@ namespace sw::test
                     SW_EXPECT_EQUAL( string(), makeFailureText( bResolved, location.view(), dependencyError.view() ) );
                     if ( bResolved == false )
                         continue;
-                    const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+                    const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
                     if ( pRegistration == nullptr )
                         continue;
                     SW_EXPECT_EQUAL( string(), makeFailureText( pRegistration->_schema.validate( step ), location.view() ) );

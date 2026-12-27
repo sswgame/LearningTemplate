@@ -18,7 +18,7 @@ namespace sw
         : _listSnapshot{}
         , _listBuilding{}
         , _mapServerToReserved{}
-        , _kind{}
+        , _type{}
         , _pRouter{ nullptr }
         , _refreshPeriod{} // `initialize` 가 서버 설정 값으로 정한다
         , _seatReservationTTL{}
@@ -35,13 +35,13 @@ namespace sw
         shutdown();
     }
 
-    void ServerDirectoryReader::initialize( CacheStoreRouter* pRouter, string_view kind, Duration refreshPeriod, Duration seatReservationTTL )
+    void ServerDirectoryReader::initialize( CacheStoreRouter* pRouter, string_view type, Duration refreshPeriod, Duration seatReservationTTL )
     {
         SW_ASSERT( seatReservationTTL > Duration::zero() ); // 서버 설정의 필수 칸이다 — 0 이면 예약이 바로 사라져 서버 사이에서 넘친다
         _seatReservationTTL = seatReservationTTL;
         _pRouter            = pRouter;
         _replyOwner         = pRouter != nullptr ? pRouter->createReplySubscription() : Subscription{};
-        _kind               = string( kind );
+        _type               = string( type );
         _refreshPeriod      = refreshPeriod;
         _bRefreshRequested  = SW_TRUE;
     }
@@ -77,7 +77,7 @@ namespace sw
         _listBuilding.clear();
         _mapServerToReserved.clear();
         _outstandingCount = 1;
-        _pRouter->submit( CacheRequest::makeScoreRange( ServerRecord::IndexKey{ _kind }.view(), 0, kMaxServerCount ), _replyOwner, [this]( const CacheReply& reply )
+        _pRouter->submit( CacheRequest::makeScoreRange( ServerRecord::IndexKey{ _type }.view(), 0, kMaxServerCount ), _replyOwner, [this]( const CacheReply& reply )
         { onIndexReply( reply ); } );
     }
 
@@ -124,7 +124,7 @@ namespace sw
         else if ( bServerRecordExpired )
         {
             // 기록이 시한으로 사라졌다 — 서버가 죽었다. 색인의 낡은 멤버를 지운다(어느 읽는 쪽이 지워도 같다).
-            _pRouter->submit( CacheRequest::makeScoreRemove( ServerRecord::IndexKey{ _kind }.view(), ServerRecord::makeMember( serverID ) ) );
+            _pRouter->submit( CacheRequest::makeScoreRemove( ServerRecord::IndexKey{ _type }.view(), ServerRecord::makeMember( serverID ) ) );
         }
         if ( _outstandingCount == 0 )
             finishRefresh();
@@ -182,7 +182,7 @@ namespace sw
         const ServerDescriptor& descriptor  = status._descriptor;
         const bool              bMaintained = query._bIncludeMaintenance == SW_TRUE && status._state == ServerState::Maintenance;
         const bool              bOpen       = status._state == ServerState::Open || bMaintained;
-        if ( bOpen == false || descriptor._kind != query._kind )
+        if ( bOpen == false || descriptor._type != query._type )
             return false;
         if ( query._buildVersion != 0 && descriptor._buildVersion != query._buildVersion )
             return false;

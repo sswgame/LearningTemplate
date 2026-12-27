@@ -112,8 +112,8 @@ namespace sw
         vector<BossRaidRow> listRow;
         if ( hasRun() == false )
             return listRow;
-        listRow.push_back( BossRaidRow{ hashed_string{}, 0, BossRaidRowKind::Gate } );
-        listRow.push_back( BossRaidRow{ hashed_string{}, 0, BossRaidRowKind::Class } );
+        listRow.push_back( BossRaidRow{ hashed_string{}, 0, BossRaidRowType::Gate } );
+        listRow.push_back( BossRaidRow{ hashed_string{}, 0, BossRaidRowType::Class } );
 
         const BossRaidClassDef&   classDef = _pCatalog->getClasses()[static_cast<size_t>( _build.getClassIndex() )];
         const SkillTreeDef* const pTree    = _pTrees->find( classDef._tripodTree );
@@ -123,18 +123,18 @@ namespace sw
             BossRaidBuild::collectTripodGroups( classDef._listSkill[static_cast<size_t>( slot )], *pTree, listGroup );
             for ( const hashed_string& group : listGroup )
             {
-                listRow.push_back( BossRaidRow{ group, slot, BossRaidRowKind::Tripod } );
+                listRow.push_back( BossRaidRow{ group, slot, BossRaidRowType::Tripod } );
             }
         }
         for ( int32 slot = 0; slot < static_cast<int32>( _pCatalog->getEngravings().size() ); ++slot )
         {
-            listRow.push_back( BossRaidRow{ hashed_string{}, slot, BossRaidRowKind::Engraving } );
+            listRow.push_back( BossRaidRow{ hashed_string{}, slot, BossRaidRowType::Engraving } );
         }
         for ( int32 slot = 0; slot < static_cast<int32>( classDef._listSkill.size() ); ++slot )
         {
-            listRow.push_back( BossRaidRow{ hashed_string{}, slot, BossRaidRowKind::Gem } );
+            listRow.push_back( BossRaidRow{ hashed_string{}, slot, BossRaidRowType::Gem } );
         }
-        listRow.push_back( BossRaidRow{ hashed_string{}, 0, BossRaidRowKind::Start } );
+        listRow.push_back( BossRaidRow{ hashed_string{}, 0, BossRaidRowType::Start } );
         return listRow;
     }
 
@@ -146,9 +146,9 @@ namespace sw
         const BossRaidRow&      entry    = listRow[static_cast<size_t>( row )];
         const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( _build.getClassIndex() )];
         // 글은 현지화 키 · 메시지로 돌려주고 글 위젯이 그릴 때 푼다.
-        switch ( entry._kind )
+        switch ( entry._type )
         {
-            case BossRaidRowKind::Gate:
+            case BossRaidRowType::Gate:
             {
                 const BossRaidGateDef& gate = _pCatalog->getGates()[static_cast<size_t>( _gateIndex )];
                 switch ( _progress.getEntry( *_pCatalog, _gateIndex ) )
@@ -169,11 +169,11 @@ namespace sw
                 }
                 break;
             }
-            case BossRaidRowKind::Class:
+            case BossRaidRowType::Class:
             {
                 return SW_LOCALIZED_MESSAGE( "BossRaid", "RowClass" ).addKey( "name", classDef._name.c_str() ).str();
             }
-            case BossRaidRowKind::Tripod:
+            case BossRaidRowType::Tripod:
             {
                 const BossRaidSkillDef&   skill  = classDef._listSkill[static_cast<size_t>( entry._index )];
                 const SkillTreeDef* const pTree  = _pTrees->find( classDef._tripodTree );
@@ -184,20 +184,20 @@ namespace sw
                     pPick = pNode->_name.empty() ? pNode->_id.c_str() : pNode->_name.c_str();
                 return SW_LOCALIZED_MESSAGE( "BossRaid", "RowTripod" ).addKey( "skill", skill._name.c_str() ).addText( "group", entry._group.c_str() ).addKey( "choice", pPick ).str();
             }
-            case BossRaidRowKind::Engraving:
+            case BossRaidRowType::Engraving:
             {
                 const BossRaidEngravingDef& engraving = _pCatalog->getEngravings()[static_cast<size_t>( entry._index )];
                 return SW_LOCALIZED_MESSAGE( "BossRaid", "RowEngraving" ).addKey( "name", engraving._name.c_str() ).addInteger( "level", _build.getEngravingLevel( entry._index ) ).str();
             }
-            case BossRaidRowKind::Gem:
+            case BossRaidRowType::Gem:
             {
-                const BossRaidGemKind gem  = _build.getGem( entry._index );
+                const BossRaidGemType gem  = _build.getGem( entry._index );
                 const utf8*           pGem = SW_LOCKEYREF( "BossRaid", "None" );
-                if ( gem != BossRaidGemKind::None )
-                    pGem = gem == BossRaidGemKind::Damage ? SW_LOCKEYREF( "BossRaid", "GemDamage" ) : SW_LOCKEYREF( "BossRaid", "GemCooldown" );
+                if ( gem != BossRaidGemType::None )
+                    pGem = gem == BossRaidGemType::Damage ? SW_LOCKEYREF( "BossRaid", "GemDamage" ) : SW_LOCKEYREF( "BossRaid", "GemCooldown" );
                 return SW_LOCALIZED_MESSAGE( "BossRaid", "RowGem" ).addKey( "skill", classDef._listSkill[static_cast<size_t>( entry._index )]._name.c_str() ).addKey( "gem", pGem ).str();
             }
-            case BossRaidRowKind::Start:
+            case BossRaidRowType::Start:
             {
                 return string{ SW_LOCKEYREF( "BossRaid", "RowStart" ) };
             }
@@ -223,36 +223,36 @@ namespace sw
         if ( bEditable == false || bRowValid == false )
             return;
         const BossRaidRow& entry = listRow[static_cast<size_t>( _row )];
-        switch ( entry._kind )
+        switch ( entry._type )
         {
-            case BossRaidRowKind::Gate:
+            case BossRaidRowType::Gate:
             {
                 _gateIndex = BossRaidGameModeComponentInternal::wrap( _gateIndex + step, static_cast<int32>( _pCatalog->getGates().size() ) );
                 break;
             }
-            case BossRaidRowKind::Class:
+            case BossRaidRowType::Class:
             {
                 _build.cycleClass( *_pCatalog, step );
                 break;
             }
-            case BossRaidRowKind::Tripod:
+            case BossRaidRowType::Tripod:
             {
                 const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( _build.getClassIndex() )];
                 if ( _build.cycleSkillModifier( *_pCatalog, *_pTrees->find( classDef._tripodTree ), entry._index, entry._group ) == false )
                     return;
                 break;
             }
-            case BossRaidRowKind::Engraving:
+            case BossRaidRowType::Engraving:
             {
                 _build.cycleEngraving( *_pCatalog, entry._index );
                 break;
             }
-            case BossRaidRowKind::Gem:
+            case BossRaidRowType::Gem:
             {
                 _build.cycleGem( *_pCatalog, entry._index );
                 break;
             }
-            case BossRaidRowKind::Start:
+            case BossRaidRowType::Start:
             {
                 return;
             }
@@ -267,7 +267,7 @@ namespace sw
         const bool                bOwnScreen = _bPreparing == SW_TRUE && _bFollowingHost == SW_FALSE;
         if ( bOwnScreen == false || bRowValid == false )
             return;
-        if ( listRow[static_cast<size_t>( _row )]._kind == BossRaidRowKind::Start )
+        if ( listRow[static_cast<size_t>( _row )]._type == BossRaidRowType::Start )
             startRaid();
     }
 

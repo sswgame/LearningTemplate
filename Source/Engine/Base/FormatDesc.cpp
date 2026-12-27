@@ -35,7 +35,7 @@ namespace sw
         const uint32 tag     = reader.readUint32();
         const uint32 version = reader.readUint32();
         if ( bShort || reader.hasFailed() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, kHeadCutReason } );
+            return unexpected( Error{ ErrorType::InvalidArgument, kHeadCutReason } );
         return check( tag, version );
     }
 
@@ -44,19 +44,19 @@ namespace sw
         const uint32 tag     = reader.readUint32();
         const uint32 version = reader.readVarUint<uint32>();
         if ( reader.hasFailed() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, kHeadCutReason } );
+            return unexpected( Error{ ErrorType::InvalidArgument, kHeadCutReason } );
         return check( tag, version );
     }
 
     expected<void> FormatDesc::check( uint32 tag, uint32 version ) const
     {
         if ( tag != _tag )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the bytes are another format - expected", makeTagText().view() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the bytes are another format - expected", makeTagText().view() } );
         if ( version == _version )
             return {};
         StringBuilder<constant::buffer::kMax64> detail;
         detail.appendFormat( "%# version %#, this build reads %#", makeTagText(), version, _version );
-        return unexpected( Error{ ErrorKind::Unsupported, version > _version ? "the bytes were written by a newer build" : "the bytes are an older version - write them again", detail.view() } );
+        return unexpected( Error{ ErrorType::Unsupported, version > _version ? "the bytes were written by a newer build" : "the bytes are an older version - write them again", detail.view() } );
     }
 
     bool FormatDesc::readVersion( BitReader& reader ) const
@@ -72,12 +72,12 @@ namespace sw
         return checked.has_value();
     }
 
-    void FormatDesc::reportCannotUpgrade( string_view kind, uint32 fromVersion, uint32 toVersion )
+    void FormatDesc::reportCannotUpgrade( string_view type, uint32 fromVersion, uint32 toVersion )
     {
         if ( fromVersion > toVersion )
-            SW_LOG_ERROR_ID( "FormatUpgrade.NewerThanSupported", "%# format version %# is newer than the supported %# - written by a newer build", kind, fromVersion, toVersion );
+            SW_LOG_ERROR_ID( "FormatUpgrade.NewerThanSupported", "%# format version %# is newer than the supported %# - written by a newer build", type, fromVersion, toVersion );
         else
-            SW_LOG_ERROR_ID( "FormatUpgrade.StepMissing", "%# format version %# has no upgrade step towards %# - add the step or rewrite the data", kind, fromVersion, toVersion );
+            SW_LOG_ERROR_ID( "FormatUpgrade.StepMissing", "%# format version %# has no upgrade step towards %# - add the step or rewrite the data", type, fromVersion, toVersion );
     }
 
     fixed_string<constant::buffer::kMax16> FormatDesc::makeTagText() const

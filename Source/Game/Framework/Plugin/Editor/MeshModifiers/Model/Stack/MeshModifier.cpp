@@ -114,10 +114,10 @@ namespace sw::editor
                                             inoutMesh.hasNormal() ? span<float3>( inoutMesh._listNormal ) : span<float3>{} );
             }
 
-            static bool isScalarKind( MeshModifierParamKind kind )
+            static bool isScalarType( MeshModifierParamType type )
             {
-                return kind == MeshModifierParamKind::Float || kind == MeshModifierParamKind::Int || kind == MeshModifierParamKind::Bool ||
-                       kind == MeshModifierParamKind::Axis;
+                return type == MeshModifierParamType::Float || type == MeshModifierParamType::Int || type == MeshModifierParamType::Bool ||
+                       type == MeshModifierParamType::Axis;
             }
 
             /** @brief 선형 키 하나입니다(자동 접선 없음 - 보간이 Linear 면 접선은 안 쓰인다). */
@@ -163,7 +163,7 @@ namespace sw::editor
                 outValue._listNumber.clear();
                 outValue._text.clear();
                 outValue._listText.clear();
-                if ( def._kind == MeshModifierParamKind::Curve )
+                if ( def._type == MeshModifierParamType::Curve )
                 {
                     outValue._curve._listKey.push_back( makeLinearKey( 0.0f, def._default._x ) );
                     outValue._curve._listKey.push_back( makeLinearKey( 1.0f, def._default._y ) );
@@ -193,28 +193,28 @@ namespace sw::editor
         return float3::transformVector( modifierDirection, MeshModifierInternal::makeGizmoRotation( _rotationDegree ) );
     }
 
-    bool MeshModifierParamDef::hasAcceptedRangeKind() const
+    bool MeshModifierParamDef::hasAcceptedRangeType() const
     {
-        switch ( _rangeKind )
+        switch ( _rangeType )
         {
-            case ModifierRangeKind::Radius:
-            case ModifierRangeKind::LowerLimit:
-            case ModifierRangeKind::UpperLimit:
-                return _kind == MeshModifierParamKind::Float;
-            case ModifierRangeKind::Center:
-                return _kind == MeshModifierParamKind::Vector3;
-            case ModifierRangeKind::Direction:
-                return _kind == MeshModifierParamKind::Float || _kind == MeshModifierParamKind::Vector3;
-            case ModifierRangeKind::None:
+            case ModifierRangeType::Radius:
+            case ModifierRangeType::LowerLimit:
+            case ModifierRangeType::UpperLimit:
+                return _type == MeshModifierParamType::Float;
+            case ModifierRangeType::Center:
+                return _type == MeshModifierParamType::Vector3;
+            case ModifierRangeType::Direction:
+                return _type == MeshModifierParamType::Float || _type == MeshModifierParamType::Vector3;
+            case ModifierRangeType::None:
                 return true;
         }
         return false;
     }
 
-    MeshModifierParamDef MeshModifierParamDef::withRange( ModifierRangeKind rangeKind ) const
+    MeshModifierParamDef MeshModifierParamDef::withRange( ModifierRangeType rangeType ) const
     {
         MeshModifierParamDef def = *this;
-        def._rangeKind           = rangeKind;
+        def._rangeType           = rangeType;
         return def;
     }
 
@@ -266,7 +266,7 @@ namespace sw::editor
         , _listParamValue{}
         , _typeID{}
         , _name{}
-        , _gpuKind{}
+        , _gpuType{}
         , _spaceReference{}
         , _gizmo{}
         , _instanceID{ IdentityToken::make() }
@@ -385,7 +385,7 @@ namespace sw::editor
 
     bool MeshModifier::supportsGPU() const
     {
-        return _gpuKind.has_value();
+        return _gpuType.has_value();
     }
 
     bool MeshModifier::packGPUParams( vector<float4>& outListValue ) const
@@ -394,17 +394,17 @@ namespace sw::editor
             return false;
         for ( size_t index = 0; index < _listParamDef.size(); ++index )
         {
-            const MeshModifierParamKind kind  = _listParamDef[index]._kind;
+            const MeshModifierParamType type  = _listParamDef[index]._type;
             const float3&               value = _listParamValue[index]._value;
-            if ( MeshModifierInternal::isScalarKind( kind ) )
+            if ( MeshModifierInternal::isScalarType( type ) )
             {
                 outListValue.push_back( float4{ value._x, 0.0f, 0.0f, 0.0f } );
             }
-            else if ( kind == MeshModifierParamKind::Vector3 )
+            else if ( type == MeshModifierParamType::Vector3 )
             {
                 outListValue.push_back( float4{ value._x, value._y, value._z, 0.0f } );
             }
-            else if ( kind == MeshModifierParamKind::Curve )
+            else if ( type == MeshModifierParamType::Curve )
             {
                 float32 arrSample[kGPUCurveSampleCount];
                 for ( uint32 sample = 0; sample < kGPUCurveSampleCount; ++sample )
@@ -418,7 +418,7 @@ namespace sw::editor
         // 모양: float4(항목 수, 항목 원소 수) 뒤에 원소를 float4 하나에 넷씩 평탄하게(셰이더 `ModifierContext::listValue`). 항목 수는 안전 stride(`getSafeStride`)로 나눈 몫(남는 원소는 CPU 와 같이 버린다).
         for ( size_t index = 0; index < _listParamDef.size(); ++index )
         {
-            if ( _listParamDef[index]._kind != MeshModifierParamKind::NumberList )
+            if ( _listParamDef[index]._type != MeshModifierParamType::NumberList )
                 continue;
             const vector<float32>& listNumber   = _listParamValue[index]._listNumber;
             const uint32           stride       = _listParamDef[index].getSafeStride();
@@ -491,14 +491,14 @@ namespace sw::editor
     void MeshModifier::setScalar( uint32 paramIndex, float32 value )
     {
         const MeshModifierParamDef& def = _listParamDef[paramIndex];
-        if ( MeshModifierInternal::isScalarKind( def._kind ) == false || MathUtil::isFinite( value ) == false )
+        if ( MeshModifierInternal::isScalarType( def._type ) == false || MathUtil::isFinite( value ) == false )
             return;
         float32 clamped = value;
-        if ( def._kind == MeshModifierParamKind::Bool )
+        if ( def._type == MeshModifierParamType::Bool )
             clamped = value != 0.0f ? 1.0f : 0.0f;
-        else if ( def._kind == MeshModifierParamKind::Axis )
+        else if ( def._type == MeshModifierParamType::Axis )
             clamped = MathUtil::clamp( MathUtil::floor( value + 0.5f ), 0.0f, 2.0f );
-        else if ( def._kind == MeshModifierParamKind::Int )
+        else if ( def._type == MeshModifierParamType::Int )
             clamped = MathUtil::clamp( MathUtil::floor( value + 0.5f ), def._range._min, def._range._max );
         else
             clamped = MathUtil::clamp( value, def._range._min, def._range._max );
@@ -508,7 +508,7 @@ namespace sw::editor
     void MeshModifier::setVector3( uint32 paramIndex, const float3& value )
     {
         const MeshModifierParamDef& def = _listParamDef[paramIndex];
-        if ( def._kind != MeshModifierParamKind::Vector3 )
+        if ( def._type != MeshModifierParamType::Vector3 )
             return;
         const bool bFinite = value.isFinite();
         if ( bFinite == false )
@@ -519,7 +519,7 @@ namespace sw::editor
 
     void MeshModifier::setCurveKeys( uint32 paramIndex, const vector<float2>& listKey )
     {
-        if ( _listParamDef[paramIndex]._kind != MeshModifierParamKind::Curve )
+        if ( _listParamDef[paramIndex]._type != MeshModifierParamType::Curve )
             return;
         FloatCurve curve{};
         curve._listKey.reserve( listKey.size() );
@@ -533,7 +533,7 @@ namespace sw::editor
     void MeshModifier::setNumberList( uint32 paramIndex, const vector<float32>& listNumber )
     {
         const MeshModifierParamDef& def = _listParamDef[paramIndex];
-        if ( def._kind != MeshModifierParamKind::NumberList )
+        if ( def._type != MeshModifierParamType::NumberList )
             return;
         const size_t     stride        = def.getSafeStride();
         const size_t     count         = ( listNumber.size() / stride ) * stride;
@@ -549,8 +549,8 @@ namespace sw::editor
 
     void MeshModifier::setText( uint32 paramIndex, string_view text )
     {
-        const MeshModifierParamKind kind = _listParamDef[paramIndex]._kind;
-        if ( kind != MeshModifierParamKind::Reference && kind != MeshModifierParamKind::AssetPath )
+        const MeshModifierParamType type = _listParamDef[paramIndex]._type;
+        if ( type != MeshModifierParamType::Reference && type != MeshModifierParamType::AssetPath )
             return;
         _listParamValue[paramIndex]._text = string( text );
     }
@@ -558,27 +558,27 @@ namespace sw::editor
     void MeshModifier::setParamValue( uint32 paramIndex, const MeshModifierParamValue& value )
     {
         const MeshModifierParamDef& def = _listParamDef[paramIndex];
-        switch ( def._kind )
+        switch ( def._type )
         {
-            case MeshModifierParamKind::Float:
-            case MeshModifierParamKind::Int:
-            case MeshModifierParamKind::Bool:
-            case MeshModifierParamKind::Axis:
+            case MeshModifierParamType::Float:
+            case MeshModifierParamType::Int:
+            case MeshModifierParamType::Bool:
+            case MeshModifierParamType::Axis:
             {
                 setScalar( paramIndex, value._value._x );
                 break;
             }
-            case MeshModifierParamKind::Vector3:
+            case MeshModifierParamType::Vector3:
             {
                 setVector3( paramIndex, value._value );
                 break;
             }
-            case MeshModifierParamKind::Curve:
+            case MeshModifierParamType::Curve:
             {
                 MeshModifierInternal::sanitizeCurve( value._curve, _listParamValue[paramIndex]._curve );
                 break;
             }
-            case MeshModifierParamKind::CurveList:
+            case MeshModifierParamType::CurveList:
             {
                 const size_t        count      = MathUtil::min( value._listCurve.size(), def.getListLimit() );
                 vector<FloatCurve>& listTarget = _listParamValue[paramIndex]._listCurve;
@@ -590,18 +590,18 @@ namespace sw::editor
                 }
                 break;
             }
-            case MeshModifierParamKind::NumberList:
+            case MeshModifierParamType::NumberList:
             {
                 setNumberList( paramIndex, value._listNumber );
                 break;
             }
-            case MeshModifierParamKind::Reference:
-            case MeshModifierParamKind::AssetPath:
+            case MeshModifierParamType::Reference:
+            case MeshModifierParamType::AssetPath:
             {
                 setText( paramIndex, value._text );
                 break;
             }
-            case MeshModifierParamKind::ReferenceList:
+            case MeshModifierParamType::ReferenceList:
             {
                 const size_t    count      = MathUtil::min( value._listText.size(), def.getListLimit() );
                 vector<string>& listTarget = _listParamValue[paramIndex]._listText;
@@ -615,22 +615,22 @@ namespace sw::editor
         }
     }
 
-    MeshModifierParamDef MeshModifier::makeLimitParam( ModifierRangeKind kind, const utf8* pTooltip )
+    MeshModifierParamDef MeshModifier::makeLimitParam( ModifierRangeType type, const utf8* pTooltip )
     {
-        const bool bUpper = kind == ModifierRangeKind::UpperLimit;
+        const bool bUpper = type == ModifierRangeType::UpperLimit;
         return MeshModifierParamDef{
             bUpper ? "Upper Limit" : "Lower Limit",
-            MeshModifierParamKind::Float,
+            MeshModifierParamType::Float,
             { 0.0f, 1.0f },
             float3{ bUpper ? 1.0f : 0.0f, 0.0f, 0.0f }
         }
-            .withRange( kind )
+            .withRange( type )
             .withLayout( "Limits", pTooltip );
     }
 
     uint32 MeshModifier::addParam( const MeshModifierParamDef& def )
     {
-        if ( def.hasAcceptedRangeKind() == false )
+        if ( def.hasAcceptedRangeType() == false )
             reportFatalError( "모디파이어 매개변수 '%#' 의 범위 종류를 그 값 종류로는 그릴 수 없다", def._pName );
         _listParamDef.push_back( def );
         MeshModifierParamValue value{};

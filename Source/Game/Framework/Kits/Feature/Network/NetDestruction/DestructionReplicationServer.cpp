@@ -28,12 +28,12 @@ namespace sw
             /** @brief 프로필의 자세 간격입니다. */
             static Duration computePosePeriod( const FractureBaseComponent& component ) { return Duration::fromSeconds( 1.0f / MathUtil::max( 0.1f, component.getProfile()._network._poseRate ) ); }
 
-            static_assert( static_cast<uint8>( DestructionDamageKind::Count ) == 3, "DestructionEventPayload::_kind 의 Max 를 열거의 끝 값과 맞춘다" );
+            static_assert( static_cast<uint8>( DestructionDamageType::Count ) == 3, "DestructionEventPayload::_type 의 Max 를 열거의 끝 값과 맞춘다" );
 
             static DestructionEventPayload makePayload( const DestructionDamageEvent& event )
             {
                 DestructionEventPayload payload;
-                payload._kind      = static_cast<uint8>( event._kind );
+                payload._type      = static_cast<uint8>( event._type );
                 payload._leafHint  = event._leafHint;
                 payload._groupID   = event._groupID;
                 payload._position  = event._position;
@@ -47,7 +47,7 @@ namespace sw
             static DestructionDamageEvent makeEvent( const DestructionEventPayload& payload )
             {
                 DestructionDamageEvent event;
-                event._kind      = static_cast<DestructionDamageKind>( payload._kind );
+                event._type      = static_cast<DestructionDamageType>( payload._type );
                 event._leafHint  = payload._leafHint;
                 event._groupID   = payload._groupID;
                 event._position  = payload._position;
@@ -494,7 +494,7 @@ namespace sw
     void DestructionReplicationServer::sendPoseList( const Entry& entry, const vector<const FractureGroupPose*>& listPose, bool bRest, bool bReliable, uint32 serverTick )
     {
         using Internal               = DestructionReplicationServerInternal;
-        const NetChannelKind channel = bReliable ? NetChannelKind::ReliableOrdered : NetChannelKind::Unreliable;
+        const NetChannelType channel = bReliable ? NetChannelType::ReliableOrdered : NetChannelType::Unreliable;
         constexpr size_t     kMax    = static_cast<size_t>( NetDestructionLimit::kMaxPoseCount );
         DestructionPoseBody  body;
         body._netID      = entry._netID;
@@ -913,9 +913,9 @@ namespace sw
             const InterpolationBuffer<RigidTransform>::Sample* pFrom = nullptr;
             const InterpolationBuffer<RigidTransform>::Sample* pTo   = nullptr;
             NetSampleRatio                                     ratio = NetSampleRatio::makeHeld();
-            const InterpolationBracketKind                     kind  = track._poseBuffer.findBracket( renderTick, pFrom, pTo, ratio );
+            const InterpolationBracketType                     type  = track._poseBuffer.findBracket( renderTick, pFrom, pTo, ratio );
             // 첫 자세보다 이전 시점을 그리는 동안은 바디를 움직이지 않는다. 그 덩어리는 같은 이벤트와 같은 시드로 서버와 같은 속도로 생성되어 혼자 날아간다.
-            const bool bBeforeFirst = kind == InterpolationBracketKind::Empty || kind == InterpolationBracketKind::BeforeFirst;
+            const bool bBeforeFirst = type == InterpolationBracketType::Empty || type == InterpolationBracketType::BeforeFirst;
             if ( bBeforeFirst )
                 continue;
             const float3     position = ratio.interpolate( pFrom->_value._position, pTo->_value._position );

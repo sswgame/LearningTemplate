@@ -52,7 +52,7 @@ namespace sw::editor
         PROPERTY( Required, Tooltip = "Order inside the menu; a new hundred starts a separator group" )
         int32 _menuOrder{ 0 };
         PROPERTY( Required, Tooltip = "Context menu kind it sits in (None = none)" )
-        EditorCommandTargetKind _contextMenu{ EditorCommandTargetKind::None };
+        EditorCommandTargetType _contextMenu{ EditorCommandTargetType::None };
         PROPERTY( Required, Tooltip = "Order inside the context menu" )
         int32 _contextMenuOrder{ 0 };
         PROPERTY( Required, Tooltip = "Whether the command palette lists it" )
@@ -84,7 +84,7 @@ namespace sw::editor
     /** @brief 모듈 하나가 명령 표시 파일을 더하는 등록 줄입니다(`SW_EDITOR_COMMAND_INFO`). */
     struct EditorCommandInfoRegistration : EditorExtensionRegistration
     {
-        SW_EDITOR_EXTENSION_KIND( "commandText" );
+        SW_EDITOR_EXTENSION_TYPE( "commandText" );
 
         const utf8* _pAssetPath; ///< 에셋 경로(`editor/commands/editor.commands.xml`)
     };

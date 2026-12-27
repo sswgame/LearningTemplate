@@ -43,7 +43,7 @@ namespace sw::editor
      */
     struct EditorPropertyDrawerRegistration : EditorExtensionRegistration
     {
-        SW_EDITOR_EXTENSION_KIND( "propertydrawer" );
+        SW_EDITOR_EXTENSION_TYPE( "propertydrawer" );
 
         unique_ptr<IPropertyDrawer> ( *_pCreate )();
     };

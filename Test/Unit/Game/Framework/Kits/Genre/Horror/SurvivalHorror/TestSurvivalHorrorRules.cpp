@@ -49,10 +49,10 @@ namespace
   <Lock id="free" code="1" flag="freeOpen"/>
   <Sequence id="bells" mistakeSanity="5">
     <Gimmick>
-      <Node id="low" kind="Interaction"/>
-      <Node id="high" kind="Interaction"/>
-      <Node id="order" kind="Sequence" count="2" wrongCountsAsFirst="0"/>
-      <Node id="done" kind="Flag" flag="bellsDone"/>
+      <Node id="low" type="Interaction"/>
+      <Node id="high" type="Interaction"/>
+      <Node id="order" type="Sequence" count="2" wrongCountsAsFirst="0"/>
+      <Node id="done" type="Flag" flag="bellsDone"/>
       <Wire from="low.OnUsed" to="order.In0"/>
       <Wire from="high.OnUsed" to="order.In1"/>
       <Wire from="order.Done" to="done.In"/>
@@ -74,14 +74,14 @@ namespace
 
     /** @brief 판의 아이템입니다. 쓰임은 `SurvivalHorrorItem` 조각, 격자 칸은 `GridShape` 조각(없으면 1x1)이다. */
     constexpr const utf8* kSurvivalHorrorItemsXML = R"(<ItemCatalog>
-  <Item id="herb" maxStack="2"><SurvivalHorrorItem kind="Heal" heal="25"/></Item>
-  <Item id="calm"><SurvivalHorrorItem kind="Heal" sanity="30"/></Item>
-  <Item id="cell"><SurvivalHorrorItem kind="Battery" battery="5"/></Item>
-  <Item id="ammo" maxStack="10"><SurvivalHorrorItem kind="Ammo"/></Item>
-  <Item id="keyRed"><SurvivalHorrorItem kind="Key"/></Item>
-  <Item id="keySpare"><SurvivalHorrorItem kind="Key"/></Item>
-  <Item id="ribbon" maxStack="3"><SurvivalHorrorItem kind="SaveItem"/></Item>
-  <Item id="mix"><SurvivalHorrorItem kind="Heal" heal="60"/></Item>
+  <Item id="herb" maxStack="2"><SurvivalHorrorItem type="Heal" heal="25"/></Item>
+  <Item id="calm"><SurvivalHorrorItem type="Heal" sanity="30"/></Item>
+  <Item id="cell"><SurvivalHorrorItem type="Battery" battery="5"/></Item>
+  <Item id="ammo" maxStack="10"><SurvivalHorrorItem type="Ammo"/></Item>
+  <Item id="keyRed"><SurvivalHorrorItem type="Key"/></Item>
+  <Item id="keySpare"><SurvivalHorrorItem type="Key"/></Item>
+  <Item id="ribbon" maxStack="3"><SurvivalHorrorItem type="SaveItem"/></Item>
+  <Item id="mix"><SurvivalHorrorItem type="Heal" heal="60"/></Item>
   <Item id="pouch"><SurvivalHorrorItem bagRows="2"/></Item>
   <Item id="big"><GridShape w="3" h="2"/></Item>
   <Item id="board"><GridShape w="2" h="2"/></Item>
@@ -256,11 +256,11 @@ namespace
             return open();
         }
 
-        /** @brief 쌓인 이벤트를 `_listEvent` 뒤로 모으고 @p kind 의 수를 셉니다. */
-        int32 countEvents( SurvivalHorrorEvent::Kind kind )
+        /** @brief 쌓인 이벤트를 `_listEvent` 뒤로 모으고 @p type 의 수를 셉니다. */
+        int32 countEvents( SurvivalHorrorEvent::Type type )
         {
             _session->pollEvents( _listEvent );
-            return VectorUtil::countBy<&SurvivalHorrorEvent::_kind>( _listEvent, kind );
+            return VectorUtil::countBy<&SurvivalHorrorEvent::_type>( _listEvent, type );
         }
 
         /** @brief 아이템을 넣고 그 슬롯 번호를 반환합니다. */
@@ -353,7 +353,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogReadsEveryElement )
     SW_EXPECT_EQUAL( 4, catalog.getRules()._gridWidth );
     const SurvivalHorrorItemFragment* pHerb = items.findFragment<SurvivalHorrorItemFragment>( "herb" );
     SW_REQUIRE_TRUE( pHerb != nullptr );
-    SW_EXPECT_TRUE( pHerb->_kind == SurvivalHorrorItemKind::Heal );
+    SW_EXPECT_TRUE( pHerb->_type == SurvivalHorrorItemType::Heal );
     SW_EXPECT_NEAR( 25.0f, pHerb->_healAmount, kHorrorTolerance );
     SW_EXPECT_TRUE( items.findFragment<SurvivalHorrorItemFragment>( "big" ) == nullptr ); // 쓰임 조각이 없는 아이템
     SW_REQUIRE_TRUE( catalog.findLock( "spareDoor" ) != nullptr );
@@ -402,8 +402,8 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateSequence )
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog>
-  <Sequence id="a" mistakeSanity="1"><Gimmick><Node id="x" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Wire from="x.OnUsed" to="order.In0"/></Gimmick></Sequence>
-  <Sequence id="a" mistakeSanity="2"><Gimmick><Node id="y" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Wire from="y.OnUsed" to="order.In0"/></Gimmick></Sequence>
+  <Sequence id="a" mistakeSanity="1"><Gimmick><Node id="x" type="Interaction"/><Node id="order" type="Sequence" count="1"/><Wire from="x.OnUsed" to="order.In0"/></Gimmick></Sequence>
+  <Sequence id="a" mistakeSanity="2"><Gimmick><Node id="y" type="Interaction"/><Node id="order" type="Sequence" count="1"/><Wire from="y.OnUsed" to="order.In0"/></Gimmick></Sequence>
 </SurvivalHorrorCatalog>)",
                                                    "SurvivalHorrorTest" ) );
     SW_EXPECT_TRUE( catalog.findSequence( "a" ) == nullptr );
@@ -434,7 +434,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateDeduction )
 /**
  * @brief [SurvivalHorrorTest] 결함: 자물쇠 · 순서 퍼즐 · 추리는 풀린 퍼즐을 id 하나로 함께 기록하는데 세 목록 사이의 같은 id 를 받았다. 하나를 풀면 다른 것도 풀린 것이 됐다(SH-06)
  */
-SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesPuzzleIDSharedAcrossKinds )
+SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesPuzzleIDSharedAcrossTypes )
 {
     SW_EXPECT_LOG( "SurvivalHorrorCatalog.PuzzleIDShared" );
     sw::test::declareTestFlags( { "f" } );
@@ -475,7 +475,7 @@ SW_TEST_CASE( SurvivalHorrorTest, ItemRefusesUnknownFragment )
     SW_EXPECT_LOG( "ItemCatalog.UnknownFragment" );
     SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
     ItemCatalog items;
-    SW_EXPECT_FALSE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="a"><SurvivalHorrorItme kind="Heal"/></Item></ItemCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="a"><SurvivalHorrorItme type="Heal"/></Item></ItemCatalog>)", "SurvivalHorrorTest" ) );
     SW_EXPECT_TRUE( items.find( "a" ) == nullptr );
 }
 
@@ -527,7 +527,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesSequenceWithoutOneOrderNode )
     SurvivalHorrorCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Sequence id="a"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Sequence id="b"><Gimmick>
-  <Node id="x" kind="Interaction"/><Node id="one" kind="Sequence" count="1"/><Node id="two" kind="Sequence" count="1"/>
+  <Node id="x" type="Interaction"/><Node id="one" type="Sequence" count="1"/><Node id="two" type="Sequence" count="1"/>
   <Wire from="x.OnUsed" to="one.In0"/><Wire from="x.OnUsed" to="two.In0"/></Gimmick></Sequence></SurvivalHorrorCatalog>)",
                                                    "SurvivalHorrorTest" ) );
     SW_EXPECT_TRUE( catalog.findSequence( "b" ) == nullptr );
@@ -700,7 +700,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, FlashlightUsesBatteryAndDies )
 
     _session->update( GameSeconds{ 4.0f }, true );
     SW_EXPECT_FALSE( _session->isFlashlightOn() );
-    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::FlashlightDied ) );
+    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::FlashlightDied ) );
     SW_EXPECT_NEAR( 60.0f, _session->getSanity(), kHorrorTolerance );
     SW_EXPECT_FALSE( _session->trySetFlashlight( true ) );
     SW_EXPECT_TRUE( _session->trySetFlashlight( false ) );
@@ -719,7 +719,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, WitnessingMonsters )
     SW_EXPECT_NEAR( 10.0f, _session->witnessMonster( "zombie" ), kHorrorTolerance );
     SW_EXPECT_NEAR( 0.0f, _session->witnessMonster( "nothing" ), kHorrorTolerance );
     SW_EXPECT_NEAR( 70.0f, _session->getSanity(), kHorrorTolerance );
-    SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Kind::SanityLost ) );
+    SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Type::SanityLost ) );
     SW_EXPECT_TRUE( _listEvent.back()._id == hashed_string( "zombie" ) );
 }
 
@@ -732,12 +732,12 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, HallucinationFollowsSanity )
     SW_EXPECT_FALSE( _session->isHallucinating() );
     _session->loseSanity( 75.0f, "test" );
     SW_EXPECT_TRUE( _session->isHallucinating() );
-    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::HallucinationStarted ) );
+    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::HallucinationStarted ) );
     SW_EXPECT_NEAR( 2.5f, _session->computeAimSwayScale(), kHorrorTolerance );
 
     SW_REQUIRE_TRUE( _session->tryUseItem( give( "calm" ) ) );
     SW_EXPECT_FALSE( _session->isHallucinating() );
-    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::HallucinationEnded ) );
+    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::HallucinationEnded ) );
 
     _session->loseSanity( 999.0f, "test" );
     SW_EXPECT_NEAR( 0.0f, _session->getSanity(), kHorrorTolerance );
@@ -841,7 +841,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombiningItems )
     SW_EXPECT_TRUE( _session->combineItems( herb, herb ) );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "herb" ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "mix" ) );
-    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::Combined ) );
+    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::Combined ) );
 
     const uint32 lone = give( "herb" );
     SW_EXPECT_FALSE( _session->combineItems( lone, lone ) );
@@ -861,7 +861,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombineRollsBackWhenOutputDoesNotFit )
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "ammo" ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "calm" ) );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "big" ) );
-    SW_EXPECT_EQUAL( 0, countEvents( SurvivalHorrorEvent::Kind::Combined ) );
+    SW_EXPECT_EQUAL( 0, countEvents( SurvivalHorrorEvent::Type::Combined ) );
 }
 
 /**
@@ -890,7 +890,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SaveUnlimited )
     SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::Ok );
     SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::Ok );
     SW_EXPECT_EQUAL( 2, getSaveCount( *_session ) );
-    SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Kind::Saved ) );
+    SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Type::Saved ) );
 }
 
 /**
@@ -942,7 +942,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, FailedSaveReturnsTheRibbon )
     SW_EXPECT_EQUAL( 0, ribbonCountInSave );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "ribbon" ) );
     SW_EXPECT_EQUAL( 0, getSaveCount( *_session ) );
-    SW_EXPECT_EQUAL( 0, countEvents( SurvivalHorrorEvent::Kind::Saved ) );
+    SW_EXPECT_EQUAL( 0, countEvents( SurvivalHorrorEvent::Type::Saved ) );
     SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::Ok );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "ribbon" ) );
 }
@@ -963,13 +963,13 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, KeyLocksOpenPaths )
     SW_EXPECT_TRUE( _session->useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::Solved );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "keyRed" ) );
     SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "redOpen" ) ) );
-    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::DoorUnlocked ) );
+    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::DoorUnlocked ) );
     SW_EXPECT_TRUE( _session->useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 
     SW_EXPECT_TRUE( _session->tryMoveTo( "cellar" ) );
     SW_EXPECT_TRUE( _session->getCurrentArea() == hashed_string( "cellar" ) );
     SW_EXPECT_TRUE( _graph.isVisited( "cellar" ) );
-    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::AreaEntered ) );
+    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::AreaEntered ) );
     SW_EXPECT_FALSE( _session->tryMoveTo( "attic" ) ); // 이어지지 않았다
     SW_EXPECT_FALSE( _session->tryMoveTo( "nowhere" ) );
 
@@ -1010,7 +1010,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DialLockAttempts )
     }
     SW_EXPECT_TRUE( _session->enterDialCode( "free", listFreeRight ) == SurvivalHorrorPuzzleResult::Solved );
     SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "freeOpen" ) ) );
-    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::PuzzleSolved ) );
+    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::PuzzleSolved ) );
     SW_EXPECT_TRUE( _session->enterDialCode( "free", listWrong ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 }
 
@@ -1041,12 +1041,12 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DocumentsGiveClues )
     SW_EXPECT_TRUE( _session->readDocument( "diary" ) );
     SW_EXPECT_TRUE( _session->hasClue( "knife" ) );
     SW_EXPECT_TRUE( _session->hasClue( "gloves" ) );
-    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::DocumentRead ) );
-    SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Kind::ClueGained ) );
+    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::DocumentRead ) );
+    SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Type::ClueGained ) );
     SW_EXPECT_FALSE( _session->readDocument( "diary" ) );
-    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::DocumentRead ) );
+    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::DocumentRead ) );
     _session->addClue( hashed_string{} ); // 빈 단서는 없다
-    SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Kind::ClueGained ) );
+    SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Type::ClueGained ) );
 }
 
 /**
@@ -1080,7 +1080,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DeductionNeedsCluesLinksAndAnswer )
     SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "butler" ) == SurvivalHorrorPuzzleResult::Wrong ); // 찍어서 맞히기를 막는다
     SW_EXPECT_NEAR( 85.0f, _session->getSanity(), kHorrorTolerance );
     SW_EXPECT_EQUAL( 1, readWrongDeductionCount( *_session ) );
-    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::DeductionFailed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::DeductionFailed ) );
 
     SW_REQUIRE_TRUE( _session->linkClues( "knife", "gloves" ) );
     SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "maid" ) == SurvivalHorrorPuzzleResult::Wrong );
@@ -1089,7 +1089,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DeductionNeedsCluesLinksAndAnswer )
     SW_REQUIRE_TRUE( _session->linkClues( "knife", "gloves" ) );
     SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "butler" ) == SurvivalHorrorPuzzleResult::Solved );
     SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "solved" ) ) );
-    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::DeductionSolved ) );
+    SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::DeductionSolved ) );
     SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "maid" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 }
 

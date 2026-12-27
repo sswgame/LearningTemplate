@@ -290,7 +290,7 @@ namespace sw
         for ( const string_view path : StringUtil::split( prefabList, ",", StringUtil::kSplitTrimDropEmpty ) )
         {
             if ( uniqueStem.insert( string( makeFileStem( path ) ) ).second == false )
-                return unexpected( Error{ ErrorKind::AlreadyExists, "another prefab in the list has the same portrait file name", path } );
+                return unexpected( Error{ ErrorType::AlreadyExists, "another prefab in the list has the same portrait file name", path } );
             listPath.emplace_back( path );
         }
         return listPath;

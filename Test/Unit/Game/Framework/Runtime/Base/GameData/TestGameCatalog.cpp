@@ -32,7 +32,7 @@ SW_TEST_CASE( GameCatalogTest, KeyLookupAndRequire )
 
     const expected<const GameCatalogTestDef*> missing = catalog.require( CatalogKey<GameCatalogTestDef>( hashed_string( "ice" ) ) );
     SW_REQUIRE_FALSE( missing.has_value() );
-    SW_EXPECT_TRUE( missing.error().kind() == ErrorKind::NotFound );
+    SW_EXPECT_TRUE( missing.error().type() == ErrorType::NotFound );
     SW_EXPECT_FALSE( catalog.require( CatalogKey<GameCatalogTestDef>{} ).has_value() );
 }
 
@@ -46,12 +46,12 @@ SW_TEST_CASE( GameCatalogTest, TryAddRejectsEmptyAndDuplicateIDs )
 
     const expected<int32> duplicate = catalog.tryAdd( GameCatalogTestDef{ hashed_string( "fire" ), 9 } );
     SW_REQUIRE_FALSE( duplicate.has_value() );
-    SW_EXPECT_TRUE( duplicate.error().kind() == ErrorKind::AlreadyExists );
+    SW_EXPECT_TRUE( duplicate.error().type() == ErrorType::AlreadyExists );
     SW_EXPECT_EQUAL( string_view( "fire" ), duplicate.error().detail() );
 
     const expected<int32> empty = catalog.tryAdd( GameCatalogTestDef{} );
     SW_REQUIRE_FALSE( empty.has_value() );
-    SW_EXPECT_TRUE( empty.error().kind() == ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( empty.error().type() == ErrorType::InvalidArgument );
 
     SW_EXPECT_EQUAL( size_t( 1 ), catalog.getCount() );
     SW_EXPECT_EQUAL( 3, catalog.find( hashed_string( "fire" ) )->_value );

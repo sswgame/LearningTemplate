@@ -289,7 +289,7 @@ SW_TEST_CASE( TestRunnerTest, LateExpectLogIsReportedAsOutOfOrder, ._tags = "slo
  * @brief [TestRunnerTest] 진 실행의 끝 줄은 `TEST_RESULT=FAILED` 이고, 선언하지 않은 로그 실패는 붙일 `SW_EXPECT_LOG` 글과 보고의 실패 종류를 낸다
  * @details 끝 줄은 표준 출력의 마지막 줄이다 — 출력을 잘라 본 쪽도 결과를 읽는다(`WINDOWS_OK=` 와 같은 꼴).
  */
-SW_TEST_CASE( TestRunnerTest, FailedRunEndsWithTheResultLineAndTheFailureKind, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+SW_TEST_CASE( TestRunnerTest, FailedRunEndsWithTheResultLineAndTheFailureType, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
     const sw::test::ChildRunResult child = sw::test::runChildRole( "TestRunnerTest.UndeclaredWarningChild", {}, sw::Duration::fromSeconds( 120 ) );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
@@ -302,7 +302,7 @@ SW_TEST_CASE( TestRunnerTest, FailedRunEndsWithTheResultLineAndTheFailureKind, .
     const AbsolutePath reportPath = FileUtil::toDiskPath( child._output.substr( reportAt + 13, reportEnd == string::npos ? string::npos : reportEnd - reportAt - 13 ) );
     string             report;
     SW_REQUIRE_TRUE_MSG( FileUtil::readTextFile( reportPath, report ).has_value(), reportPath.str() );
-    SW_EXPECT_TRUE_MSG( StringUtil::contains( report, "\"failureKind\": \"UndeclaredLog\"" ), report );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( report, "\"failureType\": \"UndeclaredLog\"" ), report );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( report, "\"UndeclaredLog\": 1" ), report );
     // 끝 줄 — 실행기가 마지막으로 찍는 줄이다.
     SW_EXPECT_TRUE_MSG( test::TestResultLine::findLast( child._output ) == "TEST_RESULT=FAILED run=1 failed=1 skipped=0", child.getOutputTail() );

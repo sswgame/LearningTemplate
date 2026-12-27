@@ -192,7 +192,7 @@ namespace
     class FakeClientService final : public OnlineClientService
     {
     public:
-        vector<uint16>             _listPushKind{};
+        vector<uint16>             _listPushType{};
         const OnlineProtocolEntry* _pProtocol;
         int32                      _readyCount{ 0 };
         explicit FakeClientService( const OnlineProtocolEntry& protocol )
@@ -202,10 +202,10 @@ namespace
 
         const OnlineProtocolEntry& getProtocol() const override { return *_pProtocol; }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
-        void                       onServicePush( uint16 kind, BitReader& body ) override
+        void                       onServicePush( uint16 type, BitReader& body ) override
         {
             (void)body;
-            _listPushKind.push_back( kind );
+            _listPushType.push_back( type );
         }
         void onClientReady( OnlineServiceClient& client ) override
         {
@@ -428,9 +428,9 @@ namespace
             (void)remote;
             (void)origin;
         }
-        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override
+        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) override
         {
-            (void)_requestClient.handleFrame( handle, kind, pBody, bodySize );
+            (void)_requestClient.handleFrame( handle, type, pBody, bodySize );
         }
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
         {
@@ -494,14 +494,14 @@ namespace
                     SW_EXPECT_TRUE( _arrClient[index].initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientDesc{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );
             }
         }
-        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override
+        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) override
         {
-            if ( _requestClient.handleFrame( handle, kind, pBody, bodySize ) )
+            if ( _requestClient.handleFrame( handle, type, pBody, bodySize ) )
                 return;
             for ( int32 index = 0; index < 2; ++index )
             {
                 if ( _arrHandle[index] == handle )
-                    _arrClient[index].handleFrame( kind, pBody, bodySize );
+                    _arrClient[index].handleFrame( type, pBody, bodySize );
             }
         }
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
@@ -902,15 +902,15 @@ SW_TEST_CASE( OnlineServiceHostTest, PushReachesOnlyTheBoundAccountAndPushToAllE
     SW_EXPECT_TRUE( rig._host.sendPush( 1, Internal::kRangeA + 0x80, body ) );
     SW_EXPECT_FALSE( rig._host.sendPush( 3, Internal::kRangeA + 0x80, body ) );
     rig.step( 6 );
-    SW_REQUIRE_EQUAL( size_t( 1 ), first._serviceA._listPushKind.size() );
-    SW_EXPECT_EQUAL( uint16( Internal::kRangeA + 0x80 ), first._serviceA._listPushKind[0] );
-    SW_EXPECT_TRUE( second._serviceA._listPushKind.empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), first._serviceA._listPushType.size() );
+    SW_EXPECT_EQUAL( uint16( Internal::kRangeA + 0x80 ), first._serviceA._listPushType[0] );
+    SW_EXPECT_TRUE( second._serviceA._listPushType.empty() );
 
     SW_EXPECT_EQUAL( 2, rig._host.sendPushToAll( Internal::kRangeB + 0x81, body ) );
     rig.step( 6 );
-    SW_EXPECT_EQUAL( size_t( 1 ), first._serviceB._listPushKind.size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), second._serviceB._listPushKind.size() );
-    SW_EXPECT_TRUE( anonymous._serviceB._listPushKind.empty() );
+    SW_EXPECT_EQUAL( size_t( 1 ), first._serviceB._listPushType.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), second._serviceB._listPushType.size() );
+    SW_EXPECT_TRUE( anonymous._serviceB._listPushType.empty() );
 }
 
 SW_TEST_CASE( OnlineServiceHostTest, PushFromAnAccountHonorsTheRecipientsBlockList )
@@ -936,8 +936,8 @@ SW_TEST_CASE( OnlineServiceHostTest, PushFromAnAccountHonorsTheRecipientsBlockLi
     SW_EXPECT_TRUE( rig._host.sendPushFrom( 2, 3, Internal::kRangeA + 0x80, body ) );  // 관계를 모른다 — 막힌 것처럼
     SW_EXPECT_FALSE( rig._host.sendPushFrom( 2, 4, Internal::kRangeA + 0x80, body ) ); // 이 서버에 없다 — 부르는 쪽이 중계한다
     rig.step( 6 );
-    SW_EXPECT_TRUE( first._serviceA._listPushKind.empty() );
-    SW_EXPECT_TRUE( third._serviceA._listPushKind.empty() );
+    SW_EXPECT_TRUE( first._serviceA._listPushType.empty() );
+    SW_EXPECT_TRUE( third._serviceA._listPushType.empty() );
 
     // 음성 대조: 막지 않은 사람 · 시스템 알림(보낸 계정 없음)은 간다. 목록을 떼면 막음을 보지 않는다.
     SW_EXPECT_TRUE( rig._host.sendPushFrom( 5, 1, Internal::kRangeA + 0x80, body ) );
@@ -945,8 +945,8 @@ SW_TEST_CASE( OnlineServiceHostTest, PushFromAnAccountHonorsTheRecipientsBlockLi
     rig._host.setBlockList( nullptr );
     SW_EXPECT_TRUE( rig._host.sendPushFrom( 2, 1, Internal::kRangeA + 0x80, body ) );
     rig.step( 6 );
-    SW_EXPECT_EQUAL( size_t( 2 ), first._serviceA._listPushKind.size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), third._serviceA._listPushKind.size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), first._serviceA._listPushType.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), third._serviceA._listPushType.size() );
 }
 
 SW_TEST_CASE( OnlineServiceHostTest, RetryWithTheSameIdempotencyKeyRunsTheHandlerOnce )
@@ -1110,8 +1110,8 @@ SW_TEST_CASE( OnlineServiceHostTest, SharedEndpointClientsEachHelloAndGetTheirOw
         rig.step( 1 );
         bots.poll();
     }
-    SW_EXPECT_TRUE( bots._arrService[0]._listPushKind.empty() );
-    SW_EXPECT_EQUAL( size_t( 1 ), bots._arrService[1]._listPushKind.size() );
+    SW_EXPECT_TRUE( bots._arrService[0]._listPushType.empty() );
+    SW_EXPECT_EQUAL( size_t( 1 ), bots._arrService[1]._listPushType.size() );
 }
 
 SW_TEST_CASE( OnlineServiceHostTest, TraceIDReachesTheServiceLogContextWithTheAccount )

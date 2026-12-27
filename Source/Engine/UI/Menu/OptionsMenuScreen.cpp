@@ -50,16 +50,16 @@ namespace sw
             };
 
             /** @brief 종류마다 한 줄, 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다). 경로 값은 엔진 기본 에셋 표에 있다. */
-            static constexpr EnumArray<UserSettingKind, RowWidgetDesc> kArrRowWidget = EnumArray<UserSettingKind, RowWidgetDesc>::makeKeyed( {
-                {      UserSettingKind::Bool,         { "_bChecked", &EngineDefaultAssets::_uiOptionsRowBool, &EngineDefaultAssets::_uiOptionsRowBool }},
-                {       UserSettingKind::Int,              { "_value", &EngineDefaultAssets::_uiOptionsRowInt, &EngineDefaultAssets::_uiOptionsRowInt }},
-                {     UserSettingKind::Float,          { "_value", &EngineDefaultAssets::_uiOptionsRowFloat, &EngineDefaultAssets::_uiOptionsRowFloat }},
-                {      UserSettingKind::Enum, { "_selectedIndex", &EngineDefaultAssets::_uiOptionsRowEnum, &EngineDefaultAssets::_uiOptionsRowEnumPad }},
-                {UserSettingKind::KeyBinding, { nullptr, &EngineDefaultAssets::_uiOptionsRowKeyBinding, &EngineDefaultAssets::_uiOptionsRowKeyBinding }},
-                {    UserSettingKind::String,         { "_text", &EngineDefaultAssets::_uiOptionsRowString, &EngineDefaultAssets::_uiOptionsRowString }},
+            static constexpr EnumArray<UserSettingType, RowWidgetDesc> kArrRowWidget = EnumArray<UserSettingType, RowWidgetDesc>::makeKeyed( {
+                {      UserSettingType::Bool,         { "_bChecked", &EngineDefaultAssets::_uiOptionsRowBool, &EngineDefaultAssets::_uiOptionsRowBool }},
+                {       UserSettingType::Int,              { "_value", &EngineDefaultAssets::_uiOptionsRowInt, &EngineDefaultAssets::_uiOptionsRowInt }},
+                {     UserSettingType::Float,          { "_value", &EngineDefaultAssets::_uiOptionsRowFloat, &EngineDefaultAssets::_uiOptionsRowFloat }},
+                {      UserSettingType::Enum, { "_selectedIndex", &EngineDefaultAssets::_uiOptionsRowEnum, &EngineDefaultAssets::_uiOptionsRowEnumPad }},
+                {UserSettingType::KeyBinding, { nullptr, &EngineDefaultAssets::_uiOptionsRowKeyBinding, &EngineDefaultAssets::_uiOptionsRowKeyBinding }},
+                {    UserSettingType::String,         { "_text", &EngineDefaultAssets::_uiOptionsRowString, &EngineDefaultAssets::_uiOptionsRowString }},
             } );
 
-            static const RowWidgetDesc& getRowWidget( UserSettingKind type ) { return kArrRowWidget[type]; }
+            static const RowWidgetDesc& getRowWidget( UserSettingType type ) { return kArrRowWidget[type]; }
         };
     } // namespace
 
@@ -214,7 +214,7 @@ namespace sw
             UINotificationDef notification{};
             notification._text     = SW_LOCALIZED_MESSAGE( "Notification", "RestartRequired" ).str();
             notification._duration = Duration::fromSeconds( 6 );
-            notification._kind     = UINotificationKind::Warning;
+            notification._type     = UINotificationType::Warning;
             engine::getSubsystem<UINotificationSubsystem>().post( notification );
         }
         refreshRestartNotification();

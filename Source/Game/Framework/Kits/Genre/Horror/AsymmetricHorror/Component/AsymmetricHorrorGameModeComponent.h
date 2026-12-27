@@ -166,8 +166,8 @@ namespace sw
         AsymmetricHorrorBotRules _botSettings{};
         PROPERTY( Category = "Result", DisplayName = "Escape Reward", Tooltip = "Money the base game gets per escaped survivor", Min = 0 )
         int32 _escapeReward{ 0 };
-        PROPERTY( Required, Category = "Sound", DisplayName = "AsymmetricHorrorEventKind Sounds", Tooltip = "Sound event per AsymmetricHorrorEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<AsymmetricHorrorEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "AsymmetricHorrorEventType Sounds", Tooltip = "Sound event per AsymmetricHorrorEventType; an empty value is silent (every key must be written)" )
+        EnumArray<AsymmetricHorrorEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Check Passed Sound" )
         hashed_string _checkPassedSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Check Failed Sound" )

@@ -97,7 +97,7 @@ class ItemInputsTest(unittest.TestCase):
     def make_stage_report(name: str, failed: bool, output_folder: Path | None = None) -> dict:
         return make_scenario_report({
             ReportKey.name: name, ReportKey.backend: "dx12", ReportKey.result: "Failed" if failed else "Passed", ReportKey.exitCode: 0, ReportKey.milliseconds: 1,
-            ReportKey.startedAtUnixMs: 1, ReportKey.reason: "", ReportKey.failureKind: "Assertion" if failed else "", ReportKey.step: "", ReportKey.failures: [],
+            ReportKey.startedAtUnixMs: 1, ReportKey.reason: "", ReportKey.failureType: "Assertion" if failed else "", ReportKey.step: "", ReportKey.failures: [],
             ReportKey.outputFolder: str(output_folder) if output_folder else ""})
 
     def fake_determinism(self, command: Sequence[str], working: Path) -> ProcessResult:

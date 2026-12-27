@@ -133,7 +133,7 @@ namespace sw
 
         /** @brief 끝난 동작 하나 — @p errorKey 가 비면 성공입니다. */
         void recordLatency( LoadBotAction action, Duration latency, string_view errorKey );
-        void recordPush( uint16 pushKind );
+        void recordPush( uint16 pushType );
         void recordConnection( bool bOpened );
         void recordDisconnect();
         void recordMatch( uint64 matchID );
@@ -161,7 +161,7 @@ namespace sw
         vector<int64>         _listErrorCountByAction;
         vector<uint64>        _listMatchID;
         map<string, int64>    _mapErrorKeyToCount;
-        map<uint16, int64>    _mapPushKindToCount;
+        map<uint16, int64>    _mapPushTypeToCount;
         int64                 _openedCount;
         int64                 _failedCount;
         int64                 _disconnectCount;

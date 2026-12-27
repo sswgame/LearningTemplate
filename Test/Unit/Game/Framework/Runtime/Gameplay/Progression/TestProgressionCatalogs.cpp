@@ -47,17 +47,17 @@ namespace
 } // namespace
 
 /** @brief [ProgressionCatalogsTest] 통계 — 종류는 열거자 이름, 이름을 적지 않으면 id, 상한은 `max` */
-SW_TEST_CASE( ProgressionCatalogsTest, StatReadsKindNameAndMax )
+SW_TEST_CASE( ProgressionCatalogsTest, StatReadsTypeNameAndMax )
 {
     StatCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter" max="9999"/><Stat id="best" name="Best Score" kind="Max"/></StatCatalog>)", "stats" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" type="Counter" max="9999"/><Stat id="best" name="Best Score" type="Max"/></StatCatalog>)", "stats" ) );
     const StatDef* pKills = catalog.findStat( hashed_string( "kills" ) );
     SW_REQUIRE_NOT_NULL( pKills );
     SW_EXPECT_TRUE( pKills->_name == "kills" );
     SW_EXPECT_NEAR( 9999.0, pKills->_maxValue, 1e-9 );
     const StatDef* pBest = catalog.findStat( hashed_string( "best" ) );
     SW_REQUIRE_NOT_NULL( pBest );
-    SW_EXPECT_TRUE( pBest->_kind == StatKind::Max );
+    SW_EXPECT_TRUE( pBest->_type == StatType::Max );
     SW_EXPECT_TRUE( pBest->_name == "Best Score" );
 }
 
@@ -67,12 +67,12 @@ SW_TEST_CASE( ProgressionCatalogsTest, StatCatalogRefusesDuplicateIDs )
     StatCatalog catalog;
     {
         SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
-        SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/><Stat id="kills" kind="Max"/></StatCatalog>)", "stats" ) );
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" type="Counter"/><Stat id="kills" type="Max"/></StatCatalog>)", "stats" ) );
     }
     SW_EXPECT_TRUE( catalog.getStats().empty() );
     {
         SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
-        SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/>
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" type="Counter"/>
             <Achievement id="first"><Condition statID="kills" threshold="1"/></Achievement><Achievement id="first"><Condition statID="kills" threshold="9"/></Achievement></StatCatalog>)",
                                                        "stats" ) );
     }
@@ -83,7 +83,7 @@ SW_TEST_CASE( ProgressionCatalogsTest, StatCatalogRefusesDuplicateIDs )
 SW_TEST_CASE( ProgressionCatalogsTest, StatRefusesNonFiniteValues )
 {
     StatCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="best" kind="Max"/><Stat id="played" kind="Time"/></StatCatalog>)", "stats" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="best" type="Max"/><Stat id="played" type="Time"/></StatCatalog>)", "stats" ) );
     const hashed_string best( "best" );
     const hashed_string played( "played" );
     static_assert( std::is_default_constructible_v<PlayerStats> == false, "카탈로그 없는 통계는 형식으로 만들 수 없다" );
@@ -105,7 +105,7 @@ SW_TEST_CASE( ProgressionCatalogsTest, AchievementValidateRefusesUnknownStat )
 {
     static_assert( std::is_default_constructible_v<AchievementTracker> == false, "카탈로그 없는 추적기는 형식으로 만들 수 없다" );
     StatCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/><Achievement id="first"><Condition statID="kills" threshold="1"/></Achievement></StatCatalog>)", "stats" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" type="Counter"/><Achievement id="first"><Condition statID="kills" threshold="1"/></Achievement></StatCatalog>)", "stats" ) );
     SW_EXPECT_TRUE( AchievementTracker::validate( catalog ) );
     StatCatalog orphan;
     SW_REQUIRE_TRUE( orphan.loadFromDetachedText( R"(<StatCatalog><Achievement id="first"><Condition statID="missing" threshold="1"/></Achievement></StatCatalog>)", "stats" ) );
@@ -114,7 +114,7 @@ SW_TEST_CASE( ProgressionCatalogsTest, AchievementValidateRefusesUnknownStat )
         SW_EXPECT_FALSE( AchievementTracker::validate( orphan ) );
     }
     StatCatalog loop;
-    SW_REQUIRE_TRUE( loop.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/>
+    SW_REQUIRE_TRUE( loop.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" type="Counter"/>
         <Achievement id="a" previous="b"><Condition statID="kills" threshold="1"/></Achievement>
         <Achievement id="b" previous="a"><Condition statID="kills" threshold="2"/></Achievement></StatCatalog>)",
                                                 "stats" ) );
@@ -246,7 +246,7 @@ SW_TEST_CASE( ProgressionCatalogsTest, ReputationExtremeDeltaClampsWithoutOverfl
 SW_TEST_CASE( ProgressionCatalogsTest, AchievementTrackerNeedsAllConditionsAndPreviousStage )
 {
     StatCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/><Stat id="lap" kind="Min"/>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" type="Counter"/><Stat id="lap" type="Min"/>
         <Achievement id="stage2" previous="stage1"><Condition statID="kills" threshold="2"/></Achievement>
         <Achievement id="stage1"><Condition statID="kills" threshold="2"/><Condition statID="lap" threshold="60"/></Achievement></StatCatalog>)",
                                                    "stats" ) );

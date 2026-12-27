@@ -82,7 +82,7 @@ namespace sw::editor
             {
                 if ( EditorAutomationTags::setEnabled( true ) )
                     return {};
-                return unexpected( Error{ ErrorKind::Unsupported, "needs the editor (no editor context to record widget marks - run with -EnableEditor)" } );
+                return unexpected( Error{ ErrorType::Unsupported, "needs the editor (no editor context to record widget marks - run with -EnableEditor)" } );
             }
 
             // ------------------------------------------------------------------------------
@@ -168,7 +168,7 @@ namespace sw::editor
                 const AutomationStepReadiness           hold = runner.waitUntilReady( step, input, bReady, kStabilityWaitFrames, runner.isWaitingForDue() ? describe( buffer ) : string_view{} );
                 if ( hold != AutomationStepReadiness::Run || bReady )
                     return hold;
-                runner.giveUpAfterFrames( step, AutomationFailureKind::WaitTimeout, target, kStabilityWaitFrames, describe( buffer ) );
+                runner.giveUpAfterFrames( step, AutomationFailureType::WaitTimeout, target, kStabilityWaitFrames, describe( buffer ) );
                 return AutomationStepReadiness::Skip;
             }
 
@@ -257,7 +257,7 @@ namespace sw::editor
                 {
                     // 포기는 상태를 지운다 — 까닭을 먼저 복사해 넘긴다.
                     const string reason = pState->_wait.describeOscillation();
-                    runner.giveUpWait( step, AutomationFailureKind::WaitStalled, ScreenStabilityState::kConditionName, reason );
+                    runner.giveUpWait( step, AutomationFailureType::WaitStalled, ScreenStabilityState::kConditionName, reason );
                     return AutomationStepReadiness::Skip;
                 }
                 // 진행 중인 일에는 시한이 없다(`ScreenStabilityState`) — 끝나지 않으면 시나리오 벽시계 상한이 까닭과 함께 잡는다.
@@ -488,7 +488,7 @@ namespace sw::editor
                 KeyArgs                args;
                 args._state = params._state;
                 if ( parseKeyChord( params._key, args._listKey ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "unknown key (ImGui key names, e.g. Enter · Escape · F5 · Ctrl+Z)", params._key } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "unknown key (ImGui key names, e.g. Enter · Escape · F5 · Ctrl+Z)", params._key } );
                 return args;
             }
 
@@ -544,7 +544,7 @@ namespace sw::editor
                 if ( component.empty() )
                     return {};
                 if ( editor::getSubsystem<TypeRegistry>().findType( hashed_string( component ) ) == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "unknown component type", component } );
+                    return unexpected( Error{ ErrorType::NotFound, "unknown component type", component } );
                 return {};
             }
 

@@ -88,7 +88,7 @@ namespace sw
     void TradeClient::onPush( TradeMethod::Invited, const TradeNotification& body )
     {
         if ( isTradeAllowed() ) // 막힌 기기에는 초대가 오지 않은 것과 같다(서버의 초대는 시한이 닫는다)
-            recordUpdate( TradeMethod::Invited::kKind, body );
+            recordUpdate( TradeMethod::Invited::kType, body );
     }
 
     bool TradeClient::isTradeAllowed()
@@ -108,18 +108,18 @@ namespace sw
 
     void TradeClient::onPush( TradeMethod::Update, const TradeNotification& body )
     {
-        recordUpdate( TradeMethod::Update::kKind, body );
+        recordUpdate( TradeMethod::Update::kType, body );
     }
 
     void TradeClient::onPush( TradeMethod::Closed, const TradeNotification& body )
     {
-        recordUpdate( TradeMethod::Closed::kKind, body );
+        recordUpdate( TradeMethod::Closed::kType, body );
     }
 
-    void TradeClient::recordUpdate( uint16 kind, const TradeNotification& body )
+    void TradeClient::recordUpdate( uint16 type, const TradeNotification& body )
     {
         TradeClientUpdate update;
-        update._kind        = kind;
+        update._type        = type;
         update._snapshot    = body._snapshot;
         update._listBalance = body._listBalance;
         observe( update._snapshot );

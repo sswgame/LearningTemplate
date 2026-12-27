@@ -224,7 +224,7 @@ namespace sw
         }
         else if ( _mode == SquadMode::Dungeon && bWin )
         {
-            _build.roll( *_pBoons, RunBuild::makeMask( RunUpgradeKind::Boon ), SquadBattleDemoComponentInternal::kChoiceCount, _boonRandom, _listChoice );
+            _build.roll( *_pBoons, RunBuild::makeMask( RunUpgradeType::Boon ), SquadBattleDemoComponentInternal::kChoiceCount, _boonRandom, _listChoice );
         }
         else if ( _mode == SquadMode::Dungeon )
         {

@@ -24,28 +24,28 @@ SW_TEST_CASE( MarkBoardTest, RefusesTooSoonAndKeepsNewest )
     MarkRules rules;
     rules._maxMarks = 2;
     PingBoard board;
-    SW_EXPECT_TRUE( board.place( PingKind::Enemy, float3{ 0.0f, 0.0f, 0.0f }, rules ) == MarkResult::Placed );
-    SW_EXPECT_TRUE( board.place( PingKind::Danger, float3{ 9.0f, 0.0f, 0.0f }, rules ) == MarkResult::TooSoon );
+    SW_EXPECT_TRUE( board.place( PingType::Enemy, float3{ 0.0f, 0.0f, 0.0f }, rules ) == MarkResult::Placed );
+    SW_EXPECT_TRUE( board.place( PingType::Danger, float3{ 9.0f, 0.0f, 0.0f }, rules ) == MarkResult::TooSoon );
     passCooldown( board );
-    SW_EXPECT_TRUE( board.place( PingKind::Danger, float3{ 9.0f, 0.0f, 0.0f }, rules ) == MarkResult::Placed );
+    SW_EXPECT_TRUE( board.place( PingType::Danger, float3{ 9.0f, 0.0f, 0.0f }, rules ) == MarkResult::Placed );
     passCooldown( board );
-    SW_EXPECT_TRUE( board.place( PingKind::Move, float3{ 18.0f, 0.0f, 0.0f }, rules ) == MarkResult::Placed );
+    SW_EXPECT_TRUE( board.place( PingType::Move, float3{ 18.0f, 0.0f, 0.0f }, rules ) == MarkResult::Placed );
     SW_REQUIRE_TRUE( board.getMarks().size() == 2 );
-    SW_EXPECT_TRUE( board.getMarks().front()._kind == PingKind::Danger );
+    SW_EXPECT_TRUE( board.getMarks().front()._type == PingType::Danger );
 }
 
 /** @brief [MarkBoardTest] 같은 자리의 같은 종류는 거두고, 다른 종류는 따로 선다 */
-SW_TEST_CASE( MarkBoardTest, SameKindAtSameSpotTogglesOff )
+SW_TEST_CASE( MarkBoardTest, SameTypeAtSameSpotTogglesOff )
 {
     const MarkRules rules;
     PingBoard       board;
-    SW_EXPECT_TRUE( board.place( PingKind::Move, float3{ 0.0f, 0.0f, 0.0f }, rules ) == MarkResult::Placed );
+    SW_EXPECT_TRUE( board.place( PingType::Move, float3{ 0.0f, 0.0f, 0.0f }, rules ) == MarkResult::Placed );
     passCooldown( board );
-    SW_EXPECT_TRUE( board.place( PingKind::Enemy, float3{ 0.5f, 0.0f, 0.0f }, rules ) == MarkResult::Placed );
+    SW_EXPECT_TRUE( board.place( PingType::Enemy, float3{ 0.5f, 0.0f, 0.0f }, rules ) == MarkResult::Placed );
     passCooldown( board );
-    SW_EXPECT_TRUE( board.place( PingKind::Move, float3{ 1.0f, 0.0f, 0.0f }, rules ) == MarkResult::Removed );
+    SW_EXPECT_TRUE( board.place( PingType::Move, float3{ 1.0f, 0.0f, 0.0f }, rules ) == MarkResult::Removed );
     SW_REQUIRE_TRUE( board.getMarks().size() == 1 );
-    SW_EXPECT_TRUE( board.getMarks().front()._kind == PingKind::Enemy );
+    SW_EXPECT_TRUE( board.getMarks().front()._type == PingType::Enemy );
 }
 
 /** @brief [MarkBoardTest] 수명이 지나면 사라지고 그때만 바뀌었다고 알린다 */
@@ -53,7 +53,7 @@ SW_TEST_CASE( MarkBoardTest, ExpiresAfterLifetime )
 {
     const MarkRules rules; // 수명 10 초
     PingBoard       board;
-    SW_EXPECT_TRUE( board.place( PingKind::Help, float3{ 0.0f, 0.0f, 0.0f }, rules ) == MarkResult::Placed );
+    SW_EXPECT_TRUE( board.place( PingType::Help, float3{ 0.0f, 0.0f, 0.0f }, rules ) == MarkResult::Placed );
     SW_EXPECT_FALSE( board.advance( GameSeconds{ 9.0f } ) );
     SW_EXPECT_TRUE( board.advance( GameSeconds{ 2.0f } ) );
     SW_EXPECT_TRUE( board.getMarks().empty() );
@@ -65,13 +65,13 @@ SW_TEST_CASE( MarkBoardTest, TargetMarkFollowsAndDrops )
     const MarkRules        rules;
     const GameObjectHandle target = GameObjectHandle::fromValue( 7 );
     PingBoard              board;
-    SW_EXPECT_TRUE( board.place( PingKind::Enemy, float3{ 0.0f, 0.0f, 0.0f }, rules, target ) == MarkResult::Placed );
+    SW_EXPECT_TRUE( board.place( PingType::Enemy, float3{ 0.0f, 0.0f, 0.0f }, rules, target ) == MarkResult::Placed );
     SW_EXPECT_FALSE( board.updateTargetPosition( 0, float3{ 5.0f, 0.0f, 0.0f } ) );
     SW_EXPECT_NEAR( board.getMarks().front()._position._x, 5.0f, 0.001f );
     passCooldown( board );
-    SW_EXPECT_TRUE( board.place( PingKind::Enemy, float3{ 50.0f, 0.0f, 0.0f }, rules, target ) == MarkResult::Removed );
+    SW_EXPECT_TRUE( board.place( PingType::Enemy, float3{ 50.0f, 0.0f, 0.0f }, rules, target ) == MarkResult::Removed );
     passCooldown( board );
-    SW_EXPECT_TRUE( board.place( PingKind::Enemy, float3{ 0.0f, 0.0f, 0.0f }, rules, target ) == MarkResult::Placed );
+    SW_EXPECT_TRUE( board.place( PingType::Enemy, float3{ 0.0f, 0.0f, 0.0f }, rules, target ) == MarkResult::Placed );
     SW_EXPECT_TRUE( board.updateTargetPosition( 0, nullopt ) );
     SW_EXPECT_TRUE( board.getMarks().empty() );
 }

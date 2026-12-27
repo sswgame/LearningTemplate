@@ -4,7 +4,7 @@
  * @details 형식은 다음과 같습니다. 속성을 빼면 `MatchModeDef` 의 기본값입니다. 속성은 `MatchModeDef` 스키마로 읽습니다. 서버만 쓰지만 서버 층은 에디터에 링크되지 않아 Runtime 에 둡니다. 모르는 속성, 규칙(`MatchModeDef::describeRuleErrors`)을 어긴 모드, 겹친 id 가 있으면 파일째 받지 않습니다.
  * @code
  *     <MatchModeCatalog>
- *         <Mode id="duo" teamCount="2" teamSize="2" serverKind="game" regionRelax="30000" maxWait="120000" matchTimeLimit="1800000"
+ *         <Mode id="duo" teamCount="2" teamSize="2" serverType="game" regionRelax="30000" maxWait="120000" matchTimeLimit="1800000"
  *               baseRatingWindow="100" ratingWindowPerSecond="25" maxRatingWindow="1000" buildVersion="0"/>
  *     </MatchModeCatalog>
  * @endcode

@@ -36,7 +36,7 @@ namespace sw::editor
         pollShortcutCapture( bindings );
 
         // 단추를 먼저 둔다 — 검색 칸이 남은 폭을 다 쓰므로 뒤에 두면 창 밖으로 밀린다.
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ResetAll" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "ResetAll" ) } ) )
             _capture.resetAllShortcuts( bindings );
         EditorAutomationTags::record( "shortcuts.resetAll" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetAllShortcuts" ) );
@@ -63,11 +63,11 @@ namespace sw::editor
         if ( _capture.hasConflict() == false )
             return;
         EditorThemeUtil::textError( SW_LOCKEY( "EditorSettings", "ShortcutInUse" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Replace" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Replace" ) } ) )
             _capture.confirmReplace( bindings );
         EditorAutomationTags::record( "shortcuts.replace" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ReplaceShortcut" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
             _capture.cancel( bindings );
         EditorAutomationTags::record( "shortcuts.cancel" );
     }
@@ -133,13 +133,13 @@ namespace sw::editor
         else
             EditorWidgets::drawClampedLabel( shortcutLabel, EditorWidth::fill(), 1 );
         ImGui::TableSetColumnIndex( 3 );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Set" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Set" ) } ) )
             _capture.beginCapture( bindings, desc._inputAction );
         EditorAutomationTags::recordFormat( "shortcuts.set.%#", desc._id );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "SetShortcut" ) );
         if ( shortcuts.isShortcutModified( desc._inputAction ) )
         {
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Reset" ), SW_LOCKEY( "EditorSettings", "ResetShortcut" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Reset" ), SW_LOCKEY( "EditorSettings", "ResetShortcut" ) ) ) )
                 _capture.resetShortcut( bindings, desc._inputAction );
         }
     }

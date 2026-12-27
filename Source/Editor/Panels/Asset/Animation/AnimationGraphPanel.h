@@ -89,9 +89,9 @@ namespace sw::editor
          */
         uint32 addPoseNode( const hashed_string& typeName );
         /** @brief 노드 더하기 메뉴(도구줄 · 캔버스)의 항목입니다 — 클립 상태와 등록된 포즈 노드 종류(`AnimationPoseNodeRegistrySubsystem::getTypeNames`). */
-        void collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
-        /** @brief 메뉴 항목 @p kindID 의 노드를 더하고 그 id 를 반환합니다(`collectAddKinds` 의 번호). */
-        uint32 addNodeOfKind( uint32 kindID );
+        void collectAddTypes( vector<EditorGraphNodeType>& outListType );
+        /** @brief 메뉴 항목 @p typeID 의 노드를 더하고 그 id 를 반환합니다(`collectAddTypes` 의 번호). */
+        uint32 addNodeOfType( uint32 typeID );
         /** @brief 핀 번호의 연결 정보를 구합니다. 포즈 타입 하나입니다. 이 그래프의 핀이 아니면 false 입니다. */
         [[nodiscard]] bool tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
         /** @brief 오른쪽 편집 영역을 그립니다. 그래프 탭(상태와 전이)과 레이어 탭(레이어와 본 마스크, `AnimationGraphLayerEditor`)입니다. */
@@ -133,7 +133,7 @@ namespace sw::editor
         AnimationGraphLayerEditor      _layerEditor;         ///< 레이어 탭의 레이어 · 본 마스크 편집
         AnimationGraphParameterEditor  _parameterEditor;     ///< 파라미터 탭의 선언 목록 편집
         EditorTextFieldDraft           _nameDraft;           ///< 상태 이름 · 포즈 노드 이름 칸의 초안(`EditorWidgets::drawCommittedText`)
-        vector<hashed_string>          _listPoseTypeName;    ///< 노드 더하기 메뉴의 포즈 노드 종류(`collectAddKinds` 가 채운다)
+        vector<hashed_string>          _listPoseTypeName;    ///< 노드 더하기 메뉴의 포즈 노드 종류(`collectAddTypes` 가 채운다)
         AnimationGraphPoseNodeDef      _poseDraft;           ///< 아직 들이지 않은 포즈 노드 정의(`_poseDraftNodeID` 가 0 이면 없다)
         uint32                         _poseDraftNodeID;     ///< 초안의 노드 id(0 = 초안 없음)
         vector<uint32>                 _listSelectionOrder;  ///< 캔버스에서 선택한 노드를 선택한 순서대로 담는다

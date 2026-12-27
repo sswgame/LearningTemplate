@@ -46,28 +46,28 @@ namespace sw
         for ( const Entry& entry : _listEntry )
         {
             const AssetID id{ entry._source };
-            switch ( entry._kind )
+            switch ( entry._type )
             {
-                case AssetReadKind::Content:
+                case AssetReadType::Content:
                 {
                     const optional<uint64> contentHash = AssetIO::findContentHash( id );
                     if ( contentHash.has_value() == false || *contentHash != entry._hash )
                         return false;
                     break;
                 }
-                case AssetReadKind::Missing:
+                case AssetReadType::Missing:
                 {
                     if ( AssetIO::hasAsset( id ) )
                         return false;
                     break;
                 }
-                case AssetReadKind::Present:
+                case AssetReadType::Present:
                 {
                     if ( AssetIO::hasAsset( id ) == false )
                         return false;
                     break;
                 }
-                case AssetReadKind::Listing:
+                case AssetReadType::Listing:
                 {
                     vector<AssetID>          listID;
                     const AssetFolderListing listing = AssetIO::collectAssets( id, entry._extension, listID );
@@ -111,7 +111,7 @@ namespace sw
         AssetReadDigest::Entry entry;
         entry._source = id.str();
         entry._hash   = contentHash;
-        entry._kind   = AssetReadKind::Content;
+        entry._type   = AssetReadType::Content;
         pTrace->addEntry( entry );
     }
 
@@ -122,7 +122,7 @@ namespace sw
             return;
         AssetReadDigest::Entry entry;
         entry._source = id.str();
-        entry._kind   = bFound ? AssetReadKind::Present : AssetReadKind::Missing;
+        entry._type   = bFound ? AssetReadType::Present : AssetReadType::Missing;
         pTrace->addEntry( entry );
     }
 
@@ -135,7 +135,7 @@ namespace sw
         entry._source    = folderID.str();
         entry._extension = string( extension );
         entry._hash      = computeListingHash( listing, listID );
-        entry._kind      = AssetReadKind::Listing;
+        entry._type      = AssetReadType::Listing;
         pTrace->addEntry( entry );
     }
 
@@ -174,7 +174,7 @@ namespace sw
     void AssetReadTrace::addEntry( const AssetReadDigest::Entry& entry )
     {
         // 나열과 에셋 하나는 같은 id 여도 다른 줄이다. 에셋 하나의 세 종류(읽음 · 없음 · 있음)는 한 줄을 나눠 쓴다.
-        string key{ entry._kind == AssetReadKind::Listing ? "listing|" : "asset|" };
+        string key{ entry._type == AssetReadType::Listing ? "listing|" : "asset|" };
         key.append( entry._source ).append( "|" ).append( entry._extension );
         for ( AssetReadTrace* pTrace = this; pTrace != nullptr; pTrace = pTrace->_pOuter )
         {
@@ -187,9 +187,9 @@ namespace sw
             }
             AssetReadDigest::Entry& known = listEntry[it->second];
             // 있는지 본 뒤에 읽으면 내용 줄이 이긴다(내용이 같으면 있음도 같다). 그 밖에 종류나 해시가 다르면 읽는 사이에 바뀐 것이다.
-            const bool bPresenceThenContent = known._kind == AssetReadKind::Present && entry._kind == AssetReadKind::Content;
-            const bool bContentThenPresence = known._kind == AssetReadKind::Content && entry._kind == AssetReadKind::Present;
-            const bool bSame                = known._kind == entry._kind && known._hash == entry._hash;
+            const bool bPresenceThenContent = known._type == AssetReadType::Present && entry._type == AssetReadType::Content;
+            const bool bContentThenPresence = known._type == AssetReadType::Content && entry._type == AssetReadType::Present;
+            const bool bSame                = known._type == entry._type && known._hash == entry._hash;
             if ( bPresenceThenContent )
                 known = entry;
             else if ( bContentThenPresence == false && bSame == false )

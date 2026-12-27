@@ -75,7 +75,7 @@ namespace sw
         uint32            _appearanceSeed{ 0 }; ///< 외형 씨앗 — 복제 모습이 같은 얼굴이 되게 함께 보낸다
         float32           _yaw{ 0.0f };
         ShooterEnemyPhase _phase{ ShooterEnemyPhase::Rising };
-        uint8             _kindIndex{ 0 };     ///< 적 종류(`_listEnemyKind` 의 자리, `kEliteKindIndex` 는 정예)
+        uint8             _typeIndex{ 0 };     ///< 적 종류(`_listEnemyType` 의 자리, `kEliteTypeIndex` 는 정예)
         uint8             _teleportCount{ 0 }; ///< 순간 이동 번호(서버가 복제할 때 채운다)
 
         /** @brief 겨눌 몸통의 점입니다(절대). 자동 플레이 · 조준 보조 · 조준 치트가 같은 점을 겨눈다. */
@@ -95,7 +95,7 @@ namespace sw
      * @details 언리얼 스폰 표의 행이 클래스(Blueprint)를 가리키는 것과 같다 — 프리팹 하나에 프리셋만 바꾸던 예전 모양은 사람형 해골 한 종류만 받았다.
      */
     REFLECT()
-    struct ShooterEnemyKind
+    struct ShooterEnemyType
     {
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Enemy prefab (skeletal mesh, animator, appearance, ragdoll hitboxes, ShooterEnemyComponent)" )
@@ -142,14 +142,14 @@ namespace sw
         uint32            _netObjectID{ 0 };
         uint32            _appearanceSeed{ 0 };
         ShooterEnemyPhase _phase{ ShooterEnemyPhase::Rising };
-        uint8             _kindIndex{ 0 };
+        uint8             _typeIndex{ 0 };
     };
 
     /**
      * @class ShooterGameModeComponent
      * @brief 아레나 한 판을 진행합니다. 플레이가 시작되면 막는 상자를 모으고 페이싱 감독(`AIDirector`, 데이터 `_pacingProfile` 과 `_spawnTable`)을 시작합니다.
      * @details 감독은 쌓기, 절정, 쉼 단계를 돌며 적 스폰(예산), 무리(절정 진입), 탄 채우기(쉼 진입), 수리(예산)를 정한다. 이 컴포넌트는 그 사건을 스켈레톤,
-     *          탄, 체력으로 바꾼다. 적은 종류(`ShooterEnemyKind` — 프리팹 + 외형 프리셋)이고, 보통 적은 `_listEnemyKind` 를 차례로 쓰고 정예는 `_eliteEnemyKind` 이며 모습은 외형 프리셋과
+     *          탄, 체력으로 바꾼다. 적은 종류(`ShooterEnemyType` — 프리팹 + 외형 프리셋)이고, 보통 적은 `_listEnemyType` 를 차례로 쓰고 정예는 `_eliteEnemyType` 이며 모습은 외형 프리셋과
      *          스폰 순번 시드로 정한다. 긴장도 신호는 받은 피해(`reportPlayerDamage`), 쓰러뜨린 적, 가까운 적 수, 탄 부족이다. 웨이브 번호는
      *          감독의 순환 수에 1 을 더한 값이다. 스폰한 적과 효과는 핸들로 보관하고, 상태를 복원하면 정리한다(`despawnViews`). 적은 상태에 실은 기록대로 같은 복제 번호로 다시 세우고 시뮬레이션 상태를 입힌다.
      *          적의 AI 조종자는 적 폰의 자동 빙의가 만들고 폰과 함께 지워진다.
@@ -169,9 +169,9 @@ namespace sw
         SW_REGISTERED_COMPONENT( ShooterGameModeComponent );
 
         static constexpr uint32 kMaxFloor         = 8;   ///< 씬에 둘 수 있는 움직이는 바닥 수(`ShooterPawnNetState::_floorNumber` 의 Max)
-        static constexpr uint8  kEliteKindIndex   = 255; ///< `ShooterEnemyView::_kindIndex` 의 정예 표시
-        static constexpr uint8  kInvaderKindIndex = 254; ///< `ShooterEnemyView::_kindIndex` 의 난입 저격수 표시
-        static constexpr uint8  kBossKindIndex    = 253; ///< `ShooterEnemyView::_kindIndex` 의 보스 표시
+        static constexpr uint8  kEliteTypeIndex   = 255; ///< `ShooterEnemyView::_typeIndex` 의 정예 표시
+        static constexpr uint8  kInvaderTypeIndex = 254; ///< `ShooterEnemyView::_typeIndex` 의 난입 저격수 표시
+        static constexpr uint8  kBossTypeIndex    = 253; ///< `ShooterEnemyView::_typeIndex` 의 보스 표시
 
         /**
          * @brief 감독 프로필의 항목이 고르는 일(`effect`)이 모두 이 게임이 아는 낱말인지 봅니다(조우: 빈 글 · Elite, 보상: Ammo · Repair).
@@ -182,7 +182,7 @@ namespace sw
          * @brief 스폰 표의 항목 id 와 적 종류의 `_spawnEntryID` 가 서로 빠짐없이 맞는지 봅니다 — 표의 항목마다 종류가 하나는 있고, 종류는 모두 표에 있는 항목을 적는다.
          * @details 어긋난 것마다 `ShooterGameMode.SpawnEntryUnknown` 을 남긴다. `startPacing` 이 거짓이면 감독을 세우지 않는다. 어느 종류가 나오는지는 자리 순서(목록 차례)다.
          */
-        [[nodiscard]] static bool matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyKind>& listKind, string_view tableName );
+        [[nodiscard]] static bool matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyType>& listType, string_view tableName );
 
         explicit ShooterGameModeComponent( GameObject& owner );
         ~ShooterGameModeComponent() override;
@@ -202,7 +202,7 @@ namespace sw
         void spawnTracer( const float3& from, const float3& to, float32 width, const float4& linearColor, Duration lifetimeSeconds );
 
         /**
-         * @brief 난입 저격수(`_invaderKind`)를 @p watcherEye(절대)가 보이는 가장 먼 스폰 자리에 세웁니다(틱 뒤). 감독 예산 밖이고 처치 수에는 듭니다.
+         * @brief 난입 저격수(`_invaderType`)를 @p watcherEye(절대)가 보이는 가장 먼 스폰 자리에 세웁니다(틱 뒤). 감독 예산 밖이고 처치 수에는 듭니다.
          * @return 세운 오브젝트입니다. 종류를 정하지 않았거나 세우지 못하면 빈 핸들입니다.
          */
         [[nodiscard]] GameObjectHandle spawnInvader( GameObjectManager& manager, const AbsolutePosition& watcherEye, float32 health, float32 speed );
@@ -259,10 +259,10 @@ namespace sw
         uint32 getEliteCount() const;
         /**
          * @brief 적 하나를 감독 예산 밖으로 (@p x, @p z)(절대)에 세웁니다(시나리오). 체력 · 속도는 지금 웨이브의 보통 적과 같다.
-         * @param kind 적 종류의 외형 프리셋 이름, 또는 정예를 부르는 `elite`.
+         * @param type 적 종류의 외형 프리셋 이름, 또는 정예를 부르는 `elite`.
          * @return 네트 클라이언트의 월드이거나 모르는 종류면 false 입니다.
          */
-        [[nodiscard]] FUNCTION( DevCommand = "shooter.spawn", Tooltip = "Stand one enemy of the kind (appearance preset name, or elite) at x z" ) bool spawnKindAt( const hashed_string& kind, float32 x, float32 z );
+        [[nodiscard]] FUNCTION( DevCommand = "shooter.spawn", Tooltip = "Stand one enemy of the kind (appearance preset name, or elite) at x z" ) bool spawnTypeAt( const hashed_string& type, float32 x, float32 z );
         /** @brief 매치 결과로 낼 처치 수(`kills`)입니다 — 매치를 끝낼 때만 모은다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
         void logStatus() const override;
@@ -283,8 +283,8 @@ namespace sw
 
     private:
         // 디렉터가 세우는 종류마다 짝 열쇠의 위 32 비트를 나눈다(`SpawnedChildKey::make`).
-        static constexpr uint32 kAutoPlaySpawnKind = 0; ///< 자동 플레이 조종자(한 번에 하나)
-        static constexpr uint32 kEnemySpawnKind    = 1; ///< 적(아래는 복제 엔티티 번호, 늘기만 한다)
+        static constexpr uint32 kAutoPlaySpawnType = 0; ///< 자동 플레이 조종자(한 번에 하나)
+        static constexpr uint32 kEnemySpawnType    = 1; ///< 적(아래는 복제 엔티티 번호, 늘기만 한다)
 
         /** @brief 스폰할 적 하나입니다. 틱이 끝난 뒤 프리팹으로 스폰하며, 위치는 그때 스폰 위치 순번(`_slot`)으로 정합니다. */
         struct EnemyRequest
@@ -293,7 +293,7 @@ namespace sw
             float32 _speed{ 3.0f };
             uint32  _slot{ 0 };
             uint32  _spawnID{ 0 };   ///< 감독의 스폰 예산으로 스폰한 적의 ID(0은 무리 · 정예 · 보스이며 예산 밖이다).
-            uint8   _kindIndex{ 0 }; ///< 적 종류(`ShooterEnemyView::_kindIndex`)
+            uint8   _typeIndex{ 0 }; ///< 적 종류(`ShooterEnemyView::_typeIndex`)
         };
 
         /** @brief 스폰한 적 하나입니다. 쓰러지면 처치 수와 신호를 한 번 내고 감독에 스폰 ID 를 돌려줍니다. 시체 시간이 지나면 정리합니다. */
@@ -303,7 +303,7 @@ namespace sw
             uint32           _spawnID{ 0 };
             uint32           _netObjectID{ 0 };
             uint32           _appearanceSeed{ 0 };
-            uint8            _kindIndex{ 0 };
+            uint8            _typeIndex{ 0 };
             uint8            _bCounted{ SW_FALSE };
         };
 
@@ -348,27 +348,27 @@ namespace sw
         /** @brief 풀에서 효과 하나를 꺼냅니다. 모두 쓰고 있으면 가장 먼저 꺼낸 것을 다시 씁니다. 프리팹을 읽지 못하면 nullptr 을 반환합니다. */
         MeshComponent* acquirePooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, Duration lifetimeSeconds );
         void           spawnEnemy( GameObjectManager& manager, const EnemyRequest& request );
-        /** @brief 종류 @p kindIndex 의 적을 @p position(절대)에 세워 기록에 더합니다. 세우지 못하면 예산 슬롯(@p spawnID)을 돌려주고 빈 핸들입니다. */
-        GameObjectHandle standEnemy( GameObjectManager& manager, uint8 kindIndex, uint32 seed, const float3& position, float32 health, float32 speed, uint32 spawnID );
+        /** @brief 종류 @p typeIndex 의 적을 @p position(절대)에 세워 기록에 더합니다. 세우지 못하면 예산 슬롯(@p spawnID)을 돌려주고 빈 핸들입니다. */
+        GameObjectHandle standEnemy( GameObjectManager& manager, uint8 typeIndex, uint32 seed, const float3& position, float32 health, float32 speed, uint32 spawnID );
         /** @brief 스폰 자리 @p index 의 위치(절대)입니다. */
         float3 findSpawnPoint( const GameObjectManager& manager, uint32 index ) const;
         /** @brief 이 씬에 있는 적 종류의 번호면 true 입니다(상태 · 스냅샷 검사). */
-        bool isKnownKind( uint8 kindIndex ) const { return kindIndex >= kBossKindIndex || kindIndex < _listEnemyKind.size(); }
-        /** @brief 종류 @p kindIndex 의 적 오브젝트를 짝 열쇠 @p netObjectID 로 세우고 외형(@p seed)을 입힙니다. 규칙 컴포넌트가 없으면 오브젝트를 걷고 nullptr 입니다. */
-        ShooterEnemyComponent* spawnEnemyObject( GameObjectManager& manager, uint8 kindIndex, uint32 seed, uint32 netObjectID );
+        bool isKnownType( uint8 typeIndex ) const { return typeIndex >= kBossTypeIndex || typeIndex < _listEnemyType.size(); }
+        /** @brief 종류 @p typeIndex 의 적 오브젝트를 짝 열쇠 @p netObjectID 로 세우고 외형(@p seed)을 입힙니다. 규칙 컴포넌트가 없으면 오브젝트를 걷고 nullptr 입니다. */
+        ShooterEnemyComponent* spawnEnemyObject( GameObjectManager& manager, uint8 typeIndex, uint32 seed, uint32 netObjectID );
         /** @brief 상태에서 읽은 적 하나를 다시 세웁니다. 세우지 못하면 오류를 남기고 감독의 예산 슬롯을 돌려줍니다(새 판의 적으로 대신 서지 않는다). */
         void spawnRestoredEnemy( GameObjectManager& manager, const RestoredEnemy& restored );
-        /** @brief 적 종류입니다(`kEliteKindIndex` 는 정예, `kInvaderKindIndex` 는 난입 저격수, `kBossKindIndex` 는 보스). */
-        const ShooterEnemyKind& findKind( uint8 kindIndex ) const
+        /** @brief 적 종류입니다(`kEliteTypeIndex` 는 정예, `kInvaderTypeIndex` 는 난입 저격수, `kBossTypeIndex` 는 보스). */
+        const ShooterEnemyType& findType( uint8 typeIndex ) const
         {
-            if ( kindIndex == kEliteKindIndex )
-                return _eliteEnemyKind;
-            if ( kindIndex == kBossKindIndex )
-                return _bossKind;
-            return kindIndex == kInvaderKindIndex ? _invaderKind : _listEnemyKind[kindIndex];
+            if ( typeIndex == kEliteTypeIndex )
+                return _eliteEnemyType;
+            if ( typeIndex == kBossTypeIndex )
+                return _bossType;
+            return typeIndex == kInvaderTypeIndex ? _invaderType : _listEnemyType[typeIndex];
         }
         /** @brief 적 하나를 걷습니다 — 종류의 풀 정책이 있으면 풀에 돌려주고(스폰 상태로 되돌린다), 없으면 외형 부품을 쉬게 한 뒤 지웁니다. @p inoutHandle 을 비웁니다. */
-        void retireEnemy( GameObjectManager& manager, uint8 kindIndex, GameObjectHandle& inoutHandle );
+        void retireEnemy( GameObjectManager& manager, uint8 typeIndex, GameObjectHandle& inoutHandle );
         /** @brief 스냅샷의 적 하나를 복제 모습으로 세웁니다(네트 클라이언트, 틱 뒤). */
         void spawnReplicaEnemy( GameObjectManager& manager, const ShooterReplicatedEnemy& replica );
         /** @brief 감독 예산으로 스폰한 적(@p spawnID 가 0 이 아니다)의 슬롯을 감독에 돌려줍니다. 감독이 열리지 않았으면 아무것도 하지 않습니다. */
@@ -395,13 +395,13 @@ namespace sw
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Auto Play Controller", Tooltip = "AI controller (with its behavior tree) that takes the player pawn while auto play is on" )
         AssetRef<PrefabAsset> _autoPlayPrefab;
         PROPERTY( Category = "Enemies", DisplayName = "Enemies", Tooltip = "Enemy kinds the regular spawns cycle through (seeded by the spawn order)" )
-        vector<ShooterEnemyKind> _listEnemyKind{};
+        vector<ShooterEnemyType> _listEnemyType{};
         PROPERTY( Category = "Enemies", DisplayName = "Elite Enemy", Tooltip = "Enemy kind of the elite encounter" )
-        ShooterEnemyKind _eliteEnemyKind{};
+        ShooterEnemyType _eliteEnemyType{};
         PROPERTY( Category = "Enemies", DisplayName = "Invading Sniper", Tooltip = "Enemy kind of the sniper that invades the round" )
-        ShooterEnemyKind _invaderKind{};
+        ShooterEnemyType _invaderType{};
         PROPERTY( Category = "Enemies", DisplayName = "Boss", Tooltip = "Enemy kind of the boss that stands when the round starts (empty: no boss)" )
-        ShooterEnemyKind _bossKind{};
+        ShooterEnemyType _bossType{};
         PROPERTY( Category = "Enemies", DisplayName = "Boss Health", Tooltip = "Health of the boss (waves do not change it)", Min = 1.0, Max = 100000.0 )
         float32 _bossHealth{ 1000.0f };
         PROPERTY( Required, Category = "Enemies", DisplayName = "Enemy Growth", Tooltip = "How enemy health and speed grow each wave (rule data)" )

@@ -26,7 +26,7 @@ namespace sw
             static int32 computeCapturePriority( uint16 cardID )
             {
                 const HwatuCardInfo& info = HwatuDeck::getInfo( cardID );
-                return ( 3 - static_cast<int32>( info._kind ) ) * 4 + info._piValue;
+                return ( 3 - static_cast<int32>( info._type ) ) * 4 + info._piValue;
             }
 
             static void collectSameMonth( const CardPile& floor, uint8 month, vector<uint16>& outListCardID )
@@ -172,7 +172,7 @@ namespace sw
         Card played;
         if ( _listPlayer[static_cast<size_t>( player )]._hand.takeByID( cardID, played ) == false )
             return false;
-        _eventBuffer.push( MatgoEvent{ player, 0, played._id, MatgoEvent::Kind::Played } );
+        _eventBuffer.push( MatgoEvent{ player, 0, played._id, MatgoEvent::Type::Played } );
 
         const uint8    month = HwatuDeck::getMonth( played );
         vector<uint16> listSameMonth;
@@ -182,7 +182,7 @@ namespace sw
         Card       flipped;
         const bool bFlipped = _drawPile.draw( flipped );
         if ( bFlipped )
-            _eventBuffer.push( MatgoEvent{ player, 0, flipped._id, MatgoEvent::Kind::Flipped } );
+            _eventBuffer.push( MatgoEvent{ player, 0, flipped._id, MatgoEvent::Type::Flipped } );
 
         if ( bFlipped && HwatuDeck::getMonth( flipped ) == month )
         {
@@ -191,7 +191,7 @@ namespace sw
                 // 뻑: 셋이 바닥에 남는다.
                 _floor.push( played );
                 _floor.push( flipped );
-                _eventBuffer.push( MatgoEvent{ player, 0, played._id, MatgoEvent::Kind::Ppeok } );
+                _eventBuffer.push( MatgoEvent{ player, 0, played._id, MatgoEvent::Type::Ppeok } );
             }
             else
             {
@@ -202,7 +202,7 @@ namespace sw
                 }
                 captureCard( player, played );
                 captureCard( player, flipped );
-                _eventBuffer.push( MatgoEvent{ player, 0, played._id, matchCount == 0 ? MatgoEvent::Kind::Jjok : MatgoEvent::Kind::Ttadak } );
+                _eventBuffer.push( MatgoEvent{ player, 0, played._id, matchCount == 0 ? MatgoEvent::Type::Jjok : MatgoEvent::Type::Ttadak } );
                 stealPi( player );
             }
         }
@@ -256,7 +256,7 @@ namespace sw
         captureCard( player, card );
         if ( matchCount >= 3 )
         {
-            _eventBuffer.push( MatgoEvent{ player, 0, card._id, MatgoEvent::Kind::PpeokEaten } );
+            _eventBuffer.push( MatgoEvent{ player, 0, card._id, MatgoEvent::Type::PpeokEaten } );
             stealPi( player );
         }
     }
@@ -264,7 +264,7 @@ namespace sw
     void MatgoGame::captureCard( int32 player, const Card& card )
     {
         _listPlayer[static_cast<size_t>( player )]._captured.push( card );
-        _eventBuffer.push( MatgoEvent{ player, 0, card._id, MatgoEvent::Kind::Captured } );
+        _eventBuffer.push( MatgoEvent{ player, 0, card._id, MatgoEvent::Type::Captured } );
     }
 
     void MatgoGame::captureFloorCard( int32 player, uint16 cardID )
@@ -286,7 +286,7 @@ namespace sw
             for ( int32 index = 0; index < captured.getCount(); ++index )
             {
                 const HwatuCardInfo& info = HwatuDeck::getInfo( captured.getAt( index )._id );
-                if ( info._kind != HwatuKind::Pi )
+                if ( info._type != HwatuType::Pi )
                     continue;
                 if ( bestIndex < 0 || info._piValue < HwatuDeck::getInfo( captured.getAt( bestIndex )._id )._piValue )
                     bestIndex = index;
@@ -295,7 +295,7 @@ namespace sw
                 continue;
             const Card stolen = captured.removeAt( bestIndex );
             _listPlayer[static_cast<size_t>( player )]._captured.push( stolen );
-            _eventBuffer.push( MatgoEvent{ player, other, stolen._id, MatgoEvent::Kind::PiStolen } );
+            _eventBuffer.push( MatgoEvent{ player, other, stolen._id, MatgoEvent::Type::PiStolen } );
         }
     }
 
@@ -313,7 +313,7 @@ namespace sw
     {
         if ( _floor.isEmpty() )
         {
-            _eventBuffer.push( MatgoEvent{ player, 0, Card::kNoCard, MatgoEvent::Kind::Sweep } );
+            _eventBuffer.push( MatgoEvent{ player, 0, Card::kNoCard, MatgoEvent::Type::Sweep } );
             stealPi( player );
         }
         const MatgoPlayer& matgoPlayer = _listPlayer[static_cast<size_t>( player )];
@@ -327,14 +327,14 @@ namespace sw
                 return;
             }
             _phase = MatgoPhase::GoStopChoice;
-            _eventBuffer.push( MatgoEvent{ player, score, Card::kNoCard, MatgoEvent::Kind::GoStopChoice } );
+            _eventBuffer.push( MatgoEvent{ player, score, Card::kNoCard, MatgoEvent::Type::GoStopChoice } );
             return;
         }
         if ( isEveryHandEmpty() )
         {
             _phase  = MatgoPhase::Finished;
             _winner = constant::invalid_index::kInt32;
-            _eventBuffer.push( MatgoEvent{ nullopt, 0, Card::kNoCard, MatgoEvent::Kind::Nagari } );
+            _eventBuffer.push( MatgoEvent{ nullopt, 0, Card::kNoCard, MatgoEvent::Type::Nagari } );
             return;
         }
         _currentPlayer = ( player + 1 ) % getPlayerCount();
@@ -347,7 +347,7 @@ namespace sw
         MatgoPlayer& matgoPlayer   = _listPlayer[static_cast<size_t>( player )];
         matgoPlayer._scoreAtLastGo = computePlayerScore( player )._total;
         ++matgoPlayer._goCount;
-        _eventBuffer.push( MatgoEvent{ player, matgoPlayer._goCount, Card::kNoCard, MatgoEvent::Kind::Go } );
+        _eventBuffer.push( MatgoEvent{ player, matgoPlayer._goCount, Card::kNoCard, MatgoEvent::Type::Go } );
         _phase         = MatgoPhase::Play;
         _currentPlayer = ( player + 1 ) % getPlayerCount();
         return true;
@@ -377,20 +377,20 @@ namespace sw
         }
         _winner = winner;
         _phase  = MatgoPhase::Finished;
-        _eventBuffer.push( MatgoEvent{ winner, firstTotal, Card::kNoCard, MatgoEvent::Kind::Stop } );
+        _eventBuffer.push( MatgoEvent{ winner, firstTotal, Card::kNoCard, MatgoEvent::Type::Stop } );
     }
 
     bool MatgoGame::applyAction( int32 player, const CardAction& action )
     {
-        if ( action._kind > static_cast<uint8>( MatgoActionKind::Stop ) )
+        if ( action._type > static_cast<uint8>( MatgoActionType::Stop ) )
             return false;
-        switch ( static_cast<MatgoActionKind>( action._kind ) )
+        switch ( static_cast<MatgoActionType>( action._type ) )
         {
-            case MatgoActionKind::Play:
+            case MatgoActionType::Play:
                 return playCard( player, action._cardID, action._targetID );
-            case MatgoActionKind::Go:
+            case MatgoActionType::Go:
                 return declareGo( player );
-            case MatgoActionKind::Stop:
+            case MatgoActionType::Stop:
                 return declareStop( player );
         }
         return false;
@@ -405,15 +405,15 @@ namespace sw
         for ( const Card& card : captured.getCards() )
         {
             const HwatuCardInfo& info = HwatuDeck::getInfo( card._id );
-            switch ( info._kind )
+            switch ( info._type )
             {
-                case HwatuKind::Gwang:
+                case HwatuType::Gwang:
                 {
                     ++score._gwangCount;
                     bRainGwang = bRainGwang || info._bRainGwang == SW_TRUE;
                     break;
                 }
-                case HwatuKind::Yeol:
+                case HwatuType::Yeol:
                 {
                     if ( info._bSeptemberYeol == SW_TRUE && settings._bSeptemberYeolAsDoublePi == SW_TRUE )
                     {
@@ -424,13 +424,13 @@ namespace sw
                     godoriCount += info._bGodori == SW_TRUE ? 1 : 0;
                     break;
                 }
-                case HwatuKind::Tti:
+                case HwatuType::Tti:
                 {
                     ++score._ttiCount;
                     ++arrRibbonCount[static_cast<int32>( info._ribbon )];
                     break;
                 }
-                case HwatuKind::Pi:
+                case HwatuType::Pi:
                 {
                     score._piCount += info._piValue;
                     break;
@@ -519,13 +519,13 @@ namespace sw
         {
             static constexpr int32 kCardsPerMonth = 4;
 
-            static HwatuCardInfo makeInfo( int32 month, HwatuKind kind, HwatuRibbon ribbon = HwatuRibbon::None, uint8 piValue = 0 )
+            static HwatuCardInfo makeInfo( int32 month, HwatuType type, HwatuRibbon ribbon = HwatuRibbon::None, uint8 piValue = 0 )
             {
                 HwatuCardInfo info;
                 info._month   = static_cast<uint8>( month );
-                info._kind    = kind;
+                info._type    = type;
                 info._ribbon  = ribbon;
-                info._piValue = kind == HwatuKind::Pi ? ( piValue > 0 ? piValue : 1 ) : 0;
+                info._piValue = type == HwatuType::Pi ? ( piValue > 0 ? piValue : 1 ) : 0;
                 return info;
             }
 
@@ -538,46 +538,46 @@ namespace sw
                     // 월마다 앞의 둘은 특별한 장(광, 열끗, 띠), 뒤는 피이다. 12월만 넷이 다르다.
                     for ( int32 month = 1; month <= HwatuDeck::kMonthCount; ++month )
                     {
-                        set( month, 2, makeInfo( month, HwatuKind::Pi ) );
-                        set( month, 3, makeInfo( month, HwatuKind::Pi ) );
+                        set( month, 2, makeInfo( month, HwatuType::Pi ) );
+                        set( month, 3, makeInfo( month, HwatuType::Pi ) );
                     }
-                    set( 1, 0, makeInfo( 1, HwatuKind::Gwang ) );
-                    set( 1, 1, makeInfo( 1, HwatuKind::Tti, HwatuRibbon::Hong ) );
+                    set( 1, 0, makeInfo( 1, HwatuType::Gwang ) );
+                    set( 1, 1, makeInfo( 1, HwatuType::Tti, HwatuRibbon::Hong ) );
                     set( 2, 0, makeGodori( 2 ) );
-                    set( 2, 1, makeInfo( 2, HwatuKind::Tti, HwatuRibbon::Hong ) );
-                    set( 3, 0, makeInfo( 3, HwatuKind::Gwang ) );
-                    set( 3, 1, makeInfo( 3, HwatuKind::Tti, HwatuRibbon::Hong ) );
+                    set( 2, 1, makeInfo( 2, HwatuType::Tti, HwatuRibbon::Hong ) );
+                    set( 3, 0, makeInfo( 3, HwatuType::Gwang ) );
+                    set( 3, 1, makeInfo( 3, HwatuType::Tti, HwatuRibbon::Hong ) );
                     set( 4, 0, makeGodori( 4 ) );
-                    set( 4, 1, makeInfo( 4, HwatuKind::Tti, HwatuRibbon::Cho ) );
-                    set( 5, 0, makeInfo( 5, HwatuKind::Yeol ) );
-                    set( 5, 1, makeInfo( 5, HwatuKind::Tti, HwatuRibbon::Cho ) );
-                    set( 6, 0, makeInfo( 6, HwatuKind::Yeol ) );
-                    set( 6, 1, makeInfo( 6, HwatuKind::Tti, HwatuRibbon::Cheong ) );
-                    set( 7, 0, makeInfo( 7, HwatuKind::Yeol ) );
-                    set( 7, 1, makeInfo( 7, HwatuKind::Tti, HwatuRibbon::Cho ) );
-                    set( 8, 0, makeInfo( 8, HwatuKind::Gwang ) );
+                    set( 4, 1, makeInfo( 4, HwatuType::Tti, HwatuRibbon::Cho ) );
+                    set( 5, 0, makeInfo( 5, HwatuType::Yeol ) );
+                    set( 5, 1, makeInfo( 5, HwatuType::Tti, HwatuRibbon::Cho ) );
+                    set( 6, 0, makeInfo( 6, HwatuType::Yeol ) );
+                    set( 6, 1, makeInfo( 6, HwatuType::Tti, HwatuRibbon::Cheong ) );
+                    set( 7, 0, makeInfo( 7, HwatuType::Yeol ) );
+                    set( 7, 1, makeInfo( 7, HwatuType::Tti, HwatuRibbon::Cho ) );
+                    set( 8, 0, makeInfo( 8, HwatuType::Gwang ) );
                     set( 8, 1, makeGodori( 8 ) );
-                    HwatuCardInfo septemberYeol   = makeInfo( 9, HwatuKind::Yeol );
+                    HwatuCardInfo septemberYeol   = makeInfo( 9, HwatuType::Yeol );
                     septemberYeol._bSeptemberYeol = SW_TRUE;
                     set( 9, 0, septemberYeol );
-                    set( 9, 1, makeInfo( 9, HwatuKind::Tti, HwatuRibbon::Cheong ) );
-                    set( 10, 0, makeInfo( 10, HwatuKind::Yeol ) );
-                    set( 10, 1, makeInfo( 10, HwatuKind::Tti, HwatuRibbon::Cheong ) );
-                    set( 11, 0, makeInfo( 11, HwatuKind::Gwang ) );
-                    set( 11, 1, makeInfo( 11, HwatuKind::Pi, HwatuRibbon::None, 2 ) );
-                    HwatuCardInfo rainGwang = makeInfo( 12, HwatuKind::Gwang );
+                    set( 9, 1, makeInfo( 9, HwatuType::Tti, HwatuRibbon::Cheong ) );
+                    set( 10, 0, makeInfo( 10, HwatuType::Yeol ) );
+                    set( 10, 1, makeInfo( 10, HwatuType::Tti, HwatuRibbon::Cheong ) );
+                    set( 11, 0, makeInfo( 11, HwatuType::Gwang ) );
+                    set( 11, 1, makeInfo( 11, HwatuType::Pi, HwatuRibbon::None, 2 ) );
+                    HwatuCardInfo rainGwang = makeInfo( 12, HwatuType::Gwang );
                     rainGwang._bRainGwang   = SW_TRUE;
                     set( 12, 0, rainGwang );
-                    set( 12, 1, makeInfo( 12, HwatuKind::Yeol ) );
-                    set( 12, 2, makeInfo( 12, HwatuKind::Tti, HwatuRibbon::None ) );
-                    set( 12, 3, makeInfo( 12, HwatuKind::Pi, HwatuRibbon::None, 2 ) );
+                    set( 12, 1, makeInfo( 12, HwatuType::Yeol ) );
+                    set( 12, 2, makeInfo( 12, HwatuType::Tti, HwatuRibbon::None ) );
+                    set( 12, 3, makeInfo( 12, HwatuType::Pi, HwatuRibbon::None, 2 ) );
                 }
 
                 void set( int32 month, int32 indexInMonth, const HwatuCardInfo& info ) { _arrInfo[( month - 1 ) * kCardsPerMonth + indexInMonth] = info; }
 
                 static HwatuCardInfo makeGodori( int32 month )
                 {
-                    HwatuCardInfo info = makeInfo( month, HwatuKind::Yeol );
+                    HwatuCardInfo info = makeInfo( month, HwatuType::Yeol );
                     info._bGodori      = SW_TRUE;
                     return info;
                 }
@@ -622,6 +622,6 @@ namespace sw
     {
         const uint16         cardID = static_cast<uint16>( ( month - 1 ) * HwatuDeckInternal::kCardsPerMonth + indexInMonth );
         const HwatuCardInfo& info   = getInfo( cardID );
-        return Card{ cardID, static_cast<uint8>( info._kind ), info._month };
+        return Card{ cardID, static_cast<uint8>( info._type ), info._month };
     }
 } // namespace sw

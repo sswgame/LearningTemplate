@@ -90,7 +90,7 @@ namespace sw::editor
     };
 
     /** @brief 매개변수 값의 종류입니다. 패널 입력칸과 저장 문서의 모양을 정합니다. */
-    enum class MeshModifierParamKind : uint8
+    enum class MeshModifierParamType : uint8
     {
         Float,
         Int,
@@ -106,7 +106,7 @@ namespace sw::editor
     };
 
     /** @brief NumberList 표의 열 하나가 차지하는 원소와 입력칸 모양입니다. */
-    enum class MeshModifierListColumnKind : uint8
+    enum class MeshModifierListColumnType : uint8
     {
         Float,   ///< 원소 하나, 실수 입력
         Int,     ///< 원소 하나, 정수 입력(반올림)
@@ -122,13 +122,13 @@ namespace sw::editor
     struct MeshModifierListColumn
     {
         const utf8*                _pName{ nullptr }; ///< 열 머리 이름(영문)
-        MeshModifierListColumnKind _kind{ MeshModifierListColumnKind::Float };
+        MeshModifierListColumnType _type{ MeshModifierListColumnType::Float };
         const utf8*                _pComboItems{ nullptr }; ///< Combo 의 이름 목록. ImGui 처럼 '\0' 으로 나누고 빈 이름으로 끝냅니다(예: "Sphere\0Box\0Plane\0")
 
         static constexpr uint32 kMaxWidth = 3; ///< 열 하나가 차지할 수 있는 가장 많은 원소 수(Vector3)
 
         /** @brief 이 열이 차지하는 원소 수입니다(Vector3 셋, 나머지 하나). */
-        constexpr uint32 getWidth() const { return _kind == MeshModifierListColumnKind::Vector3 ? kMaxWidth : 1u; }
+        constexpr uint32 getWidth() const { return _type == MeshModifierListColumnType::Vector3 ? kMaxWidth : 1u; }
 
         /** @brief 열 배열 @p arrColumn 의 항목 하나 원소 수(열 너비의 합)입니다. 모디파이어가 항목을 읽는 걸음(`kStride`)도 이것으로 두어 열과 걸음이 어긋나지 않게 한다. */
         template <size_t TCount>
@@ -166,7 +166,7 @@ namespace sw::editor
     };
 
     /** @brief 매개변수 하나가 뷰포트에서 무엇으로 그려지는지입니다. 선언이 `MeshModifierParamDef::withRange` 로 적는다(이름 · 힌트 글로 짐작하지 않는다). */
-    enum class ModifierRangeKind : uint8
+    enum class ModifierRangeType : uint8
     {
         None,
         Radius,     ///< 중심 둘레 구(Float)
@@ -186,7 +186,7 @@ namespace sw::editor
         static constexpr size_t kDefaultListLimit = 64; ///< 목록 종류의 `_max` 를 안 정했을 때의 항목 수 상한
 
         const utf8*                   _pName{ nullptr }; ///< 저장 문서의 키이자 패널 표시 이름(영문, 모디파이어 안에서 유일)
-        MeshModifierParamKind         _kind{ MeshModifierParamKind::Float };
+        MeshModifierParamType         _type{ MeshModifierParamType::Float };
         MeshModifierParamRange        _range{};                              ///< 수 종류의 범위(`MeshModifier::k*Range` 나 그 자리의 `{ 하한, 상한 }`)
         float3                        _default{ 0.0f, 0.0f, 0.0f };          ///< 스칼라 종류는 `_x` 만 씁니다. 곡선은 (0, `_x`) → (1, `_y`) 직선입니다
         uint32                        _stride{ 1 };                          ///< NumberList 의 항목 하나 원소 수
@@ -198,16 +198,16 @@ namespace sw::editor
         uint32                        _columnCount{ 0 };                     ///< `_pColumn` 원소 수
         const utf8*                   _pRequiredComponentHint{ nullptr };    ///< Reference 고르기에서 걸러 볼 컴포넌트 타입 이름(예: "SplineComponent")
         string                        _assetFilter{};                        ///< AssetPath 슬롯이 받을 확장자(예: ".pc2"). 비면 모두 받습니다
-        ModifierRangeKind             _rangeKind{ ModifierRangeKind::None }; ///< 뷰포트 범위 시각화(`withRange`)
+        ModifierRangeType             _rangeType{ ModifierRangeType::None }; ///< 뷰포트 범위 시각화(`withRange`)
 
         /** @brief NumberList 항목 하나의 원소 수입니다. 0 으로 선언했어도 1 로 봅니다(나눗셈 · 자르기가 0 으로 나누지 않는다). 읽는 곳은 `_stride` 대신 이 함수를 쓴다. */
         uint32 getSafeStride() const { return _stride > 0 ? _stride : 1u; }
         /** @brief 목록 종류(`CurveList` · `ReferenceList`)가 받는 항목 수 상한입니다. `_range._max` 가 1 이상이면 그 값, 아니면 안전한 기본값입니다. */
         size_t getListLimit() const { return _range._max >= 1.0f ? static_cast<size_t>( _range._max ) : kDefaultListLimit; }
         /** @brief 범위 시각화 종류가 값 종류와 맞으면 true 입니다(Radius · 한계는 Float, Center 는 Vector3, Direction 은 Float 또는 Vector3). `addParam` 이 본다. */
-        bool hasAcceptedRangeKind() const;
+        bool hasAcceptedRangeType() const;
         /** @brief 뷰포트 범위 시각화 종류를 넣은 사본을 냅니다. */
-        MeshModifierParamDef withRange( ModifierRangeKind rangeKind ) const;
+        MeshModifierParamDef withRange( ModifierRangeType rangeType ) const;
         /** @brief 구역 · 툴팁 · 단위를 넣은 사본을 냅니다. */
         MeshModifierParamDef withLayout( const utf8* pGroup, const utf8* pTooltip, const utf8* pUnit = nullptr ) const;
         /** @brief NumberList 열 선언을 넣은 사본을 냅니다. 항목 원소 수(`_stride`)는 열 너비의 합으로 바뀐다. */
@@ -397,7 +397,7 @@ namespace sw::editor
         /** @brief 매개변수 값이 바깥(패널 · 저장 문서)에서 바뀐 뒤 부릅니다. 파생이 값에 묶인 상태를 다시 맞춥니다. */
         virtual void onParamsChanged();
         /**
-         * @brief GPU 컴퓨트 미리보기로 옮길 수 있는 모디파이어면 true 입니다. 기본은 등록이 GPU 종류 번호를 준 모디파이어(`getGPUKind`)인지다.
+         * @brief GPU 컴퓨트 미리보기로 옮길 수 있는 모디파이어면 true 입니다. 기본은 등록이 GPU 종류 번호를 준 모디파이어(`getGPUType`)인지다.
          * @details 번호가 있어도 값에 따라 못 옮기는 모디파이어(Displace Limits 의 변위 자르기)와 기록 없이 하위 스택을 잇는 묶음만 재정의한다.
          *          CPU 구현이 기준이다 — 베이크 · 테스트는 늘 CPU 로 돈다.
          */
@@ -511,8 +511,8 @@ namespace sw::editor
          * @brief GPU 프로그램에서 이 모디파이어를 가르는 종류 번호(셰이더 `SW_MODIFIER_*`)입니다. 없으면 CPU 전용(또는 하위 스택을 잇는 묶음)입니다.
          * @details 번호는 등록(`SW_GAME_MESH_MODIFIER` 의 마지막 인자)이 정하고 레지스트리가 만들 때 채운다 - id 와 번호를 잇는 표를 따로 두지 않는다.
          */
-        optional<uint32> getGPUKind() const { return _gpuKind; }
-        void             setGPUKind( const optional<uint32>& gpuKind ) { _gpuKind = gpuKind; }
+        optional<uint32> getGPUType() const { return _gpuType; }
+        void             setGPUType( const optional<uint32>& gpuType ) { _gpuType = gpuType; }
         /**
          * @brief 이 인스턴스의 정체성 토큰입니다(`IdentityToken`). 만들 때 정한다 — 기억하는 쪽이 토큰을 들어 같은 주소가 다른 인스턴스에 다시 쓰이지 않는다.
          * @details 되돌리기 · 다시 읽기는 스택을 새 인스턴스로 다시 짓고 지운 자리는 같은 주소에 새 모디파이어가 올 수 있다 — 프레임을 넘어 "그 모디파이어" 를
@@ -573,10 +573,10 @@ namespace sw::editor
         uint32 addParam( const MeshModifierParamDef& def );
         /**
          * @brief 주축 범위 칸(Lower Limit 0 · Upper Limit 1, [0, 1], 기즈모 범위 손잡이)을 만듭니다. Bend · Bulge · Skew · Twist 가 같은 쌍을 쓴다.
-         * @param kind `ModifierRangeKind::LowerLimit` 또는 `UpperLimit`
+         * @param type `ModifierRangeType::LowerLimit` 또는 `UpperLimit`
          * @param pTooltip 칸 도움말(수명이 프로그램과 같은 글)
          */
-        static MeshModifierParamDef makeLimitParam( ModifierRangeKind kind, const utf8* pTooltip );
+        static MeshModifierParamDef makeLimitParam( ModifierRangeType type, const utf8* pTooltip );
         /** @brief `fitToBounds` 가 기즈모를 맞춘 뒤 부릅니다. @p modifierBounds 는 모디파이어 공간 상자입니다. */
         virtual void onFitToBounds( const AABB& modifierBounds );
 
@@ -585,7 +585,7 @@ namespace sw::editor
         vector<MeshModifierParamValue> _listParamValue;
         string                         _typeID;
         string                         _name;
-        optional<uint32>               _gpuKind;        ///< `getGPUKind`
+        optional<uint32>               _gpuType;        ///< `getGPUType`
         string                         _spaceReference; ///< 월드 공간일 때 기준 오브젝트 이름(비면 월드 원점)
         MeshModifierGizmo              _gizmo;
         IdentityToken                  _instanceID; ///< `getInstanceID`. 만들 때 정한다

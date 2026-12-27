@@ -32,7 +32,7 @@ namespace sw
         struct XMLFieldsInternal
         {
             /** @brief 공용 머리 이름입니다(`XMLFields::isCommonHeaderName`). 판 · 부모 이름은 그 주인의 상수를 그대로 쓴다. */
-            static constexpr string_view kArrCommonHeaderName[] = { AssetXMLFormat::kXMLAttributeName, DataInheritance::kBaseAttribute, "id", "kind" };
+            static constexpr string_view kArrCommonHeaderName[] = { AssetXMLFormat::kXMLAttributeName, DataInheritance::kBaseAttribute, "id", "type" };
 
             /**
              * @brief 목록 원소인 구조체를 `:` 로 가른 글 하나로 읽습니다(`archer:2`). 글은 칸의 선언 차례이고, 적지 않은 뒤 칸은 초기값입니다.
@@ -142,7 +142,7 @@ namespace sw
             /** @brief 칸이 하나뿐인 구조체 값(목록이면 `TagContainer`, 글이면 `LedgerAssetID`)이면 그 형식입니다. 속성 글을 그 한 칸으로 읽는다. */
             [[nodiscard]] static const TypeInfo* findSingleFieldStruct( const PropertyInfo& prop, const SerializeContext& context )
             {
-                if ( PropertySerializer::classifyProperty( prop ) != PropertyFieldKind::Value || prop.hasValueAccessor() )
+                if ( PropertySerializer::classifyProperty( prop ) != PropertyFieldCategory::Value || prop.hasValueAccessor() )
                     return nullptr;
                 const TypeInfo* const pType = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
                 return pType != nullptr && pType->getProperties().size() == 1 ? pType : nullptr;

@@ -101,7 +101,7 @@ namespace sw
                     _writer.writeBytes( pBody, bodySize );
                 // 줄에 먼저 넣는다 — 같은 연결의 응답이 다른 스레드의 poll 로 보내기보다 먼저 올 수 있다.
                 _mapPending.emplace( requestID, std::move( pending ) );
-                const StreamSendResult result  = _pEndpoint->sendFrame( handle, StreamFrameKind::Request, _writer.getBytes().data(), _writer.getByteCount() );
+                const StreamSendResult result  = _pEndpoint->sendFrame( handle, StreamFrameType::Request, _writer.getBytes().data(), _writer.getByteCount() );
                 const bool             bTooBig = result == StreamSendResult::TooLarge;
                 const bool             bLost   = result == StreamSendResult::Closed || result == StreamSendResult::QueueFull;
                 if ( bTooBig || bLost )
@@ -133,15 +133,15 @@ namespace sw
             _mapPending.erase( found );
             _writer.clear();
             _writer.writeVarUint( requestID );
-            (void)_pEndpoint->sendFrame( pending._handle, StreamFrameKind::Cancel, _writer.getBytes().data(), _writer.getByteCount() );
+            (void)_pEndpoint->sendFrame( pending._handle, StreamFrameType::Cancel, _writer.getBytes().data(), _writer.getByteCount() );
         }
         complete( requestID, pending, NetRequestStatus::Cancelled, nullptr, 0 );
         return true;
     }
 
-    bool NetRequestClient::handleFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize )
+    bool NetRequestClient::handleFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize )
     {
-        if ( kind != StreamFrameKind::Response )
+        if ( type != StreamFrameType::Response )
             return false;
         BitReader              reader( pBody, bodySize );
         const uint64           requestID = reader.readVarUint();

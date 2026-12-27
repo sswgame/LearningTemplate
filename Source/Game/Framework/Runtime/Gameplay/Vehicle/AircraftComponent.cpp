@@ -91,7 +91,7 @@ namespace sw
         axes._forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalized();
 
         AircraftInput input = toAircraftInput( pPawn->getIntent(), _rudderIndex );
-        if ( _flight._kind == AircraftKind::Spacecraft )
+        if ( _flight._type == AircraftType::Spacecraft )
         {
             // 우주선은 이동 막대가 병진이라 기수 · 기울임은 따로 받는다
             input._pitch = readAnalog( pPawn->getIntent(), _pitchIndex );

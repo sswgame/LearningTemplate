@@ -20,8 +20,8 @@ namespace sw::editor
         struct ContentBrowserCollectionStoreInternal
         {
             static constexpr utf8 kSeparator      = '\t';
-            static constexpr utf8 kSearchKind     = 's'; ///< 바꾼 항목 표지의 머리 — 저장 검색
-            static constexpr utf8 kCollectionKind = 'c'; ///< 바꾼 항목 표지의 머리 — 컬렉션
+            static constexpr utf8 kSearchType     = 's'; ///< 바꾼 항목 표지의 머리 — 저장 검색
+            static constexpr utf8 kCollectionType = 'c'; ///< 바꾼 항목 표지의 머리 — 컬렉션
 
             /** @brief 칸 안의 탭 · 줄바꿈은 공백으로 바꿉니다(줄 형식이 깨지지 않게). */
             static string sanitize( string_view text )
@@ -100,9 +100,9 @@ namespace sw::editor
     {
     }
 
-    void ContentBrowserCollectionStore::markChanged( utf8 kind, string_view name, bool bShared )
+    void ContentBrowserCollectionStore::markChanged( utf8 type, string_view name, bool bShared )
     {
-        string key( 1, kind );
+        string key( 1, type );
         key.append( name.data(), name.size() );
         ( bShared ? _listSharedChanged : _listLocalChanged ).insert( std::move( key ) );
     }
@@ -113,7 +113,7 @@ namespace sw::editor
             return false;
         ContentBrowserSavedSearch clean = search;
         clean._name                     = ContentBrowserCollectionStoreInternal::sanitize( search._name );
-        markChanged( ContentBrowserCollectionStoreInternal::kSearchKind, clean._name, clean._bShared );
+        markChanged( ContentBrowserCollectionStoreInternal::kSearchType, clean._name, clean._bShared );
         for ( ContentBrowserSavedSearch& existing : _listSavedSearch )
         {
             if ( existing._name == clean._name && existing._bShared == clean._bShared )
@@ -134,7 +134,7 @@ namespace sw::editor
         { return search._name == cleanName && search._bShared == bShared; } );
         if ( _listSavedSearch.size() == sizeBefore )
             return false;
-        markChanged( ContentBrowserCollectionStoreInternal::kSearchKind, cleanName, bShared );
+        markChanged( ContentBrowserCollectionStoreInternal::kSearchType, cleanName, bShared );
         return true;
     }
 
@@ -143,7 +143,7 @@ namespace sw::editor
         if ( name.empty() || findCollection( name, bShared ) != nullptr )
             return false;
         const string cleanName = ContentBrowserCollectionStoreInternal::sanitize( name );
-        markChanged( ContentBrowserCollectionStoreInternal::kCollectionKind, cleanName, bShared );
+        markChanged( ContentBrowserCollectionStoreInternal::kCollectionType, cleanName, bShared );
         _listCollection.push_back( ContentBrowserCollection{ cleanName, bShared } );
         return true;
     }
@@ -156,7 +156,7 @@ namespace sw::editor
         { return collection.getName() == cleanName && collection.isShared() == bShared; } );
         if ( _listCollection.size() == sizeBefore )
             return false;
-        markChanged( ContentBrowserCollectionStoreInternal::kCollectionKind, cleanName, bShared );
+        markChanged( ContentBrowserCollectionStoreInternal::kCollectionType, cleanName, bShared );
         return true;
     }
 
@@ -165,7 +165,7 @@ namespace sw::editor
         ContentBrowserCollection* const pCollection = findCollectionMutable( name, bShared );
         if ( pCollection == nullptr || pCollection->add( assetID ) == false )
             return false;
-        markChanged( ContentBrowserCollectionStoreInternal::kCollectionKind, pCollection->getName(), bShared );
+        markChanged( ContentBrowserCollectionStoreInternal::kCollectionType, pCollection->getName(), bShared );
         return true;
     }
 
@@ -174,7 +174,7 @@ namespace sw::editor
         ContentBrowserCollection* const pCollection = findCollectionMutable( name, bShared );
         if ( pCollection == nullptr || pCollection->remove( assetID ) == false )
             return false;
-        markChanged( ContentBrowserCollectionStoreInternal::kCollectionKind, pCollection->getName(), bShared );
+        markChanged( ContentBrowserCollectionStoreInternal::kCollectionType, pCollection->getName(), bShared );
         return true;
     }
 
@@ -216,7 +216,7 @@ namespace sw::editor
         using Internal = ContentBrowserCollectionStoreInternal;
         StringBuilder<constant::buffer::kMax1024> text;
         const string_view                         name = key.substr( 1 );
-        if ( key.front() == Internal::kSearchKind )
+        if ( key.front() == Internal::kSearchType )
         {
             for ( const ContentBrowserSavedSearch& search : _listSavedSearch )
             {
@@ -234,7 +234,7 @@ namespace sw::editor
     void ContentBrowserCollectionStore::copyItemFrom( const ContentBrowserCollectionStore& source, string_view key, bool bShared )
     {
         const string_view name = key.substr( 1 );
-        if ( key.front() == ContentBrowserCollectionStoreInternal::kSearchKind )
+        if ( key.front() == ContentBrowserCollectionStoreInternal::kSearchType )
         {
             (void)removeSearch( name, bShared );
             for ( const ContentBrowserSavedSearch& search : source._listSavedSearch )

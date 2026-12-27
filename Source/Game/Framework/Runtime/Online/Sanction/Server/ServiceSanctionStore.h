@@ -40,14 +40,14 @@ namespace sw
         static const ServiceRecordTable<ServiceSanctionState>& getTable();
         /** @brief 읽습니다. 레코드가 없으면 `Ok` 와 빈 상태(버전 0)입니다. */
         [[nodiscard]] static ServiceStoreResult readState( IServiceStoreConnection& connection, uint64 accountID, ServiceSanctionState& outState );
-        /** @brief 지금(@p now) @p kind 가 걸려 있는가입니다. */
-        static bool isActive( const ServiceSanctionState& state, ServiceSanctionKind kind, UnixMilliseconds now );
+        /** @brief 지금(@p now) @p type 가 걸려 있는가입니다. */
+        static bool isActive( const ServiceSanctionState& state, ServiceSanctionType type, UnixMilliseconds now );
         /** @brief 로그인을 막는 제재(정지 · 영구 정지, @p serverScope 의 입장 금지)가 걸려 있으면 그 끝 시각(가장 늦은 것), 아니면 기준점(0)입니다. @p serverScope 가 비면 범위 제재는 보지 않는다. */
         static UnixMilliseconds getLoginBlockedUntil( const ServiceSanctionState& state, UnixMilliseconds now, string_view serverScope = {} );
-        /** @brief 지금 @p kind 의 범위 제재가 @p scope 나 서버 범위 @p serverScope 에 걸려 있으면 그 끝 시각(늦은 것), 아니면 기준점(0)입니다. 빈 글은 아무것에도 맞지 않는다. */
-        static UnixMilliseconds getScopedUntil( const ServiceSanctionState& state, ServiceScopedSanctionKind kind, string_view scope, string_view serverScope, UnixMilliseconds now );
+        /** @brief 지금 @p type 의 범위 제재가 @p scope 나 서버 범위 @p serverScope 에 걸려 있으면 그 끝 시각(늦은 것), 아니면 기준점(0)입니다. 빈 글은 아무것에도 맞지 않는다. */
+        static UnixMilliseconds getScopedUntil( const ServiceSanctionState& state, ServiceScopedSanctionType type, string_view scope, string_view serverScope, UnixMilliseconds now );
         /** @brief 범위 제재를 @p until 까지 겁니다(@p until 이 지금보다 이르면 풉니다). 끝난 항목은 지웁니다. 새 항목을 넣을 자리가 없으면 false 이고 상태는 바뀌지 않습니다. */
-        [[nodiscard]] static bool setScoped( ServiceSanctionState& inoutState, ServiceScopedSanctionKind kind, string_view scope, UnixMilliseconds until, UnixMilliseconds now );
+        [[nodiscard]] static bool setScoped( ServiceSanctionState& inoutState, ServiceScopedSanctionType type, string_view scope, UnixMilliseconds until, UnixMilliseconds now );
         /** @brief 범위 글로 받을 수 있는가입니다(`[0-9a-z_.]`, 48 바이트 이하, 점이 하나 이상). */
         static bool isValidScope( string_view scope );
 

@@ -116,7 +116,7 @@ namespace sw
         PROPERTY( Tooltip = "Families appended to every culture's fallback chain (after the culture's own fonts) so text in another script still draws" )
         vector<string> _listGlobalFallbackFamily;
         PROPERTY( Tooltip = "Distance field the glyph atlas holds: Sdf (single channel, cheap) or MSDF (multi channel RGBA, sharp corners on large text; costs more per new glyph and 4x atlas memory)" )
-        GlyphFieldKind _glyphField{ GlyphFieldKind::Sdf };
+        GlyphFieldType _glyphField{ GlyphFieldType::Sdf };
         PROPERTY( Required, Min = GlyphAtlasLayout::kMinPageSize, Max = GlyphAtlasLayout::kMaxPageSize,
                   Tooltip = "Glyph atlas page side in texels (GlyphAtlasLayout). Larger pages hold more glyphs before eviction; memory is side squared per page (x4 for MSDF)" )
         uint32 _glyphAtlasPageSize{ 0 };

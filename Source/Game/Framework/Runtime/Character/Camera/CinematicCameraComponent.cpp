@@ -85,34 +85,34 @@ namespace sw
 
     void CinematicCameraComponent::handleCameraSignal( const SequenceCameraSignal& signal )
     {
-        switch ( signal._kind )
+        switch ( signal._type )
         {
-            case SequenceCameraSignalKind::CutBegin:
+            case SequenceCameraSignalType::CutBegin:
             {
                 applyCut( signal );
                 break;
             }
-            case SequenceCameraSignalKind::CinematicBegin:
+            case SequenceCameraSignalType::CinematicBegin:
             {
                 beginCinematic( signal );
                 break;
             }
-            case SequenceCameraSignalKind::CinematicEnd:
+            case SequenceCameraSignalType::CinematicEnd:
             {
                 endCinematic( signal );
                 break;
             }
-            case SequenceCameraSignalKind::CutPrewarm:
+            case SequenceCameraSignalType::CutPrewarm:
             {
                 forwardPendingView( signal );
                 break;
             }
-            case SequenceCameraSignalKind::PlaybackEnd:
+            case SequenceCameraSignalType::PlaybackEnd:
             {
                 _pendingView.reset(); // 컷이 오기 전에 멈췄다 — 예고한 시점의 LOD 를 쥔 채 두지 않는다
                 break;
             }
-            case SequenceCameraSignalKind::Shake:
+            case SequenceCameraSignalType::Shake:
             {
                 applyShake( signal );
                 break;

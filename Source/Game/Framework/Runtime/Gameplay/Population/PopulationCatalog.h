@@ -29,7 +29,7 @@ namespace sw
 
     /** @brief 인구의 종류입니다. 놓는 자리와 움직이는 법이 갈립니다(언리얼 Mass Crowd · Mass Traffic 의 나눔). */
     ENUM()
-    enum class PopulationKind : uint8
+    enum class PopulationType : uint8
     {
         Crowd = 0, ///< 보행자. 내비메시 위를 걷는다(`NavMeshAgentComponent`)
         Traffic,   ///< 통행 차. 차로를 따라 달린다(`TrafficVehicleComponent`)
@@ -51,14 +51,14 @@ namespace sw
         int32 _traffic{ 0 };
     };
 
-    /** @brief 세울 수 있는 프리팹 하나입니다(`<Member kind="Crowd" prefab="guid:…" weight="2" zone="Market"/>`). */
+    /** @brief 세울 수 있는 프리팹 하나입니다(`<Member type="Crowd" prefab="guid:…" weight="2" zone="Market"/>`). */
     REFLECT()
     struct SW_GAME_API PopulationMember
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
-        PopulationKind _kind{ PopulationKind::Crowd };
+        PopulationType _type{ PopulationType::Crowd };
         PROPERTY( Required, Tooltip = "Crowd members need a NavMesh Agent, traffic members a Traffic Vehicle" )
         AssetRef<PrefabAsset> _prefab{};
         PROPERTY( Min = 0.001, Tooltip = "Chance against the other members of the same kind" )
@@ -109,8 +109,8 @@ namespace sw
      *     <PopulationCatalog interval="0.5" spawnInner="25" spawnOuter="60" recycleDistance="80" maxDistance="160">
      *       <Density hour="12" crowd="10" traffic="6"/>
      *       <Density hour="2" crowd="1" traffic="2"/>
-     *       <Member kind="Crowd" prefab="guid:…" weight="2"/>
-     *       <Member kind="Traffic" prefab="guid:…"/>
+     *       <Member type="Crowd" prefab="guid:…" weight="2"/>
+     *       <Member type="Traffic" prefab="guid:…"/>
      *     </PopulationCatalog>
      * @endcode
      */
@@ -129,9 +129,9 @@ namespace sw
         /** @brief 구역 @p zone 의 밀도 줄이 있으면 true 입니다. 겹친 구역 볼륨 가운데 인구가 아는 것을 고를 때 봅니다. */
         bool hasZone( const hashed_string& zone ) const;
         /** @brief 구역 @p zone · 시각 @p hour 에 한 사람 둘레에 둘 수입니다. 시각 키 사이는 섞어 반올림합니다. */
-        int32 computeTargetCount( PopulationKind kind, const hashed_string& zone, float32 hour ) const;
+        int32 computeTargetCount( PopulationType type, const hashed_string& zone, float32 hour ) const;
         /** @brief 구역 @p zone 의 후보에서 가중치로 하나를 고릅니다. 후보가 없으면 nullptr 입니다. */
-        const PopulationMember* pickMember( PopulationKind kind, const hashed_string& zone, DeterministicRandom32& random ) const;
+        const PopulationMember* pickMember( PopulationType type, const hashed_string& zone, DeterministicRandom32& random ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "PopulationCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -140,7 +140,7 @@ namespace sw
         [[nodiscard]] bool           loadMember( const XMLNode& node, ValidationContext& context );
         /** @brief 거리 차례가 어긋났거나, 같은 구역 · 시각의 밀도가 둘이거나, 수가 0 보다 큰 구역에 세울 후보가 없으면 오류를 적고 false 입니다. */
         [[nodiscard]] bool validate( ValidationContext& context ) const;
-        bool               hasMember( PopulationKind kind, const hashed_string& zone ) const;
+        bool               hasMember( PopulationType type, const hashed_string& zone ) const;
 
     private:
         PopulationCatalogRootParams  _params{};

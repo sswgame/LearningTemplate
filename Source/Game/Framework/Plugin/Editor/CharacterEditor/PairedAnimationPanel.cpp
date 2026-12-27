@@ -170,9 +170,9 @@ namespace sw::editor
         ImGui::TextDisabled( "%s%s", getLoadedAssetPath().c_str(), _model.isUnsaved() ? "  (modified)" : "" );
         drawHistoryRow();
         drawTimeline();
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdPlugin", "Roles" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdPlugin", "Roles" ), EditorTreeNodeFlags::DefaultOpen } ) )
             drawRoleRows();
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdPlugin", "SharedNotifies" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdPlugin", "SharedNotifies" ), EditorTreeNodeFlags::DefaultOpen } ) )
             drawNotifyRows();
 
         {
@@ -248,7 +248,7 @@ namespace sw::editor
     void PairedAnimationPanel::drawHistoryRow()
     {
         drawUndoRedoButtons( "pairedanim" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Check" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Check" ) } ) )
             _status = _model.isValid() ? SW_LOCKEY( "EdPlugin", "PairedAnimRulesPassed" ) : SW_LOCKEY( "EdPlugin", "PairedAnimRulesBroken" );
         EditorAutomationTags::record( "pairedanim.check" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "ReadTheEditedContentWithTheRuntime" ) );
@@ -393,7 +393,7 @@ namespace sw::editor
                         reportEdit( _model.setNotifyRole( notifyIndex, role._name ) );
                 }
             }
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = notifyIndex;
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
@@ -405,7 +405,7 @@ namespace sw::editor
         const bool bCanAdd = content._listRole.empty() == false;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanAdd == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "AddNotifyAtT" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "AddNotifyAtT" ) } ) )
             {
                 // 새 알림은 첫 역할로 받는다 — 역할은 콤보로 바꾼다.
                 reportEdit( _model.addNotify( hashed_string( _newNotifyName.c_str() ), content._listRole[0]._name, _model.getScrubTime() ) );

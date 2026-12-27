@@ -27,17 +27,17 @@ namespace
         return trade;
     }
 
-    TradeCommand makeCommand( TradeCommandKind kind, AccountID instigatorID )
+    TradeCommand makeCommand( TradeCommandType type, AccountID instigatorID )
     {
         TradeCommand command;
-        command._kind         = kind;
+        command._type         = type;
         command._instigatorID = instigatorID;
         return command;
     }
 
     TradeCommand tryMakeOffer( AccountID instigatorID, vector<LedgerAssetAmount> listLeg )
     {
-        TradeCommand command = makeCommand( TradeCommandKind::SetOffer, instigatorID );
+        TradeCommand command = makeCommand( TradeCommandType::SetOffer, instigatorID );
         command._listLeg     = std::move( listLeg );
         return command;
     }
@@ -45,7 +45,7 @@ namespace
     TradeCommand makeConfirm( const TradeSnapshot& trade, AccountID instigatorID )
     {
         const int32  sideIndex    = trade.findSideIndex( instigatorID ).value();
-        TradeCommand command      = makeCommand( TradeCommandKind::Confirm, instigatorID );
+        TradeCommand command      = makeCommand( TradeCommandType::Confirm, instigatorID );
         command._seenOwnRevision  = trade._arrSide[sideIndex]._offerRevision;
         command._seenPeerRevision = trade._arrSide[1 - sideIndex]._offerRevision;
         return command;
@@ -70,16 +70,16 @@ namespace
 SW_TEST_CASE( TradeStateMachineTest, OnlyTheInviteeAnswersTheInvite )
 {
     TradeSnapshot trade = makeTrade( TradeState::Invited );
-    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Accept, kInviter ), getPolicy(), UnixMilliseconds{ 10 } ) == TradeResult::WrongState );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandType::Accept, kInviter ), getPolicy(), UnixMilliseconds{ 10 } ) == TradeResult::WrongState );
     SW_EXPECT_TRUE( trade._state == TradeState::Invited );
-    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Accept, kInvitee ), getPolicy(), UnixMilliseconds{ 20 } ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandType::Accept, kInvitee ), getPolicy(), UnixMilliseconds{ 20 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( trade._state == TradeState::Open );
     SW_EXPECT_EQUAL( trade._updated.count(), 20 );
 
     TradeSnapshot declined = makeTrade( TradeState::Invited );
-    SW_EXPECT_TRUE( TradeStateMachine::apply( declined, makeCommand( TradeCommandKind::Decline, kInvitee ), getPolicy(), UnixMilliseconds{ 30 } ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( declined, makeCommand( TradeCommandType::Decline, kInvitee ), getPolicy(), UnixMilliseconds{ 30 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( declined._state == TradeState::Cancelled && declined._closeReason == TradeCloseReason::Declined );
-    SW_EXPECT_TRUE( TradeStateMachine::apply( declined, makeCommand( TradeCommandKind::Accept, kInvitee ), getPolicy(), UnixMilliseconds{ 40 } ) == TradeResult::WrongState ); // 닫혔다
+    SW_EXPECT_TRUE( TradeStateMachine::apply( declined, makeCommand( TradeCommandType::Accept, kInvitee ), getPolicy(), UnixMilliseconds{ 40 } ) == TradeResult::WrongState ); // 닫혔다
 }
 
 /** @brief [TradeStateMachineTest] 당사자가 아니면 NotParty 이고 거래는 그대로다 */
@@ -87,7 +87,7 @@ SW_TEST_CASE( TradeStateMachineTest, StrangersCannotTouchTheTrade )
 {
     TradeSnapshot       trade  = makeTrade( TradeState::Open );
     const TradeSnapshot before = trade;
-    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Cancel, 99 ), getPolicy(), UnixMilliseconds{ 10 } ) == TradeResult::NotParty );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandType::Cancel, 99 ), getPolicy(), UnixMilliseconds{ 10 } ) == TradeResult::NotParty );
     SW_EXPECT_TRUE( trade._state == before._state && trade._updated == before._updated );
 }
 
@@ -97,9 +97,9 @@ SW_TEST_CASE( TradeStateMachineTest, ConfirmNeedsBothLocksAndIsIdempotent )
     TradeSnapshot trade = makeTrade( TradeState::Open );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, tryMakeOffer( kInviter, { makeLeg( "cur.gold", 100 ) } ), getPolicy(), UnixMilliseconds{ 1 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, tryMakeOffer( kInvitee, { makeLeg( "item.sword", 1 ) } ), getPolicy(), UnixMilliseconds{ 2 } ) == TradeResult::Ok );
-    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Lock, kInviter ), getPolicy(), UnixMilliseconds{ 3 } ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandType::Lock, kInviter ), getPolicy(), UnixMilliseconds{ 3 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeConfirm( trade, kInviter ), getPolicy(), UnixMilliseconds{ 4 } ) == TradeResult::WrongState ); // 상대가 아직 잠그지 않았다
-    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Lock, kInvitee ), getPolicy(), UnixMilliseconds{ 5 } ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandType::Lock, kInvitee ), getPolicy(), UnixMilliseconds{ 5 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeConfirm( trade, kInviter ), getPolicy(), UnixMilliseconds{ 6 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeConfirm( trade, kInviter ), getPolicy(), UnixMilliseconds{ 7 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( trade.isBothConfirmed() == false );
@@ -113,8 +113,8 @@ SW_TEST_CASE( TradeStateMachineTest, ChangingAnOfferUnlocksBothSidesAndStalesCon
 {
     TradeSnapshot trade = makeTrade( TradeState::Open );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, tryMakeOffer( kInviter, { makeLeg( "cur.gold", 100 ) } ), getPolicy(), UnixMilliseconds{ 1 } ) == TradeResult::Ok );
-    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Lock, kInviter ), getPolicy(), UnixMilliseconds{ 2 } ) == TradeResult::Ok );
-    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Lock, kInvitee ), getPolicy(), UnixMilliseconds{ 3 } ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandType::Lock, kInviter ), getPolicy(), UnixMilliseconds{ 2 } ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandType::Lock, kInvitee ), getPolicy(), UnixMilliseconds{ 3 } ) == TradeResult::Ok );
     const TradeCommand seenBefore = makeConfirm( trade, kInvitee );
 
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, tryMakeOffer( kInviter, { makeLeg( "cur.gold", 1 ) } ), getPolicy(), UnixMilliseconds{ 4 } ) == TradeResult::Ok );
@@ -124,8 +124,8 @@ SW_TEST_CASE( TradeStateMachineTest, ChangingAnOfferUnlocksBothSidesAndStalesCon
         SW_EXPECT_TRUE( side._bLocked == SW_FALSE && side._bConfirmed == SW_FALSE );
     }
 
-    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Lock, kInviter ), getPolicy(), UnixMilliseconds{ 5 } ) == TradeResult::Ok );
-    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Lock, kInvitee ), getPolicy(), UnixMilliseconds{ 6 } ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandType::Lock, kInviter ), getPolicy(), UnixMilliseconds{ 5 } ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandType::Lock, kInvitee ), getPolicy(), UnixMilliseconds{ 6 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, seenBefore, getPolicy(), UnixMilliseconds{ 7 } ) == TradeResult::StaleOffer );
     SW_EXPECT_TRUE( trade._arrSide[1]._bConfirmed == SW_FALSE );
 }
@@ -179,7 +179,7 @@ SW_TEST_CASE( TradeStateMachineTest, ConfirmResultFollowsTheCloseReason )
 SW_TEST_CASE( TradeStateMachineTest, CancelClosesOnceAndKeepsTheFirstReason )
 {
     TradeSnapshot trade  = makeTrade( TradeState::Open );
-    TradeCommand  cancel = makeCommand( TradeCommandKind::Cancel, kInviter );
+    TradeCommand  cancel = makeCommand( TradeCommandType::Cancel, kInviter );
     cancel._reason       = TradeCloseReason::PartyLeft;
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, cancel, getPolicy(), UnixMilliseconds{ 5 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( trade._state == TradeState::Cancelled && trade._closeReason == TradeCloseReason::PartyLeft );

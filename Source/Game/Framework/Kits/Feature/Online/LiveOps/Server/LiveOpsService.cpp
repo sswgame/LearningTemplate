@@ -71,7 +71,7 @@ namespace sw
         _pService->update( now );
         announceStarts( now );
         if ( _pService->takeStateChange() )
-            (void)host.sendPushToAll( LiveOpsMethod::LiveState::kKind, BitWriter{} );
+            (void)host.sendPushToAll( LiveOpsMethod::LiveState::kType, BitWriter{} );
     }
 
     void LiveOpsService::onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message )

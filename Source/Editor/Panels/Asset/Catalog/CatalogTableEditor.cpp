@@ -160,8 +160,8 @@ namespace sw::editor
             }
         }
 
-        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "AddRow" ) } ) )
-            _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::AddRow, nullopt, string(), group._name };
+        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "AddRow" ) } ) )
+            _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::AddRow, nullopt, string(), group._name };
         if ( bFirstGroup )
             EditorAutomationTags::record( "catalog.addrow.first" );
     }
@@ -172,21 +172,21 @@ namespace sw::editor
         const ScopedEditorID idScope( elementIndex );
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex( 0 );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdLabel", "Duplicate" ) } ) )
-            _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::DuplicateRow, elementIndex, string(), string() };
+        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdLabel", "Duplicate" ) } ) )
+            _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::DuplicateRow, elementIndex, string(), string() };
         if ( rowPosition == 0 && bFirstGroup )
             EditorAutomationTags::record( "catalog.row.duplicate.first" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
-            _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::RemoveRow, elementIndex, string(), string() };
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
+            _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::RemoveRow, elementIndex, string(), string() };
         if ( rowPosition == 0 && bFirstGroup )
             EditorAutomationTags::record( "catalog.row.remove.first" );
         const bool bCanCreateVariant = document.canCreateVariant( elementIndex );
         if ( bCanCreateVariant )
         {
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdLabel", "CreateVariant" ) } ) )
-                _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::CreateVariant, elementIndex, string(), string() };
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdLabel", "CreateVariant" ) } ) )
+                _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::CreateVariant, elementIndex, string(), string() };
             // 자식 창 버튼은 줄 동작과 함께 고정 열에 둔다 - 끝 열이면 칸이 많은 표에서 가로로 스크롤해야 보인다.
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorCatalog", "Children" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorCatalog", "Children" ) } ) )
             {
                 _childOwner = elementIndex;
                 _openChildPopup.request();
@@ -217,7 +217,7 @@ namespace sw::editor
         const bool bHovered = bCanCreateVariant == false && element._listChild.empty() == false && ImGui::IsItemHovered();
         if ( element._listChild.empty() == false && acquireRowHasCurve( document, elementIndex ) )
         {
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Curves" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Curves" ) } ) )
             {
                 _curveOwner = elementIndex;
                 _openCurvePopup.request();
@@ -272,9 +272,9 @@ namespace sw::editor
         if ( pRowID != nullptr )
             EditorAutomationTags::recordFormat( "catalog.revert.%#.%#", pRowID->c_str(), column.c_str() );
         if ( cellEdit == CellEdit::Commit )
-            _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::SetCell, elementIndex, column, committed };
+            _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::SetCell, elementIndex, column, committed };
         if ( cellEdit == CellEdit::Unset )
-            _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, elementIndex, column, string() };
+            _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::UnsetCell, elementIndex, column, string() };
         if ( bFirstCell )
             EditorAutomationTags::record( "catalog.cell.first" );
     }
@@ -370,7 +370,7 @@ namespace sw::editor
                 drawChildSection( section, bFirstCell, bFirstAdd, bFirstRemove );
             }
         }
-        const bool bCloseClicked = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Close" ) } );
+        const bool bCloseClicked = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Close" ) } );
         EditorAutomationTags::record( "catalog.children.close" );
         if ( bCloseClicked || bOpen == false )
         {
@@ -382,36 +382,36 @@ namespace sw::editor
     void CatalogTableEditor::drawChildSectionActions( const CatalogChildSection& section, bool& inoutbFirstAdd )
     {
         // 구조체 칸은 하나뿐이라 더할 것이 없다.
-        if ( section._kind == CatalogChildSectionKind::Field )
+        if ( section._type == CatalogChildSectionType::Field )
             return;
-        const auto groupEdit = [this, &section]( CatalogTableEditModel::Kind kind )
-        { _pending = CatalogTableEditModel{ kind, _childOwner.value(), section._name, string(), section._ownerPath }; };
-        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorCatalog", "AddChild" ) } ) )
-            _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::AddChildNode, _childOwner.value(), section._name, section._keyAttribute, section._ownerPath };
+        const auto groupEdit = [this, &section]( CatalogTableEditModel::Type type )
+        { _pending = CatalogTableEditModel{ type, _childOwner.value(), section._name, string(), section._ownerPath }; };
+        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorCatalog", "AddChild" ) } ) )
+            _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::AddChildNode, _childOwner.value(), section._name, section._keyAttribute, section._ownerPath };
         if ( inoutbFirstAdd )
             EditorAutomationTags::record( "catalog.children.add" );
         inoutbFirstAdd = false;
-        if ( section._kind != CatalogChildSectionKind::Whole || section._bHasParent == false )
+        if ( section._type != CatalogChildSectionType::Whole || section._bHasParent == false )
             return;
         // 규칙에 없는 칸: 물려받는다 · 적어서 바꾼다 · 비운다 가운데 하나다.
         if ( section._bOverridden || section._bCleared )
         {
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorCatalog", "UseInherited" ) } ) )
-                groupEdit( CatalogTableEditModel::Kind::InheritChildGroup );
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorCatalog", "UseInherited" ) } ) )
+                groupEdit( CatalogTableEditModel::Type::InheritChildGroup );
         }
         const bool bInherited = section._bOverridden == false && section._bCleared == false;
         if ( bInherited && section._listNode.empty() == false )
         {
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorCatalog", "OverrideInherited" ) } ) )
-                groupEdit( CatalogTableEditModel::Kind::OverrideChildGroup );
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorCatalog", "OverrideInherited" ) } ) )
+                groupEdit( CatalogTableEditModel::Type::OverrideChildGroup );
         }
         if ( section._bCleared == false )
         {
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorCatalog", "ClearInherited" ) } ) )
-                groupEdit( CatalogTableEditModel::Kind::ClearChildGroup );
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorCatalog", "ClearInherited" ) } ) )
+                groupEdit( CatalogTableEditModel::Type::ClearChildGroup );
             EditorAutomationTags::record( "catalog.children.clear" );
         }
     }
@@ -430,7 +430,7 @@ namespace sw::editor
         drawChildSectionActions( section, inoutbFirstAdd );
         if ( section._listNode.empty() == false && section._listColumn.empty() == false )
         {
-            const bool                bActions    = section._kind != CatalogChildSectionKind::Field;
+            const bool                bActions    = section._type != CatalogChildSectionType::Field;
             constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY;
             vector<EditorTableColumn> listTableColumn;
             listTableColumn.reserve( section._listColumn.size() + 1 );
@@ -456,40 +456,40 @@ namespace sw::editor
     {
         const ScopedEditorID idScope( nodePosition );
         ImGui::TableNextRow();
-        const bool bActions = section._kind != CatalogChildSectionKind::Field;
-        const bool bLocked  = node._bRemoved || ( section._kind == CatalogChildSectionKind::Whole && section._bOverridden == false );
+        const bool bActions = section._type != CatalogChildSectionType::Field;
+        const bool bLocked  = node._bRemoved || ( section._type == CatalogChildSectionType::Whole && section._bOverridden == false );
         if ( bActions )
         {
             ImGui::TableSetColumnIndex( 0 );
-            const auto nodeEdit = [this, &node]( CatalogTableEditModel::Kind kind )
-            { _pending = CatalogTableEditModel{ kind, _childOwner.value(), string(), string(), node._path }; };
+            const auto nodeEdit = [this, &node]( CatalogTableEditModel::Type type )
+            { _pending = CatalogTableEditModel{ type, _childOwner.value(), string(), string(), node._path }; };
             if ( node._bRemoved )
             {
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorCatalog", "ChildRemoved" ) );
                 ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorCatalog", "RestoreChild" ) } ) )
-                    nodeEdit( CatalogTableEditModel::Kind::RestoreChildNode );
+                if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorCatalog", "RestoreChild" ) } ) )
+                    nodeEdit( CatalogTableEditModel::Type::RestoreChildNode );
                 EditorAutomationTags::record( "catalog.children.restore" );
             }
             else if ( bLocked == false )
             {
-                if ( section._kind == CatalogChildSectionKind::List && section._bHasParent )
+                if ( section._type == CatalogChildSectionType::List && section._bHasParent )
                 {
-                    if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorCatalog", "MoveEarlier" ) } ) )
-                        nodeEdit( CatalogTableEditModel::Kind::MoveChildEarlier );
+                    if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorCatalog", "MoveEarlier" ) } ) )
+                        nodeEdit( CatalogTableEditModel::Type::MoveChildEarlier );
                     ImGui::SameLine();
-                    if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorCatalog", "MoveLater" ) } ) )
-                        nodeEdit( CatalogTableEditModel::Kind::MoveChildLater );
+                    if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorCatalog", "MoveLater" ) } ) )
+                        nodeEdit( CatalogTableEditModel::Type::MoveChildLater );
                     if ( node._bMoved )
                     {
                         ImGui::SameLine();
-                        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorCatalog", "ResetOrder" ) } ) )
-                            nodeEdit( CatalogTableEditModel::Kind::ResetChildOrder );
+                        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorCatalog", "ResetOrder" ) } ) )
+                            nodeEdit( CatalogTableEditModel::Type::ResetChildOrder );
                     }
                     ImGui::SameLine();
                 }
-                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
-                    nodeEdit( CatalogTableEditModel::Kind::RemoveChildNode );
+                if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
+                    nodeEdit( CatalogTableEditModel::Type::RemoveChildNode );
                 if ( inoutbFirstRemove )
                     EditorAutomationTags::record( "catalog.children.remove" );
                 inoutbFirstRemove = false;
@@ -514,9 +514,9 @@ namespace sw::editor
                 const bool     bCanUnset = cell._bWritten && cell._bKey == false;
                 const CellEdit cellEdit  = drawValueField( cell._value, cell._bWritten == false, cell._bInherited, EditorWidth::fill(), inoutbFirstCell, bCanUnset, bCanUnset, committed );
                 if ( cellEdit == CellEdit::Commit )
-                    _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::SetChildCell, _childOwner.value(), cell._column, committed, node._path };
+                    _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::SetChildCell, _childOwner.value(), cell._column, committed, node._path };
                 if ( cellEdit == CellEdit::Unset )
-                    _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetChildCell, _childOwner.value(), cell._column, string(), node._path };
+                    _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::UnsetChildCell, _childOwner.value(), cell._column, string(), node._path };
                 inoutbFirstCell = false;
             }
         }
@@ -524,7 +524,7 @@ namespace sw::editor
 
     CatalogTableEditResult CatalogTableEditor::applyPending( CatalogDocument& inoutDocument )
     {
-        if ( _pending._kind == CatalogTableEditModel::Kind::None )
+        if ( _pending._type == CatalogTableEditModel::Type::None )
             return CatalogTableEditResult::None;
         const CatalogTableEditModel edit  = std::move( _pending );
         _pending                          = CatalogTableEditModel{};
@@ -602,16 +602,16 @@ namespace sw::editor
             drawCell( document, key._elementIndex, "_value", false, fieldWidth );
             ImGui::SameLine();
             drawCell( document, key._elementIndex, "_interpolation", false, fieldWidth );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
-                _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::RemoveRow, key._elementIndex, string(), string() };
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
+                _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::RemoveRow, key._elementIndex, string(), string() };
             if ( key._bValid == false )
             {
                 ImGui::SameLine();
                 ImGui::TextDisabled( "(time or value is not a number)" );
             }
         }
-        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "AddKey" ) } ) )
-            _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::AddCurveKey, curve._elementIndex, string(), string() };
+        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "AddKey" ) } ) )
+            _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::AddCurveKey, curve._elementIndex, string(), string() };
         EditorAutomationTags::record( "catalog.curves.addkey" );
         ImGui::Separator();
     }
@@ -632,7 +632,7 @@ namespace sw::editor
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##curveGraph", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( CatalogTableEditorInternal::kCurveGraphLines ) }, ImGuiChildFlags_Borders ) )
         {
             if ( EditorCurveEditorState::drawEditor( _graphState, "catalog.curves.graph" ) )
-                _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::SetCurveKeys, pCurve->_elementIndex, string(), string(), CatalogChildPath{}, _graphState._working };
+                _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::SetCurveKeys, pCurve->_elementIndex, string(), string(), CatalogChildPath{}, _graphState._working };
         }
     }
 
@@ -675,7 +675,7 @@ namespace sw::editor
                 drawCurveBlock( document, curve );
             }
         }
-        const bool bClose = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Close" ) } );
+        const bool bClose = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Close" ) } );
         EditorAutomationTags::record( "catalog.curves.close" );
         if ( bClose || bOpen == false )
         {

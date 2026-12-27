@@ -183,7 +183,7 @@ namespace sw
         const int32 size = static_cast<int32>( bytes.size() );
         if ( _pPeers == nullptr || size > SeatSessionMessage::kMaxStateBytes )
             return false;
-        const NetChannelKind channel = size > SeatSessionMessage::kMaxUnreliableState ? NetChannelKind::ReliableOrdered : NetChannelKind::Unreliable;
+        const NetChannelType channel = size > SeatSessionMessage::kMaxUnreliableState ? NetChannelType::ReliableOrdered : NetChannelType::Unreliable;
         SeatStateBody        body{ 0, bytes };
         for ( Peer& peer : _listPeer )
         {

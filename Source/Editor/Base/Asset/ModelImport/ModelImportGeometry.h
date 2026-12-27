@@ -67,7 +67,7 @@ namespace sw::editor
          * @details 비균등 스케일에서도 면에 수직을 유지한다. 여인수 행렬은 역행렬 없이 구하므로 행렬식이 0 에 가까워도 값이 터지지 않는다.
          *          `Delta` 는 회전 · 균등 스케일에서 정확하고(노드 스케일 0.01 이 차이를 0.01 배로 줄이지 않는다) 비균등 스케일은 바탕 노멀마다 길이가 달라 근삿값이다. 행렬식이 0 에 가까우면 0 이다.
          */
-        static float3 transformNormal( const float32 ( &arrMatrix )[16], const float3& normal, NormalVector kind );
+        static float3 transformNormal( const float32 ( &arrMatrix )[16], const float3& normal, NormalVector type );
 
         /** @brief 방향(차이 벡터)을 변환합니다. 3x3 만 곱하고 정규화하지 않습니다. 모프 위치 차이에 씁니다. */
         static float3 transformDirection( const float32 ( &arrMatrix )[16], const float3& direction );

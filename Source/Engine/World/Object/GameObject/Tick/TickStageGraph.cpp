@@ -138,17 +138,17 @@ namespace sw
             {
                 vector<uint32> _listOffset;
                 vector<uint32> _listTarget;
-                vector<uint8>  _listReadsWrites; ///< 간선마다(`_listTarget` 과 같은 자리) 쓰기를 보는 간선(`TickPrerequisiteKind::ReadsWrites`)이면 1 — 레벨을 하나 올린다
+                vector<uint8>  _listReadsWrites; ///< 간선마다(`_listTarget` 과 같은 자리) 쓰기를 보는 간선(`TickPrerequisiteType::ReadsWrites`)이면 1 — 레벨을 하나 올린다
             };
 
             /** @brief 선행 목록 원소 하나를 보통 길 그룹 칸들에 접습니다(가장 늦은 그룹, 쓰기를 보는 간선이면 쓰기 그룹도). */
-            static void foldExternalGroup( optional<uint8>& inoutGroup, optional<uint8>& inoutWriteGroup, const optional<uint8>& externalGroup, TickPrerequisiteKind kind )
+            static void foldExternalGroup( optional<uint8>& inoutGroup, optional<uint8>& inoutWriteGroup, const optional<uint8>& externalGroup, TickPrerequisiteType type )
             {
                 if ( externalGroup.has_value() == false )
                     return;
                 if ( inoutGroup.has_value() == false || *inoutGroup < *externalGroup )
                     inoutGroup = externalGroup;
-                const bool bLaterWrite = kind == TickPrerequisiteKind::ReadsWrites && ( inoutWriteGroup.has_value() == false || *inoutWriteGroup < *externalGroup );
+                const bool bLaterWrite = type == TickPrerequisiteType::ReadsWrites && ( inoutWriteGroup.has_value() == false || *inoutWriteGroup < *externalGroup );
                 if ( bLaterWrite )
                     inoutWriteGroup = externalGroup;
             }
@@ -175,7 +175,7 @@ namespace sw
                             continue;
                         const uint32 source = *foundSource;
                         listEdge.push_back( ( static_cast<uint64>( source ) << 32 ) | dependent );
-                        listReadsWrite.push_back( prerequisite._kind == TickPrerequisiteKind::ReadsWrites ? SW_TRUE : SW_FALSE );
+                        listReadsWrite.push_back( prerequisite._type == TickPrerequisiteType::ReadsWrites ? SW_TRUE : SW_FALSE );
                         ++outGraph._listOffset[source + 1];
                     }
                 }
@@ -741,7 +741,7 @@ namespace sw
                     return false;
                 (void)_uniqueReferencedObjectID.insert( prerequisite._handle._objectID );
                 TickStageGraphInternal::foldExternalGroup( candidate->_externalGroup, candidate->_externalWriteGroup,
-                                                           TickStageGraphInternal::findExternalGroup( manager, prerequisite._handle ), prerequisite._kind );
+                                                           TickStageGraphInternal::findExternalGroup( manager, prerequisite._handle ), prerequisite._type );
             }
             TickStageGraphInternal::raiseToExternalGroup( *candidate );
             listNew.push_back( *candidate );
@@ -875,7 +875,7 @@ namespace sw
                     lastHandle        = handle;
                     lastExternalGroup = TickStageGraphInternal::findExternalGroup( manager, handle );
                 }
-                TickStageGraphInternal::foldExternalGroup( candidate._externalGroup, candidate._externalWriteGroup, lastExternalGroup, prerequisite._kind );
+                TickStageGraphInternal::foldExternalGroup( candidate._externalGroup, candidate._externalWriteGroup, lastExternalGroup, prerequisite._type );
             }
         }
         _uniqueReferencedObjectID.insert( listReferencedObjectID.begin(), listReferencedObjectID.end() );

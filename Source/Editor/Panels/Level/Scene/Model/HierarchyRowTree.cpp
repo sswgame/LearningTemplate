@@ -199,9 +199,9 @@ namespace sw::editor
         return _bFilterActive == false || ContainerUtil::contains( _uniqueFilterMatchID, pObject->getObjectID() );
     }
 
-    void HierarchyRowTree::setExpanded( HierarchyRowKind kind, uint64 id, bool bExpanded )
+    void HierarchyRowTree::setExpanded( HierarchyRowType type, uint64 id, bool bExpanded )
     {
-        unordered_set<uint64>& uniqueExpanded = kind == HierarchyRowKind::Object ? _uniqueExpandedObjectID : _uniqueExpandedComponentID;
+        unordered_set<uint64>& uniqueExpanded = type == HierarchyRowType::Object ? _uniqueExpandedObjectID : _uniqueExpandedComponentID;
         const bool             bChanged       = bExpanded ? uniqueExpanded.insert( id ).second : uniqueExpanded.erase( id ) > 0;
         if ( bChanged )
             _bRowsDirty = SW_TRUE;
@@ -211,7 +211,7 @@ namespace sw::editor
     {
         for ( const GameObject* pParent = object.getParent(); pParent != nullptr; pParent = pParent->getParent() )
         {
-            setExpanded( HierarchyRowKind::Object, pParent->getObjectID(), true );
+            setExpanded( HierarchyRowType::Object, pParent->getObjectID(), true );
         }
     }
 
@@ -233,7 +233,7 @@ namespace sw::editor
     uint32 HierarchyRowTree::pushRow( HierarchyTreeRow row )
     {
         row._objectRowsBefore = _objectRowCount;
-        if ( row._kind == HierarchyRowKind::Object )
+        if ( row._type == HierarchyRowType::Object )
             ++_objectRowCount;
         _listRow.push_back( row );
         return static_cast<uint32>( _listRow.size() - 1 );
@@ -246,7 +246,7 @@ namespace sw::editor
         row._objectID         = row._id;
         row._parentRow        = parentRow;
         row._depth            = depth;
-        row._kind             = HierarchyRowKind::Object;
+        row._type             = HierarchyRowType::Object;
         row._bLeaf            = pObject->hasChildren() == false && pObject->getComponentCount() == 0;
         row._bExpanded        = row._bLeaf == false && ContainerUtil::contains( _uniqueExpandedObjectID, row._id );
         const uint32 rowIndex = pushRow( row );
@@ -277,7 +277,7 @@ namespace sw::editor
             componentRow._objectID  = row._id;
             componentRow._parentRow = rowIndex;
             componentRow._depth     = static_cast<uint16>( depth + 1 );
-            componentRow._kind      = HierarchyRowKind::Component;
+            componentRow._type      = HierarchyRowType::Component;
             componentRow._bLeaf     = SW_TRUE;
             (void)pushRow( componentRow ); // 잎이라 번호를 쓰지 않는다
         }
@@ -291,7 +291,7 @@ namespace sw::editor
         row._objectID         = pObject->getObjectID();
         row._parentRow        = parentRow;
         row._depth            = depth;
-        row._kind             = HierarchyRowKind::SceneComponent;
+        row._type             = HierarchyRowType::SceneComponent;
         row._bLeaf            = HierarchyRowTreeInternal::hasChildOnOwner( pObject, pScene ) == false;
         row._bExpanded        = row._bLeaf == false && ContainerUtil::contains( _uniqueExpandedComponentID, row._id );
         const uint32 rowIndex = pushRow( row );
@@ -317,7 +317,7 @@ namespace sw::editor
         for ( size_t rowIndex = 0; rowIndex < _listRow.size(); ++rowIndex )
         {
             const HierarchyTreeRow& row = _listRow[rowIndex];
-            if ( row._kind == HierarchyRowKind::Object && row._id == objectID )
+            if ( row._type == HierarchyRowType::Object && row._id == objectID )
                 return static_cast<uint32>( rowIndex );
         }
         return nullopt;
@@ -329,7 +329,7 @@ namespace sw::editor
         outListID.reserve( _objectRowCount );
         for ( const HierarchyTreeRow& row : _listRow )
         {
-            if ( row._kind == HierarchyRowKind::Object )
+            if ( row._type == HierarchyRowType::Object )
                 outListID.push_back( row._id );
         }
     }

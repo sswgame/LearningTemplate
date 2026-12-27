@@ -16,7 +16,7 @@
 namespace sw
 {
     /** @brief 그룹 채널의 종류입니다. */
-    enum class GroupChannelKind : uint8
+    enum class GroupChannelType : uint8
     {
         Guild = 0,
         Party,
@@ -39,8 +39,8 @@ namespace sw
         IGroupChannelMembership& operator=( const IGroupChannelMembership& ) = delete;
 
         /** @brief @p accountID 를 그룹 채널에 넣습니다. 이 서버에 없는 계정이거나 채널 수 상한이면 넣지 않습니다(경고 로그). */
-        virtual void addGroupMember( GroupChannelKind kind, uint64 groupID, AccountID accountID, UnixMilliseconds now ) = 0;
-        virtual void removeGroupMember( GroupChannelKind kind, uint64 groupID, AccountID accountID )                    = 0;
+        virtual void addGroupMember( GroupChannelType type, uint64 groupID, AccountID accountID, UnixMilliseconds now ) = 0;
+        virtual void removeGroupMember( GroupChannelType type, uint64 groupID, AccountID accountID )                    = 0;
         /** @brief 제재를 방금 쓴 계정의 제재 캐시를 버린다. 버스가 없는 단일 서버에서도 채팅 금지가 바로 걸린다. */
         virtual void invalidateSanctionCache( AccountID accountID ) = 0;
     };

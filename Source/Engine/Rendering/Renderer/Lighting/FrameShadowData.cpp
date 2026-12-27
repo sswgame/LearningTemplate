@@ -332,7 +332,7 @@ namespace sw
             if ( shadowLight._lightIndex >= inoutListLight.size() )
                 continue;
             const uint32 lightType = inoutListLight[shadowLight._lightIndex].getLightType();
-            if ( LightKindTable::hasFeature( lightType, LightFeatureFlags::LocalShadow ) == false )
+            if ( LightTypeTable::hasFeature( lightType, LightFeatureFlags::LocalShadow ) == false )
                 continue;
             const float32 priority = pPriorityViewProj != nullptr ? computeLocalShadowPriority( inoutListLight[shadowLight._lightIndex], *pPriorityViewProj ) : 0.0f;
             listOrder.push_back( LocalShadowAtlas::PriorityEntry{ priority, shadowLight._lightIndex, shadowLight._lightID, shadowLight._lightingChannels } );
@@ -463,7 +463,7 @@ namespace sw
                 GPULight&    light        = inoutListLight[lightIndex];
                 const uint32 lightType    = light.getLightType();
                 const bool   bDirectional = lightType == shaderslot::kLightTypeDirectional;
-                const bool   bReceives    = LightKindTable::hasFeature( lightType, LightFeatureFlags::ContactShadow ); // lighting.hlsli computeShadow 가 같은 마스크를 본다
+                const bool   bReceives    = LightTypeTable::hasFeature( lightType, LightFeatureFlags::ContactShadow ); // lighting.hlsli computeShadow 가 같은 마스크를 본다
                 if ( bReceives == false || bDirectional != ( pass == 0 ) )
                     continue;
                 light._extra._z = 0.0f;

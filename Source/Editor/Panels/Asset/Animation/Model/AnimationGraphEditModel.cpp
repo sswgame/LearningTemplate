@@ -141,10 +141,10 @@ namespace sw::editor
             }
 
             /** @brief "New<종류>" 에서 시작해 선언에 없을 때까지 번호를 붙인 이름입니다. */
-            static hashed_string makeUniqueName( const AnimationGraphAsset& graph, AnimationParameterKind kind )
+            static hashed_string makeUniqueName( const AnimationGraphAsset& graph, AnimationParameterType type )
             {
                 StringBuilder<constant::buffer::kMax64> base;
-                base.appendFormat( "New%#", getEnumName( kind ) );
+                base.appendFormat( "New%#", getEnumName( type ) );
                 return EditorNaming::makeUniqueInterned( base.view(), "", [&graph]( const hashed_string& candidate )
                 { return graph.findParameter( candidate ) != nullptr; } );
             }
@@ -157,9 +157,9 @@ namespace sw::editor
         { return VectorUtil::findBy<&AnimationMontageSection::_name>( listSection, candidate ) != nullptr; } );
     }
 
-    void AnimationGraphEditModel::addParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationParameterKind kind )
+    void AnimationGraphEditModel::addParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationParameterType type )
     {
-        inoutGraph.declareParameter( AnimationGraphEditModelInternal::makeUniqueName( inoutGraph, kind ), kind );
+        inoutGraph.declareParameter( AnimationGraphEditModelInternal::makeUniqueName( inoutGraph, type ), type );
         recorder.notifyEdited( "Add Animation Parameter" );
     }
 
@@ -174,7 +174,7 @@ namespace sw::editor
             return;
         }
         // 이름을 쓰는 칸이 함께 따라가지 않으면 저장한 글이 선언 대조에서 로드 오류다.
-        inoutGraph.forEachParameterUse( [&name, &newName]( hashed_string& use, AnimationParameterKind, AnimationParameterKind, const utf8*, string_view, uint32 )
+        inoutGraph.forEachParameterUse( [&name, &newName]( hashed_string& use, AnimationParameterType, AnimationParameterType, const utf8*, string_view, uint32 )
         {
             if ( use == name )
                 use = newName;
@@ -183,21 +183,21 @@ namespace sw::editor
         recorder.notifyEdited( "Rename Animation Parameter" );
     }
 
-    void AnimationGraphEditModel::setParameterKind( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name, const AnimationParameterKind kind )
+    void AnimationGraphEditModel::setParameterType( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name, const AnimationParameterType type )
     {
         AnimationParameterEntry* pEntry = AnimationGraphEditModelInternal::findEntry( inoutGraph, name );
-        if ( pEntry == nullptr || pEntry->_kind == kind )
+        if ( pEntry == nullptr || pEntry->_type == type )
             return;
         uint32 refusedCount = 0;
-        inoutGraph.forEachParameterUse( [&name, kind, &refusedCount]( const hashed_string& use, AnimationParameterKind useKind, AnimationParameterKind otherKind, const utf8*, string_view, uint32 )
-        { refusedCount += ( use == name && useKind != kind && otherKind != kind ) ? 1u : 0u; } );
+        inoutGraph.forEachParameterUse( [&name, type, &refusedCount]( const hashed_string& use, AnimationParameterType useType, AnimationParameterType otherType, const utf8*, string_view, uint32 )
+        { refusedCount += ( use == name && useType != type && otherType != type ) ? 1u : 0u; } );
         if ( refusedCount > 0 )
         {
-            SW_LOG_WARNING_ID( "AnimationGraphParameters.KindRefusedByUses", "Parameter '%#' stays %# - %# field(s) that use it cannot read %# (pick another parameter there first)", name.c_str(),
-                               getEnumName( pEntry->_kind ), refusedCount, getEnumName( kind ) );
+            SW_LOG_WARNING_ID( "AnimationGraphParameters.TypeRefusedByUses", "Parameter '%#' stays %# - %# field(s) that use it cannot read %# (pick another parameter there first)", name.c_str(),
+                               getEnumName( pEntry->_type ), refusedCount, getEnumName( type ) );
             return;
         }
-        pEntry->_kind  = kind;
+        pEntry->_type  = type;
         pEntry->_value = 0.0f; // 불 · 트리거의 기본값은 0 · 1 뿐이고, 트리거는 꺼진 채 시작한다
         recorder.notifyEdited( "Edit Animation Parameter" );
     }
@@ -205,10 +205,10 @@ namespace sw::editor
     void AnimationGraphEditModel::setParameterDefault( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name, const float32 value )
     {
         AnimationParameterEntry* pEntry = AnimationGraphEditModelInternal::findEntry( inoutGraph, name );
-        if ( pEntry == nullptr || pEntry->_kind == AnimationParameterKind::Trigger )
+        if ( pEntry == nullptr || pEntry->_type == AnimationParameterType::Trigger )
             return;
         // 같은 값이어도 알린다 — 끄는 칸은 끄는 동안 값을 바로 써 두고 놓을 때 이 명령을 부른다.
-        pEntry->_value = pEntry->_kind == AnimationParameterKind::Bool ? ( value != 0.0f ? 1.0f : 0.0f ) : value;
+        pEntry->_value = pEntry->_type == AnimationParameterType::Bool ? ( value != 0.0f ? 1.0f : 0.0f ) : value;
         recorder.notifyEdited( "Edit Animation Parameter" );
     }
 
@@ -228,7 +228,7 @@ namespace sw::editor
     uint32 AnimationGraphEditModel::countParameterUses( const AnimationGraphAsset& graph, const hashed_string& name )
     {
         uint32 count = 0;
-        graph.forEachParameterUse( [&name, &count]( const hashed_string& use, AnimationParameterKind, AnimationParameterKind, const utf8*, string_view, uint32 )
+        graph.forEachParameterUse( [&name, &count]( const hashed_string& use, AnimationParameterType, AnimationParameterType, const utf8*, string_view, uint32 )
         { count += ( use.empty() == false && use == name ) ? 1u : 0u; } );
         return count;
     }
@@ -236,7 +236,7 @@ namespace sw::editor
     void AnimationGraphEditModel::collectParameterUseCounts( const AnimationGraphAsset& graph, unordered_map<hashed_string, uint32>& outMapCount )
     {
         outMapCount.clear();
-        graph.forEachParameterUse( [&outMapCount]( const hashed_string& use, AnimationParameterKind, AnimationParameterKind, const utf8*, string_view, uint32 )
+        graph.forEachParameterUse( [&outMapCount]( const hashed_string& use, AnimationParameterType, AnimationParameterType, const utf8*, string_view, uint32 )
         {
             if ( use.empty() == false )
                 ++outMapCount[use];
@@ -246,20 +246,20 @@ namespace sw::editor
     uint32 AnimationGraphEditModel::countUndeclaredParameterUses( const AnimationGraphAsset& graph )
     {
         uint32 count = 0;
-        graph.forEachParameterUse( [&graph, &count]( const hashed_string& use, AnimationParameterKind kind, AnimationParameterKind otherKind, const utf8*, string_view, uint32 )
+        graph.forEachParameterUse( [&graph, &count]( const hashed_string& use, AnimationParameterType type, AnimationParameterType otherType, const utf8*, string_view, uint32 )
         {
             if ( use.empty() )
                 return;
             const AnimationParameterEntry* pDeclared = graph.findParameter( use );
-            count += ( pDeclared == nullptr || ( pDeclared->_kind != kind && pDeclared->_kind != otherKind ) ) ? 1u : 0u;
+            count += ( pDeclared == nullptr || ( pDeclared->_type != type && pDeclared->_type != otherType ) ) ? 1u : 0u;
         } );
         return count;
     }
 
-    void AnimationGraphEditModel::fitParameter( AnimationGraphAsset& inoutGraph, hashed_string& inoutName, const AnimationParameterKind kind, const AnimationParameterKind otherKind )
+    void AnimationGraphEditModel::fitParameter( AnimationGraphAsset& inoutGraph, hashed_string& inoutName, const AnimationParameterType type, const AnimationParameterType otherType )
     {
-        const auto accepts = [kind, otherKind]( const AnimationParameterEntry& entry )
-        { return entry._kind == kind || entry._kind == otherKind; };
+        const auto accepts = [type, otherType]( const AnimationParameterEntry& entry )
+        { return entry._type == type || entry._type == otherType; };
         const AnimationParameterEntry* pCurrent = inoutGraph.findParameter( inoutName );
         if ( pCurrent != nullptr && accepts( *pCurrent ) )
             return;
@@ -271,7 +271,7 @@ namespace sw::editor
                 return;
             }
         }
-        inoutName = AnimationGraphEditModelInternal::makeUniqueName( inoutGraph, kind );
-        inoutGraph.declareParameter( inoutName, kind );
+        inoutName = AnimationGraphEditModelInternal::makeUniqueName( inoutGraph, type );
+        inoutGraph.declareParameter( inoutName, type );
     }
 } // namespace sw::editor

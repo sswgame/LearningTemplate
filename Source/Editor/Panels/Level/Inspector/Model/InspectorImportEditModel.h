@@ -77,7 +77,7 @@ namespace sw::editor
     private:
         /** @brief 원본 종류입니다(규칙 파일이 다르다). */
         ENUM()
-        enum class SourceKind : uint8
+        enum class SourceType : uint8
         {
             None,
             Model,
@@ -85,7 +85,7 @@ namespace sw::editor
         };
 
         /** @brief @p assetID 의 원본 종류입니다(원본 폴더 마디로 가른다). */
-        static SourceKind findSourceKind( string_view assetID );
+        static SourceType findSourceType( string_view assetID );
         /** @brief 지금 서술 글과 예외 목록으로 규칙을 해석해 행을 다시 짓습니다. */
         void rebuild( const vector<AssetImportOverride>& listOverride );
         /** @brief 규칙 값 @p pRule(타입 @p ruleType)의 칸마다 행을 더합니다. 예외 칸은 서술의 글을 보인다. */
@@ -111,7 +111,7 @@ namespace sw::editor
         string                     _error{};
         vector<InspectorImportRow> _listRow{};
         vector<ModelMaterialSlot>  _listMaterialSlot{};
-        SourceKind                 _kind{ SourceKind::None };
+        SourceType                 _type{ SourceType::None };
         uint64                     _seenContentSerial{ 0 }; ///< `_metaText` 를 읽을 때의 `AssetHotReloadSubsystem::getContentChangeSerial`. 같으면 디스크를 다시 읽지 않는다
     };
 } // namespace sw::editor

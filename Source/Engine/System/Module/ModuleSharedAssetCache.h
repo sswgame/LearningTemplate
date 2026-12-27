@@ -12,7 +12,7 @@
  * @details 서브시스템 형식은 익명 네임스페이스에 둔다 — 등록부가 이름(`SW_SUBSYSTEM_NAME`)으로 찾으므로 다른 번역 단위가 형식을 볼 일이 없다(내부 연결, 호출처마다 NOLINT 가 필요 없다).
  * @param id 정적 이름 · 서브시스템 이름을 만드는 식별자입니다.
  * @code
- *     SW_MODULE_SHARED_ASSET_CACHE( Crops, CropCatalog, SW_KIT_API, AssetTypeDesc::makePackData( CropCatalog::kDataKind, AssetTypeLoader::of<CropCatalog>() ) );
+ *     SW_MODULE_SHARED_ASSET_CACHE( Crops, CropCatalog, SW_KIT_API, AssetTypeDesc::makePackData( CropCatalog::kDataType, AssetTypeLoader::of<CropCatalog>() ) );
  * @endcode
  */
 #define SW_MODULE_SHARED_ASSET_CACHE( id, AssetType, ExportMacro, ... )                                      \

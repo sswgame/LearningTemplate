@@ -48,17 +48,17 @@
 		<Parry><Window grade="Riposte" early="0.25" late="0.05"/></Parry>
 	</Defense>
 
-	<Place id="spawn0" kind="Spawn" team="0" x="40" y="4"/>
-	<Place id="spawn1" kind="Spawn" team="1" x="40" y="76"/>
-	<Place id="mid_a" kind="LanePoint" lane="mid" x="40" y="10"/>
-	<Place id="mid_b" kind="LanePoint" lane="mid" x="40" y="40"/>
-	<Place id="mid_c" kind="LanePoint" lane="mid" x="40" y="70"/>
-	<Place id="turret0" kind="Turret" team="0" x="40" y="24"/>
-	<Place id="turret1" kind="Turret" team="1" x="40" y="56"/>
-	<Place id="nexus0" kind="Nexus" team="0" x="40" y="11"/>
-	<Place id="nexus1" kind="Nexus" team="1" x="40" y="69"/>
-	<Place id="camp_boar" kind="Camp" unit="boar" x="20" y="40"/>
-	<Place id="camp_drake" kind="Camp" unit="drake" x="62" y="40"/>
-	<Place id="brush_west" kind="Brush" x="32" y="40" radius="3"/>
-	<Place id="brush_east" kind="Brush" x="48" y="40" radius="3"/>
+	<Place id="spawn0" type="Spawn" team="0" x="40" y="4"/>
+	<Place id="spawn1" type="Spawn" team="1" x="40" y="76"/>
+	<Place id="mid_a" type="LanePoint" lane="mid" x="40" y="10"/>
+	<Place id="mid_b" type="LanePoint" lane="mid" x="40" y="40"/>
+	<Place id="mid_c" type="LanePoint" lane="mid" x="40" y="70"/>
+	<Place id="turret0" type="Turret" team="0" x="40" y="24"/>
+	<Place id="turret1" type="Turret" team="1" x="40" y="56"/>
+	<Place id="nexus0" type="Nexus" team="0" x="40" y="11"/>
+	<Place id="nexus1" type="Nexus" team="1" x="40" y="69"/>
+	<Place id="camp_boar" type="Camp" unit="boar" x="20" y="40"/>
+	<Place id="camp_drake" type="Camp" unit="drake" x="62" y="40"/>
+	<Place id="brush_west" type="Brush" x="32" y="40" radius="3"/>
+	<Place id="brush_east" type="Brush" x="48" y="40" radius="3"/>
 </LaneBattleCatalog>

@@ -559,7 +559,7 @@ def read_unit_rows(run: ChangedRun, map_changed: dict[str, ChangedFile], find_br
             continue
         match = SOURCE_PATH.search(str(case.get(ReportKey.file, "")).replace("\\", "/"))
         changed = map_changed.get(match.group(1)) if match else None
-        kind = UNIT_KIND_ALIAS.get(case.get(ReportKey.failureKind, ""), case.get(ReportKey.failureKind, "")) or "Assertion"
+        kind = UNIT_KIND_ALIAS.get(case.get(ReportKey.failureType, ""), case.get(ReportKey.failureType, "")) or "Assertion"
         list_row.append(ChangedRow(f"{run.item}: {case[ReportKey.name]}", "새것" if changed and changed.status == "A" else "바뀐 것", kind,
                                    make_one_line((case.get(ReportKey.failures) or [""])[0]), find_branch(changed.path) if changed else first_branch))
     if list_row:
@@ -587,7 +587,7 @@ def fold_scenario_failures(list_report: Sequence[dict]) -> list[tuple[str, str, 
     for report in list_ran:
         if report.get(ReportKey.result) in PASSED_RESULTS:
             continue
-        groups.setdefault((report.get(ReportKey.failureKind) or report.get(ReportKey.result, ""), report.get(ReportKey.step, "")), []).append(report)
+        groups.setdefault((report.get(ReportKey.failureType) or report.get(ReportKey.result, ""), report.get(ReportKey.step, "")), []).append(report)
     list_fold: list[tuple[str, str, str]] = []
     for (kind, _), group in groups.items():
         list_backend = sorted(str(report.get(ReportKey.backend, "")) for report in group)

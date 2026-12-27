@@ -71,7 +71,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Result value name the minigame director reports" )
         hashed_string _value{};
         PROPERTY( Required, Tooltip = "Objective kind notified to the player's quest log" )
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY( Required, Tooltip = "Objective target notified to the player's quest log" )
         hashed_string _target{};
     };

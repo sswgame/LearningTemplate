@@ -25,24 +25,24 @@ namespace sw::editor
      */
     struct SW_EDITOR_API EditorViewSurface
     {
-        /** @brief 뷰 @p kind 가 지금 그릴 텍스처 id 입니다(ImGui 이미지). 타깃이 아직 없으면 nullptr 입니다. */
-        static void* getTextureID( EditorViewKind kind );
-        /** @brief 뷰 @p kind 의 렌더 타깃을 @p width x @p height 로 맞추라고 보냅니다 — 이 UI 프레임 뒤 게임 틱 시작에 적용된다(`EditorUICommandQueueSubsystem`). 1 픽셀 차이는 무시한다(`EditorViewRect::needsResize`). */
-        static void fitTargetSize( EditorViewKind kind, uint32 width, uint32 height );
-        /** @brief 이번 프레임에 뷰 @p kind 를 그렸고 이미지 왼쪽 위가 주 창 클라이언트 픽셀 @p imageClientPosition 에 놓였다고 알립니다(호스트가 포인터를 뷰 픽셀로 옮긴다). */
-        static void markDrawn( EditorViewKind kind, const float2& imageClientPosition );
-        /** @brief 이번 UI 프레임에 뷰 @p kind 를 그렸으면 true 입니다(그 패널 탭이 앞에 있다). */
-        static bool wasViewDrawn( EditorViewKind kind );
-        /** @brief 마지막으로 넘긴 UI 프레임에서 셸이 호스트에 뷰 @p kind 의 렌더 타깃을 알렸으면 true 입니다(`ImGuiEditor::getSceneViewport` · `getGameViewport` 와 같은 판정, 타깃이 있어야 한다). */
-        static bool isViewRequested( EditorViewKind kind );
+        /** @brief 뷰 @p type 가 지금 그릴 텍스처 id 입니다(ImGui 이미지). 타깃이 아직 없으면 nullptr 입니다. */
+        static void* getTextureID( EditorViewType type );
+        /** @brief 뷰 @p type 의 렌더 타깃을 @p width x @p height 로 맞추라고 보냅니다 — 이 UI 프레임 뒤 게임 틱 시작에 적용된다(`EditorUICommandQueueSubsystem`). 1 픽셀 차이는 무시한다(`EditorViewRect::needsResize`). */
+        static void fitTargetSize( EditorViewType type, uint32 width, uint32 height );
+        /** @brief 이번 프레임에 뷰 @p type 를 그렸고 이미지 왼쪽 위가 주 창 클라이언트 픽셀 @p imageClientPosition 에 놓였다고 알립니다(호스트가 포인터를 뷰 픽셀로 옮긴다). */
+        static void markDrawn( EditorViewType type, const float2& imageClientPosition );
+        /** @brief 이번 UI 프레임에 뷰 @p type 를 그렸으면 true 입니다(그 패널 탭이 앞에 있다). */
+        static bool wasViewDrawn( EditorViewType type );
+        /** @brief 마지막으로 넘긴 UI 프레임에서 셸이 호스트에 뷰 @p type 의 렌더 타깃을 알렸으면 true 입니다(`ImGuiEditor::getSceneViewport` · `getGameViewport` 와 같은 판정, 타깃이 있어야 한다). */
+        static bool isViewRequested( EditorViewType type );
         /** @brief 게임 뷰 패널의 초점 · 마우스 올림을 알립니다(게임 입력이 이 값을 본다). */
         static void setGameViewInput( bool bFocused, bool bHovered );
         /** @brief 게임 뷰 패널에 초점이 있으면 true 입니다. */
         static bool isGameViewFocused();
         /** @brief 초점이 간 뷰를 기록합니다(스크린숏 단축키가 고르는 뷰). */
-        static void recordFocusedView( EditorViewKind kind );
-        /** @brief 뷰 @p kind 의 스크린숏을 찍습니다(다음 프레임에 저장한다). */
-        static void captureScreenshot( EditorViewKind kind );
+        static void recordFocusedView( EditorViewType type );
+        /** @brief 뷰 @p type 의 스크린숏을 찍습니다(다음 프레임에 저장한다). */
+        static void captureScreenshot( EditorViewType type );
     };
 
     /** @brief `EditorViewImageRegistration` 이 등록하는 이미지의 쓰임입니다. 색 공간과 UI 캡처 여부를 정한다. */

@@ -83,7 +83,7 @@ namespace sw::editor
 
     private:
         vector<EditorAssetBrowserFilter> _listFilter;
-        EditorAssetType                  _selectedKind;       ///< 고른 종류. All · Other 는 빈 값이다
+        EditorAssetType                  _selectedType;       ///< 고른 종류. All · Other 는 빈 값이다
         ListSelection                    _selectedIndex;      ///< `_listFilter` 안의 순번
         uint32                           _generation;         ///< 목록을 만든 종류 등록의 세대
         uint64                           _revision;           ///< `getRevision`
@@ -139,7 +139,7 @@ namespace sw::editor
     };
 
     /** @brief 에셋 명령(`Model/ContentBrowserCommands.cpp`)이 창에 넣는 요청의 종류입니다. 팝업 · 이름 칸은 창(View)이 연다. */
-    enum class ContentBrowserRequestKind : uint8
+    enum class ContentBrowserRequestType : uint8
     {
         Reveal,           ///< 그 에셋의 폴더를 열고 고른다(Browse to Asset)
         OpenFolder,       ///< 그 폴더를 연다(`content.open`)
@@ -153,7 +153,7 @@ namespace sw::editor
     /** @brief 콘텐츠 브라우저 요청 하나입니다(값만). */
     struct ContentBrowserRequest
     {
-        ContentBrowserRequestKind _kind{ ContentBrowserRequestKind::Reveal };
+        ContentBrowserRequestType _type{ ContentBrowserRequestType::Reveal };
         AbsolutePath              _absolutePath;
     };
 
@@ -212,7 +212,7 @@ namespace sw::editor
         /** @brief 참조 역색인이 마지막 `Content/` 변경을 반영했으면 @p outbCurrent 가 true 입니다. 에디터 범위가 없으면 false 를 돌려줍니다(감시 값). */
         [[nodiscard]] static bool tryGetReferenceIndexCurrent( bool& outbCurrent );
         /** @brief 에셋 명령의 요청을 쌓고 창 열기를 요청합니다(창이 닫혀 있으면 다음 프레임에 열려 꺼낸다 — 언리얼 Sync to Content Browser). */
-        static void postRequest( ContentBrowserRequestKind kind, const AbsolutePath& absolutePath );
+        static void postRequest( ContentBrowserRequestType type, const AbsolutePath& absolutePath );
         /** @brief 창의 지금 선택(절대 경로)입니다 — 대상 없이 부른 명령(단축키)이 쓴다. 창이 한 번도 그려지지 않았으면 비어 있다. */
         [[nodiscard]] static AbsolutePath findPublishedSelection();
         /** @brief `findPublishedSelection` 이 폴더가 아닌 파일이면 true 입니다. 선택이 바뀐 프레임에 한 번 보고 적어 둔 값이라 명령 조건이 매번 디스크를 묻지 않는다. */

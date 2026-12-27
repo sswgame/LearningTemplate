@@ -13,14 +13,14 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kRunCatalogXML = R"(<RunUpgradeCatalog>
-        <Upgrade id="whip" kind="Weapon" maxRank="2"><Stats damage="10"/><PerRank damage="3"/></Upgrade>
-        <Upgrade id="heart" kind="Passive"><Stats health="20"/></Upgrade>
-        <Upgrade id="bloody_whip" kind="Evolution" requires="whip:2,heart" replaces="whip"><Stats damage="30"/></Upgrade>
-        <Upgrade id="gale" kind="Boon" family="wind"><Stats speed="1"/></Upgrade>
-        <Upgrade id="tide" kind="Boon" family="sea"><Stats speed="1"/></Upgrade>
-        <Upgrade id="storm" kind="Boon" requires="gale,tide"><Stats damage="5"/></Upgrade>
-        <Upgrade id="calm" kind="Boon" excludes="gale"><Stats health="5"/></Upgrade>
-        <Upgrade id="hard" kind="Condition" maxRank="3" heat="2"><Stats enemyHealth="0.5"/></Upgrade>
+        <Upgrade id="whip" type="Weapon" maxRank="2"><Stats damage="10"/><PerRank damage="3"/></Upgrade>
+        <Upgrade id="heart" type="Passive"><Stats health="20"/></Upgrade>
+        <Upgrade id="bloody_whip" type="Evolution" requires="whip:2,heart" replaces="whip"><Stats damage="30"/></Upgrade>
+        <Upgrade id="gale" type="Boon" family="wind"><Stats speed="1"/></Upgrade>
+        <Upgrade id="tide" type="Boon" family="sea"><Stats speed="1"/></Upgrade>
+        <Upgrade id="storm" type="Boon" requires="gale,tide"><Stats damage="5"/></Upgrade>
+        <Upgrade id="calm" type="Boon" excludes="gale"><Stats health="5"/></Upgrade>
+        <Upgrade id="hard" type="Condition" maxRank="3" heat="2"><Stats enemyHealth="0.5"/></Upgrade>
         <Line text="one"/><Line text="two"/>
     </RunUpgradeCatalog>)";
 } // namespace
@@ -66,7 +66,7 @@ SW_TEST_CASE( RunUpgradeCatalogTest, RollSkipsUnavailableAndDeathLinesContinue )
     DeterministicRandom32 random( 11 );
     vector<hashed_string> listPick;
     // 제외한 gale 과 선행이 없는 storm 은 나오지 않아 tide · calm 둘뿐이다
-    build.roll( catalog, RunBuild::makeMask( RunUpgradeKind::Boon ), 8, random, listPick );
+    build.roll( catalog, RunBuild::makeMask( RunUpgradeType::Boon ), 8, random, listPick );
     SW_EXPECT_EQUAL( size_t{ 2 }, listPick.size() );
 
     SW_EXPECT_TRUE( catalog.findDeathDialogue( 0 ) == nullptr );
@@ -186,13 +186,13 @@ SW_TEST_CASE( RunUpgradeCatalogTest, PermanentUpgradeGatesAChoice )
 {
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RunUpgradeCatalog>
-        <Upgrade id="forge" kind="Permanent" price="1" maxRank="2"/>
-        <Upgrade id="temper" kind="Boon" requires="forge:2"/>
-        <Upgrade id="plain" kind="Boon"/>
+        <Upgrade id="forge" type="Permanent" price="1" maxRank="2"/>
+        <Upgrade id="temper" type="Boon" requires="forge:2"/>
+        <Upgrade id="plain" type="Boon"/>
     </RunUpgradeCatalog>)",
                                                    "RunUpgradeCatalogTest" ) );
     const hashed_string   boon( "temper" );
-    const uint32          boonMask = RunBuild::makeMask( RunUpgradeKind::Boon );
+    const uint32          boonMask = RunBuild::makeMask( RunUpgradeType::Boon );
     RunBuild              permanent;
     RunBuild              build;
     DeterministicRandom32 random( 3 );
@@ -226,7 +226,7 @@ SW_TEST_CASE( RunUpgradeCatalogTest, HeldTagScalesTheRollWeight )
         <Upgrade id="feather" tags="light"/>
     </RunUpgradeCatalog>)",
                                                    "RunUpgradeCatalogTest" ) );
-    const uint32          boonMask = RunBuild::makeMask( RunUpgradeKind::Boon );
+    const uint32          boonMask = RunBuild::makeMask( RunUpgradeType::Boon );
     RunBuild              build;
     DeterministicRandom32 random( 5 );
     vector<hashed_string> listPick;
@@ -257,12 +257,12 @@ SW_TEST_CASE( RunUpgradeCatalogTest, BrokenTagSetsAreRejected )
     for ( const utf8* pText : { R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tagBonus="iron"/></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tagBonus="iron,iron:2"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)",
-                                R"(<RunUpgradeCatalog><Upgrade id="a" kind="Permanent" tagBonus="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)",
+                                R"(<RunUpgradeCatalog><Upgrade id="a" type="Permanent" tagBonus="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/><TagSet tag="iron"><Bonus count="2"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus><Bonus count="1"><Stats armor="2"/></Bonus></TagSet></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet><TagSet tag="iron"><Bonus count="1"><Stats armor="2"/></Bonus></TagSet></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/><TagSet tag="iron"><Bonus count="1"/></TagSet></RunUpgradeCatalog>)",
-                                R"(<RunUpgradeCatalog><Upgrade id="a" kind="Permanent" tags="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)" } )
+                                R"(<RunUpgradeCatalog><Upgrade id="a" type="Permanent" tags="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)" } )
     {
         RunUpgradeCatalog catalog;
         SW_EXPECT_FALSE( catalog.loadFromDetachedText( pText, "RunUpgradeCatalogTest" ) );

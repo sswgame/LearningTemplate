@@ -168,9 +168,9 @@ namespace sw
         swWebCursorSet( kCanvasSelector, _bCursorHidden != SW_FALSE ? kHiddenCursorCSSName : toCursorCSSName( _cursorShape ) );
     }
 
-    void WebWindow::onTextInput( void* pUserData, int kind, const char* pText )
+    void WebWindow::onTextInput( void* pUserData, int type, const char* pText )
     {
-        static_cast<WebWindow*>( pUserData )->queueTextInput( kind == 0 ? WindowTextInputKind::Composition : WindowTextInputKind::Commit, string_view( pText != nullptr ? pText : "" ) );
+        static_cast<WebWindow*>( pUserData )->queueTextInput( type == 0 ? WindowTextInputType::Composition : WindowTextInputType::Commit, string_view( pText != nullptr ? pText : "" ) );
     }
 
     void WebWindow::syncCanvasSize()
@@ -254,7 +254,7 @@ namespace sw
         {
             // 잠긴 동안 위치는 서 있다 — 이동량(movementX/Y, CSS 픽셀)만 물리 픽셀로 넘긴다. 버튼 이벤트는 그대로 아래 길이다.
             PlatformInputEvent relative{};
-            relative._kind      = PlatformInputKind::PointerRelative;
+            relative._type      = PlatformInputType::PointerRelative;
             relative._relativeX = static_cast<float32>( pEvent->movementX ) * pWindow->_devicePixelRatio;
             relative._relativeY = static_cast<float32>( pEvent->movementY ) * pWindow->_devicePixelRatio;
             pWindow->queueInput( relative );
@@ -264,8 +264,8 @@ namespace sw
         input._x      = WebWindowInternal::toPixel( pEvent->targetX, pWindow->_devicePixelRatio );
         input._y      = WebWindowInternal::toPixel( pEvent->targetY, pWindow->_devicePixelRatio );
         input._button = static_cast<uint8>( pEvent->button );
-        input._kind   = eventType == EMSCRIPTEN_EVENT_MOUSEDOWN ? PlatformInputKind::PointerDown
-                                                                : ( eventType == EMSCRIPTEN_EVENT_MOUSEUP ? PlatformInputKind::PointerUp : PlatformInputKind::PointerMove );
+        input._type   = eventType == EMSCRIPTEN_EVENT_MOUSEDOWN ? PlatformInputType::PointerDown
+                                                                : ( eventType == EMSCRIPTEN_EVENT_MOUSEUP ? PlatformInputType::PointerUp : PlatformInputType::PointerMove );
         pWindow->queueInput( input );
         return EM_TRUE;
     }
@@ -273,7 +273,7 @@ namespace sw
     EM_BOOL WebWindow::onWheel( int /*eventType*/, const EmscriptenWheelEvent* pEvent, void* pUserData )
     {
         PlatformInputEvent input{};
-        input._kind = PlatformInputKind::Wheel;
+        input._type = PlatformInputType::Wheel;
         // DOM 은 아래가 + 이고 줄 · 픽셀 단위가 섞인다 — 한 칸(줄 3 · 100 픽셀 남짓)을 1 로 접는다(브라우저마다 다르다, 기억).
         const double lines = pEvent->deltaMode == DOM_DELTA_PIXEL ? pEvent->deltaY / 100.0 : ( pEvent->deltaMode == DOM_DELTA_LINE ? pEvent->deltaY / 3.0 : pEvent->deltaY );
         input._wheel       = static_cast<float32>( -lines );
@@ -296,7 +296,7 @@ namespace sw
             const bool        bKeyName     = key.size() > 1 && CharUtil::isASCII( key[0] );
             if ( bWrongLength || bKeyName )
                 return EM_FALSE;
-            pWindow->queueTextInput( WindowTextInputKind::Commit, key );
+            pWindow->queueTextInput( WindowTextInputType::Commit, key );
             return EM_TRUE;
         }
         // 입력기가 조합 중인 키(keyCode 229, key "Process")는 입력기의 것이다 — 엔진에 넘기면 조합 중 백스페이스가 확정 글자까지 지운다.
@@ -304,7 +304,7 @@ namespace sw
         constexpr unsigned int kIMEProcessKeyCode = 229;
         if ( pEvent->keyCode == kIMEProcessKeyCode )
             return EM_FALSE;
-        input._kind = eventType == EMSCRIPTEN_EVENT_KEYDOWN ? PlatformInputKind::KeyDown : PlatformInputKind::KeyUp;
+        input._type = eventType == EMSCRIPTEN_EVENT_KEYDOWN ? PlatformInputType::KeyDown : PlatformInputType::KeyUp;
         Memory::copy( input._arrText, pEvent->code, MathUtil::min( string_view( pEvent->code ).size(), sizeof( input._arrText ) - 1 ) );
         pWindow->queueInput( input );
         // 글자를 내는 키는 브라우저가 keypress(글 칸이면 `input`)를 이어 보내야 한다 — 기본 동작을 막으면 글이 오지 않는다. 탭 · 백스페이스 같은 탐색 키만 막는다.
@@ -316,18 +316,18 @@ namespace sw
     EM_BOOL WebWindow::onTouch( int eventType, const EmscriptenTouchEvent* pEvent, void* pUserData )
     {
         WebWindow* const        pWindow = static_cast<WebWindow*>( pUserData );
-        const PlatformInputKind kind    = eventType == EMSCRIPTEN_EVENT_TOUCHSTART ? PlatformInputKind::TouchDown
-                                                                                   : ( eventType == EMSCRIPTEN_EVENT_TOUCHMOVE ? PlatformInputKind::TouchMove : PlatformInputKind::TouchUp );
+        const PlatformInputType type    = eventType == EMSCRIPTEN_EVENT_TOUCHSTART ? PlatformInputType::TouchDown
+                                                                                   : ( eventType == EMSCRIPTEN_EVENT_TOUCHMOVE ? PlatformInputType::TouchMove : PlatformInputType::TouchUp );
         for ( int touchIndex = 0; touchIndex < pEvent->numTouches; ++touchIndex )
         {
             const EmscriptenTouchPoint& touch = pEvent->touches[touchIndex];
             if ( touch.isChanged == false )
                 continue;
-            const optional<uint16> slot = pWindow->mapTouchSlot( static_cast<int64>( touch.identifier ), kind ); // 브라우저 식별자는 누적 번호다 — 빈 칸에 묶는다
+            const optional<uint16> slot = pWindow->mapTouchSlot( static_cast<int64>( touch.identifier ), type ); // 브라우저 식별자는 누적 번호다 — 빈 칸에 묶는다
             if ( slot.has_value() == false )
                 continue;
             PlatformInputEvent input{};
-            input._kind         = kind;
+            input._type         = type;
             input._pointerIndex = *slot;
             input._x            = WebWindowInternal::toPixel( touch.targetX, pWindow->_devicePixelRatio );
             input._y            = WebWindowInternal::toPixel( touch.targetY, pWindow->_devicePixelRatio );
@@ -373,7 +373,7 @@ namespace sw
         const bool                       bOriented = emscripten_get_orientation_status( &orientation ) == EMSCRIPTEN_RESULT_SUCCESS;
         const int32                      angle     = bOriented ? orientation.orientationAngle : 0;
         PlatformInputEvent               input{};
-        input._kind                         = PlatformInputKind::DeviceGyro;
+        input._type                         = PlatformInputType::DeviceGyro;
         constexpr int32 kQuarterTurnDegrees = 90;
         input._button                       = static_cast<uint8>( ( ( angle / kQuarterTurnDegrees ) % 4 + 4 ) % 4 );
         // 회전율은 도/초이고 alpha · beta · gamma 가 차례로 기기의 X · Y · Z 축이다(방향 각의 이름과 축이 다르다) — https://w3c.github.io/deviceorientation/#devicemotion

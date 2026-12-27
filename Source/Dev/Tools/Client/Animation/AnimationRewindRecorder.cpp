@@ -246,7 +246,7 @@ namespace sw
                         return;
                     state.reset();
                     animator.collectDebugState( state );
-                    _recorder.recordState( animator, AnimationRewindKind::Sprite, state, frameIndex );
+                    _recorder.recordState( animator, AnimationRewindType::Sprite, state, frameIndex );
                 } );
             }
 
@@ -383,7 +383,7 @@ namespace sw
         trimToSpan();
     }
 
-    AnimationRewindTrack& AnimationRewindRecorder::acquireTrack( const Component& target, AnimationRewindKind kind )
+    AnimationRewindTrack& AnimationRewindRecorder::acquireTrack( const Component& target, AnimationRewindType type )
     {
         const ComponentHandle handle  = target.getHandle();
         const auto            foundIt = _mapTrackIndex.find( handle );
@@ -391,7 +391,7 @@ namespace sw
             return _listTrack[foundIt->second];
         AnimationRewindTrack track{};
         track._target = handle;
-        track._kind   = kind;
+        track._type   = type;
         track._label  = string( target.getOwnerName().c_str() );
         _mapTrackIndex.emplace( handle, static_cast<uint32>( _listTrack.size() ) );
         _listTrack.push_back( std::move( track ) );
@@ -428,7 +428,7 @@ namespace sw
     {
         if ( _bEnabled == SW_FALSE || _bScrubbing == SW_TRUE )
             return;
-        AnimationRewindTrack& track = acquireTrack( skeletalMesh, AnimationRewindKind::Skeletal );
+        AnimationRewindTrack& track = acquireTrack( skeletalMesh, AnimationRewindType::Skeletal );
         if ( track._listParentIndex.size() != skeletalMesh.getSkeleton().getBoneCount() )
             track._listParentIndex = skeletalMesh.getSkeleton().getParentIndices();
         AnimationRewindFrame& frame             = appendFrame( track );
@@ -442,11 +442,11 @@ namespace sw
         _byteCount += AnimationRewindRecorderInternal::computeFrameBytes( frame );
     }
 
-    void AnimationRewindRecorder::recordState( const Component& target, AnimationRewindKind kind, const AnimationDebugState& state, uint64 frameIndex )
+    void AnimationRewindRecorder::recordState( const Component& target, AnimationRewindType type, const AnimationDebugState& state, uint64 frameIndex )
     {
         if ( _bEnabled == SW_FALSE || _bScrubbing == SW_TRUE )
             return;
-        AnimationRewindTrack& track = acquireTrack( target, kind );
+        AnimationRewindTrack& track = acquireTrack( target, type );
         AnimationRewindFrame& frame = appendFrame( track );
         frame._time                 = _clock;
         frame._frameIndex           = frameIndex;

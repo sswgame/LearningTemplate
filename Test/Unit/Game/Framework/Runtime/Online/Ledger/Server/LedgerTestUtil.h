@@ -28,7 +28,7 @@ namespace sw::test
             int32 count = 0;
             for ( const LedgerBalance& balance : listBalance )
             {
-                count += balance._assetID.getKind() == LedgerAssetKind::ItemInstance && balance._amount == 1 ? 1 : 0;
+                count += balance._assetID.getType() == LedgerAssetType::ItemInstance && balance._amount == 1 ? 1 : 0;
             }
             return count;
         }

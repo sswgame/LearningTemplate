@@ -17,7 +17,7 @@
 namespace sw::fixture
 {
     ENUM()
-    enum class DefaultArgumentKind : uint8
+    enum class DefaultArgumentType : uint8
     {
         First  = 0,
         Second = 7,
@@ -32,9 +32,9 @@ namespace sw::fixture
         REFLECT_BODY();
 
         FUNCTION()
-        int32 apply( int32 count = 60, float32 scale = 2.25f, DefaultArgumentKind kind = DefaultArgumentKind::Second, int32 limit = kFixtureLimit, int32 offset = -3 )
+        int32 apply( int32 count = 60, float32 scale = 2.25f, DefaultArgumentType type = DefaultArgumentType::Second, int32 limit = kFixtureLimit, int32 offset = -3 )
         {
-            return count + static_cast<int32>( scale ) + static_cast<int32>( kind ) + limit + offset;
+            return count + static_cast<int32>( scale ) + static_cast<int32>( type ) + limit + offset;
         }
 
         FUNCTION()

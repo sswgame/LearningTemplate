@@ -13,10 +13,10 @@ namespace sw
         struct AreaSurvivalNetSessionInternal
         {
             /** @brief `_id` 가 장비 id 인 명령입니다. `Craft` 의 레시피 id 는 만들어지는 장비 id 와 같다(장비가 아닌 id 는 읽는 쪽이 거절한다). */
-            static bool hasGearID( SurvivalCommandKind kind )
+            static bool hasGearID( SurvivalCommandType type )
             {
-                const bool bMake = kind == SurvivalCommandKind::Craft || kind == SurvivalCommandKind::Equip;
-                return bMake || kind == SurvivalCommandKind::Use;
+                const bool bMake = type == SurvivalCommandType::Craft || type == SurvivalCommandType::Equip;
+                return bMake || type == SurvivalCommandType::Use;
             }
         };
     } // namespace
@@ -24,12 +24,12 @@ namespace sw
     SurvivalCommandBody AreaSurvivalNetTraits::makeBody( const AreaSurvivalCatalog& catalog, const SurvivalCommand& command )
     {
         SurvivalCommandBody body;
-        body._kind     = command._kind;
+        body._type     = command._type;
         body._survivor = command._survivor;
         body._value    = command._value;
         body._point    = command._point;
         body._step     = command._step;
-        if ( AreaSurvivalNetSessionInternal::hasGearID( command._kind ) )
+        if ( AreaSurvivalNetSessionInternal::hasGearID( command._type ) )
         {
             const vector<SurvivalGearDef>& listGear = catalog.getGear().getAll();
             for ( size_t index = 0; index < listGear.size(); ++index )
@@ -44,14 +44,14 @@ namespace sw
     bool AreaSurvivalNetTraits::tryFromBody( const AreaSurvivalCatalog& catalog, const SurvivalCommandBody& body, SurvivalCommand& outCommand )
     {
         SurvivalCommand command;
-        command._kind                           = body._kind;
+        command._type                           = body._type;
         command._survivor                       = body._survivor;
         command._value                          = body._value;
         command._point                          = body._point;
         command._step                           = body._step;
         const vector<SurvivalGearDef>& listGear = catalog.getGear().getAll();
         const bool                     bNoCode  = body._gearCode == 0;
-        if ( AreaSurvivalNetSessionInternal::hasGearID( command._kind ) )
+        if ( AreaSurvivalNetSessionInternal::hasGearID( command._type ) )
         {
             if ( bNoCode || body._gearCode > listGear.size() )
                 return false;
@@ -93,7 +93,7 @@ namespace sw
     {
         SurvivalCommand command;
         command._survivor = survivor;
-        command._kind     = SurvivalCommandKind::SetBot;
+        command._type     = SurvivalCommandType::SetBot;
         command._value    = bBot ? 1 : 0;
         return command;
     }

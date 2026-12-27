@@ -28,7 +28,7 @@ SW_TEST_CASE( AudioGraphViewModelTest, AddNodeNotifiesOnceWithItsName )
     model.publishEdit();
     SW_EXPECT_EQUAL( count, 0u );
 
-    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeType::Sine, float2{ 0.0f, 0.0f } ) );
     model.publishEdit();
     SW_EXPECT_EQUAL( count, 1u );
     SW_EXPECT_TRUE( lastLabel == "Add Audio Graph Node" );
@@ -61,10 +61,10 @@ SW_TEST_CASE( AudioGraphViewModelTest, NodeNameClipboardRoundTripsAnyName )
 SW_TEST_CASE( AudioGraphViewModelTest, RestoreKeepsUnfinishedGraph )
 {
     AudioGraphViewModel model;
-    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f } ) );
-    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Gain, float2{ 200.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeType::Sine, float2{ 0.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeType::Gain, float2{ 200.0f, 0.0f } ) );
     const string unfinishedText = model.captureText();
-    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 100.0f } ) );
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeType::Sine, float2{ 0.0f, 100.0f } ) );
 
     SW_REQUIRE_TRUE( model.restore( unfinishedText ) );
     SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), model.getGraph()._listNode.size() );
@@ -74,9 +74,9 @@ SW_TEST_CASE( AudioGraphViewModelTest, RestoreKeepsUnfinishedGraph )
 SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
 {
     AudioGraphViewModel model;
-    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f } ) );
-    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 100.0f } ) );
-    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Gain, float2{ 200.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeType::Sine, float2{ 0.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeType::Sine, float2{ 0.0f, 100.0f } ) );
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeType::Gain, float2{ 200.0f, 0.0f } ) );
     SW_REQUIRE_TRUE( AudioGraphViewModel::connect( model.editGraph(), 0, 2 ) );
     SW_REQUIRE_TRUE( AudioGraphViewModel::connect( model.editGraph(), 1, 2 ) );
     model.editGraph()._output   = model.getGraph()._listNode[2]._name;
@@ -100,7 +100,7 @@ SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
     const hashed_string previousName = pGain->_name;
     pGain->_name                     = hashed_string( "Mixer" );
     model.followSelectedRename( previousName );
-    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeKind::Sine, float2{ 0.0f, 200.0f } ) );
+    SW_REQUIRE_TRUE( model.addNode( AudioGraphNodeType::Sine, float2{ 0.0f, 200.0f } ) );
     SW_EXPECT_EQUAL( gainID, model.makeNodeID( 1 ) );
     SW_EXPECT_TRUE( model.makeNodeID( 2 ) != firstID ); // 지운 id 를 새 노드에 다시 주면 캔버스가 지운 노드의 위치 · 고름을 붙인다
 
@@ -119,9 +119,9 @@ SW_TEST_CASE( AudioGraphViewModelTest, DuplicateKeepsInnerInputsOnly )
     uint32        sineIndex       = 0;
     uint32        secondSineIndex = 0;
     uint32        gainIndex       = 0;
-    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
-    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeKind::Sine, float2{ 0.0f, 100.0f }, secondSineIndex ) );
-    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeKind::Gain, float2{ 200.0f, 0.0f }, gainIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeType::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeType::Sine, float2{ 0.0f, 100.0f }, secondSineIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeType::Gain, float2{ 200.0f, 0.0f }, gainIndex ) );
     SW_REQUIRE_TRUE( AudioGraphViewModel::connect( def, sineIndex, gainIndex ) );
     SW_REQUIRE_TRUE( AudioGraphViewModel::connect( def, secondSineIndex, gainIndex ) );
     const hashed_string sineName = def._listNode[sineIndex]._name;
@@ -145,8 +145,8 @@ SW_TEST_CASE( AudioGraphViewModelTest, LayoutKeepsTheFirstNodeAtTheOrigin )
     AudioGraphDef def;
     uint32        sineIndex = 0;
     uint32        gainIndex = 0;
-    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
-    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeKind::Gain, float2{ 0.0f, 0.0f }, gainIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeType::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeType::Gain, float2{ 0.0f, 0.0f }, gainIndex ) );
     SW_REQUIRE_TRUE( AudioGraphViewModel::connect( def, sineIndex, gainIndex ) );
 
     SW_REQUIRE_TRUE( AudioGraphViewModel::layoutIfUnplaced( def ) );
@@ -161,14 +161,14 @@ SW_TEST_CASE( AudioGraphViewModelTest, CountIsNotANodeType )
 {
     AudioGraphDef def;
     uint32        sineIndex = 0;
-    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeType::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
     def._output   = def._listNode[sineIndex]._name;
     def._duration = Duration::fromSeconds( 1 );
     ValidationContext validContext;
     def.validate( validContext );
     SW_EXPECT_FALSE( validContext.hasError() );
 
-    def._listNode[sineIndex]._type = AudioGraphNodeKind::Count;
+    def._listNode[sineIndex]._type = AudioGraphNodeType::Count;
     ValidationContext context;
     def.validate( context );
     SW_EXPECT_EQUAL( 1u, ValidationContextTestAccess::countWithLogID( context, "AudioGraphDef.NodeUnknownType" ) );

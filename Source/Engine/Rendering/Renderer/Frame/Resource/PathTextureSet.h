@@ -38,9 +38,9 @@ namespace sw
         /**
          * @brief `request` 한 뒤 읽혀 있으면 그 텍스처를 돌려줍니다(읽는 중 · 못 읽음이면 nullptr). 비어 있는 경로는 청하지 않고 nullptr 입니다.
          * @details 못 읽은 경로는 오류를 한 번 남긴다.
-         * @param pKind 오류 글에 적는 쓰임(예: "colour grading LUT")
+         * @param pType 오류 글에 적는 쓰임(예: "colour grading LUT")
          */
-        const Texture2D* requestReady( const DataPath& path, const utf8* pKind );
+        const Texture2D* requestReady( const DataPath& path, const utf8* pType );
         /** @brief 청해 둔 @p path 의 읽힌 텍스처입니다. 청하지 않았거나 읽는 중이거나 못 읽었으면 nullptr 입니다(상태를 바꾸지 않는다 — 기록 중에 부른다). */
         const Texture2D* findReady( const hashed_string& path ) const;
         /** @brief `requestReady` 로 청해 둔 @p path 의 읽힌 텍스처입니다(해시를 만들지 않고 글로 찾는다 — 기록 중에 부른다). 청하지 않았거나 읽는 중이거나 못 읽었으면 nullptr 입니다. */

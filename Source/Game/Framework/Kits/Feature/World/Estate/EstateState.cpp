@@ -108,7 +108,7 @@ namespace sw
         const EstateRootDef&      root     = catalog.getRoot();
         const float32             distance = 1.0f + pGood->_perKm * catalog.computeDistance( pGood->_origin, town );
         const float32             affinity = 1.0f + root._affinityBonus * static_cast<float32>( getAffinity( root._trader ) );
-        const int32               level    = pLifeSkill != nullptr ? pLifeSkill->getYieldBonus( LifeSkillKind::Trading ) : 0;
+        const int32               level    = pLifeSkill != nullptr ? pLifeSkill->getYieldBonus( LifeSkillType::Trading ) : 0;
         const float32             skill    = 1.0f + root._tradeBonus * static_cast<float32>( level );
         return static_cast<int32>( MathUtil::round( static_cast<float32>( pGood->_price ) * distance * affinity * skill * factor ) );
     }
@@ -311,7 +311,7 @@ namespace sw
         }
         addStock( town, item, -count );
         if ( pLifeSkill != nullptr )
-            (void)pLifeSkill->gain( LifeSkillKind::Trading, static_cast<int64>( catalog.getRoot()._tradeXP ) * count );
+            (void)pLifeSkill->gain( LifeSkillType::Trading, static_cast<int64>( catalog.getRoot()._tradeXP ) * count );
         return EstateResult::Ok;
     }
 

@@ -50,7 +50,7 @@ namespace sw
         write._key             = string{ key };
         write._table           = table;
         write._expectedVersion = expectedVersion;
-        write._kind            = ServiceWrite::Kind::Put;
+        write._type            = ServiceWrite::Type::Put;
     }
 
     void ServiceTransaction::erase( const hashed_string& table, string_view key, uint64 expectedVersion )
@@ -59,7 +59,7 @@ namespace sw
         write._key             = string{ key };
         write._table           = table;
         write._expectedVersion = expectedVersion;
-        write._kind            = ServiceWrite::Kind::Erase;
+        write._type            = ServiceWrite::Type::Erase;
     }
 
     void ServiceTransaction::requireVersion( const hashed_string& table, string_view key, uint64 expectedVersion )
@@ -68,7 +68,7 @@ namespace sw
         write._key             = string{ key };
         write._table           = table;
         write._expectedVersion = expectedVersion;
-        write._kind            = ServiceWrite::Kind::Require;
+        write._type            = ServiceWrite::Type::Require;
     }
 
     void ServiceTransaction::requireRange( const hashed_string& table, const ServiceListQuery& query, uint64 digest )
@@ -80,13 +80,13 @@ namespace sw
         write._range._digest    = digest;
         write._range._maxCount  = query._maxCount;
         write._range._order     = query._order;
-        write._kind             = ServiceWrite::Kind::RequireRange;
+        write._type             = ServiceWrite::Type::RequireRange;
     }
 
     bool ServiceTransaction::isWellFormed() const
     {
         const int32 conditionCount = ContainerUtil::countIf( _listWrite, []( const ServiceWrite& write )
-        { return write._kind == ServiceWrite::Kind::Require || write._kind == ServiceWrite::Kind::RequireRange; } );
+        { return write._type == ServiceWrite::Type::Require || write._type == ServiceWrite::Type::RequireRange; } );
         const int32 writeCount     = static_cast<int32>( _listWrite.size() ) - conditionCount;
         const bool  bHasWrites     = _bMalformed != SW_TRUE && _listWrite.empty() == false;
         const bool  bCountsInLimit = writeCount <= kMaxWriteCount && conditionCount <= kMaxConditionCount;
@@ -95,7 +95,7 @@ namespace sw
         for ( size_t writeIndex = 0; writeIndex < _listWrite.size(); ++writeIndex )
         {
             const ServiceWrite& write = _listWrite[writeIndex];
-            if ( write._kind == ServiceWrite::Kind::RequireRange )
+            if ( write._type == ServiceWrite::Type::RequireRange )
             {
                 // 읽기 입구(`listRecords`)와 같은 판정이다 — 읽을 수 없는 질의를 조건으로 걸 수 없다
                 const ServiceListQuery query{ write._key, write._range._cursorKey, write._range._maxCount, write._range._order };
@@ -110,7 +110,7 @@ namespace sw
             for ( size_t otherIndex = 0; otherIndex < writeIndex; ++otherIndex )
             {
                 const ServiceWrite& other    = _listWrite[otherIndex];
-                const bool          bSameKey = other._kind != ServiceWrite::Kind::RequireRange && other._table == write._table && other._key == write._key;
+                const bool          bSameKey = other._type != ServiceWrite::Type::RequireRange && other._table == write._table && other._key == write._key;
                 if ( bSameKey )
                     return false;
             }

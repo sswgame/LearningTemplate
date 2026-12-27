@@ -59,13 +59,13 @@ namespace sw
                 inoutListBonus.push_back( std::move( bonus ) );
             }
 
-            /** @brief 모은 수 @p count 가 채운 단계의 이펙트를 출처 `<pKind>:<pName>/<단계 개수>` 로 더합니다. */
-            static void appendReachedEffects( const vector<EquipmentSetBonusDef>& listBonus, int32 count, const utf8* pKind, const utf8* pName, vector<EquipmentWornEffect>& outListEffect )
+            /** @brief 모은 수 @p count 가 채운 단계의 이펙트를 출처 `<pType>:<pName>/<단계 개수>` 로 더합니다. */
+            static void appendReachedEffects( const vector<EquipmentSetBonusDef>& listBonus, int32 count, const utf8* pType, const utf8* pName, vector<EquipmentWornEffect>& outListEffect )
             {
                 CountTierUtil::forEachReached( listBonus, count, [&]( const EquipmentSetBonusDef& bonus )
                 {
                     StringBuilder<constant::buffer::kMax128> sourceName;
-                    sourceName.appendFormat( "%#:%#/%#", pKind, pName, bonus._count );
+                    sourceName.appendFormat( "%#:%#/%#", pType, pName, bonus._count );
                     const hashed_string sourceID( sourceName.c_str() );
                     for ( const CatalogKey<AbilityEffectDef>& effect : bonus._listEffect )
                     {

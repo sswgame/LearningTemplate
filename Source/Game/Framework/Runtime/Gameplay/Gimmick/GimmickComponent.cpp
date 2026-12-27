@@ -90,13 +90,13 @@ namespace sw
                 const GimmickTriggerComponent* pTrigger = target.getComponent<GimmickTriggerComponent>();
                 if ( pTrigger == nullptr )
                     return;
-                static const hashed_string kind( "Hazard" ); // 틱마다 불린다 — 이름은 한 번만 만든다(applyLight · applyEnable 도 같다)
+                static const hashed_string type( "Hazard" ); // 틱마다 불린다 — 이름은 한 번만 만든다(applyLight · applyEnable 도 같다)
                 const float32              damage = circuit.getParamNumber( damageParam );
                 for ( const GameObjectHandle& handle : pTrigger->getOccupants() )
                 {
                     GameObject* pVictim = manager.resolveGameObject( handle );
                     if ( pVictim != nullptr )
-                        GimmickUtil::applyDamage( *pVictim, &target, kind, damage );
+                        GimmickUtil::applyDamage( *pVictim, &target, type, damage );
                 }
             }
 
@@ -213,9 +213,9 @@ namespace sw
     {
     }
 
-    const GimmickComponent::BindingInfo* GimmickComponent::findBinding( const hashed_string& kind )
+    const GimmickComponent::BindingInfo* GimmickComponent::findBinding( const hashed_string& type )
     {
-        // 매개변수 · 출력 이름은 `GimmickNodeRegistry::registerBuiltinKinds` 의 선언과 같아야 한다. 어긋나면 `linkParams` 가 회로를 멈춘다.
+        // 매개변수 · 출력 이름은 `GimmickNodeRegistry::registerBuiltinTypes` 의 선언과 같아야 한다. 어긋나면 `linkParams` 가 회로를 멈춘다.
         static constexpr BindingInfo kArrBinding[] = {
             {       "Volume",        Binding::Volume,             { nullptr, nullptr },        nullptr, false},
             {"PressurePlate", Binding::PressurePlate,             { nullptr, nullptr },        nullptr, false},
@@ -236,7 +236,7 @@ namespace sw
         };
         for ( const BindingInfo& entry : kArrBinding )
         {
-            if ( kind == hashed_string( entry._pKind ) )
+            if ( type == hashed_string( entry._pType ) )
                 return &entry;
         }
         return nullptr;
@@ -249,14 +249,14 @@ namespace sw
         const auto reportUndeclared = [this, &bBound]( int32 node, const utf8* pWhat, const utf8* pName )
         {
             StringBuilder<constant::buffer::kMax512> error;
-            error.appendFormat( "Logic circuit node '%#' (%#) does not declare %# '%#' that the component reads", _circuit.getNodeID( node ).c_str(), _circuit.getKind( node )._name.c_str(),
+            error.appendFormat( "Logic circuit node '%#' (%#) does not declare %# '%#' that the component reads", _circuit.getNodeID( node ).c_str(), _circuit.getType( node )._name.c_str(),
                                 pWhat, pName );
             GimmickComponentInternal::addNodeError( _issues, _circuit.getNodeID( node ), "GimmickComponent.ParamUndeclared", error.view() );
             bBound = false;
         };
         for ( int32 node = 0; node < _circuit.getNodeCount(); ++node )
         {
-            const BindingInfo* pInfo = findBinding( _circuit.getKind( node )._name );
+            const BindingInfo* pInfo = findBinding( _circuit.getType( node )._name );
             if ( pInfo == nullptr )
                 continue;
             BoundParams& bound = _listBoundParam[static_cast<size_t>( node )];
@@ -282,11 +282,11 @@ namespace sw
         return bBound;
     }
 
-    void GimmickComponent::addNode( const hashed_string& id, const hashed_string& kind, string_view params, GameObjectHandle target )
+    void GimmickComponent::addNode( const hashed_string& id, const hashed_string& type, string_view params, GameObjectHandle target )
     {
         GimmickNodeDesc node;
         node._id     = id;
-        node._kind   = kind;
+        node._type   = type;
         node._params = string( params );
         _listNode.push_back( node );
         _listNodeTarget.resize( _listNode.size() );
@@ -329,7 +329,7 @@ namespace sw
         for ( const GimmickNodeDesc& desc : _listNode )
         {
             listBadPair.clear();
-            outDef.addNode( desc._id, desc._kind ).applyParamsText( desc._params, listBadPair );
+            outDef.addNode( desc._id, desc._type ).applyParamsText( desc._params, listBadPair );
             for ( const string_view pair : listBadPair )
             {
                 StringBuilder<constant::buffer::kMax512> message;
@@ -468,7 +468,7 @@ namespace sw
             return;
         for ( int32 node = 0; node < _circuit.getNodeCount(); ++node )
         {
-            const BindingInfo* pInfo                  = findBinding( _circuit.getKind( node )._name );
+            const BindingInfo* pInfo                  = findBinding( _circuit.getType( node )._name );
             const Binding      binding                = pInfo != nullptr ? pInfo->_binding : Binding::None;
             _listBinding[static_cast<size_t>( node )] = binding;
             // 펄스 작동기는 켜진 스텝마다 한 번씩 돈다(`recordPulse`). 상태 작동기는 틱의 마지막 값만 적용한다.
@@ -498,7 +498,7 @@ namespace sw
             if ( bNeedsTrigger && pTarget->getComponent<GimmickTriggerComponent>() == nullptr )
             {
                 StringBuilder<constant::buffer::kMax512> error;
-                error.appendFormat( "Logic circuit node '%#' (%#) needs a GimmickTriggerComponent on '%#'", _circuit.getNodeID( node ).c_str(), _circuit.getKind( node )._name.c_str(),
+                error.appendFormat( "Logic circuit node '%#' (%#) needs a GimmickTriggerComponent on '%#'", _circuit.getNodeID( node ).c_str(), _circuit.getType( node )._name.c_str(),
                                     pTarget->getName().c_str() );
                 SW_LOG_ERROR_ID( "GimmickComponent.TriggerMissing", "%#", error.view() );
                 GimmickComponentInternal::addNodeError( _issues, _circuit.getNodeID( node ), "GimmickComponent.TriggerMissing", error.view() );
@@ -506,7 +506,7 @@ namespace sw
             // 겹친 것을 읽는 노드는 대상에 감지 트리거도 있어야 한다(트리거 컴포넌트가 없는 것은 위에서 알렸다).
             const bool bReadsOccupants = binding == Binding::Volume || binding == Binding::PressurePlate || binding == Binding::Hazard;
             if ( bReadsOccupants && pTarget->getComponent<GimmickTriggerComponent>() != nullptr )
-                OccupantIndex::requireOverlapSensor( *pTarget, _circuit.getKind( node )._name.c_str() );
+                OccupantIndex::requireOverlapSensor( *pTarget, _circuit.getType( node )._name.c_str() );
             if ( binding == Binding::Mover )
             {
                 const SplineComponent* pSpline = GimmickComponentInternal::findMoverSpline( *pTarget, *this );

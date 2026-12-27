@@ -63,9 +63,9 @@ namespace sw
         }
         for ( const RunNodeRule& rule : _listNodeRule )
         {
-            if ( VectorUtil::containsBy<&SRPGMissionLayout::_kind>( _listMission, rule._kind ) == false )
+            if ( VectorUtil::containsBy<&SRPGMissionLayout::_type>( _listMission, rule._type ) == false )
             {
-                SW_LOG_ERROR_ID( "SRPG.NodeKindNoMission", "SRPG game mode: node kind '%#' has no mission battle - the campaign does not open", rule._kind.c_str() );
+                SW_LOG_ERROR_ID( "SRPG.NodeTypeNoMission", "SRPG game mode: node kind '%#' has no mission battle - the campaign does not open", rule._type.c_str() );
                 bValid = false;
             }
         }
@@ -75,7 +75,7 @@ namespace sw
             if ( bFits == false )
             {
                 SW_LOG_ERROR_ID( "SRPG.MissionLayoutInvalid", "SRPG game mode: mission '%#' needs an enemy and a deploy cell for every roster unit (enemies %#, deploy cells %#, roster %#) - the campaign does not open",
-                                 layout._kind.c_str(), layout._listEnemyPlacement.size(), layout._listDeployCell.size(), _listRosterStart.size() );
+                                 layout._type.c_str(), layout._listEnemyPlacement.size(), layout._listDeployCell.size(), _listRosterStart.size() );
                 bValid = false;
             }
         }
@@ -84,14 +84,14 @@ namespace sw
 
     const SRPGMissionLayout* SRPGGameModeComponent::findMissionLayout( const SRPGCampaign& campaign ) const
     {
-        const hashed_string kind  = campaign.getMissionKind();
-        const int32         count = VectorUtil::countBy<&SRPGMissionLayout::_kind>( _listMission, kind );
+        const hashed_string type  = campaign.getMissionType();
+        const int32         count = VectorUtil::countBy<&SRPGMissionLayout::_type>( _listMission, type );
         if ( count <= 0 )
             return nullptr;
         int32 pick = static_cast<int32>( campaign.getMissionSeed() % static_cast<uint32>( count ) ); // 같은 판의 같은 노드는 같은 전장이다
         for ( const SRPGMissionLayout& layout : _listMission )
         {
-            if ( layout._kind == kind && pick-- == 0 )
+            if ( layout._type == type && pick-- == 0 )
                 return &layout;
         }
         return nullptr;
@@ -129,7 +129,7 @@ namespace sw
         const int32 placedCount = _campaign.deployRoster( *field, listDeployCell );
         if ( placedCount != expectedCount )
         {
-            SW_LOG_ERROR_ID( "SRPG.RosterNotDeployed", "SRPG game mode: mission '%#' deployed %# of %# roster units - a deploy cell is outside the field, taken or impassable; the battle does not open", layout._kind.c_str(),
+            SW_LOG_ERROR_ID( "SRPG.RosterNotDeployed", "SRPG game mode: mission '%#' deployed %# of %# roster units - a deploy cell is outside the field, taken or impassable; the battle does not open", layout._type.c_str(),
                              placedCount, expectedCount );
             return nullopt;
         }
@@ -169,7 +169,7 @@ namespace sw
         const SRPGMissionLayout* const pLayout = findMissionLayout( _campaign );
         if ( pLayout == nullptr )
         {
-            SW_LOG_ERROR_ID( "SRPG.MissionLayoutMissing", "SRPG game mode: node kind '%#' has no mission battle - the battle does not open", _campaign.getMissionKind().c_str() );
+            SW_LOG_ERROR_ID( "SRPG.MissionLayoutMissing", "SRPG game mode: node kind '%#' has no mission battle - the battle does not open", _campaign.getMissionType().c_str() );
             return false;
         }
         optional<SRPGBattlefield> next = makeField( *pLayout );
@@ -434,35 +434,35 @@ namespace sw
         fixed_string<constant::buffer::kMax64> cause; // 레벨 오름의 출처 — 같은 이벤트 묶음에서 그 앞의 명중 · 격파다(전장은 경험치를 그 자리에서 준다)
         for ( const SRPGEvent& event : _listEvent )
         {
-            getSoundQueue().queueEvent( _arrEventSound[event._kind] );
-            if ( event._kind == SRPGEvent::Kind::Destroyed )
+            getSoundQueue().queueEvent( _arrEventSound[event._type] );
+            if ( event._type == SRPGEvent::Type::Destroyed )
                 SW_LOG_INFO_ID( "SRPG.Destroyed", "[SRPG] unit %# destroyed by %#", event._unit.value(), event._other.has_value() ? to_string( *event._other ).c_str() : "nothing" );
-            else if ( event._kind == SRPGEvent::Kind::PhaseStarted )
+            else if ( event._type == SRPGEvent::Type::PhaseStarted )
                 SW_LOG_INFO_ID( "SRPG.Phase", "[SRPG] turn %# - %# phase", requireField().getTurn(), event._team );
-            else if ( event._kind == SRPGEvent::Kind::Developed )
+            else if ( event._type == SRPGEvent::Type::Developed )
                 SW_LOG_INFO_ID( "SRPG.Developed", "[SRPG] unit %# developed", event._unit.value() );
-            else if ( event._kind == SRPGEvent::Kind::Shoved )
+            else if ( event._type == SRPGEvent::Type::Shoved )
                 SW_LOG_INFO_ID( "SRPG.Shoved", "[SRPG] unit %# shoved unit %#", event._unit.value(), event._other.value() );
-            else if ( event._kind == SRPGEvent::Kind::Fell )
+            else if ( event._type == SRPGEvent::Type::Fell )
                 SW_LOG_INFO_ID( "SRPG.Fell", "[SRPG] unit %# fell and took %# damage", event._unit.value(), event._value );
-            else if ( event._kind == SRPGEvent::Kind::Burned )
+            else if ( event._type == SRPGEvent::Type::Burned )
                 SW_LOG_INFO_ID( "SRPG.Burned", "[SRPG] unit %# burned for %# damage", event._unit.value(), event._value );
-            else if ( event._kind == SRPGEvent::Kind::ExtraAction )
+            else if ( event._type == SRPGEvent::Type::ExtraAction )
                 SW_LOG_INFO_ID( "SRPG.ExtraAction", "[SRPG] 유닛 %# 이(가) 격파로 추가 행동을 얻었다(이번 차례 %# 번째)", event._unit.value(), event._value );
-            else if ( event._kind == SRPGEvent::Kind::MoraleTier )
+            else if ( event._type == SRPGEvent::Type::MoraleTier )
                 SW_LOG_INFO_ID( "SRPG.MoraleTier", "[SRPG] 유닛 %# 의 사기 단계가 %# 이(가) 되었다", event._unit.value(), event._value );
-            else if ( event._kind == SRPGEvent::Kind::Supported )
+            else if ( event._type == SRPGEvent::Type::Supported )
                 SW_LOG_INFO_ID( "SRPG.Supported", "[SRPG] 지원 유닛 %# 이(가) 유닛 %# 을(를) 고쳤다(HP %#)", event._unit.value(), event._other.value(), event._value );
-            if ( event._kind == SRPGEvent::Kind::Hit )
+            if ( event._type == SRPGEvent::Type::Hit )
                 formatstring( cause, "hit unit %#", event._other.value() );
-            else if ( event._kind == SRPGEvent::Kind::Destroyed )
+            else if ( event._type == SRPGEvent::Type::Destroyed )
                 formatstring( cause, "destroyed unit %#", event._unit.value() );
-            const bool bLevelUp = event._kind == SRPGEvent::Kind::PilotLevelUp || event._kind == SRPGEvent::Kind::UnitLevelUp;
+            const bool bLevelUp = event._type == SRPGEvent::Type::PilotLevelUp || event._type == SRPGEvent::Type::UnitLevelUp;
             if ( bLevelUp )
             {
                 fixed_string<constant::buffer::kMax32> subject;
                 formatstring( subject, "unit %#", event._unit.value() );
-                _growthLog.record( GrowthEventKind::LevelUp, subject.view(), event._kind == SRPGEvent::Kind::PilotLevelUp ? "pilot" : "unit", event._value, cause.view() );
+                _growthLog.record( GrowthEventType::LevelUp, subject.view(), event._type == SRPGEvent::Type::PilotLevelUp ? "pilot" : "unit", event._value, cause.view() );
             }
         }
         if ( isMatchEnded() )

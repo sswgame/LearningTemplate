@@ -31,14 +31,14 @@ namespace
     {
     public:
         string                 _lastText{};
-        PlayerNotificationKind _lastKind{};
+        PlayerNotificationType _lastType{};
         uint32                 _postCount{ 0 };
 
-        void postNotification( const string& text, Duration duration, PlayerNotificationKind kind ) override
+        void postNotification( const string& text, Duration duration, PlayerNotificationType type ) override
         {
             (void)duration;
             _lastText = text;
-            _lastKind = kind;
+            _lastType = type;
             ++_postCount;
         }
     };
@@ -186,7 +186,7 @@ SW_TEST_CASE( TutorialHintVolumeTest, SuppressedHintIsNotSpent )
     SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) ); // 한 번 했다
     SW_EXPECT_EQUAL( 1u, rig._sink._postCount );
     SW_EXPECT_EQUAL( string( "[action=Interact] opens the door" ), rig._sink._lastText );
-    SW_EXPECT_TRUE( rig._sink._lastKind == PlayerNotificationKind::Hint );
+    SW_EXPECT_TRUE( rig._sink._lastType == PlayerNotificationType::Hint );
 }
 
 SW_TEST_FILE_END()

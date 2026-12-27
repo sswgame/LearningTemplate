@@ -120,11 +120,11 @@ namespace sw
         return EngineSubsystemHost::kClient;
     }
 
-    void StartupCaptureSubsystem::reportCaptureFinished( StartupCaptureKind kind, bool bWritten )
+    void StartupCaptureSubsystem::reportCaptureFinished( StartupCaptureType type, bool bWritten )
     {
         if ( bWritten == false )
-            (void)_failedMask.fetch_or( static_cast<uint32>( kind ) );
-        (void)_finishedMask.fetch_or( static_cast<uint32>( kind ) );
+            (void)_failedMask.fetch_or( static_cast<uint32>( type ) );
+        (void)_finishedMask.fetch_or( static_cast<uint32>( type ) );
     }
 
     EngineFrameExit StartupCaptureSubsystem::update()
@@ -147,7 +147,7 @@ namespace sw
         {
             _bGameViewStarted = SW_TRUE;
             _waitStart        = MonotonicClock::now();
-            expectCapture( StartupCaptureKind::GameView ); // 에디터 사진의 알림과 어느 쪽이 먼저든, 첫 사진(10 프레임 뒤)보다 앞선다
+            expectCapture( StartupCaptureType::GameView ); // 에디터 사진의 알림과 어느 쪽이 먼저든, 첫 사진(10 프레임 뒤)보다 앞선다
         }
         const uint32 shotTotal = static_cast<uint32>( gv_screenshotCount );
         if ( _pendingPath.empty() == false && collectPendingShot() == false )
@@ -239,6 +239,6 @@ namespace sw
     void StartupCaptureSubsystem::finishGameView()
     {
         _bGameViewFinished = SW_TRUE;
-        reportCaptureFinished( StartupCaptureKind::GameView, _bGameViewFailed == SW_FALSE );
+        reportCaptureFinished( StartupCaptureType::GameView, _bGameViewFailed == SW_FALSE );
     }
 } // namespace sw

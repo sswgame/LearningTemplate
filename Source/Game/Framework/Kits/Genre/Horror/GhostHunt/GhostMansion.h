@@ -96,7 +96,7 @@ namespace sw
 
     /** @brief 저택 이벤트의 종류입니다. */
     ENUM()
-    enum class GhostMansionEventKind : uint8
+    enum class GhostMansionEventType : uint8
     {
         RoomLit = 0, ///< `_id` 는 방이다
         KeyAwarded,  ///< `_id` 는 열쇠이다
@@ -114,7 +114,7 @@ namespace sw
         hashed_string         _id{};
         hashed_string         _room{};
         int32                 _count{ 0 };
-        GhostMansionEventKind _type{ GhostMansionEventKind::RoomLit };
+        GhostMansionEventType _type{ GhostMansionEventType::RoomLit };
     };
 
     /**
@@ -178,7 +178,7 @@ namespace sw
         void grantPendingKeys();
         void moveHidingGhostAway( size_t booIndex );
         void revealHidingGhost( size_t booIndex );
-        void pushEvent( GhostMansionEventKind type, const hashed_string& id, const hashed_string& room = hashed_string{}, int32 count = 0 );
+        void pushEvent( GhostMansionEventType type, const hashed_string& id, const hashed_string& room = hashed_string{}, int32 count = 0 );
 
     private:
         PROPERTY( CustomState )

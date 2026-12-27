@@ -24,26 +24,26 @@ namespace sw
     {
     }
 
-    bool NetMessageChannel::addEntry( const EntryRole role, uint8 kind, uint64 schemaHash )
+    bool NetMessageChannel::addEntry( const EntryRole role, uint8 type, uint64 schemaHash )
     {
         if ( _bSealed == SW_TRUE )
         {
-            SW_LOG_ERROR_ID( "NetMessageChannel.MessageKindXRegistered", "message kind 0x%02x is registered after the channel was sealed - the handshake version would not cover it", kind );
+            SW_LOG_ERROR_ID( "NetMessageChannel.MessageTypeXRegistered", "message kind 0x%02x is registered after the channel was sealed - the handshake version would not cover it", type );
             return false;
         }
         for ( const Entry& entry : _listEntry )
         {
-            if ( entry._kind == kind && entry._role == role )
+            if ( entry._type == type && entry._role == role )
             {
                 // 두 처리기가 한 번호를 쥐면 양 끝이 같은 바이트를 다른 형식으로 읽는다. 언리얼의 겹친 네트 메시지 번호처럼 멈춘다.
-                StringBuilder<constant::buffer::kMax32> kindText;
-                kindText.appendFormat( "0x%02x", kind );
-                RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, role == EntryRole::Message ? "Net message kind" : "Net replicated type", kindText.view(), nullptr,
+                StringBuilder<constant::buffer::kMax32> typeText;
+                typeText.appendFormat( "0x%02x", type );
+                RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, role == EntryRole::Message ? "Net message kind" : "Net replicated type", typeText.view(), nullptr,
                                                   DuplicateNamePolicy::Fatal );
                 return false;
             }
         }
-        _listEntry.push_back( Entry{ schemaHash, kind, role } );
+        _listEntry.push_back( Entry{ schemaHash, type, role } );
         return true;
     }
 
@@ -57,7 +57,7 @@ namespace sw
         Hasher hasher;
         for ( const Entry& entry : listSorted )
         {
-            hasher.add( static_cast<uint8>( entry._role ) ).add( entry._kind ).add( entry._schemaHash );
+            hasher.add( static_cast<uint8>( entry._role ) ).add( entry._type ).add( entry._schemaHash );
         }
         const uint64 hash = hasher.finish();
         return hash != 0 ? hash : kNonEmptySchemaHash; // 0 은 "등록 없음" 이다
@@ -79,7 +79,7 @@ namespace sw
             // 복제 타입만 역할을 더 섞는다 — 메시지만 든 채널의 버전은 예전과 같다.
             if ( entry._role == EntryRole::Replicated )
                 hasher.add( static_cast<uint32>( entry._role ) );
-            hasher.add( static_cast<uint32>( entry._kind ) ).add( entry._schemaHash );
+            hasher.add( static_cast<uint32>( entry._type ) ).add( entry._schemaHash );
         }
         outSettings              = baseSettings;
         outSettings._wireVersion = static_cast<uint32>( hasher.finish() );
@@ -87,35 +87,35 @@ namespace sw
         return true;
     }
 
-    bool NetMessageChannel::isRegisteredForUse( const EntryRole role, uint8 kind, uint64 schemaHash ) const
+    bool NetMessageChannel::isRegisteredForUse( const EntryRole role, uint8 type, uint64 schemaHash ) const
     {
         if ( _bSealed == SW_FALSE )
         {
-            SW_LOG_ERROR_ID( "NetMessageChannel.MessageKindXUsed", "message kind 0x%02x is used before the channel was sealed - the peer has not confirmed the schema", kind );
+            SW_LOG_ERROR_ID( "NetMessageChannel.MessageTypeXUsed", "message kind 0x%02x is used before the channel was sealed - the peer has not confirmed the schema", type );
             return false;
         }
         for ( const Entry& entry : _listEntry )
         {
-            const bool bSameEntry = entry._role == role && entry._kind == kind && entry._schemaHash == schemaHash;
+            const bool bSameEntry = entry._role == role && entry._type == type && entry._schemaHash == schemaHash;
             if ( bSameEntry )
                 return true;
         }
-        SW_LOG_ERROR_ID( "NetMessageChannel.MessageKindXNot", "message kind 0x%02x is not registered with this type on the channel", kind );
+        SW_LOG_ERROR_ID( "NetMessageChannel.MessageTypeXNot", "message kind 0x%02x is not registered with this type on the channel", type );
         return false;
     }
 
-    optional<NetMessageKindID> NetMessageChannel::readKind( const NetMessageKindSet& kinds, BitReader& inoutReader )
+    optional<NetMessageTypeID> NetMessageChannel::readType( const NetMessageTypeSet& types, BitReader& inoutReader )
     {
-        const uint32 wireKind = inoutReader.readBits( 8 );
+        const uint32 wireType = inoutReader.readBits( 8 );
         if ( inoutReader.hasFailed() )
         {
-            SW_LOG_ERROR_ID( "NetMessageChannel.MessageKindTruncated", "a received message has no kind byte - the message is dropped" );
+            SW_LOG_ERROR_ID( "NetMessageChannel.MessageTypeTruncated", "a received message has no kind byte - the message is dropped" );
             return nullopt;
         }
-        const optional<NetMessageKindID> kind = kinds.tryFromWire( wireKind );
-        if ( kind.has_value() == false )
-            SW_LOG_ERROR_ID( "NetMessageChannel.UnknownMessageKind", "message kind 0x%02x is not one this receiver accepts - the message is dropped", wireKind );
-        return kind;
+        const optional<NetMessageTypeID> type = types.tryFromWire( wireType );
+        if ( type.has_value() == false )
+            SW_LOG_ERROR_ID( "NetMessageChannel.UnknownMessageType", "message kind 0x%02x is not one this receiver accepts - the message is dropped", wireType );
+        return type;
     }
 
     void NetMessageChannel::logMissingSchema( const hashed_string& typeFqn, const Error& reason )

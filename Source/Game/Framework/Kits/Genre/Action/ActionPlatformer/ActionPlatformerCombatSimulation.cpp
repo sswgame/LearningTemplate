@@ -36,7 +36,7 @@ namespace sw
                     return false;
                 outHit._position = float3::fromPlanar( wall->_position );
                 outHit._normal   = float3::fromPlanar( wall->_normal );
-                outHit._kind     = ProjectileHitKind::Surface;
+                outHit._type     = ProjectileHitType::Surface;
                 return true;
             }
 
@@ -99,7 +99,7 @@ namespace sw
             }
         }
         _switchCooldownFrames = pNext->_switchCooldownFrames;
-        pushEvent( ActionPlatformerCombatEventKind::ComboSwitched, comboID, _chainCount );
+        pushEvent( ActionPlatformerCombatEventType::ComboSwitched, comboID, _chainCount );
         return true;
     }
 
@@ -136,7 +136,7 @@ namespace sw
     {
         const DefenseRules& rules = _pCatalog->getDefenseRules();
         _defense.pressGuard( rules );
-        pushEvent( ActionPlatformerCombatEventKind::ParryStarted, hashed_string{}, toFrames( rules._reflectTime ) );
+        pushEvent( ActionPlatformerCombatEventType::ParryStarted, hashed_string{}, toFrames( rules._reflectTime ) );
     }
 
     WeaponFireResult ActionPlatformerCombatSimulation::fireGun( const float2& origin, const float2& aim, bool bTriggerJustPressed )
@@ -163,7 +163,7 @@ namespace sw
             projectile._team = kPlayerTeam;
             (void)spawnProjectile( projectile ); // 투사체 id 는 쓰지 않는다
         }
-        pushEvent( ActionPlatformerCombatEventKind::GunFired, _gun.getDef()._id, static_cast<int32>( shot._listRay.size() ) );
+        pushEvent( ActionPlatformerCombatEventType::GunFired, _gun.getDef()._id, static_cast<int32>( shot._listRay.size() ) );
         return result;
     }
 
@@ -213,7 +213,7 @@ namespace sw
             (void)_timeline.advanceFrame();
             if ( _timeline.isPlaying() == false )
             {
-                pushEvent( ActionPlatformerCombatEventKind::ComboEnded, hashed_string{}, _chainCount );
+                pushEvent( ActionPlatformerCombatEventType::ComboEnded, hashed_string{}, _chainCount );
                 _comboIndex = constant::invalid_index::kInt32;
                 _chainCount = 0;
             }
@@ -231,10 +231,10 @@ namespace sw
             if ( projectile._team != kEnemyTeam || _defense.tryReflect( rules, projectile, player, kPlayerTeam ) == false )
                 continue;
             bReflected = true;
-            pushEvent( ActionPlatformerCombatEventKind::ProjectileReflected, hashed_string{}, static_cast<int32>( projectile._id ) );
+            pushEvent( ActionPlatformerCombatEventType::ProjectileReflected, hashed_string{}, static_cast<int32>( projectile._id ) );
         }
         _defense.update( rules, StepSeconds{ kFrameTime } );
-        const DefenseCueDef* const pParryCue = rules.findCue( DefenseKind::Parried );
+        const DefenseCueDef* const pParryCue = rules.findCue( DefenseType::Parried );
         if ( bReflected && pParryCue != nullptr )
             startHitstop( toFrames( pParryCue->_hitstop ) );
 
@@ -302,7 +302,7 @@ namespace sw
             return false;
         _comboIndex = comboIndex;
         ++_chainCount;
-        pushEvent( ActionPlatformerCombatEventKind::MoveStarted, moveID, comboIndex );
+        pushEvent( ActionPlatformerCombatEventType::MoveStarted, moveID, comboIndex );
         return true;
     }
 
@@ -310,10 +310,10 @@ namespace sw
     {
         if ( _hitStop.request( frames ) == false )
             return;
-        pushEvent( ActionPlatformerCombatEventKind::HitstopStarted, hashed_string{}, frames );
+        pushEvent( ActionPlatformerCombatEventType::HitstopStarted, hashed_string{}, frames );
     }
 
-    void ActionPlatformerCombatSimulation::pushEvent( ActionPlatformerCombatEventKind type, const hashed_string& id, int32 value )
+    void ActionPlatformerCombatSimulation::pushEvent( ActionPlatformerCombatEventType type, const hashed_string& id, int32 value )
     {
         ActionPlatformerCombatEvent event;
         event._type  = type;

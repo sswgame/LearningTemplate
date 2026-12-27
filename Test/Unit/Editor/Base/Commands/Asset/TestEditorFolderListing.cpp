@@ -92,7 +92,7 @@ SW_TEST_CASE( EditorFolderListingTest, ImportOutputsBecomeSubAssetsOfTheirSource
 /**
  * @brief [EditorFolderListingTest] 원본 종류가 내지 않는 접미사의 콘텐츠 파일(텍스처 원본 곁의 `.mesh`)은 그 원본에 묶이지 않고 빠진다
  */
-SW_TEST_CASE( EditorFolderListingTest, OutputsOfOtherKindsDoNotAttach )
+SW_TEST_CASE( EditorFolderListingTest, OutputsOfOtherTypesDoNotAttach )
 {
     using Util                             = EditorFolderListingTestUtil;
     vector<EditorFolderListingEntry> listEntry = {
@@ -124,17 +124,17 @@ SW_TEST_CASE( EditorFolderListingTest, WorkersDoNotLookUpTheEditorScope )
     const sw::test::ScopedAssertCapture capture;
     EditorAssetIndexData                data{};
     vector<EditorFolderListingEntry>    listEntry;
-    bool                                bKnownKind = false;
-    thread                              worker( ThreadTestAccess::getKey(), "TestWorker", [&root, &assetPaths, &sourceFolder, &data, &listEntry, &bKnownKind]()
+    bool                                bKnownType = false;
+    thread                              worker( ThreadTestAccess::getKey(), "TestWorker", [&root, &assetPaths, &sourceFolder, &data, &listEntry, &bKnownType]()
     {
         EditorAssetIndex::scan( root, {}, data, nullptr );
         EditorFolderListing::collectFolderListing( assetPaths, sourceFolder, listEntry, ScanDepth::TopOnly );
-        bKnownKind = EditorAssetTypeRegistry::findKind( "raw/common/textures/rock.png" ).isUnknown() == false;
+        bKnownType = EditorAssetTypeRegistry::findType( "raw/common/textures/rock.png" ).isUnknown() == false;
     } );
     worker.join();
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
     SW_EXPECT_FALSE( listEntry.empty() );
-    SW_EXPECT_TRUE( bKnownKind );
+    SW_EXPECT_TRUE( bKnownType );
     EditorAssetIndex index;
     index.assign( std::move( data ) );
     SW_EXPECT_EQUAL( 1u, index.countReferrerFiles( "game/a/now.png" ) );

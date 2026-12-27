@@ -155,7 +155,7 @@ namespace sw
             // NOLINTNEXTLINE(readability-suspicious-call-argument): 오탐 — `token` 을 열쇠와 값 글로 나누는 차례가 맞다(낱말 `Text` 가 인자 이름과 겹칠 뿐이다)
             if ( StringUtil::trySplitKeyValue( token, key, valueText ) == false || Internal::parseNonNegative( valueText, value ) == false )
             {
-                failure.emplace( ErrorKind::InvalidArgument, "expected <key>=<non-negative number>", token );
+                failure.emplace( ErrorType::InvalidArgument, "expected <key>=<non-negative number>", token );
                 return false;
             }
             const Internal::ConditionField* pField = Internal::findConditionField( key );
@@ -169,12 +169,12 @@ namespace sw
                     detail.appendFormat( &field == &kArrConditionField[0] ? "%#" : ", %#", field._key );
                 }
                 detail.append( ")" );
-                failure.emplace( ErrorKind::InvalidArgument, "unknown key", detail.view() );
+                failure.emplace( ErrorType::InvalidArgument, "unknown key", detail.view() );
                 return false;
             }
             if ( pField->_pWrite( parsed, value ) == false )
             {
-                failure.emplace( ErrorKind::InvalidArgument, "value out of range", token );
+                failure.emplace( ErrorType::InvalidArgument, "value out of range", token );
                 return false;
             }
             return true;

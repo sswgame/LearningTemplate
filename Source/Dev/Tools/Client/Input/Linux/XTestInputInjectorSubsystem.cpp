@@ -82,7 +82,7 @@ namespace sw
             return {};
         Display* const pDisplay = XOpenDisplay( nullptr );
         if ( pDisplay == nullptr )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "cannot open the X display (DISPLAY not set or the server is not reachable)" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "cannot open the X display (DISPLAY not set or the server is not reachable)" } );
         int eventBase = 0;
         int errorBase = 0;
         int major     = 0;
@@ -90,7 +90,7 @@ namespace sw
         if ( XTestQueryExtension( pDisplay, &eventBase, &errorBase, &major, &minor ) == 0 )
         {
             XCloseDisplay( pDisplay );
-            return unexpected( Error{ ErrorKind::Unsupported, "the X server has no XTest extension" } );
+            return unexpected( Error{ ErrorType::Unsupported, "the X server has no XTest extension" } );
         }
         _pDisplay = pDisplay;
         return {};
@@ -143,7 +143,7 @@ namespace sw
 
     expected<void> XTestInputInjectorSubsystem::open()
     {
-        return unexpected( Error{ ErrorKind::Unsupported, "XTest injector not built (SW_ENABLE_XTEST=OFF or libxtst missing)" } );
+        return unexpected( Error{ ErrorType::Unsupported, "XTest injector not built (SW_ENABLE_XTEST=OFF or libxtst missing)" } );
     }
     bool XTestInputInjectorSubsystem::moveTo( int32, int32 )
     {

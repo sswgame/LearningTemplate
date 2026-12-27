@@ -26,13 +26,13 @@ namespace sw
 
     /** @brief 기록 한 줄의 종류입니다. 이름은 리플렉션이 준다(`getEnumName` — 감시 값 `Sequence.History` 의 key). */
     ENUM()
-    enum class SequenceHistoryKind : uint8
+    enum class SequenceHistoryType : uint8
     {
         Started        ENUMERATOR( DisplayName = "Started" ) = 0, ///< 재생을 시작했다
         Finished       ENUMERATOR( DisplayName = "Finished" ),    ///< 끝 프레임에 닿아 끝났다(루프가 아닐 때)
         Stopped        ENUMERATOR( DisplayName = "Stopped" ),     ///< 끝나기 전에 멈췄다(`stop` · 씬 나감 · 다시 틀기)
         Event          ENUMERATOR( DisplayName = "Event" ),       ///< 시작 프레임을 지난 항목(이벤트 · 외형 · 시나리오)
-        CameraSignal   ENUMERATOR( DisplayName = "Camera" ),      ///< 카메라 신호(`_detail` 이 `SequenceCameraSignalKind`)
+        CameraSignal   ENUMERATOR( DisplayName = "Camera" ),      ///< 카메라 신호(`_detail` 이 `SequenceCameraSignalType`)
         UnboundBinding ENUMERATOR( DisplayName = "Unbound" ),     ///< 묶이지 않은 바인딩 때문에 틀지 않았다(`_binding`)
         Span           ENUMERATOR( DisplayName = "Span" ),        ///< 구간 항목(애니메이션 · 소리 · 자막)에 들어갔다
     };
@@ -43,7 +43,7 @@ namespace sw
         fixed_string<constant::buffer::kMax64> _name{};       ///< 항목 이름(또는 바인딩 이름)
         uint32                                 _binding{ 0 }; ///< 관계된 바인딩 id(없으면 0)
         int32                                  _frame{ 0 };   ///< 시퀀스 프레임
-        SequenceHistoryKind                    _kind{ SequenceHistoryKind::Started };
+        SequenceHistoryType                    _type{ SequenceHistoryType::Started };
         uint8                                  _detail{ 0 }; ///< 종류별 덧값(카메라 신호의 종류)
     };
 
@@ -60,7 +60,7 @@ namespace sw
         SequencePlaybackHistory();
 
         /** @brief 줄을 더합니다(배포본은 아무것도 하지 않는다). */
-        void record( SequenceHistoryKind kind, int32 frame, uint32 bindingID, string_view name, uint8 detail = 0 );
+        void record( SequenceHistoryType type, int32 frame, uint32 bindingID, string_view name, uint8 detail = 0 );
         /** @brief 모두 지웁니다(셈은 이어 간다 — 디버거가 새 줄을 알아본다). */
         void clear();
         /** @brief 지금 담긴 줄 수입니다(최대 `kCapacity`). */
@@ -71,8 +71,8 @@ namespace sw
         const SequenceHistoryEntry& getEntry( uint32 index ) const;
         /** @brief 가장 최근 줄입니다. 없으면 nullptr 입니다. */
         const SequenceHistoryEntry* findLatest() const;
-        /** @brief 담긴 줄 가운데 종류가 @p kind 인 줄 수입니다(감시 값 · 테스트). */
-        uint32 countKind( SequenceHistoryKind kind ) const;
+        /** @brief 담긴 줄 가운데 종류가 @p type 인 줄 수입니다(감시 값 · 테스트). */
+        uint32 countOfType( SequenceHistoryType type ) const;
 
     private:
         RingBuffer<SequenceHistoryEntry, kCapacity> _listEntry;
@@ -85,7 +85,7 @@ namespace sw
     /** @brief 진단 제공자 한 줄입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct SequenceDiagnosticRegistration
     {
-        static constexpr const utf8* kEntryKind = "Sequence diagnostic provider";
+        static constexpr const utf8* kEntryType = "Sequence diagnostic provider";
 
         const utf8*                _pName;     ///< 디버거 구역 이름(`Cinematic camera`)
         SequenceDiagnosticFunction _pDescribe; ///< 해석 함수

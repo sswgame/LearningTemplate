@@ -14,7 +14,7 @@ namespace sw::editor
 {
     /** @brief 알림 유형입니다. 색은 토스트의 테두리와 제목이 함께 쓴다. */
     ENUM()
-    enum class NotificationKind : uint8
+    enum class NotificationType : uint8
     {
         Info    ENUMERATOR( Color = "Signal.Info" ) = 0,
         Success ENUMERATOR( Color = "Signal.Success" ),
@@ -31,7 +31,7 @@ namespace sw::editor
     {
         string_view      _title;
         string_view      _message;
-        NotificationKind _type{ NotificationKind::Info };
+        NotificationType _type{ NotificationType::Info };
         Duration         _duration{ Duration::fromSeconds( 4 ) }; ///< 0 보다 커야 한다(`push` 가 단언). 열쇠가 있으면 시간으로 닫지 않는다
         float32          _progress{ -1.0f };                      ///< 0.0 ~ 1.0 이면 프로그레스 바 표시, 음수면 미표시
         string_view      _revealPath{};                           ///< 비어 있지 않으면 "Show in Explorer" 단추가 이 절대 경로를 연다(이 토스트만 마우스를 받는다)
@@ -47,7 +47,7 @@ namespace sw::editor
     {
         string           _title;
         string           _message;
-        NotificationKind _type{ NotificationKind::Info };
+        NotificationType _type{ NotificationType::Info };
         Duration         _duration{ Duration::fromSeconds( 4 ) }; ///< 0 보다 커야 한다(`push` 가 단언)
         Duration         _elapsed{ Duration::zero() };
         float32          _progress{ -1.0f };          ///< 0.0 ~ 1.0 이면 프로그레스 바 표시, 음수면 미표시

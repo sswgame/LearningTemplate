@@ -84,12 +84,12 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ZoomTip" ) );
 
         // 채널 · 깊이 · 픽셀 값은 CPU 로 읽은 스냅샷이다. 다시 읽기는 GPU 를 기다리므로 누를 때(또는 Auto 간격)만 한다.
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorRenderTarget", "RefreshTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorRenderTarget", "RefreshTip" ) ) ) )
             _viewModel.requestRefresh();
         EditorAutomationTags::record( "renderTargets.refresh" );
         bool bAuto = _viewState._bAutoRefresh != SW_FALSE;
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Auto" ) ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Auto" ), &bAuto } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Auto" ), &bAuto } ) )
             _viewModel.setAutoRefresh( bAuto );
         EditorAutomationTags::record( "renderTargets.auto" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "AutoRefreshTip" ) );
@@ -152,12 +152,12 @@ namespace sw::editor
             const RenderTargetViewParams& viewParams = _viewState._viewParams;
             bool                          bLinearize = viewParams._bLinearizeDepth != SW_FALSE;
             bool                          bAutoRange = viewParams._bAutoDepthRange != SW_FALSE;
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Linearize" ), &bLinearize } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Linearize" ), &bLinearize } ) )
                 _viewModel.setLinearizeDepth( bLinearize );
             EditorAutomationTags::record( "renderTargets.linearize" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "LinearizeTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "AutoRange" ) ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "AutoRange" ), &bAutoRange } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "AutoRange" ), &bAutoRange } ) )
                 _viewModel.setAutoDepthRange( bAutoRange );
             EditorAutomationTags::record( "renderTargets.autoRange" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "AutoRangeTip" ) );
@@ -184,7 +184,7 @@ namespace sw::editor
             const RenderTargetChannel channel = static_cast<RenderTargetChannel>( channelIndex );
             if ( channelIndex > 0 )
                 EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( RenderTargetViewParams::getChannelLabel( channel ) ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, RenderTargetViewParams::getChannelLabel( channel ), nullptr, _viewState._viewParams._channel == channel } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, RenderTargetViewParams::getChannelLabel( channel ), nullptr, _viewState._viewParams._channel == channel } ) )
                 _viewModel.setChannel( channel );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ChannelTip" ) );
             EditorAutomationTags::recordFormat( "renderTargets.channel.%#", RenderTargetViewParams::getChannelLabel( channel ) );
@@ -206,7 +206,7 @@ namespace sw::editor
         // 값 범위 고정(RenderDoc 텍스처 보기의 범위): 그 범위를 검정 ~ 흰색으로 본다. 켤 때는 지금 분포의 범위에서 시작한다(깊이 거리는 0..1 이 아니다).
         const RenderTargetViewParams& viewParams = _viewState._viewParams;
         bool                          bFixed     = viewParams._bFixedRange != SW_FALSE;
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EditorRenderTarget", "FixedRange" ), &bFixed } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EditorRenderTarget", "FixedRange" ), &bFixed } ) )
         {
             if ( bFixed && _viewState._bHasHistogram != SW_FALSE )
                 _viewModel.setValueRange( _viewState._histogram._low, _viewState._histogram._high );

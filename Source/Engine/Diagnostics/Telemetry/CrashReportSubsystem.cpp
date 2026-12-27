@@ -12,7 +12,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/PathRemovalKind.h"
+#include "Engine/Base/PathRemovalType.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
@@ -50,12 +50,12 @@ namespace sw
             } );
 
             /** @brief 크래시 파일(`crash_<세션>.<확장자>`)과 묶음 안 이름입니다. 컨텍스트 파일이 있어야 크래시로 친다. */
-            struct CrashFileKind
+            struct CrashFileType
             {
                 const utf8* _pExtension;
                 const utf8* _pReportFileName;
             };
-            static constexpr CrashFileKind kArrCrashFile[] = {
+            static constexpr CrashFileType kArrCrashFile[] = {
                 {            "txt",             "crash.txt"},
                 {            "dmp",             "crash.dmp"},
                 {      "stack.txt",       "crash.stack.txt"},
@@ -208,9 +208,9 @@ namespace sw
             /** @brief 묶음 폴더가 담을 수 있는 파일 이름(묶기가 쓰는 이름)이면 true 입니다. 매니페스트의 `files[].name` 은 이 이름만 받는다. */
             [[nodiscard]] static bool isReportFileName( string_view name )
             {
-                for ( const CrashFileKind& kind : kArrCrashFile )
+                for ( const CrashFileType& type : kArrCrashFile )
                 {
-                    if ( StringUtil::equals( name, kind._pReportFileName ) )
+                    if ( StringUtil::equals( name, type._pReportFileName ) )
                         return true;
                 }
                 return StringUtil::equals( name, kLogFileName );
@@ -417,9 +417,9 @@ namespace sw
         JSONDocument            filesDocument;
         const JSONValue         files = filesDocument.makeArray();
         vector<FileWriteTarget> listCopiedSource; // 지울 원본은 가둔 판정 때 연 폴더로 지운다(판정 뒤 링크를 바꿔도 밖을 지우지 않는다)
-        for ( const Internal::CrashFileKind& kind : Internal::kArrCrashFile )
+        for ( const Internal::CrashFileType& type : Internal::kArrCrashFile )
         {
-            const AbsolutePath source = Internal::makeCrashFilePath( _crashFolder, sessionID, kind._pExtension );
+            const AbsolutePath source = Internal::makeCrashFilePath( _crashFolder, sessionID, type._pExtension );
             if ( FileUtil::exists( source ) == false )
                 continue;
             expected<FileWriteTarget> sourceTarget = FileWriteTarget::open( source );
@@ -428,13 +428,13 @@ namespace sw
                 SW_LOG_WARNING_ID( "CrashReport.CrashFileOutsideCrashFolder", "Crash report: '%#' resolves outside '%#' - not bundled", source.str(), _crashFolder.str() );
                 continue;
             }
-            const AbsolutePath target = reportFolder.join( kind._pReportFileName );
+            const AbsolutePath target = reportFolder.join( type._pReportFileName );
             if ( FileUtil::copyFile( source, target ).has_value() == false )
             {
                 SW_LOG_WARNING_ID( "CrashReport.CrashReportCouldNot", "Crash report: '%#' could not be copied into the bundle", source.c_str() );
                 continue;
             }
-            if ( StringUtil::equals( kind._pExtension, "breadcrumbs.txt" ) )
+            if ( StringUtil::equals( type._pExtension, "breadcrumbs.txt" ) )
                 manifest._breadcrumbCount = StringUtil::countChar( Internal::readText( target ), '\n' );
             listCopiedSource.push_back( std::move( *sourceTarget ) );
             uint64   byteCount = 0;
@@ -443,7 +443,7 @@ namespace sw
                 byteCount = targetStat._sizeBytes;
             else
                 SW_LOG_WARNING_ID( "CrashReport.CrashReportCannotRead2", "Crash report: cannot read the size of %#", target.str() );
-            Internal::appendFileEntry( files, kind._pReportFileName, byteCount );
+            Internal::appendFileEntry( files, type._pReportFileName, byteCount );
         }
         const string log = bCarryLog ? Internal::collectSessionLog( _crashFolder, sessionID, fixedLogPath, kMaxLogBytes ) : string{};
         if ( log.empty() == false && FileUtil::writeFile( reportFolder.join( Internal::kLogFileName ), log ).has_value() )
@@ -522,7 +522,7 @@ namespace sw
                 listClaimed.push_back( claimed );
         }
         vector<uint8> listRemoved; // 실패는 removeFolder 가 경고로 남긴다
-        (void)engine::PathRemovalUtil::removePaths( listClaimed, engine::PathRemovalKind::Folder, listRemoved );
+        (void)engine::PathRemovalUtil::removePaths( listClaimed, engine::PathRemovalType::Folder, listRemoved );
     }
 
     void CrashReportSubsystem::collectReports( vector<CrashReportSummary>& outListReport ) const

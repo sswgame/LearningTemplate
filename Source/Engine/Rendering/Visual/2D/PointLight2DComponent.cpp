@@ -125,7 +125,7 @@ namespace sw
         hashed_string getCookieTexturePath() const override { return _cookieTexturePath.getKey(); } // 열쇠는 넣을 때 만든다 — 빛마다 프레임마다 intern 하지 않는다
 
     protected:
-        void writeGPULightKindProperties( GPULight& outLight ) const override;
+        void writeGPULightTypeProperties( GPULight& outLight ) const override;
 
     private:
         PROPERTY( Category = "Light", DisplayName = "Inner Radius", Min = 0.0, Tooltip = "Full intensity inside this distance", Units = m, Meta = "Shape=Circle" )
@@ -171,7 +171,7 @@ namespace sw
         void appendGPUTrailingElements( vector<GPULight>& inoutListLight ) const override;
 
     protected:
-        void writeGPULightKindProperties( GPULight& outLight ) const override;
+        void writeGPULightTypeProperties( GPULight& outLight ) const override;
 
     private:
         PROPERTY( Category = "Light", DisplayName = "Points", Tooltip = "Polygon corners in local XY (3 to 64)", Units = m )
@@ -196,7 +196,7 @@ namespace sw
         ~GlobalLight2DComponent() override = default;
 
     protected:
-        void writeGPULightKindProperties( GPULight& outLight ) const override;
+        void writeGPULightTypeProperties( GPULight& outLight ) const override;
     };
 
     static_assert( static_cast<uint32>( Light2DBlendStyle::Additive ) == shaderslot::kLight2DBlendAdditive &&
@@ -236,7 +236,7 @@ namespace sw
         _innerAngle = Radians::fromRadians( MathUtil::clamp( innerAngle, 0.0f, _outerAngle.radians() ) );
     }
 
-    void PointLight2DComponent::writeGPULightKindProperties( GPULight& outLight ) const
+    void PointLight2DComponent::writeGPULightTypeProperties( GPULight& outLight ) const
     {
         using Internal           = PointLight2DComponentInternal;
         const float3 position    = getLightPosition();
@@ -291,7 +291,7 @@ namespace sw
         }
     }
 
-    void FreeformLight2DComponent::writeGPULightKindProperties( GPULight& outLight ) const
+    void FreeformLight2DComponent::writeGPULightTypeProperties( GPULight& outLight ) const
     {
         vector<float2> listWorld;
         computeWorldPolygon( listWorld );
@@ -317,7 +317,7 @@ namespace sw
         vector<float2> listWorld;
         computeWorldPolygon( listWorld );
         if ( PointLight2DComponentInternal::isValidPolygon( listWorld.size() ) == false )
-            return; // writeGPULightKindProperties 가 변 수 0 으로 적고 오류를 남겼다
+            return; // writeGPULightTypeProperties 가 변 수 0 으로 적고 오류를 남겼다
         for ( size_t index = 0; index < listWorld.size(); ++index )
         {
             const float2& start = listWorld[index];
@@ -334,7 +334,7 @@ namespace sw
     {
     }
 
-    void GlobalLight2DComponent::writeGPULightKindProperties( GPULight& /*outLight*/ ) const
+    void GlobalLight2DComponent::writeGPULightTypeProperties( GPULight& /*outLight*/ ) const
     {
         // 색 · 세기(공통 칸)만 읽는다.
     }

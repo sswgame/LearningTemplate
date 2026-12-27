@@ -33,7 +33,7 @@ namespace sw
 
     /** @brief 거점 종류입니다. */
     ENUM()
-    enum class ConquestSiteKind : uint8
+    enum class ConquestSiteType : uint8
     {
         Village = 0, ///< 일꾼과 건물 슬롯을 준다
         Outpost,     ///< 작은 수입을 주는 전진 기지이다
@@ -139,7 +139,7 @@ namespace sw
         PROPERTY( Name = "slots", Min = 0 )
         int32 _buildSlots{ 0 };
         PROPERTY()
-        ConquestSiteKind _kind{ ConquestSiteKind::Village };
+        ConquestSiteType _type{ ConquestSiteType::Village };
         PROPERTY( Min = -1, Max = 1 )
         int32 _owner{ kNoTeam }; ///< 팀 번호(-1 중립, 0 플레이어, 1 적)
     };
@@ -202,8 +202,8 @@ namespace sw
      * @brief `<ConquestCatalog><Rules waveUnit="raider" waveInterval="60" .../><Start wood="50" gold="20"/>
      *        <Building id="lumberMill" produces="wood" workerSlots="3" cycleTime="10" amount="2"><Cost gold="10"/></Building>
      *        <Unit id="spearman" hp="40" damage="6" range="1" speed="2" pop="1" train="5"><Cost gold="10" iron="2"/></Unit>
-     *        <Site id="home" x="0" kind="Village" owner="0" workers="4" slots="3" housing="5"><Income gold="2"/></Site>
-     *        <Site id="keep" x="60" kind="Fortress" owner="1" gate="200" wall="300" garrison="spearman:3"/></ConquestCatalog>` 를 읽습니다.
+     *        <Site id="home" x="0" type="Village" owner="0" workers="4" slots="3" housing="5"><Income gold="2"/></Site>
+     *        <Site id="keep" x="60" type="Fortress" owner="1" gate="200" wall="300" garrison="spearman:3"/></ConquestCatalog>` 를 읽습니다.
      */
     REFLECT( DevOnly )
     class SW_KIT_API ConquestCatalog : public XMLCatalog<ConquestCatalog>
@@ -214,14 +214,14 @@ namespace sw
         REFLECT_BODY( DevOnly );
 
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.conquest.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "conquest";
+        static constexpr const utf8* kDataType = "conquest";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<ConquestCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".conquest.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `ConquestCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.conquest.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         ConquestCatalog();
 

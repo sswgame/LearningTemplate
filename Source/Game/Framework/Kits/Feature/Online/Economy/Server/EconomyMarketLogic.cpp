@@ -57,7 +57,7 @@ namespace sw
                 request._memo           = string( memo );
                 request._time           = input._now;
                 request._instigatorID   = input._accountID;
-                request._instigatorKind = LedgerInstigatorKind::Player;
+                request._instigatorType = LedgerInstigatorType::Player;
                 return request;
             }
 
@@ -108,7 +108,7 @@ namespace sw
                     request._reason         = "market.expire";
                     request._memo           = string( listingID );
                     request._time           = now;
-                    request._instigatorKind = LedgerInstigatorKind::System;
+                    request._instigatorType = LedgerInstigatorType::System;
                     request.addPosting( EconomyMarketLogic::makeEscrowHolder( listingID ), LedgerHolder::makeAccount( listing._sellerID ), listing._assetID, listing._amount );
                     LedgerTransferResult ledger;
                     bool                 bBurned = false;
@@ -202,7 +202,7 @@ namespace sw
         if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogic::findReplay( connection, Internal::makeRequest( currencies, input, "market.sell", memoText ), input._accountID, outReply ) )
             return Internal::finish( outReply, *replayed );
         // 화폐끼리의 판매는 현금 거래 창구가 되고, 양도 불가 자산(유료 재화)은 계정 사이로 옮길 수 없다
-        const bool bCurrency = input._assetID.getKind() == LedgerAssetKind::Currency;
+        const bool bCurrency = input._assetID.getType() == LedgerAssetType::Currency;
         if ( bCurrency || currencies.getLedgerPolicy().isTransferable( input._assetID.getText() ) == false )
             return Internal::finish( outReply, EconomyResult::NotListable );
         if ( input._price < policy._minPrice || policy._maxPrice < input._price )

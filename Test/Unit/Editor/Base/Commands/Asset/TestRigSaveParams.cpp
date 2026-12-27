@@ -136,7 +136,7 @@ SW_TEST_CASE( RigFileRewriteTest, AddsRemovesAndEditsNodes )
     const RigNodeAttribute* const pBone = VectorUtil::findBy<&RigNodeAttribute::_key>( listAttribute, string( "bone" ) );
     SW_REQUIRE_NOT_NULL( pBone );
     SW_EXPECT_EQUAL( string( "bone2" ), pBone->_value );
-    SW_EXPECT_TRUE( pBone->_kind == RigNodeAttributeKind::Bone );
+    SW_EXPECT_TRUE( pBone->_type == RigNodeAttributeType::Bone );
 
     const Skeleton skeleton = test::PlayableTestUtil::makeChainSkeleton( 5u );
     SW_EXPECT_TRUE( RigSaveParams::canBindNodes( written, "authoring.rig.xml", skeleton ) );
@@ -214,17 +214,17 @@ SW_TEST_CASE( RigFileRewriteTest, TemplateRefusesMissingBoneChainAndTarget )
     shortChain._listBone.resize( 2 ); // 2 본 IK 는 끝 · 가운데 · 뿌리 셋이 필요하다
     const expected<string> noChain = RigSaveParams::makeNodeXML( getRigNodeRegistry(), shortChain );
     SW_REQUIRE_FALSE( noChain.has_value() );
-    SW_EXPECT_TRUE( noChain.error().kind() == ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( noChain.error().type() == ErrorType::InvalidArgument );
 
     RigNodeTemplateParams noTargetParams = makeTemplateParams( hashed_string( "Position" ), "Follow2" );
     noTargetParams._target               = hashed_string{};
     const expected<string> noTarget     = RigSaveParams::makeNodeXML( getRigNodeRegistry(), noTargetParams );
     SW_REQUIRE_FALSE( noTarget.has_value() );
-    SW_EXPECT_TRUE( noTarget.error().kind() == ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( noTarget.error().type() == ErrorType::InvalidArgument );
 
     const expected<string> noTemplate = RigSaveParams::makeNodeXML( getRigNodeRegistry(), makeTemplateParams( hashed_string( RigJiggleNode::kTypeName ), "Jiggle" ) );
     SW_REQUIRE_FALSE( noTemplate.has_value() );
-    SW_EXPECT_TRUE( noTemplate.error().kind() == ErrorKind::NotFound );
+    SW_EXPECT_TRUE( noTemplate.error().type() == ErrorType::NotFound );
 }
 
 /** @brief [RigFileRewriteTest] 스켈레톤에 없는 본으로 고친 리그는 묶이지 않는다고 답한다 — 쓰기 전에 걸러 리그 전체가 서지 않게 한다 */
@@ -319,7 +319,7 @@ SW_TEST_CASE( RigFileRewriteTest, VariantReaddedNodeCanBeEditedAndRemoved )
     const RigNodeAttribute* const pBone = VectorUtil::findBy<&RigNodeAttribute::_key>( listAttribute, string( "bone" ) );
     SW_REQUIRE_NOT_NULL( pBone );
     SW_EXPECT_EQUAL( string( "bone4" ), pBone->_value );
-    SW_EXPECT_TRUE( pBone->_kind == RigNodeAttributeKind::Bone );
+    SW_EXPECT_TRUE( pBone->_type == RigNodeAttributeType::Bone );
 
     RigSaveParams editParams;
     editParams._listNodeAttribute.push_back( RigNodeAttributeSaveParams{ shrink, "bone", "bone2" } );
@@ -464,18 +464,18 @@ SW_TEST_CASE( RigFileRewriteTest, FileEditsDuringPlayAreUndoneAfterStop )
 }
 
 /** @brief [RigFileRewriteTest] 노드 칸 모으기 — 이름 · 종류 · 가중치 · 켜짐은 빼고, 본 · 대상 칸은 고르기 칸으로, 그 밖은 글로 답한다 */
-SW_TEST_CASE( RigFileRewriteTest, CollectsNodeAttributesWithTheirKinds )
+SW_TEST_CASE( RigFileRewriteTest, CollectsNodeAttributesWithTheirTypes )
 {
     vector<RigNodeAttribute> listAttribute;
     RigSaveParams::collectNodeAttributes( getRigNodeRegistry(), kAuthoringRigText, "authoring.rig.xml", hashed_string( "Follow" ), listAttribute );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listAttribute.size() ) );
     SW_EXPECT_EQUAL( string( "bone" ), listAttribute[0]._key );
-    SW_EXPECT_TRUE( listAttribute[0]._kind == RigNodeAttributeKind::Bone );
+    SW_EXPECT_TRUE( listAttribute[0]._type == RigNodeAttributeType::Bone );
     SW_EXPECT_EQUAL( string( "target" ), listAttribute[1]._key );
     SW_EXPECT_EQUAL( string( "Grip" ), listAttribute[1]._value );
-    SW_EXPECT_TRUE( listAttribute[1]._kind == RigNodeAttributeKind::Target );
+    SW_EXPECT_TRUE( listAttribute[1]._type == RigNodeAttributeType::Target );
     SW_EXPECT_EQUAL( string( "maintain_offset" ), listAttribute[2]._key );
-    SW_EXPECT_TRUE( listAttribute[2]._kind == RigNodeAttributeKind::Text );
+    SW_EXPECT_TRUE( listAttribute[2]._type == RigNodeAttributeType::Text );
 
     // 가중치는 노드 표가 고친다 — 칸 목록에 없다.
     RigSaveParams::collectNodeAttributes( getRigNodeRegistry(), kAuthoringRigText, "authoring.rig.xml", hashed_string( "Shrink" ), listAttribute );

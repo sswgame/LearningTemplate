@@ -185,7 +185,7 @@ namespace sw
     } // namespace
 
     MaterialCache::MaterialCache()
-        : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
+        : AssetCacheBase{ CacheTracking::counted( kAssetTypeName ) }
         , _impl{ make_unique<Impl>() }
     {
     }

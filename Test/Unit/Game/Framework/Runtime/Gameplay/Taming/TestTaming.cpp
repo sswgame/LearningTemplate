@@ -50,7 +50,7 @@ namespace
             size_t count = 0;
             for ( const AIStimulus& stimulus : listStimulus )
             {
-                count += stimulus.getKind() == AIStimulusKind::Sight ? 1u : 0u;
+                count += stimulus.getType() == AIStimulusType::Sight ? 1u : 0u;
             }
             return count;
         }

@@ -1,7 +1,7 @@
 /**
  * @file ModSupportSettings.h
  * @brief 게임이 모드에 허락하는 것(콘텐츠 판, 덮어쓸 수 있는 기본 에셋 접두 · 파일)과 바깥 입력의 크기 한계입니다. 게임 팩 데이터(`*.modsupport.xml`)에서 읽는다.
- * @details 정책 값은 코드 표가 아니라 데이터다(데이터 종류 `kDataKind`). 모든 칸이 필수이고 빠지면 읽기가 실패한다(기본값으로 물러나지 않는다).
+ * @details 정책 값은 코드 표가 아니라 데이터다(데이터 종류 `kDataType`). 모든 칸이 필수이고 빠지면 읽기가 실패한다(기본값으로 물러나지 않는다).
  *
  *          <ModSupportSettings contentVersion="0" maxModCount="16" maxManifestBytes="16384" maxPackBytes="67108864" maxEntryCount="2048" maxEntryBytes="16777216" maxUnpackedBytes="268435456" packBlockSize="131072">
  *              <Overridable prefix="dev/game/definitions/gameplay/"/>
@@ -34,7 +34,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr const utf8* kDataKind    = "modsupport";
+        static constexpr const utf8* kDataType    = "modsupport";
         static constexpr const utf8* kRootElement = "ModSupportSettings";
 
         PROPERTY( Required, Min = 0 )

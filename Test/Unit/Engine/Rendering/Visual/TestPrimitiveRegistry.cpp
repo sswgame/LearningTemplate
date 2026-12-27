@@ -71,8 +71,8 @@ SW_TEST_CASE( PrimitiveRegistryTest, BulkBatchRemovalMatchesOneByOneRemoval )
     vector<unique_ptr<MeshInstanceBatch>> listSingleBatch;
     for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
     {
-        listBulkBatch.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, TestPrimitiveRegistryInternal::getEntryCountOf( batchIndex ), ProcessorKind::CPU ) );
-        listSingleBatch.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, TestPrimitiveRegistryInternal::getEntryCountOf( batchIndex ), ProcessorKind::CPU ) );
+        listBulkBatch.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, TestPrimitiveRegistryInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
+        listSingleBatch.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, TestPrimitiveRegistryInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
         bulkRegistry.addInstanceBatch( listBulkBatch.back().get() );
         singleRegistry.addInstanceBatch( listSingleBatch.back().get() );
     }
@@ -199,7 +199,7 @@ SW_TEST_CASE( PrimitiveRegistryTest, ReusedEntrySlotGetsNewSerial )
     vector<unique_ptr<MeshInstanceBatch>> listBatch;
     for ( uint32 batchIndex = 0; batchIndex < 3; ++batchIndex )
     {
-        listBatch.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, 4u, ProcessorKind::CPU ) );
+        listBatch.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, 4u, ProcessorType::CPU ) );
     }
     registry.addInstanceBatch( listBatch[0].get() );
     registry.addInstanceBatch( listBatch[1].get() );
@@ -250,7 +250,7 @@ SW_TEST_CASE( PrimitiveRegistryTest, DirtySlotTrackingMatchesFullReread )
     vector<unique_ptr<MeshInstanceBatch>> listBatch;
     for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
     {
-        listBatch.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, TestPrimitiveRegistryInternal::getEntryCountOf( batchIndex ), ProcessorKind::CPU ) );
+        listBatch.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, TestPrimitiveRegistryInternal::getEntryCountOf( batchIndex ), ProcessorType::CPU ) );
     }
 
     vector<SlotContent> listTracked;

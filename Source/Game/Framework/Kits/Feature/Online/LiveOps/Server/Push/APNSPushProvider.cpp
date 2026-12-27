@@ -74,12 +74,12 @@ namespace sw
 
     PushDeliveryStatus APNSPushProvider::mapStatus( const HTTPClientResponse& response )
     {
-        return PushPayloadUtil::mapDeliveryStatus( response, response.getKind() == HTTPResponseKind::Gone ); // 403(제공자 토큰)과 그 밖의 4xx 는 다시 보내지 않는다
+        return PushPayloadUtil::mapDeliveryStatus( response, response.getType() == HTTPResponseType::Gone ); // 403(제공자 토큰)과 그 밖의 4xx 는 다시 보내지 않는다
     }
 
     Duration APNSPushProvider::computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now )
     {
-        return PushPayloadUtil::computeRetryAfter( response, now, HTTPResponseKind::ServerError, APNSPushProviderInternal::kServerErrorRetry );
+        return PushPayloadUtil::computeRetryAfter( response, now, HTTPResponseType::ServerError, APNSPushProviderInternal::kServerErrorRetry );
     }
 
     Duration APNSPushProvider::ensureProviderToken( UnixMilliseconds now )
@@ -147,7 +147,7 @@ namespace sw
 
     void APNSPushProvider::finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds now )
     {
-        if ( response.getKind() == HTTPResponseKind::Denied )
+        if ( response.getType() == HTTPResponseType::Denied )
         {
             // 제공자 토큰이 거절됐다(만료 · 서명 불일치) — 버려서 다음 배달이 새로 서명하게 한다.
             _providerToken.clear();

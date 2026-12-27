@@ -13,7 +13,7 @@ namespace
     /** @brief 이 파일만 거는 확장점 값입니다. */
     struct DevOnlineTestValue
     {
-        DevFakeProviderKind<int32> _fake{};
+        DevFakeProviderType<int32> _fake{};
 
         static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const DevOnlineTestValue );
     };
@@ -30,23 +30,23 @@ SW_TEST_CASE( DevOnlineExtensionTest, ValueIsVisibleOnlyWhileSubscribed )
     {
         const expected<const DevOnlineTestValue*> missing = Extension::getOrError();
         SW_REQUIRE_FALSE( missing.has_value() );
-        SW_EXPECT_TRUE( missing.error().kind() == ErrorKind::Unsupported );
+        SW_EXPECT_TRUE( missing.error().type() == ErrorType::Unsupported );
         SW_EXPECT_TRUE( missing.error().detail() == "DevOnlineTestValue" );
         SW_EXPECT_NULL( Extension::find() );
-        SW_EXPECT_NULL( Extension::findFakeKind( "fake" ) );
+        SW_EXPECT_NULL( Extension::findFakeType( "fake" ) );
         SW_EXPECT_FALSE( Extension::isRegistered() );
     };
     expectEmpty();
 
     DevOnlineTestValue value;
-    value._fake._pKind        = "fake";
+    value._fake._pType        = "fake";
     Subscription subscription = Extension::subscribe( &value );
     SW_EXPECT_TRUE( Extension::isRegistered() );
     const expected<const DevOnlineTestValue*> found = Extension::getOrError();
     SW_REQUIRE_TRUE( found.has_value() );
     SW_EXPECT_TRUE( *found == &value );
-    SW_EXPECT_TRUE( Extension::findFakeKind( "fake" ) == &value._fake );
-    SW_EXPECT_NULL( Extension::findFakeKind( "other" ) );
+    SW_EXPECT_TRUE( Extension::findFakeType( "fake" ) == &value._fake );
+    SW_EXPECT_NULL( Extension::findFakeType( "other" ) );
 
     subscription.reset();
     expectEmpty();

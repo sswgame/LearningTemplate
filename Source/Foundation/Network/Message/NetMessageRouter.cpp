@@ -33,10 +33,10 @@ namespace sw
         : _listHandler{}
         , _listNewHandler{}
         , _handlerVisitDepth{ 0 }
-        , _arrKind{}
+        , _arrType{}
         , _listPollCount{}
-        , _limitedKindCount{ 0 }
-        , _kindStats{}
+        , _limitedTypeCount{ 0 }
+        , _typeStats{}
         , _inbound{}
         , _malformedCount{}
         , _unclaimedNotificationCount{ 0 }
@@ -66,23 +66,23 @@ namespace sw
         }
         // 이미 단 처리기를 다시 달면 자기가 맡은 종류와 겹쳐 아래에서 거절된다. 종류를 맡지 않는(사건만 받는) 처리기는 등록마다 항목 하나 · 구독 하나다.
         const uint8  rangeBase    = pHandler->getMessageRangeBase();
-        const uint16 kindMask     = pHandler->getMessageKindMask();
-        const uint16 notifiedMask = pHandler->getNotifiedKindMask();
+        const uint16 typeMask     = pHandler->getMessageTypeMask();
+        const uint16 notifiedMask = pHandler->getNotifiedTypeMask();
         // 방향을 적지 않은 종류는 받지 않는다 — 어느 역할이 받아도 되는지 모르면 반대 방향을 거를 수 없다(폴백 없음).
-        const uint16 missingDirectionMask = static_cast<uint16>( kindMask & ~pHandler->getMessageDirectionMask().getDeclaredMask() );
+        const uint16 missingDirectionMask = static_cast<uint16>( typeMask & ~pHandler->getMessageDirectionMask().getDeclaredMask() );
         if ( missingDirectionMask != 0 )
         {
-            SW_LOG_ERROR_ID( "Net.RouterKindWithoutDirection", "NetMessageRouter: range 0x%02x kinds (mask 0x%04x) have no declared direction - the handler is refused (declare each message ToServer, ToClient or Both)",
+            SW_LOG_ERROR_ID( "Net.RouterTypeWithoutDirection", "NetMessageRouter: range 0x%02x kinds (mask 0x%04x) have no declared direction - the handler is refused (declare each message ToServer, ToClient or Both)",
                              static_cast<int32>( rangeBase ), static_cast<int32>( missingDirectionMask ) );
             return Subscription{};
         }
         // 서버로 갈 수 있는 종류는 상한이 있어야 한다 — 없으면 한 클라이언트가 틱 하나에 시킬 수 있는 일이 무한이다(폴백 없음).
-        const uint16 toServerMask = static_cast<uint16>( kindMask & pHandler->getMessageDirectionMask()._toServerMask );
+        const uint16 toServerMask = static_cast<uint16>( typeMask & pHandler->getMessageDirectionMask()._toServerMask );
         for ( int32 offset = 0; offset < NetMessageRange::kSize; ++offset )
         {
             if ( ( ( toServerMask >> offset ) & 1u ) == 0 || pHandler->getMaxPerPoll( static_cast<uint8>( rangeBase + offset ) ) != 0 )
                 continue;
-            SW_LOG_ERROR_ID( "Net.RouterKindWithoutLimit", "NetMessageRouter: message kind 0x%02x travels to the server without a request limit - the handler is refused (declare it with NetLimitedMessageDesc)",
+            SW_LOG_ERROR_ID( "Net.RouterTypeWithoutLimit", "NetMessageRouter: message kind 0x%02x travels to the server without a request limit - the handler is refused (declare it with NetLimitedMessageDesc)",
                              static_cast<int32>( rangeBase ) + offset );
             return Subscription{};
         }
@@ -98,29 +98,29 @@ namespace sw
         }
         for ( int32 offset = 0; offset < NetMessageRange::kSize; ++offset )
         {
-            const int32 kind        = static_cast<int32>( rangeBase ) + offset;
-            const bool  bRouterKind = NetMessageRange::isRouterKind( kind ) && ( ( ( kindMask | notifiedMask ) >> offset ) & 1u ) != 0;
-            if ( bRouterKind )
+            const int32 type        = static_cast<int32>( rangeBase ) + offset;
+            const bool  bRouterType = NetMessageRange::isRouterType( type ) && ( ( ( typeMask | notifiedMask ) >> offset ) & 1u ) != 0;
+            if ( bRouterType )
             {
-                SW_LOG_ERROR_ID( "Net.RouterKindReserved", "NetMessageRouter: message kind 0x%02x belongs to the router - the new handler is refused", kind );
+                SW_LOG_ERROR_ID( "Net.RouterTypeReserved", "NetMessageRouter: message kind 0x%02x belongs to the router - the new handler is refused", type );
                 return Subscription{};
             }
-            const bool bClaimed = ( ( kindMask >> offset ) & 1u ) != 0 && kind < kKindCount && _arrKind[kind]._pHandler != nullptr;
+            const bool bClaimed = ( ( typeMask >> offset ) & 1u ) != 0 && type < kTypeCount && _arrType[type]._pHandler != nullptr;
             if ( bClaimed )
             {
-                SW_LOG_ERROR_ID( "Net.RouterKindClaimed", "NetMessageRouter: message kind 0x%02x is already claimed - the new handler is refused (give it its own range or a disjoint kind mask)", kind );
+                SW_LOG_ERROR_ID( "Net.RouterTypeClaimed", "NetMessageRouter: message kind 0x%02x is already claimed - the new handler is refused (give it its own range or a disjoint kind mask)", type );
                 return Subscription{};
             }
-            const bool bNotificationClaimed = ( ( notifiedMask >> offset ) & 1u ) != 0 && kind < kKindCount && _arrKind[kind]._pNotificationHandler != nullptr;
+            const bool bNotificationClaimed = ( ( notifiedMask >> offset ) & 1u ) != 0 && type < kTypeCount && _arrType[type]._pNotificationHandler != nullptr;
             if ( bNotificationClaimed )
             {
-                SW_LOG_ERROR_ID( "Net.RouterNotificationKindClaimed", "NetMessageRouter: delivery notices of message kind 0x%02x are already claimed - the new handler is refused", kind );
+                SW_LOG_ERROR_ID( "Net.RouterNotificationTypeClaimed", "NetMessageRouter: delivery notices of message kind 0x%02x are already claimed - the new handler is refused", type );
                 return Subscription{};
             }
         }
         _listHandler.push_back( pHandler );
         _listNewHandler.push_back( pHandler );
-        rebuildKindTable();
+        rebuildTypeTable();
         _bWireVersionsChanged = SW_TRUE;
         return _subscriptions.issue( pHandler );
     }
@@ -133,7 +133,7 @@ namespace sw
         else
             _listHandler.clear();
         _listNewHandler.clear();
-        rebuildKindTable();
+        rebuildTypeTable();
         _mapPeerWireVersion.clear();
         _mapPresenceCount.clear();
         _listRejectedConnection.clear();
@@ -164,7 +164,7 @@ namespace sw
             VectorUtil::removeSingle( _listHandler, pHandler );
         }
         VectorUtil::removeSingle( _listNewHandler, pHandler );
-        rebuildKindTable();
+        rebuildTypeTable();
     }
 
     template <typename Visitor>
@@ -219,20 +219,20 @@ namespace sw
         if ( listOwn.empty() )
             return;
         NetMessageWriter messageWriter;
-        BitWriter&       writer = messageWriter.begin( NetMessageRange::kRouterWireVersionKind );
+        BitWriter&       writer = messageWriter.begin( NetMessageRange::kRouterWireVersionType );
         writer.writeVarUint( listOwn.size() );
         for ( const PeerWireVersion& entry : listOwn )
         {
             writer.writeBits( entry._rangeBase, 8 );
             writer.writeUint32( entry._wireVersion );
         }
-        (void)messageWriter.sendRaw( peers, NetMessageRouterInternal::makeAnnounceTarget( connectionID ), NetChannelKind::ReliableOrdered ); // 보낼 곳이 없으면 연결이 열릴 때 다시 보낸다
+        (void)messageWriter.sendRaw( peers, NetMessageRouterInternal::makeAnnounceTarget( connectionID ), NetChannelType::ReliableOrdered ); // 보낼 곳이 없으면 연결이 열릴 때 다시 보낸다
     }
 
     void NetMessageRouter::receiveWireVersions( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size )
     {
-        // 영역은 모두 해서 kKindCount / kSize 개다 — 그보다 많은 알림은 깨진 것이다(상대가 보낸 수를 믿고 할당하지 않는다).
-        constexpr uint64        kMaxRangeCount = static_cast<uint64>( kKindCount / NetMessageRange::kSize );
+        // 영역은 모두 해서 kTypeCount / kSize 개다 — 그보다 많은 알림은 깨진 것이다(상대가 보낸 수를 믿고 할당하지 않는다).
+        constexpr uint64        kMaxRangeCount = static_cast<uint64>( kTypeCount / NetMessageRange::kSize );
         BitReader               body( pData + 1, size - 1 );
         const uint64            count = body.readVarUint();
         vector<PeerWireVersion> listPeer;
@@ -359,8 +359,8 @@ namespace sw
         if ( peers.getConnectedCount() == 0 )
             return; // 붙으면 서버의 알림을 받고 다시 정한다
         NetMessageWriter messageWriter;
-        messageWriter.begin( NetMessageRange::kRouterPresenceKind ).writeBits( _worldGeneration, 8 );
-        (void)messageWriter.sendRaw( peers, NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered ); // 닫히는 중이면 알릴 곳이 없다
+        messageWriter.begin( NetMessageRange::kRouterPresenceType ).writeBits( _worldGeneration, 8 );
+        (void)messageWriter.sendRaw( peers, NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ); // 닫히는 중이면 알릴 곳이 없다
     }
 
     void NetMessageRouter::receivePresence( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size )
@@ -397,10 +397,10 @@ namespace sw
     void NetMessageRouter::sendWorldGeneration( INetPeers& peers, int32 connectionID ) const
     {
         NetMessageWriter messageWriter;
-        BitWriter&       body = messageWriter.begin( NetMessageRange::kRouterWorldKind );
+        BitWriter&       body = messageWriter.begin( NetMessageRange::kRouterWorldType );
         body.writeBits( _announcedGeneration, 8 );
         body.writeVarUint( _worldSceneID );
-        (void)messageWriter.sendRaw( peers, NetMessageRouterInternal::makeAnnounceTarget( connectionID ), NetChannelKind::ReliableOrdered ); // 보낼 곳이 없으면 연결이 열릴 때 보낸다
+        (void)messageWriter.sendRaw( peers, NetMessageRouterInternal::makeAnnounceTarget( connectionID ), NetChannelType::ReliableOrdered ); // 보낼 곳이 없으면 연결이 열릴 때 보낸다
     }
 
     void NetMessageRouter::receiveWorldGeneration( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size )
@@ -423,10 +423,10 @@ namespace sw
         updateClientWorld( peers );
     }
 
-    void NetMessageRouter::rejectMalformed( INetPeers& peers, int32 connectionID, uint8 kind )
+    void NetMessageRouter::rejectMalformed( INetPeers& peers, int32 connectionID, uint8 type )
     {
         _malformedCount.add();
-        SW_LOG_WARNING_ONCE_ID( "Net.RouterMessageMalformed", "NetMessageRouter: connection %# sent a broken router message of kind 0x%02x - disconnecting it", connectionID, static_cast<int32>( kind ) );
+        SW_LOG_WARNING_ONCE_ID( "Net.RouterMessageMalformed", "NetMessageRouter: connection %# sent a broken router message of kind 0x%02x - disconnecting it", connectionID, static_cast<int32>( type ) );
         peers.disconnect( connectionID, NetLinger::none() );
         _listRejectedConnection.push_back( connectionID );
     }
@@ -442,10 +442,10 @@ namespace sw
         if ( peers.getConnectedCount() == 0 )
             return;
         NetMessageWriter messageWriter;
-        BitWriter&       body = messageWriter.begin( NetMessageRange::kRouterClockKind );
+        BitWriter&       body = messageWriter.begin( NetMessageRange::kRouterClockType );
         body.writeBits( _worldGeneration, 8 );
         body.writeVarUint( _worldClock.getWholeTick() );
-        (void)messageWriter.sendRaw( peers, NetSendTarget::all(), NetChannelKind::Unreliable ); // 잃어도 다음 것이 더 새 시각이다
+        (void)messageWriter.sendRaw( peers, NetSendTarget::all(), NetChannelType::Unreliable ); // 잃어도 다음 것이 더 새 시각이다
     }
 
     void NetMessageRouter::receiveWorldClock( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size )
@@ -536,17 +536,17 @@ namespace sw
         SW_LOG_WARNING_ONCE_ID( "Net.RouterDeliveryFailed", "NetMessageRouter: a held message of kind 0x%02x (key %#) from connection %# was not delivered (reason %#)", static_cast<int32>( held._buffer.data()[0] ), held._key,
                                 held._connectionID, static_cast<int32>( reason ) );
         NetMessageWriter messageWriter;
-        BitWriter&       writer = messageWriter.begin( NetMessageRange::kRouterDeliveryFailedKind );
+        BitWriter&       writer = messageWriter.begin( NetMessageRange::kRouterDeliveryFailedType );
         writer.writeBits( held._buffer.data()[0], 8 );
         writer.writeBits( static_cast<uint32>( reason ), 2 );
         writer.writeVarUint( held._key );
-        (void)messageWriter.sendRaw( peers, NetSendTarget::connection( held._connectionID ), NetChannelKind::ReliableOrdered ); // 닫히는 중이면 알릴 곳이 없다
+        (void)messageWriter.sendRaw( peers, NetSendTarget::connection( held._connectionID ), NetChannelType::ReliableOrdered ); // 닫히는 중이면 알릴 곳이 없다
     }
 
     void NetMessageRouter::receiveDeliveryFailed( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size )
     {
         BitReader    body( pData + 1, size - 1 );
-        const uint8  kind   = static_cast<uint8>( body.readBits( 8 ) );
+        const uint8  type   = static_cast<uint8>( body.readBits( 8 ) );
         const uint32 reason = body.readBits( 2 );
         const uint64 key    = body.readVarUint();
         if ( body.hasFailed() || reason > static_cast<uint32>( NetDeliveryFailure::WorldChanged ) )
@@ -554,10 +554,10 @@ namespace sw
             rejectMalformed( peers, connectionID, pData[0] );
             return;
         }
-        forEachHandler( [connectionID, kind, key, reason]( INetMessageHandler& handler )
+        forEachHandler( [connectionID, type, key, reason]( INetMessageHandler& handler )
         {
-            if ( NetMessageRange::isInRange( kind, handler.getMessageRangeBase() ) )
-                handler.onMessageDeliveryFailed( connectionID, kind, key, static_cast<NetDeliveryFailure>( reason ) );
+            if ( NetMessageRange::isInRange( type, handler.getMessageRangeBase() ) )
+                handler.onMessageDeliveryFailed( connectionID, type, key, static_cast<NetDeliveryFailure>( reason ) );
         } );
     }
 
@@ -565,7 +565,7 @@ namespace sw
     {
         const NetMessageContext   context{ pData, message._size, message._connectionID, message._channel, message._size > 0 ? pData[0] : uint8{ 0 } };
         const bool                bReliable = isReliable( message._channel );
-        INetMessageHandler* const pHandler  = message._size > 0 ? _arrKind[pData[0]]._pHandler : nullptr;
+        INetMessageHandler* const pHandler  = message._size > 0 ? _arrType[pData[0]]._pHandler : nullptr;
         if ( pHandler == nullptr )
         {
             // 엔진 영역(부하 메시지 등)은 처리기 없이 버리는 종류가 있다. 비신뢰는 늦으면 쓸모가 없다.
@@ -630,7 +630,7 @@ namespace sw
         const uint32 sessionSerial = _sessionSerial;
         for ( HeldMessage& held : listRetry )
         {
-            INetMessageHandler* const pHandler = _arrKind[held._buffer.data()[0]]._pHandler;
+            INetMessageHandler* const pHandler = _arrType[held._buffer.data()[0]]._pHandler;
             const bool                bExpired = now >= held._deadline;
             NetHandleResult           result   = NetHandleResult::NotReady;
             if ( pHandler != nullptr )
@@ -694,49 +694,49 @@ namespace sw
         return false;
     }
 
-    void NetMessageRouter::rebuildKindTable()
+    void NetMessageRouter::rebuildTypeTable()
     {
-        std::fill( std::begin( _arrKind ), std::end( _arrKind ), KindEntry{} );
-        _limitedKindCount = 0;
+        std::fill( std::begin( _arrType ), std::end( _arrType ), TypeEntry{} );
+        _limitedTypeCount = 0;
         _listPollCount.clear();
         std::as_const( *this ).forEachHandler( [this]( INetMessageHandler& handler )
         {
             INetMessageHandler* const     pHandler      = &handler;
             const uint8                   rangeBase     = pHandler->getMessageRangeBase();
-            const uint16                  kindMask      = pHandler->getMessageKindMask();
-            const uint16                  notifiedMask  = pHandler->getNotifiedKindMask();
+            const uint16                  typeMask      = pHandler->getMessageTypeMask();
+            const uint16                  notifiedMask  = pHandler->getNotifiedTypeMask();
             const NetMessageDirectionMask directionMask = pHandler->getMessageDirectionMask();
             for ( int32 offset = 0; offset < NetMessageRange::kSize; ++offset )
             {
-                const int32 kind = static_cast<int32>( rangeBase ) + offset;
-                if ( kind >= kKindCount )
+                const int32 type = static_cast<int32>( rangeBase ) + offset;
+                if ( type >= kTypeCount )
                     break;
-                KindEntry& entry             = _arrKind[kind];
-                const bool bNotificationKind = ( ( notifiedMask >> offset ) & 1u ) != 0;
-                if ( bNotificationKind && entry._pNotificationHandler == nullptr )
+                TypeEntry& entry             = _arrType[type];
+                const bool bNotificationType = ( ( notifiedMask >> offset ) & 1u ) != 0;
+                if ( bNotificationType && entry._pNotificationHandler == nullptr )
                     entry._pNotificationHandler = pHandler; // 겹침은 등록 때 거절했다
-                if ( ( ( kindMask >> offset ) & 1u ) == 0 )
+                if ( ( ( typeMask >> offset ) & 1u ) == 0 )
                     continue;
                 if ( entry._pHandler != nullptr )
                 {
-                    SW_LOG_ERROR_ID( "Net.RouterKindClaimedTwice", "NetMessageRouter: message kind 0x%02x is claimed by two handlers - the first one keeps it", kind );
+                    SW_LOG_ERROR_ID( "Net.RouterTypeClaimedTwice", "NetMessageRouter: message kind 0x%02x is claimed by two handlers - the first one keeps it", type );
                     continue;
                 }
                 entry._pHandler         = pHandler;
                 entry._bToServer        = ( ( directionMask._toServerMask >> offset ) & 1u ) != 0 ? SW_TRUE : SW_FALSE;
                 entry._bToClient        = ( ( directionMask._toClientMask >> offset ) & 1u ) != 0 ? SW_TRUE : SW_FALSE;
-                const uint32 maxPerPoll = pHandler->getMaxPerPoll( static_cast<uint8>( kind ) );
+                const uint32 maxPerPoll = pHandler->getMaxPerPoll( static_cast<uint8>( type ) );
                 if ( maxPerPoll == 0 )
                     continue;
                 entry._maxPerPoll = static_cast<uint16>( MathUtil::min( maxPerPoll, uint32{ 0xFFFF } ) );
-                entry._limitIndex = static_cast<uint8>( _limitedKindCount++ );
+                entry._limitIndex = static_cast<uint8>( _limitedTypeCount++ );
             }
         } );
     }
 
     void NetMessageRouter::dispatchNotification( const NetDeliveryNotification& notification )
     {
-        INetMessageHandler* pHandler = _arrKind[notification._kind]._pNotificationHandler;
+        INetMessageHandler* pHandler = _arrType[notification._type]._pNotificationHandler;
         if ( pHandler != nullptr )
         {
             pHandler->onDeliveryNotification( notification );
@@ -744,23 +744,23 @@ namespace sw
         }
         if ( _unclaimedNotificationCount == 0 )
         {
-            SW_LOG_ERROR_ID( "Net.RouterUnclaimedNotification", "NetMessageRouter: a delivery notice of message kind 0x%02x has no handler - the sender did not register (getNotifiedKindMask); further ones are only counted",
-                             static_cast<int32>( notification._kind ) );
+            SW_LOG_ERROR_ID( "Net.RouterUnclaimedNotification", "NetMessageRouter: a delivery notice of message kind 0x%02x has no handler - the sender did not register (getNotifiedTypeMask); further ones are only counted",
+                             static_cast<int32>( notification._type ) );
         }
         ++_unclaimedNotificationCount;
     }
 
-    bool NetMessageRouter::isInboundAllowed( uint8 kind, NetPeerRole role ) const
+    bool NetMessageRouter::isInboundAllowed( uint8 type, NetPeerRole role ) const
     {
-        const KindEntry& entry = _arrKind[kind];
+        const TypeEntry& entry = _arrType[type];
         return ( role == NetPeerRole::Server ? entry._bToServer : entry._bToClient ) != SW_FALSE;
     }
 
-    void NetMessageRouter::rejectWrongDirection( INetPeers& peers, int32 connectionID, uint8 kind, NetPeerRole role )
+    void NetMessageRouter::rejectWrongDirection( INetPeers& peers, int32 connectionID, uint8 type, NetPeerRole role )
     {
         _malformedCount.add();
         SW_LOG_WARNING_ONCE_ID( "Net.RouterWrongDirection", "NetMessageRouter: connection %# sent message kind 0x%02x that does not travel toward the %# - disconnecting it", connectionID,
-                                static_cast<int32>( kind ), role == NetPeerRole::Server ? "server" : "client" );
+                                static_cast<int32>( type ), role == NetPeerRole::Server ? "server" : "client" );
         peers.disconnect( connectionID, NetLinger::none() );
         _listRejectedConnection.push_back( connectionID );
     }
@@ -769,23 +769,23 @@ namespace sw
     static_assert( NetRequestLimit::kCommand >= static_cast<uint32>( NetConnection::kReliableWindow ) && NetRequestLimit::kPerTick >= NetRequestLimit::kCommand &&
                    NetRequestLimit::kBurst >= NetRequestLimit::kPerTick && NetMessageRouter::kMissingHandlerMaxPerPoll == NetRequestLimit::kCommand );
 
-    bool NetMessageRouter::countOverLimit( int32 connectionID, uint8 kind, NetChannelKind channel )
+    bool NetMessageRouter::countOverLimit( int32 connectionID, uint8 type, NetChannelType channel )
     {
         const bool bReliable = isReliable( channel );
         // 처리기 없는 종류도 서버는 거절하지 않고 미룬다(유니티 NGO 의 DeferredMessageManager 처럼). 서버도 씬을 다시 여는 동안 처리기가 빈다.
         // 언리얼처럼 모르는 것을 받자마자 끊으면 그 틈에 정상 클라이언트가 끊긴다. 대신 보류 줄로 시킬 수 있는 일에 요청 상한을 건다.
-        const bool bMissingHandler = bReliable && _arrKind[kind]._pHandler == nullptr && kind >= NetMessageRange::kFramework;
+        const bool bMissingHandler = bReliable && _arrType[type]._pHandler == nullptr && type >= NetMessageRange::kFramework;
         // 라우터 종류(판 · 들고 남 · 전달 실패 알림)는 채널과 무관하게 센다 — 비신뢰로 몰아 보내면 알림마다 판 비교 · 처리기 순회를 시켰다.
-        const bool   bRouterKind = NetMessageRange::isRouterKind( kind );
-        const uint32 maxPerPoll  = bMissingHandler || bRouterKind ? kMissingHandlerMaxPerPoll : _arrKind[kind]._maxPerPoll;
+        const bool   bRouterType = NetMessageRange::isRouterType( type );
+        const uint32 maxPerPoll  = bMissingHandler || bRouterType ? kMissingHandlerMaxPerPoll : _arrType[type]._maxPerPoll;
         if ( maxPerPoll == 0 || connectionID < 0 )
             return false;
-        const size_t stride = static_cast<size_t>( _limitedKindCount ) + 2; // 끝 두 칸이 처리기 없는 종류 · 라우터 종류다
-        size_t       slot   = _arrKind[kind]._limitIndex;
+        const size_t stride = static_cast<size_t>( _limitedTypeCount ) + 2; // 끝 두 칸이 처리기 없는 종류 · 라우터 종류다
+        size_t       slot   = _arrType[type]._limitIndex;
         if ( bMissingHandler )
-            slot = static_cast<size_t>( _limitedKindCount );
-        else if ( bRouterKind )
-            slot = static_cast<size_t>( _limitedKindCount ) + 1;
+            slot = static_cast<size_t>( _limitedTypeCount );
+        else if ( bRouterType )
+            slot = static_cast<size_t>( _limitedTypeCount ) + 1;
         const size_t index = static_cast<size_t>( connectionID ) * stride + slot;
         if ( index >= _listPollCount.size() )
             _listPollCount.resize( ( static_cast<size_t>( connectionID ) + 1 ) * stride, uint16{ 0 } );
@@ -795,15 +795,15 @@ namespace sw
         return false;
     }
 
-    void NetMessageRouter::rejectOverLimit( INetPeers& peers, int32 connectionID, uint8 kind, NetChannelKind channel )
+    void NetMessageRouter::rejectOverLimit( INetPeers& peers, int32 connectionID, uint8 type, NetChannelType channel )
     {
         _overLimitCount.add();
         const bool bReliable = isReliable( channel );
         if ( bReliable == false )
             return; // 잃어도 되는 것이다 — 로그도 남기지 않는다(요청으로 로그를 채울 수 있다)
-        const uint32 maxPerPoll = _arrKind[kind]._pHandler == nullptr ? kMissingHandlerMaxPerPoll : static_cast<uint32>( _arrKind[kind]._maxPerPoll );
+        const uint32 maxPerPoll = _arrType[type]._pHandler == nullptr ? kMissingHandlerMaxPerPoll : static_cast<uint32>( _arrType[type]._maxPerPoll );
         SW_LOG_WARNING_ID( "Net.RouterRequestLimit", "NetMessageRouter: connection %# sent more than %# reliable messages of kind 0x%02x in one poll - disconnecting it", connectionID,
-                           static_cast<int32>( maxPerPoll ), static_cast<int32>( kind ) );
+                           static_cast<int32>( maxPerPoll ), static_cast<int32>( type ) );
         peers.disconnect( connectionID, NetLinger::none() );
         _listRejectedConnection.push_back( connectionID );
     }
@@ -812,7 +812,7 @@ namespace sw
     {
         if ( pData == nullptr || size <= 0 )
             return NetHandleResult::NotMine;
-        INetMessageHandler* pHandler = _arrKind[pData[0]]._pHandler;
+        INetMessageHandler* pHandler = _arrType[pData[0]]._pHandler;
         if ( pHandler == nullptr )
             return NetHandleResult::NotMine;
         if ( isInboundAllowed( pData[0], role ) == false )
@@ -837,7 +837,7 @@ namespace sw
     {
         forEachHandler( [&event]( INetMessageHandler& handler )
         {
-            if ( event._kind == NetEndpointEvent::Kind::Connected )
+            if ( event._type == NetEndpointEvent::Type::Connected )
                 handler.onConnectionOpened( event._connectionID );
             else
                 handler.onConnectionClosed( event._connectionID, event._reason );
@@ -864,11 +864,11 @@ namespace sw
                 setWorldGeneration( peers, 0 );
             }
             // 월드 세대는 처리기가 열림 사건에서 보내는 첫 메시지보다 먼저 닿는다(같은 신뢰 순서 채널).
-            const bool bTellWorld = event._kind == NetEndpointEvent::Kind::Connected && role == NetPeerRole::Server && _announcedGeneration != 0;
+            const bool bTellWorld = event._type == NetEndpointEvent::Type::Connected && role == NetPeerRole::Server && _announcedGeneration != 0;
             if ( bTellWorld )
                 sendWorldGeneration( peers, event._connectionID );
             dispatchEvent( event );
-            if ( event._kind == NetEndpointEvent::Kind::Connected )
+            if ( event._type == NetEndpointEvent::Type::Connected )
             {
                 _mapPeerWireVersion.erase( event._connectionID ); // 같은 연결 ID 를 다음 연결이 다시 쓴다
                 sendWireVersions( peers, event._connectionID );
@@ -908,43 +908,43 @@ namespace sw
             if ( _sessionSerial != sessionSerial )
                 break;
             const uint8* pData = _inbound._bytes.data() + message._offset;
-            _kindStats.add( pData, message._size );
+            _typeStats.add( pData, message._size );
             if ( VectorUtil::contains( _listRejectedConnection, message._connectionID ) )
                 continue; // 판이 달라 끊은 연결이다 — 다른 표로 읽지 않는다
             // 라우터가 스스로 읽는 종류도 poll 당 상한 안에서만 읽는다(아래 처리기 종류의 상한보다 먼저 처리되므로 따로 센다).
-            const bool bRouterKind  = message._size > 0 && NetMessageRange::isRouterKind( pData[0] );
-            const bool bCountRouter = bRouterKind && role == NetPeerRole::Server;
+            const bool bRouterType  = message._size > 0 && NetMessageRange::isRouterType( pData[0] );
+            const bool bCountRouter = bRouterType && role == NetPeerRole::Server;
             if ( bCountRouter && countOverLimit( message._connectionID, pData[0], message._channel ) )
             {
                 rejectOverLimit( peers, message._connectionID, pData[0], message._channel );
                 continue;
             }
-            if ( message._size > 0 && pData[0] == NetMessageRange::kRouterWireVersionKind )
+            if ( message._size > 0 && pData[0] == NetMessageRange::kRouterWireVersionType )
             {
                 receiveWireVersions( peers, message._connectionID, pData, message._size );
                 continue;
             }
-            if ( message._size > 0 && pData[0] == NetMessageRange::kRouterWorldKind )
+            if ( message._size > 0 && pData[0] == NetMessageRange::kRouterWorldType )
             {
                 receiveWorldGeneration( peers, message._connectionID, pData, message._size );
                 continue;
             }
-            if ( message._size > 0 && pData[0] == NetMessageRange::kRouterPresenceKind )
+            if ( message._size > 0 && pData[0] == NetMessageRange::kRouterPresenceType )
             {
                 receivePresence( peers, message._connectionID, pData, message._size );
                 continue;
             }
-            if ( message._size > 0 && pData[0] == NetMessageRange::kRouterClockKind )
+            if ( message._size > 0 && pData[0] == NetMessageRange::kRouterClockType )
             {
                 receiveWorldClock( peers, message._connectionID, pData, message._size );
                 continue;
             }
-            if ( message._size > 0 && pData[0] == NetMessageRange::kRouterDeliveryFailedKind )
+            if ( message._size > 0 && pData[0] == NetMessageRange::kRouterDeliveryFailedType )
             {
                 receiveDeliveryFailed( peers, message._connectionID, pData, message._size );
                 continue;
             }
-            const bool bWrongDirection = message._size > 0 && _arrKind[pData[0]]._pHandler != nullptr && isInboundAllowed( pData[0], role ) == false;
+            const bool bWrongDirection = message._size > 0 && _arrType[pData[0]]._pHandler != nullptr && isInboundAllowed( pData[0], role ) == false;
             if ( bWrongDirection )
             {
                 rejectWrongDirection( peers, message._connectionID, pData[0], role );

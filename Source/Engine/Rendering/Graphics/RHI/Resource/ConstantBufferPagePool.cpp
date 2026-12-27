@@ -23,7 +23,7 @@ namespace sw
             static RHIBufferHandle createConstantPage( IRHIDevice& device, const RHIResourceCreateKey& key, uint32 byteSize )
             {
                 RHIBufferDesc pageDesc{};
-                pageDesc._kind      = RHIBufferKind::ConstantPage;
+                pageDesc._type      = RHIBufferType::ConstantPage;
                 pageDesc._sizeBytes = byteSize;
                 return device.createBuffer( key, pageDesc );
             }

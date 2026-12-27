@@ -63,7 +63,7 @@ namespace sw
                 if ( pPending == nullptr )
                 {
                     AutomationLoadSceneParams firstParams = step.readValidatedProperties<AutomationLoadSceneParams>();
-                    TaskFuture<SceneHandle>   future      = engine::getSubsystem<SceneSubsystem>().loadSceneAsync( firstParams._path.get(), SceneLoadKind::Travel );
+                    TaskFuture<SceneHandle>   future      = engine::getSubsystem<SceneSubsystem>().loadSceneAsync( firstParams._path.get(), SceneLoadType::Travel );
                     if ( future.isValid() == false )
                     {
                         context.recordFailure( step, "the scene load could not be requested" );
@@ -78,7 +78,7 @@ namespace sw
                     // 로드가 실패로 끝났다 — 시한까지 붙잡지 않고 시작 씬 로드(`AutomationRunner::holdForStartScene`)처럼 바로 끝낸다. 포기가 상태(pPending)를 지운다.
                     StringBuilder<constant::buffer::kMax1024> reason;
                     reason.appendFormat( "the scene '%#' failed to load (see the log)", params._path.get() );
-                    context.giveUpWait( step, AutomationFailureKind::LoadError, params._path.get(), reason.view() );
+                    context.giveUpWait( step, AutomationFailureType::LoadError, params._path.get(), reason.view() );
                     return AutomationStepReadiness::Skip;
                 }
                 const bool bLoaded = progress == SceneLoadProgress::Active;

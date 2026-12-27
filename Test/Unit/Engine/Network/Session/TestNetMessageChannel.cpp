@@ -19,18 +19,18 @@ using namespace sw;
 
 namespace
 {
-    enum class NetMessageChannelTestKind : uint8
+    enum class NetMessageChannelTestType : uint8
     {
         Pawn    = 1,
         Enemy   = 2,
         Other   = 3,
         Gimmick = 255,
     };
-    using NetMessageChannelTestTypes    = NetObjectTypeTable<NetMessageChannelTestKind, NetMessageChannelTestKind::Pawn, NetMessageChannelTestKind::Enemy, NetMessageChannelTestKind::Gimmick>;
-    using NetMessageChannelOtherTypes   = NetObjectTypeTable<NetMessageChannelTestKind, NetMessageChannelTestKind::Other>;
-    using NetMessageChannelOverlapTypes = NetObjectTypeTable<NetMessageChannelTestKind, NetMessageChannelTestKind::Other, NetMessageChannelTestKind::Enemy>;
+    using NetMessageChannelTestTypes    = NetObjectTypeTable<NetMessageChannelTestType, NetMessageChannelTestType::Pawn, NetMessageChannelTestType::Enemy, NetMessageChannelTestType::Gimmick>;
+    using NetMessageChannelOtherTypes   = NetObjectTypeTable<NetMessageChannelTestType, NetMessageChannelTestType::Other>;
+    using NetMessageChannelOverlapTypes = NetObjectTypeTable<NetMessageChannelTestType, NetMessageChannelTestType::Other, NetMessageChannelTestType::Enemy>;
 
-    constexpr NetObjectTypeID kPawnTypeForTest = NetMessageChannelTestTypes::get<NetMessageChannelTestKind::Pawn>();
+    constexpr NetObjectTypeID kPawnTypeForTest = NetMessageChannelTestTypes::get<NetMessageChannelTestType::Pawn>();
 
     // 표 하나 안의 겹침 · 0 · 256 이상은 표를 쓰는 순간 static_assert 로 멈추므로 여기서는 판정 함수를 직접 본다.
     constexpr uint32 kArrDistinct[]  = { 1, 2, 255 };
@@ -64,31 +64,31 @@ namespace
     static_assert( kArrDisjointRange[0].contains( 9 ) && kArrDisjointRange[0].contains( 10 ) == false && kArrDisjointRange[1].getCount() == 10 );
 
     // 채널 메시지 종류는 같은 표 틀(`NetIDTable`)을 정책만 바꿔 쓴다. 게임 영역(0xD0 ~ 0xFF) 밖이나 겹친 번호는 표를 쓰는 순간 멈춘다:
-    //     enum class BadKind : uint8 { A = 0xD0, B = 0xD0, C = 0x40 };
-    //     using BadKinds = NetMessageKindTable<BadKind, BadKind::A, BadKind::B>; // static_assert: 번호가 겹치거나 정책 범위 밖이다
-    //     using MMOKinds = NetMessageKindTable<BadKind, BadKind::C>;             // static_assert: 키트 영역(0x40)은 게임 영역 밖이다
+    //     enum class BadType : uint8 { A = 0xD0, B = 0xD0, C = 0x40 };
+    //     using BadTypes = NetMessageTypeTable<BadType, BadType::A, BadType::B>; // static_assert: 번호가 겹치거나 정책 범위 밖이다
+    //     using MMOTypes = NetMessageTypeTable<BadType, BadType::C>;             // static_assert: 키트 영역(0x40)은 게임 영역 밖이다
     enum class NetMessageChannelTestMessage : uint8
     {
         Snapshot = NetMessageRange::kGame,
         Score,
     };
-    using NetMessageChannelTestMessages             = NetMessageKindTable<NetMessageChannelTestMessage, NetMessageChannelTestMessage::Snapshot, NetMessageChannelTestMessage::Score>;
-    constexpr NetMessageKindID kSnapshotKindForTest = NetMessageChannelTestMessages::get<NetMessageChannelTestMessage::Snapshot>();
-    constexpr NetMessageKindID kScoreKindForTest    = NetMessageChannelTestMessages::get<NetMessageChannelTestMessage::Score>();
+    using NetMessageChannelTestMessages             = NetMessageTypeTable<NetMessageChannelTestMessage, NetMessageChannelTestMessage::Snapshot, NetMessageChannelTestMessage::Score>;
+    constexpr NetMessageTypeID kSnapshotTypeForTest = NetMessageChannelTestMessages::get<NetMessageChannelTestMessage::Snapshot>();
+    constexpr NetMessageTypeID kScoreTypeForTest    = NetMessageChannelTestMessages::get<NetMessageChannelTestMessage::Score>();
 
-    constexpr uint32 kArrKindInGame[]   = { 0xD0, 0xFF };
-    constexpr uint32 kArrKindInKit[]    = { 0x40 };
-    constexpr uint32 kArrKindRepeated[] = { 0xD1, 0xD1 };
-    static_assert( NetMessageKindID::isValidTable( kArrKindInGame ) );
-    static_assert( NetMessageKindID::isValidTable( kArrKindInKit ) == false );
-    static_assert( NetMessageKindID::isValidTable( kArrKindRepeated ) == false );
-    static_assert( kSnapshotKindForTest.getValue() == NetMessageRange::kGame && kScoreKindForTest != kSnapshotKindForTest );
+    constexpr uint32 kArrTypeInGame[]   = { 0xD0, 0xFF };
+    constexpr uint32 kArrTypeInKit[]    = { 0x40 };
+    constexpr uint32 kArrTypeRepeated[] = { 0xD1, 0xD1 };
+    static_assert( NetMessageTypeID::isValidTable( kArrTypeInGame ) );
+    static_assert( NetMessageTypeID::isValidTable( kArrTypeInKit ) == false );
+    static_assert( NetMessageTypeID::isValidTable( kArrTypeRepeated ) == false );
+    static_assert( kSnapshotTypeForTest.getValue() == NetMessageRange::kGame && kScoreTypeForTest != kSnapshotTypeForTest );
     // 정책이 다른 번호는 다른 형식이다 — 복제 타입 번호를 메시지 종류 자리에 넘기면 컴파일되지 않는다.
-    static_assert( std::is_same_v<NetObjectTypeID, NetMessageKindID> == false );
-    static_assert( std::is_convertible_v<NetObjectTypeID, NetMessageKindID> == false && std::is_constructible_v<NetObjectTypeID, uint32> == false );
+    static_assert( std::is_same_v<NetObjectTypeID, NetMessageTypeID> == false );
+    static_assert( std::is_convertible_v<NetObjectTypeID, NetMessageTypeID> == false && std::is_constructible_v<NetObjectTypeID, uint32> == false );
 
     constexpr NetObjectTypeSet kPawnOnlySet{ kPawnTypeForTest };
-    static_assert( kPawnOnlySet.contains( kPawnTypeForTest ) && kPawnOnlySet.contains( NetMessageChannelTestTypes::get<NetMessageChannelTestKind::Enemy>() ) == false );
+    static_assert( kPawnOnlySet.contains( kPawnTypeForTest ) && kPawnOnlySet.contains( NetMessageChannelTestTypes::get<NetMessageChannelTestType::Enemy>() ) == false );
 } // namespace
 
 /**
@@ -96,7 +96,7 @@ namespace
  */
 SW_TEST_CASE( NetMessageChannelTest, WireTypeOutsideSetIsRefused )
 {
-    const NetObjectTypeSet          types{ kPawnTypeForTest, NetMessageChannelTestTypes::get<NetMessageChannelTestKind::Gimmick>() };
+    const NetObjectTypeSet          types{ kPawnTypeForTest, NetMessageChannelTestTypes::get<NetMessageChannelTestType::Gimmick>() };
     const optional<NetObjectTypeID> pawn = types.tryFromWire( 1u );
     SW_REQUIRE_TRUE( pawn.has_value() );
     SW_EXPECT_TRUE( *pawn == kPawnTypeForTest );
@@ -110,53 +110,53 @@ SW_TEST_CASE( NetMessageChannelTest, WireTypeOutsideSetIsRefused )
 /**
  * @brief [NetMessageChannelTest] 표에서 꺼낸 메시지 종류로 등록 · 쓰기 · 읽기가 왕복하고, 첫 바이트가 그 종류다. 등록하지 않은 종류로 읽으면 SchemaMismatch 다
  */
-SW_TEST_CASE( NetMessageChannelTest, MessageKindFromTableRoundTrips )
+SW_TEST_CASE( NetMessageChannelTest, MessageTypeFromTableRoundTrips )
 {
     NetMessageChannel channel;
-    SW_REQUIRE_TRUE( channel.registerMessage<LayoutSampleStat>( kSnapshotKindForTest ) );
+    SW_REQUIRE_TRUE( channel.registerMessage<LayoutSampleStat>( kSnapshotTypeForTest ) );
     NetEndpointDesc sealedSettings;
     SW_REQUIRE_TRUE( channel.seal( NetEndpointDesc{}, sealedSettings ) );
 
     LayoutSampleStat sent;
     sent._health = 321;
     NetMessageWriter writer;
-    SW_REQUIRE_TRUE( channel.writeMessage( kSnapshotKindForTest, sent, writer ) );
+    SW_REQUIRE_TRUE( channel.writeMessage( kSnapshotTypeForTest, sent, writer ) );
     const vector<uint8>& bytes = NetMessageWriterTestAccess::getBytes( writer );
     SW_REQUIRE_TRUE( bytes.empty() == false );
-    SW_EXPECT_EQUAL( static_cast<uint32>( bytes[0] ), static_cast<uint32>( kSnapshotKindForTest.getValue() ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( bytes[0] ), static_cast<uint32>( kSnapshotTypeForTest.getValue() ) );
 
-    const NetMessageKindSet          kinds{ kSnapshotKindForTest, kScoreKindForTest };
+    const NetMessageTypeSet          types{ kSnapshotTypeForTest, kScoreTypeForTest };
     BitReader                        reader( bytes.data(), static_cast<int32>( bytes.size() ) );
-    const optional<NetMessageKindID> kind = NetMessageChannel::readKind( kinds, reader );
-    SW_REQUIRE_TRUE( kind.has_value() );
-    SW_EXPECT_TRUE( *kind == kSnapshotKindForTest );
+    const optional<NetMessageTypeID> type = NetMessageChannel::readType( types, reader );
+    SW_REQUIRE_TRUE( type.has_value() );
+    SW_EXPECT_TRUE( *type == kSnapshotTypeForTest );
     LayoutSampleStat received;
-    SW_REQUIRE_TRUE( channel.readMessage( *kind, reader, received ) == LayoutReadResult::Ok );
+    SW_REQUIRE_TRUE( channel.readMessage( *type, reader, received ) == LayoutReadResult::Ok );
     SW_EXPECT_EQUAL( received._health, 321 );
 
     BitReader otherReader( bytes.data(), static_cast<int32>( bytes.size() ) );
-    SW_REQUIRE_TRUE( NetMessageChannel::readKind( kinds, otherReader ).has_value() );
-    SW_EXPECT_LOG( "NetMessageChannel.MessageKindXNot" );
-    SW_EXPECT_TRUE( channel.readMessage( kScoreKindForTest, otherReader, received ) == LayoutReadResult::SchemaMismatch );
+    SW_REQUIRE_TRUE( NetMessageChannel::readType( types, otherReader ).has_value() );
+    SW_EXPECT_LOG( "NetMessageChannel.MessageTypeXNot" );
+    SW_EXPECT_TRUE( channel.readMessage( kScoreTypeForTest, otherReader, received ) == LayoutReadResult::SchemaMismatch );
 }
 
 /**
  * @brief [NetMessageChannelTest] 첫 바이트가 수신 모음에 없는 종류(표에는 있어도 받지 않는 종류 · 표 밖 번호)거나 비었으면 오류 로그와 함께 거절된다
  */
-SW_TEST_CASE( NetMessageChannelTest, UnknownMessageKindIsRefused )
+SW_TEST_CASE( NetMessageChannelTest, UnknownMessageTypeIsRefused )
 {
-    const NetMessageKindSet snapshotOnly{ kSnapshotKindForTest };
-    const uint8             arrScore[]   = { static_cast<uint8>( kScoreKindForTest.getValue() ) };
+    const NetMessageTypeSet snapshotOnly{ kSnapshotTypeForTest };
+    const uint8             arrScore[]   = { static_cast<uint8>( kScoreTypeForTest.getValue() ) };
     const uint8             arrOutside[] = { 0x40 };
     BitReader               scoreReader( arrScore, 1 );
     BitReader               outsideReader( arrOutside, 1 );
     BitReader               emptyReader( arrScore, 0 );
-    SW_EXPECT_LOG( "NetMessageChannel.UnknownMessageKind" );
-    SW_EXPECT_FALSE( NetMessageChannel::readKind( snapshotOnly, scoreReader ).has_value() );
-    SW_EXPECT_LOG( "NetMessageChannel.UnknownMessageKind" );
-    SW_EXPECT_FALSE( NetMessageChannel::readKind( snapshotOnly, outsideReader ).has_value() );
-    SW_EXPECT_LOG( "NetMessageChannel.MessageKindTruncated" );
-    SW_EXPECT_FALSE( NetMessageChannel::readKind( snapshotOnly, emptyReader ).has_value() );
+    SW_EXPECT_LOG( "NetMessageChannel.UnknownMessageType" );
+    SW_EXPECT_FALSE( NetMessageChannel::readType( snapshotOnly, scoreReader ).has_value() );
+    SW_EXPECT_LOG( "NetMessageChannel.UnknownMessageType" );
+    SW_EXPECT_FALSE( NetMessageChannel::readType( snapshotOnly, outsideReader ).has_value() );
+    SW_EXPECT_LOG( "NetMessageChannel.MessageTypeTruncated" );
+    SW_EXPECT_FALSE( NetMessageChannel::readType( snapshotOnly, emptyReader ).has_value() );
 }
 
 /**
@@ -231,7 +231,7 @@ SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshak
     SW_EXPECT_EQUAL( received._health, 9 );
     PropertyRoleSubject wrongType;
     BitReader           wrongReader( bytes.data(), static_cast<int32>( bytes.size() ) );
-    SW_EXPECT_LOG( "NetMessageChannel.MessageKindXNot" );
+    SW_EXPECT_LOG( "NetMessageChannel.MessageTypeXNot" );
     SW_EXPECT_TRUE( current.readReplicated( kPawnTypeForTest, wrongReader, wrongType, nullptr ) == LayoutReadResult::SchemaMismatch );
 }
 

@@ -14,11 +14,11 @@ namespace
 {
     bool parseRequest( string_view head, HTTP1MessageHead& outValue )
     {
-        return HTTP1MessageHead::parse( head, HTTPMessageKind::Request, outValue );
+        return HTTP1MessageHead::parse( head, HTTPMessageType::Request, outValue );
     }
     bool parseResponse( string_view head, HTTP1MessageHead& outValue )
     {
-        return HTTP1MessageHead::parse( head, HTTPMessageKind::Response, outValue );
+        return HTTP1MessageHead::parse( head, HTTPMessageType::Response, outValue );
     }
 } // namespace
 
@@ -198,7 +198,7 @@ SW_TEST_CASE( HTTP1MessageHeadTest, ChunkSizeLineIsStrict )
 
 /**
  * @brief [HTTP1MessageHeadTest] 상태 코드는 숫자 세 자리 100 ~ 599 만 받는다(HTTP/2 `:status` 도 같은 함수)
- * @details HTTP/2 가 `:status` 를 정수 읽기로 받을 때는 "0" 이 응답 없음(`HTTPResponseKind::TransportFailed`)으로, "-1" 이 거절로 읽혔다.
+ * @details HTTP/2 가 `:status` 를 정수 읽기로 받을 때는 "0" 이 응답 없음(`HTTPResponseType::TransportFailed`)으로, "-1" 이 거절로 읽혔다.
  */
 SW_TEST_CASE( HTTP1MessageHeadTest, StatusCodeIsThreeDigitsInRange )
 {

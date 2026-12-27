@@ -1,6 +1,6 @@
 <AssetMeta _guid="83433a202dd54826b52225f76862a5c9" _source="pickup.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;PixelArt&quot;&quot;" />
+		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="2ee89779772347c7b98c9e116291b69a" />

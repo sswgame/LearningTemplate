@@ -17,7 +17,7 @@ namespace sw
 {
     /** @brief GPU 컬링 슬롯 하나가 무엇을 위한 시점인지입니다. 같은 종류가 여럿이면 번호(`RenderViewCullStats::_index`)로 가린다. */
     ENUM()
-    enum class RenderCullViewKind : uint8
+    enum class RenderCullViewType : uint8
     {
         SceneView = 0, ///< 장면을 그리는 시점(번호 0 이 주 시점, 나머지는 CCTV · PiP 같은 추가 뷰)
         ViewShadow,    ///< 그 시점의 합친 그림자 볼륨(번호는 시점과 같다)
@@ -34,7 +34,7 @@ namespace sw
      */
     struct RenderViewCullStats
     {
-        RenderCullViewKind _kind{ RenderCullViewKind::SceneView };
+        RenderCullViewType _type{ RenderCullViewType::SceneView };
         uint32             _index{ 0 };
         uint32             _visibleInstances{ 0 };
         uint32             _frustumCulled{ 0 };

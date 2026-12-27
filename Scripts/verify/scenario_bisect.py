@@ -180,10 +180,10 @@ def make_run_report_folder(build_dir: pathlib.Path, run_number: int) -> pathlib.
 
 
 def describe_result(report: dict) -> str:
-    """편 단계 보고 하나의 판정 한 줄: 진 판정은 `<failureKind> - <reason>`, 아니면 `result - reason`(까닭이 없으면 결과 이름)."""
+    """편 단계 보고 하나의 판정 한 줄: 진 판정은 `<failureType> - <reason>`, 아니면 `result - reason`(까닭이 없으면 결과 이름)."""
     reason = report.get(ReportKey.reason, '')
-    if report.get(ReportKey.failureKind):
-        return f"{report[ReportKey.failureKind]} - {reason}"
+    if report.get(ReportKey.failureType):
+        return f"{report[ReportKey.failureType]} - {reason}"
     return f"{report.get(ReportKey.result, '?')} - {reason}" if reason else str(report.get(ReportKey.result, '?'))
 
 

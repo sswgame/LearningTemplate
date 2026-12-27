@@ -428,7 +428,7 @@ namespace sw
          * @brief 콜백 동결 구간을 엽니다. 날 포인터 목록을 든 채 사용자 콜백(고정 스텝 훅 · 물리 사건 · 애니메이션 알림)을 부르는 자리가 그 동안 쥔다.
          * @details 구간 안의 컴포넌트 제거는 삭제 대기 표시만 하고 파괴 단계에서 해체한다. 트랜스폼 쓰기 · 컴포넌트 추가는 바로 된다(병렬 틱 동결과 다르다).
          */
-        [[nodiscard]] ScopedStructuralFreeze freezeComponentDestroy() { return ScopedStructuralFreeze{ _structuralChangeBuffer, StructuralFreezeKind::Callback }; }
+        [[nodiscard]] ScopedStructuralFreeze freezeComponentDestroy() { return ScopedStructuralFreeze{ _structuralChangeBuffer, StructuralFreezeType::Callback }; }
 
         using StructuralChangeDelegate = StructuralChangeBuffer::Callback;
         using PostTickDelegate         = StructuralChangeBuffer::Callback;

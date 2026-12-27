@@ -101,9 +101,9 @@ namespace sw
             }
 
             /** @brief 이 단계를 실행하는 스택에 알립니다. */
-            static void notify( editor::UndoStepContext& context, uint64 objectID, ObjectEditKind kind )
+            static void notify( editor::UndoStepContext& context, uint64 objectID, ObjectEditType type )
             {
-                context._stack.notifyObjectEdit( CommandStack::ObjectEditEvent{ objectID, kind } );
+                context._stack.notifyObjectEdit( CommandStack::ObjectEditEvent{ objectID, type } );
             }
 
             /**
@@ -119,7 +119,7 @@ namespace sw
                     return;
                 if ( loadSnapshot( pTarget, snapshot ) && bPrefabVersionChanged )
                     editor::EditorWorkspaceSubsystem::setPrefabSourceHash( *pTarget, snapshot._prefabSourceHash );
-                notify( context, pTarget->getObjectID(), ObjectEditKind::Modified );
+                notify( context, pTarget->getObjectID(), ObjectEditType::Modified );
             }
 
             /** @brief 기록한 씬에서 @p objectID 의 형제 순서 키를 @p key 로 정합니다. 없으면 아무것도 하지 않습니다(데이터 단계). */
@@ -129,7 +129,7 @@ namespace sw
                 if ( pTarget == nullptr )
                     return;
                 pTarget->setSiblingOrder( key );
-                notify( context, pTarget->getObjectID(), ObjectEditKind::Modified );
+                notify( context, pTarget->getObjectID(), ObjectEditType::Modified );
             }
 
             /** @brief 기록한 씬에서 @p objectID 를 없앱니다(자식까지). 알림은 없애기 전 — 받는 쪽이 아직 오브젝트를 찾을 수 있다(데이터 단계). */
@@ -139,7 +139,7 @@ namespace sw
                 GameObject*  pTarget = editor::EditorSceneUtil::findObjectInScene( pScene, objectID );
                 if ( pTarget == nullptr )
                     return;
-                notify( context, pTarget->getObjectID(), ObjectEditKind::Destroyed );
+                notify( context, pTarget->getObjectID(), ObjectEditType::Destroyed );
                 editor::EditorObjectRemoval::remove( *pScene->getObjectManager(), pTarget );
             }
 
@@ -173,7 +173,7 @@ namespace sw
                     nestedPart._prefabPath = *nestedPrefabPath;
                     pManager->getSubsystem<PrefabInstanceRegistrySubsystem>().restoreNestedPart( pCreated->getObjectID(), nestedPart );
                 }
-                notify( context, pCreated->getObjectID(), ObjectEditKind::Recreated );
+                notify( context, pCreated->getObjectID(), ObjectEditType::Recreated );
             }
         };
     } // namespace
@@ -181,7 +181,7 @@ namespace sw
     expected<ObjectSnapshot> ObjectSnapshot::captureSnapshot( const GameObject* pObject )
     {
         if ( pObject == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no object to snapshot" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "no object to snapshot" } );
         const expected<string> state = ObjectStateSerializer::save( pObject, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Authoring } );
         if ( state.has_value() == false )
         {

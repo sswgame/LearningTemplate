@@ -51,7 +51,7 @@ namespace sw::editor
 
     bool RhythmChartEditModel::loadRuntime( string_view text )
     {
-        return _chart.loadFromDetachedText( text, getSession().getKindLabel() );
+        return _chart.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void RhythmChartEditModel::rebuildRows()

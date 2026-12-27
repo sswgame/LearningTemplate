@@ -1,6 +1,6 @@
 <AssetMeta _guid="5ce1efcb3991e0f62de31dc43f095100" _source="f00_001_tops_01.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
+		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
 		<AssetImportOverride _key="format" _value="&quot;&quot;BC3&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>

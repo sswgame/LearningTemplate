@@ -273,7 +273,7 @@
                 "AssetReferenceConfigPattern": [
                     "_filePattern",
                     "_keyPath",
-                    "_kind",
+                    "_type",
                     "_withinKey",
                     "_bMayMatchNothing"
                 ]
@@ -285,7 +285,7 @@
                 "OnlineServerConfig": [
                     "_topology",
                     "_serverID",
-                    "_serverKind",
+                    "_serverType",
                     "_publicAddress",
                     "_backfillRolloutHours",
                     "_maxConnectionsPerRemote",

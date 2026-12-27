@@ -176,7 +176,7 @@ namespace sw
         // 곡선 위 사건은 실수 성분을 본다. 볼 성분이 없는 트랙의 사건은 조용히 안 보내지 않고 트랙째 뺀다(문서가 틀렸다는 뜻이다).
         for ( const UIAnimationCurveEvent& curveEvent : track._listCurveEvent )
         {
-            const bool bComponentExists = outTrack._property._kind == UIAnimatedValueKind::Float && 0 <= curveEvent._component &&
+            const bool bComponentExists = outTrack._property._type == UIAnimatedValueType::Float && 0 <= curveEvent._component &&
                                           curveEvent._component < static_cast<int32>( outTrack._property._componentCount );
             if ( bComponentExists == false )
             {
@@ -281,7 +281,7 @@ namespace sw
             const bool        bFinished = pWidget == nullptr || bReduceMotion || sample._bFinished;
             if ( pWidget != nullptr )
             {
-                const bool    bEased = tween._property._kind == UIAnimatedValueKind::Float;
+                const bool    bEased = tween._property._type == UIAnimatedValueType::Float;
                 const float32 weight = bFinished ? 1.0f : ( bEased ? sample._weight : sample._progress );
                 // false 는 값이 같거나 경로가 사라진 경우이므로 쓸 것이 없다
                 (void)tween._property.writeValue( *pWidget, UIAnimatedValue::blend( tween._from, tween._to, weight, tween._property._componentCount ) );
@@ -448,7 +448,7 @@ namespace sw
             const UIAnimationKey& previous = listKey[index - 1];
             const float32         span     = next._time - previous._time;
             const float32         progress = span > 0.0f ? ( time - previous._time ) / span : 1.0f;
-            const float32         weight   = track._property._kind == UIAnimatedValueKind::Float ? UIAnimatedProperty::evaluateCurve( next._curve, progress ) : progress;
+            const float32         weight   = track._property._type == UIAnimatedValueType::Float ? UIAnimatedProperty::evaluateCurve( next._curve, progress ) : progress;
             return UIAnimatedValue::blend( track._listValue[index - 1], track._listValue[index], weight, track._property._componentCount );
         }
         return track._listValue.back();

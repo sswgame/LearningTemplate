@@ -299,11 +299,11 @@ namespace
         return request;
     }
 
-    AdminRequest makeSanction( ServiceSanctionKind kind, UnixMilliseconds until )
+    AdminRequest makeSanction( ServiceSanctionType type, UnixMilliseconds until )
     {
         AdminRequest request  = makeRequest();
         request._accountID    = kPlayer;
-        request._sanctionKind = kind;
+        request._sanctionType = type;
         request._until        = until;
         return request;
     }
@@ -406,7 +406,7 @@ SW_TEST_CASE( AdminServiceTest, AdjustNotifiesBalanceOnce )
 SW_TEST_CASE( AdminServiceTest, SuspendRevokesSessionsOnce )
 {
     AdminFixture       rig;
-    const AdminRequest suspend = makeSanction( ServiceSanctionKind::Suspend, kNow + Duration::fromMilliseconds( 1000 ) );
+    const AdminRequest suspend = makeSanction( ServiceSanctionType::Suspend, kNow + Duration::fromMilliseconds( 1000 ) );
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, suspend, 60 )._serviceResult == AdminResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
     SW_EXPECT_EQUAL( kPlayer, rig._sessions._listRevoked[0] );
@@ -414,8 +414,8 @@ SW_TEST_CASE( AdminServiceTest, SuspendRevokesSessionsOnce )
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, suspend, 60 )._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
 
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::ChatMute, kNow + Duration::fromMilliseconds( 1000 ) ) )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::ChatMute, kNow + Duration::fromMilliseconds( 1000 ) ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
 }
 
@@ -423,12 +423,12 @@ SW_TEST_CASE( AdminServiceTest, SuspendRevokesSessionsOnce )
 SW_TEST_CASE( AdminServiceTest, BanRevokesEvenWithPastTime )
 {
     AdminFixture rig;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Ban, UnixMilliseconds{ 1 } ) )._serviceResult.hasError( OnlineError::kForbidden ) ); // 영구 정지는 Super 몫이다
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Ban, UnixMilliseconds{ 1 } ) )._serviceResult.hasError( OnlineError::kForbidden ) ); // 영구 정지는 Super 몫이다
     SW_EXPECT_TRUE( rig._sessions._listRevoked.empty() );
 
-    const AdminTestReply reply = rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Ban, UnixMilliseconds{ 1 } ) );
+    const AdminTestReply reply = rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Ban, UnixMilliseconds{ 1 } ) );
     SW_EXPECT_TRUE( reply._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( reply._sanction._arrUntil[ServiceSanctionKind::Ban] == ServiceSanctionState::kPermanent );
+    SW_EXPECT_TRUE( reply._sanction._arrUntil[ServiceSanctionType::Ban] == ServiceSanctionState::kPermanent );
     SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
 }
 
@@ -439,11 +439,11 @@ SW_TEST_CASE( AdminServiceTest, MatchBanFollowsRoleCap )
     const UnixMilliseconds withinCap = kNow + kDay;
     const UnixMilliseconds overCap   = kNow + kDay + Duration::fromMilliseconds( 1 );
 
-    SW_EXPECT_TRUE( rig.call( kSupport, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::MatchBan, withinCap ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::MatchBan, overCap ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::MatchBan, withinCap ) )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::MatchBan, overCap ) )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::MatchBan, UnixMilliseconds{ 0 } ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( rig.call( kSupport, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, withinCap ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, overCap ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, withinCap ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, overCap ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::MatchBan, UnixMilliseconds{ 0 } ) )._serviceResult.hasError( OnlineError::kForbidden ) );
     SW_EXPECT_TRUE( rig._sessions._listRevoked.empty() );
 }
 
@@ -628,17 +628,17 @@ SW_TEST_CASE( AdminServiceTest, RetryableReplyReachesTheServiceAgain )
 SW_TEST_CASE( AdminServiceTest, SanctionLengthIsCappedByRole )
 {
     AdminFixture rig;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + RoleLimit::kOperatorMaxSanction + kDay ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, UnixMilliseconds{ std::numeric_limits<int64>::max() } ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + RoleLimit::kOperatorMaxSanction ) )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + 3650 * kDay ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + RoleLimit::kOperatorMaxSanction + kDay ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, UnixMilliseconds{ std::numeric_limits<int64>::max() } ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + RoleLimit::kOperatorMaxSanction ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + 3650 * kDay ) )._serviceResult == AdminResult::Ok );
 }
 
 /** @brief [AdminServiceTest] 없는 계정을 대상으로 한 정지는 UnknownAccount 다 — 오타 계정이 Ok 로 끝나지 않는다 */
 SW_TEST_CASE( AdminServiceTest, SanctionOnUnknownAccountIsRefused )
 {
     AdminFixture rig;
-    AdminRequest request = makeSanction( ServiceSanctionKind::Suspend, kNow + kDay );
+    AdminRequest request = makeSanction( ServiceSanctionType::Suspend, kNow + kDay );
     request._accountID   = kPlayer + 1;
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, request )._serviceResult == AdminResult::UnknownAccount );
 }
@@ -677,25 +677,25 @@ SW_TEST_CASE( AdminServiceTest, SanctionNeedsAHigherRoleThanTheTarget )
     const UnixMilliseconds until = kNow + kDay;
     for ( const AccountID target : { kSuper, kOtherOperator } )
     {
-        AdminRequest request = makeSanction( ServiceSanctionKind::Suspend, until );
+        AdminRequest request = makeSanction( ServiceSanctionType::Suspend, until );
         request._accountID   = target;
         SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, request )._serviceResult.hasError( OnlineError::kForbidden ) );
         ServiceSanctionState state;
         SW_REQUIRE_TRUE( ServiceSanctionStore::readState( rig._database, target, state ) == ServiceStoreResult::Ok );
-        SW_EXPECT_TRUE( state._arrUntil[ServiceSanctionKind::Suspend] == UnixMilliseconds{} );
+        SW_EXPECT_TRUE( state._arrUntil[ServiceSanctionType::Suspend] == UnixMilliseconds{} );
     }
     SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
-    AdminRequest superOnSuper = makeSanction( ServiceSanctionKind::Ban, until );
+    AdminRequest superOnSuper = makeSanction( ServiceSanctionType::Ban, until );
     superOnSuper._accountID   = kOtherSuper;
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, superOnSuper )._serviceResult.hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kSuper ) );
     SW_EXPECT_TRUE( rig._sessions._listRevoked.empty() );
 
-    AdminRequest onSupport = makeSanction( ServiceSanctionKind::Suspend, until );
+    AdminRequest onSupport = makeSanction( ServiceSanctionType::Suspend, until );
     onSupport._accountID   = kSupport;
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, onSupport )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, until ) )._serviceResult == AdminResult::Ok );
-    AdminRequest superOnOperator = makeSanction( ServiceSanctionKind::Suspend, until );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, until ) )._serviceResult == AdminResult::Ok );
+    AdminRequest superOnOperator = makeSanction( ServiceSanctionType::Suspend, until );
     superOnOperator._accountID   = kOtherOperator;
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, superOnOperator )._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( size_t( 3 ), rig._sessions._listRevoked.size() );
@@ -848,7 +848,7 @@ SW_TEST_CASE( AdminServiceTest, MailKeySharedLowHalfIsRejected )
 SW_TEST_CASE( AdminServiceTest, SanctionLengthRefusalIsAudited )
 {
     AdminFixture rig;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + RoleLimit::kOperatorMaxSanction + kDay ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + RoleLimit::kOperatorMaxSanction + kDay ) )._serviceResult.hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( rig._database, kOperator ) );
 }
 
@@ -884,20 +884,20 @@ SW_TEST_CASE( AdminServiceTest, MailWithAttachmentsCannotTargetTheSender )
 SW_TEST_CASE( AdminServiceTest, AppealCountResetsOnlyForANewSanction )
 {
     AdminFixture rig;
-    SW_REQUIRE_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kDay ) )._serviceResult == AdminResult::Ok );
+    SW_REQUIRE_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + kDay ) )._serviceResult == AdminResult::Ok );
 
     ServiceSanctionState state;
     SW_REQUIRE_TRUE( ServiceSanctionStore::readState( rig._database, kPlayer, state ) == ServiceStoreResult::Ok );
-    state._arrAppealCount[ServiceSanctionKind::Suspend] = 2;
+    state._arrAppealCount[ServiceSanctionType::Suspend] = 2;
     ServiceTransaction transaction;
     ServiceSanctionStore::stageWrite( transaction, kPlayer, state );
     SW_REQUIRE_TRUE( rig._database.commit( transaction ) == ServiceStoreResult::Ok );
 
-    const AdminTestReply extended = rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + 2 * kDay ) );
-    SW_EXPECT_EQUAL( 2, extended._sanction._arrAppealCount[ServiceSanctionKind::Suspend] );
-    SW_REQUIRE_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
-    const AdminTestReply again = rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kDay ) );
-    SW_EXPECT_EQUAL( 0, again._sanction._arrAppealCount[ServiceSanctionKind::Suspend] );
+    const AdminTestReply extended = rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + 2 * kDay ) );
+    SW_EXPECT_EQUAL( 2, extended._sanction._arrAppealCount[ServiceSanctionType::Suspend] );
+    SW_REQUIRE_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
+    const AdminTestReply again = rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionType::Suspend, kNow + kDay ) );
+    SW_EXPECT_EQUAL( 0, again._sanction._arrAppealCount[ServiceSanctionType::Suspend] );
 }
 
 SW_TEST_FILE_END()

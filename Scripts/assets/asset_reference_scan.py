@@ -57,7 +57,7 @@ ENGINE_CONFIG_PREFIXES = (f"{DIR_CONFIG}/Engine/", f"{DIR_CONFIG}/Platform/")   
 PATTERN_ASSET_ID = "AssetID"                 # 에셋 id 패턴(뿌리 칸이 있으면 그 글 뒤) — 맞는 에셋이 있어야 하고 옮기기가 고친다
 PATTERN_DOMAIN_RELATIVE = "DomainRelative"   # 도메인(`engine` · `game`) 뒤 경로 패턴 — 어느 도메인에서든 맞으면 된다. 도메인마다 닿아 옮기기가 고치지 않는다
 PATTERN_FILE_NAME = "FileName"               # 파일 이름 패턴(`*.psd`) — 자리를 가리키지 않아 맞는지 보지도, 고치지도 않는다
-PATTERN_KINDS = (PATTERN_ASSET_ID, PATTERN_DOMAIN_RELATIVE, PATTERN_FILE_NAME)   # C++ `AssetConfigPatternKind`
+PATTERN_TYPES = (PATTERN_ASSET_ID, PATTERN_DOMAIN_RELATIVE, PATTERN_FILE_NAME)   # C++ `AssetConfigPatternType`
 
 
 @dataclass(frozen=True)
@@ -66,7 +66,7 @@ class ConfigPattern:
 
     file_pattern: str        # 저장소 기준 설정 파일 패턴(`Config/Game/*.json`)
     key_path: str            # 점으로 이은 키. 가는 길의 배열은 원소마다 내려간다
-    kind: str                # PATTERN_KINDS 가운데 하나
+    kind: str                # PATTERN_TYPES 가운데 하나
     within_key: str          # 비지 않으면 같은 객체의 이 칸 패턴에도 맞는 에셋만 센다(뺄 패턴 → 담기 패턴 `_listPattern`)
     may_match_nothing: bool  # 참이면 지금 맞는 에셋이 없어도 된다
 
@@ -126,11 +126,11 @@ def load_config(project_root: Path) -> FieldConfig:
         set_write_target.update(list_write_target)
     rules = load_rules(project_root)
     list_config_pattern = tuple(ConfigPattern(require_value(entry, PatternField._filePattern, str, config_path), require_value(entry, PatternField._keyPath, str, config_path),
-                                              require_value(entry, PatternField._kind, str, config_path), require_value(entry, PatternField._withinKey, str, config_path), require_value(entry, PatternField._bMayMatchNothing, bool, config_path))
+                                              require_value(entry, PatternField._type, str, config_path), require_value(entry, PatternField._withinKey, str, config_path), require_value(entry, PatternField._bMayMatchNothing, bool, config_path))
                                 for entry in require_value(document, ConfigField._listConfigPattern, list, config_path))
-    list_bad_kind = [entry.kind for entry in list_config_pattern if entry.kind not in PATTERN_KINDS]
+    list_bad_kind = [entry.kind for entry in list_config_pattern if entry.kind not in PATTERN_TYPES]
     if list_bad_kind:
-        raise ValueError(f"{CONFIG_PATH}: {ConfigField._listConfigPattern} 의 {PatternField._kind} {list_bad_kind} 는 {PATTERN_KINDS} 가운데 하나여야 한다")
+        raise ValueError(f"{CONFIG_PATH}: {ConfigField._listConfigPattern} 의 {PatternField._type} {list_bad_kind} 는 {PATTERN_TYPES} 가운데 하나여야 한다")
     # 작업 도메인은 경로지만 실행마다의 사본이라 있는지 보지 않는다. 이름은 도메인 역할 표가 정한다(C++ `AssetReferenceFields::load` 와 같다).
     scratch_domain = load_domain_roles(project_root)[SCRATCH]
     return FieldConfig((*LAYOUT.reference_domains, scratch_domain), (*require_value(document, ConfigField._listUncheckedDomain, list, config_path), scratch_domain),

@@ -73,7 +73,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 문서 읽기는 기반의 `loadDocument` 다(`_base` 를 펼쳐 사본으로 읽는다. 없는 파일도 `Malformed` 다).
         /** @brief 팩의 노드 종류(`*.matnodes.xml`)를 다시 읽어 이 창이 있는 동안 등록표에 올려 둡니다. 틀린 선언은 오류로 남고 그 종류는 빠진다. */
-        void reloadPackKinds();
+        void reloadPackTypes();
         /** @brief 사본을 되돌리기 글로 바꿉니다. 읽지 못하면 오류를 남기고 사본 · 고름을 그대로 두며 false 입니다. */
         [[nodiscard]] bool   restore( string_view xmlText );
         [[nodiscard]] string captureText() const { return _graph.saveToString(); }
@@ -106,10 +106,10 @@ namespace sw::editor
         bool connectPins( uint32 fromPin, uint32 toPin );
         /** @brief 입력 핀의 링크를 끊습니다(캔버스의 링크 id 는 입력 핀 id 다). */
         bool disconnectInputPin( uint32 inputPin );
-        /** @brief 종류 @p kindName 의 노드를 자리 @p canvasPosition 에 넣고 고릅니다. 이름은 종류 이름 + 겹치지 않는 번호입니다. */
-        bool addNode( string_view kindName, const float2& canvasPosition );
+        /** @brief 종류 @p typeName 의 노드를 자리 @p canvasPosition 에 넣고 고릅니다. 이름은 종류 이름 + 겹치지 않는 번호입니다. */
+        bool addNode( string_view typeName, const float2& canvasPosition );
         /** @brief `addNode` 와 같되 노드의 에셋(텍스처 · 하위 그래프 파일)을 @p assetPath 로 채웁니다 — 에셋을 캔버스에 놓은 것이 되돌리기 한 단계다. */
-        bool addAssetNode( string_view kindName, const float2& canvasPosition, string_view assetPath );
+        bool addAssetNode( string_view typeName, const float2& canvasPosition, string_view assetPath );
         /** @brief 캔버스 노드 id 들을 지우고 그 노드를 읽던 링크도 지웁니다. */
         void removeNodes( const vector<uint32>& listNodeID );
         /** @brief 캔버스를 그리기 시작합니다. 링크 표(`getCanvasLinks`)가 낡았으면 다시 만든다. */
@@ -124,7 +124,7 @@ namespace sw::editor
         // 3) 인스펙터
         // ------------------------------------------------------------------------------
         [[nodiscard]] int32 getSelectedNode() const { return _selectedNode.get(); }
-        /** @brief 보일 값 글입니다. 적지 않았으면 @p defaultText 입니다. 에셋 설정(`MaterialGraphValueKind::Asset`)은 `guid:` 를 지금 경로로 풀어 보이고, 풀 수 없으면 적힌 글 그대로입니다(컴파일이 문제로 알린다). */
+        /** @brief 보일 값 글입니다. 적지 않았으면 @p defaultText 입니다. 에셋 설정(`MaterialGraphValueType::Asset`)은 `guid:` 를 지금 경로로 풀어 보이고, 풀 수 없으면 적힌 글 그대로입니다(컴파일이 문제로 알린다). */
         [[nodiscard]] string readValue( uint32 nodeIndex, string_view name, string_view defaultText ) const;
         /** @brief 노드의 값을 고칩니다. 에셋 설정은 경로를 받아 정체성 참조(`guid:<32자>`)로 적습니다. */
         void setValue( uint32 nodeIndex, string_view name, string_view text );
@@ -182,7 +182,7 @@ namespace sw::editor
 
     private:
         MaterialGraphDef                _graph;
-        MaterialGraphNodeLibrary        _packKinds; ///< 이 창이 올려 둔 팩 노드 종류(`reloadPackKinds`)
+        MaterialGraphNodeLibrary        _packTypes; ///< 이 창이 올려 둔 팩 노드 종류(`reloadPackTypes`)
         MaterialGraphCompileResult      _result;
         vector<EditorGraphNodeIssue>    _listCanvasIssue;       ///< `_result` 의 문제를 캔버스 노드 id 로 옮긴 것
         uint64                          _canvasIssueGeneration; ///< `_listCanvasIssue` 를 다시 만들 때마다 오른다

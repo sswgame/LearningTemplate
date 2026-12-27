@@ -42,7 +42,7 @@ namespace sw::editor
 
     bool SkillTreeEditModel::loadRuntime( string_view text )
     {
-        return _catalog.loadFromDetachedText( text, getSession().getKindLabel() );
+        return _catalog.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void SkillTreeEditModel::rebuildRows()

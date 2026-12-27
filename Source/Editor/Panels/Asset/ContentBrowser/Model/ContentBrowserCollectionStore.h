@@ -116,8 +116,8 @@ namespace sw::editor
         ContentBrowserCollection* findCollectionMutable( string_view name, bool bShared );
         /** @brief 한 범위의 파일을 읽습니다. 있는데 다 읽지 못했으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadFile( const AbsolutePath& filePath, bool bShared );
-        /** @brief 항목(@p kind 는 `s` 저장 검색 · `c` 컬렉션) 하나를 읽은 뒤 바꿨다고 적습니다. */
-        void markChanged( utf8 kind, string_view name, bool bShared );
+        /** @brief 항목(@p type 는 `s` 저장 검색 · `c` 컬렉션) 하나를 읽은 뒤 바꿨다고 적습니다. */
+        void markChanged( utf8 type, string_view name, bool bShared );
         /** @brief 항목 하나(바꾼 항목 표지 `markChanged` 의 꼴)의 줄 글입니다. 없으면 빈 글입니다. */
         string makeItemText( string_view key, bool bShared ) const;
         /** @brief 항목 하나를 @p source 의 것으로 바꿉니다(@p source 에 없으면 지운다). */

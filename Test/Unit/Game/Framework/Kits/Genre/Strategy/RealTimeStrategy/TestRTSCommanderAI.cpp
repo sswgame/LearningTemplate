@@ -37,10 +37,10 @@ namespace
     }
 
     constexpr const utf8* kCommanderUnitXML = R"(
-  <Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/>
-  <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" buildTime="75" sight="10" cost="Minerals:400"/>
-  <Unit id="supply_depot" name="supply_depot" kind="Building" hp="500" armor="1" footprint="2" provides="8" producedBy="worker" buildTime="25" sight="6" cost="Minerals:100"/>
-  <Unit id="barracks" name="barracks" kind="Building" hp="1000" armor="1" footprint="3" producedBy="worker" buildTime="40" sight="6" cost="Minerals:150"/>
+  <Unit id="minerals" name="minerals" type="Resource" resource="Minerals" amount="1500" footprint="1"/>
+  <Unit id="command_center" name="command_center" type="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" buildTime="75" sight="10" cost="Minerals:400"/>
+  <Unit id="supply_depot" name="supply_depot" type="Building" hp="500" armor="1" footprint="2" provides="8" producedBy="worker" buildTime="25" sight="6" cost="Minerals:100"/>
+  <Unit id="barracks" name="barracks" type="Building" hp="1000" armor="1" footprint="3" producedBy="worker" buildTime="40" sight="6" cost="Minerals:150"/>
   <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7" cost="Minerals:50"/>
   <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="barracks" supply="1" buildTime="18" sight="7" cost="Minerals:50"/>)";
 
@@ -140,7 +140,7 @@ namespace
         RTSEvent makeAttackEvent( const float3& position, int32 player = 0 ) const
         {
             RTSEvent event;
-            event._kind     = RTSEvent::Kind::UnderAttack;
+            event._type     = RTSEvent::Type::UnderAttack;
             event._player   = player;
             event._position = position;
             return event;
@@ -237,9 +237,9 @@ SW_TEST_CASE( RTSCommanderAITest, NotifyFiltersAttackEvents )
     SW_EXPECT_FALSE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) );
     rig._ai.notify( rig.makeAttackEvent( depot + float3{ 2.0f, 0.0f, 0.0f }, 1 ) ); // 다른 플레이어
     SW_EXPECT_FALSE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) );
-    RTSEvent otherKind = rig.makeAttackEvent( depot + float3{ 2.0f, 0.0f, 0.0f } );
-    otherKind._kind    = RTSEvent::Kind::UnitDied;
-    rig._ai.notify( otherKind );
+    RTSEvent otherType = rig.makeAttackEvent( depot + float3{ 2.0f, 0.0f, 0.0f } );
+    otherType._type    = RTSEvent::Type::UnitDied;
+    rig._ai.notify( otherType );
     SW_EXPECT_FALSE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) );
 
     rig._ai.notify( rig.makeAttackEvent( depot + float3{ 2.0f, 0.0f, 0.0f } ) );
@@ -266,7 +266,7 @@ SW_TEST_CASE( RTSCommanderAITest, DefendSendsArmyAndClearsThreat )
     rig.think();
     const RTSOrder* pOrder = rig.findOrder( marineID );
     SW_REQUIRE_NOT_NULL( pOrder );
-    SW_EXPECT_TRUE( pOrder->_type == RTSOrderKind::AttackMove );
+    SW_EXPECT_TRUE( pOrder->_type == RTSOrderType::AttackMove );
     SW_EXPECT_NEAR( threat._x, pOrder->_target._x, 1.0e-4f );
     SW_EXPECT_NULL( rig.findOrder( workerID ) );
     SW_EXPECT_FALSE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) );
@@ -306,7 +306,7 @@ SW_TEST_CASE( RTSCommanderAITest, GatherIdleSendsOnlyWorkersWhenDepotAndMinerals
     ready.think();
     const RTSOrder* pOrder = ready.findOrder( readyWorkerID );
     SW_REQUIRE_NOT_NULL( pOrder );
-    SW_EXPECT_TRUE( pOrder->_type == RTSOrderKind::Gather );
+    SW_EXPECT_TRUE( pOrder->_type == RTSOrderType::Gather );
     SW_EXPECT_TRUE( pOrder->_targetUnit == mineralID );
     SW_EXPECT_NULL( ready.findOrder( readyMarineID ) );
     SW_EXPECT_NULL( rig.findOrder( marineID ) );
@@ -367,11 +367,11 @@ SW_TEST_CASE( RTSCommanderAITest, BuildSupplyWaitsForMarginAndDoesNotRepeat )
     const RTSOrder* pSecond = rig.findOrder( spareID );
     SW_REQUIRE_TRUE( ( pFirst != nullptr ) != ( pSecond != nullptr ) ); // 한 명만 간다
     const RTSOrder* pOrder = pFirst != nullptr ? pFirst : pSecond;
-    SW_EXPECT_TRUE( pOrder->_type == RTSOrderKind::Build );
+    SW_EXPECT_TRUE( pOrder->_type == RTSOrderType::Build );
     SW_EXPECT_TRUE( pOrder->_buildID == Rig::kSupply );
     const RTSUnit* pBuilder = rig._world->findUnit( pFirst != nullptr ? workerID : spareID );
     SW_REQUIRE_EQUAL( size_t( 2 ), pBuilder->_listOrder.size() );
-    SW_EXPECT_TRUE( pBuilder->_listOrder.back()._type == RTSOrderKind::Gather );
+    SW_EXPECT_TRUE( pBuilder->_listOrder.back()._type == RTSOrderType::Gather );
 
     rig.think();
     SW_EXPECT_TRUE( ( rig.findOrder( workerID ) != nullptr ) != ( rig.findOrder( spareID ) != nullptr ) ); // 또 시키지 않는다
@@ -392,9 +392,9 @@ SW_TEST_CASE( RTSCommanderAITest, ConstructionPrefersIdleWorkerAndSkipsBusyOnes 
     rig._settings._workerTarget = 2;
     rig.start( "rts.buildProduction" );
     rig.think();
-    SW_EXPECT_TRUE( rig.findOrder( gatherID )->_type == RTSOrderKind::Gather );
+    SW_EXPECT_TRUE( rig.findOrder( gatherID )->_type == RTSOrderType::Gather );
     SW_REQUIRE_NOT_NULL( rig.findOrder( idleID ) );
-    SW_EXPECT_TRUE( rig.findOrder( idleID )->_type == RTSOrderKind::Build );
+    SW_EXPECT_TRUE( rig.findOrder( idleID )->_type == RTSOrderType::Build );
 
     Rig busy;
     SW_REQUIRE_TRUE( busy.setUp() );
@@ -404,7 +404,7 @@ SW_TEST_CASE( RTSCommanderAITest, ConstructionPrefersIdleWorkerAndSkipsBusyOnes 
     busy._settings._workerTarget = 2;
     busy.start( "rts.buildProduction" );
     busy.think();
-    SW_EXPECT_TRUE( busy.findOrder( movingID )->_type == RTSOrderKind::Move );
+    SW_EXPECT_TRUE( busy.findOrder( movingID )->_type == RTSOrderType::Move );
     SW_EXPECT_EQUAL( 0, busy._world->countPlanned( 0, Rig::kBarracks ) );
 }
 
@@ -478,7 +478,7 @@ SW_TEST_CASE( RTSCommanderAITest, AttackWaitsForArmyAndTargetsNearestEnemy )
     SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( rig._ai, kAttackWaveCountField ) );
     const RTSOrder* pOrder = rig.findOrder( secondID );
     SW_REQUIRE_NOT_NULL( pOrder );
-    SW_EXPECT_TRUE( pOrder->_type == RTSOrderKind::AttackMove );
+    SW_EXPECT_TRUE( pOrder->_type == RTSOrderType::AttackMove );
     SW_EXPECT_NEAR( 25.0f, pOrder->_target._x, 1.0e-4f );
     SW_EXPECT_NEAR( 25.0f, pOrder->_target._z, 1.0e-4f );
     SW_EXPECT_NOT_NULL( rig.findOrder( firstID ) );

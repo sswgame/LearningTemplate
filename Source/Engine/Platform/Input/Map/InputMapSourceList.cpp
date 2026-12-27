@@ -23,7 +23,7 @@ namespace sw
     {
         // 게임 설정인지는 팩 매니페스트가 답한다(파일 이름 글자로 가르지 않는다).
         AssetTypeDeclaration declaration;
-        return engine::getSubsystem<IAssetTypeSource>().tryGetDeclaration( settingsAssetID, declaration ) && declaration._kind == constant::path::kGameSettingsKind;
+        return engine::getSubsystem<IAssetTypeSource>().tryGetDeclaration( settingsAssetID, declaration ) && declaration._type == constant::path::kGameSettingsType;
     }
 
     bool InputMapSourceList::collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outListAsset )
@@ -69,7 +69,7 @@ namespace sw
 
     bool InputMapSourceList::validatePack( string_view packRoot )
     {
-        const expected<string> found = ContentPackManifest::resolveType( packRoot, constant::path::kGameSettingsKind, {} );
+        const expected<string> found = ContentPackManifest::resolveType( packRoot, constant::path::kGameSettingsType, {} );
         if ( found.has_value() == false )
         {
             SW_LOG_ERROR_ID( "InputMapSourceList.SettingsNotDeclared", "Input map bundle: pack '%#' has no settings file in its manifest: %#", packRoot, found.error() );

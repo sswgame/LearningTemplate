@@ -138,7 +138,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) IInputDevice 수명 주기
         // ------------------------------------------------------------------------------
-        InputDeviceKind    getDeviceKind() const override { return InputDeviceKind::Gamepad; }
+        InputDeviceType    getDeviceType() const override { return InputDeviceType::Gamepad; }
         string_view        getDeviceName() const override { return "Gamepad"; }
         uint32             getDeviceIndex() const override { return _deviceIndex; }
         GamepadBatteryInfo getBatteryInfo() const;

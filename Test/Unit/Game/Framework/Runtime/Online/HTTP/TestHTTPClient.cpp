@@ -99,7 +99,7 @@ SW_TEST_CASE( HTTPClientTest, WaitForProgressWakesOnResponseAndDeadline )
     client.update();
     listResponse.clear();
     SW_REQUIRE_EQUAL( 1, client.pollResponses( listResponse ) );
-    SW_EXPECT_TRUE( listResponse[0].getKind() == HTTPResponseKind::TransportFailed );
+    SW_EXPECT_TRUE( listResponse[0].getType() == HTTPResponseType::TransportFailed );
 
     client.shutdown();
     server.shutdown();
@@ -163,7 +163,7 @@ SW_TEST_CASE( HTTPClientTest, ConcurrencyLimitCountsResolvingRequests )
 
     vector<HTTPClientResponse> listResponse;
     SW_REQUIRE_EQUAL( 1, client.pollResponses( listResponse ) );
-    SW_EXPECT_TRUE( listResponse[0].getKind() == HTTPResponseKind::TransportFailed );
+    SW_EXPECT_TRUE( listResponse[0].getType() == HTTPResponseType::TransportFailed );
     SW_EXPECT_EQUAL( 1, HTTPClientTestAccess::getPendingCount( client ) );
 
     client.shutdown();
@@ -197,7 +197,7 @@ SW_TEST_CASE( HTTPClientTest, RequireHTTP2RefusesPlainURL )
     (void)client.submitRequest( request );
     vector<HTTPClientResponse> listResponse;
     SW_REQUIRE_EQUAL( 1, client.pollResponses( listResponse ) );
-    SW_EXPECT_TRUE( listResponse[0].getKind() == HTTPResponseKind::TransportFailed );
+    SW_EXPECT_TRUE( listResponse[0].getType() == HTTPResponseType::TransportFailed );
     SW_EXPECT_EQUAL( 0, HTTPClientTestAccess::getSessionCount( client ) );
     client.shutdown();
 }
@@ -248,7 +248,7 @@ SW_TEST_CASE( HTTPClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut )
     vector<HTTPClientResponse> listResponse;
     SW_REQUIRE_EQUAL( 1, client.pollResponses( listResponse ) );
     SW_EXPECT_EQUAL( firstID, listResponse[0]._requestID );
-    SW_EXPECT_TRUE( listResponse[0].getKind() == HTTPResponseKind::TransportFailed );
+    SW_EXPECT_TRUE( listResponse[0].getType() == HTTPResponseType::TransportFailed );
     SW_EXPECT_EQUAL( 0, HTTPClientTestAccess::getSessionCount( client ) );
     SW_EXPECT_EQUAL( 1, server._closedCount );
 
@@ -349,7 +349,7 @@ SW_TEST_CASE( HTTPClientTest, EmptyContinuationFailsTheConnection )
     SW_EXPECT_FALSE( connection.feed( inBytes.data(), inBytes.size(), MonotonicMilliseconds{ 1000 }, outBytes ).has_value() );
     vector<HTTPClientResponse> listResponse;
     SW_REQUIRE_EQUAL( 1, connection.takeResponses( listResponse ) );
-    SW_EXPECT_TRUE( listResponse[0].getKind() == HTTPResponseKind::TransportFailed );
+    SW_EXPECT_TRUE( listResponse[0].getType() == HTTPResponseType::TransportFailed );
 }
 
 /**
@@ -377,7 +377,7 @@ SW_TEST_CASE( HTTPClientTest, HeaderBlockOverHTTP1LimitFailsTheConnection )
     SW_EXPECT_FALSE( connection.feed( inBytes.data(), inBytes.size(), MonotonicMilliseconds{ 1000 }, outBytes ).has_value() );
     vector<HTTPClientResponse> listResponse;
     SW_REQUIRE_EQUAL( 1, connection.takeResponses( listResponse ) );
-    SW_EXPECT_TRUE( listResponse[0].getKind() == HTTPResponseKind::TransportFailed );
+    SW_EXPECT_TRUE( listResponse[0].getType() == HTTPResponseType::TransportFailed );
 }
 
 SW_TEST_FILE_END()

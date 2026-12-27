@@ -107,7 +107,7 @@ namespace sw
         int32 count = 0;
         for ( size_t spot = 0; spot < _stage._listSpot.size(); ++spot )
         {
-            count += _stage._listSpot[spot]._kind == SurvivalHorrorInteractionPointKind::Monster && isSpotUsed( spot ) == false ? 1 : 0;
+            count += _stage._listSpot[spot]._type == SurvivalHorrorInteractionPointType::Monster && isSpotUsed( spot ) == false ? 1 : 0;
         }
         return count;
     }
@@ -137,7 +137,7 @@ namespace sw
         for ( size_t spot = 0; spot < _stage._listSpot.size(); ++spot )
         {
             const SurvivalHorrorInteractionPoint& place        = _stage._listSpot[spot];
-            const bool                            bMonsterHere = place._kind == SurvivalHorrorInteractionPointKind::Monster && place._area == requireSession().getCurrentArea();
+            const bool                            bMonsterHere = place._type == SurvivalHorrorInteractionPointType::Monster && place._area == requireSession().getCurrentArea();
             if ( bMonsterHere && isSpotUsed( spot ) == false )
                 (void)requireSession().witnessMonster( place._id ); // 깎인 양은 이벤트로 온다
         }
@@ -147,9 +147,9 @@ namespace sw
     {
         const AreaWalkResult walk   = _graph.walk( requireSession().getCurrentArea(), _playerPosition, delta, _flags );
         _playerPosition             = walk._position;
-        const LockDef* pBlockedLock = walk._pBlocked != nullptr ? _pCatalog->findLock( walk._pBlocked->_kind ) : nullptr;
+        const LockDef* pBlockedLock = walk._pBlocked != nullptr ? _pCatalog->findLock( walk._pBlocked->_type ) : nullptr;
         if ( pBlockedLock != nullptr && pBlockedLock->needsKey() )
-            (void)requireSession().useKey( walk._pBlocked->_kind ); // 연결의 종류가 자물쇠 id 다 — 열쇠가 없으면 그대로 막힌다
+            (void)requireSession().useKey( walk._pBlocked->_type ); // 연결의 종류가 자물쇠 id 다 — 열쇠가 없으면 그대로 막힌다
         if ( walk._pEntered != nullptr && requireSession().tryMoveTo( walk._pEntered->_id ) )
             witnessMonsters();
     }
@@ -175,9 +175,9 @@ namespace sw
     void SurvivalHorrorGameModeComponent::useSpot( size_t spotIndex )
     {
         const SurvivalHorrorInteractionPoint& spot = _stage._listSpot[spotIndex];
-        switch ( spot._kind )
+        switch ( spot._type )
         {
-            case SurvivalHorrorInteractionPointKind::Pickup:
+            case SurvivalHorrorInteractionPointType::Pickup:
             {
                 if ( requireSession().pickUp( spot._item.key(), spot._count ) == false )
                     break;
@@ -185,17 +185,17 @@ namespace sw
                 getSoundQueue().queueEvent( _pickupSound );
                 break;
             }
-            case SurvivalHorrorInteractionPointKind::Document:
+            case SurvivalHorrorInteractionPointType::Document:
             {
                 (void)requireSession().readDocument( spot._id ); // 이미 읽은 문서는 아무 일도 없다
                 break;
             }
-            case SurvivalHorrorInteractionPointKind::SequenceStep:
+            case SurvivalHorrorInteractionPointType::SequenceStep:
             {
                 (void)requireSession().pressSequenceStep( spot._id, spot._answer );
                 break;
             }
-            case SurvivalHorrorInteractionPointKind::DialLock:
+            case SurvivalHorrorInteractionPointType::DialLock:
             {
                 const LockDef* const pLock      = _pCatalog->findLock( spot._id );
                 const bool           bDialLock  = pLock != nullptr && pLock->isDial();
@@ -204,12 +204,12 @@ namespace sw
                     (void)requireSession().enterDialCode( spot._id, pLock->_listDigit ); // 단서가 번호를 알려 준다
                 break;
             }
-            case SurvivalHorrorInteractionPointKind::Deduction:
+            case SurvivalHorrorInteractionPointType::Deduction:
             {
                 submitDeduction( spot );
                 break;
             }
-            case SurvivalHorrorInteractionPointKind::SavePoint:
+            case SurvivalHorrorInteractionPointType::SavePoint:
             {
                 // 저장이 막힌 때에는 저장 아이템을 쓰지 않는다
                 SaveGameSubsystem* const pSave = game::findSubsystem<SaveGameSubsystem>();
@@ -222,17 +222,17 @@ namespace sw
                     SW_LOG_ERROR_ID( "SurvivalHorror.SaveFailed", "[SurvivalHorror] 세이브 슬롯에 쓰지 못해 저장 아이템을 되돌립니다" );
                 break;
             }
-            case SurvivalHorrorInteractionPointKind::ItemBox:
+            case SurvivalHorrorInteractionPointType::ItemBox:
             {
                 useItemBox();
                 break;
             }
-            case SurvivalHorrorInteractionPointKind::Monster:
+            case SurvivalHorrorInteractionPointType::Monster:
             {
                 startEncounter( spotIndex );
                 break;
             }
-            case SurvivalHorrorInteractionPointKind::Count:
+            case SurvivalHorrorInteractionPointType::Count:
             {
                 break;
             }
@@ -248,7 +248,7 @@ namespace sw
         for ( const GridItem& item : listItem )
         {
             const SurvivalHorrorItemFragment* const pUse = _pItemCatalog->findFragment<SurvivalHorrorItemFragment>( item._itemID );
-            if ( pUse != nullptr && pUse->_kind == SurvivalHorrorItemKind::Key )
+            if ( pUse != nullptr && pUse->_type == SurvivalHorrorItemType::Key )
                 continue;                                              // 열쇠는 상자에 넣지 않는다(가방에 든 것은 모두 아이템 카탈로그에 있다 — 모양 조회가 모르는 id 를 받지 않는다)
             if ( session.storeInBox( item._instanceID, item._count ) ) // 상자에 자리가 없는 묶음은 거절한다
                 bStored = true;
@@ -383,19 +383,19 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::settle()
     {
-        using Kind = SurvivalHorrorEvent::Kind;
+        using Type = SurvivalHorrorEvent::Type;
         _listEvent.clear();
         requireSession().pollEvents( _listEvent );
         for ( const SurvivalHorrorEvent& event : _listEvent )
         {
-            getSoundQueue().queueEvent( _arrEventSound[event._kind] );
-            if ( event._kind == Kind::DoorUnlocked )
+            getSoundQueue().queueEvent( _arrEventSound[event._type] );
+            if ( event._type == Type::DoorUnlocked )
                 SW_LOG_INFO_ID( "SurvivalHorror.DoorUnlocked", "[SurvivalHorror] unlocked '%#'", event._id.c_str() );
-            else if ( event._kind == Kind::PuzzleSolved || event._kind == Kind::DeductionSolved )
+            else if ( event._type == Type::PuzzleSolved || event._type == Type::DeductionSolved )
                 SW_LOG_INFO_ID( "SurvivalHorror.PuzzleSolved", "[SurvivalHorror] solved '%#'", event._id.c_str() );
-            else if ( event._kind == Kind::DocumentRead )
+            else if ( event._type == Type::DocumentRead )
                 SW_LOG_INFO_ID( "SurvivalHorror.DocumentRead", "[SurvivalHorror] read '%#'", event._id.c_str() );
-            else if ( event._kind == Kind::Saved )
+            else if ( event._type == Type::Saved )
                 SW_LOG_INFO_ID( "SurvivalHorror.Saved", "[SurvivalHorror] save point used %# times", event._value );
         }
         // 정신력이 다해도 진다(암네시아 · 초자연 전투의 조사자와 같은 규칙). 없으면 어둠이 정신력을 깎는 것이 뜻을 잃는다.

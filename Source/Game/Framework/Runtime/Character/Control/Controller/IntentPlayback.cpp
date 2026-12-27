@@ -48,7 +48,7 @@ namespace sw
                     const uint32              trackFirstTick = track._firstTick;
                     const hashed_string       pawnName       = track._pawnName;
                     // 디렉터 입력 · 명령 트랙은 폰이 없다. 디렉터 입력은 뷰가 이름으로 읽고(`ControlSystem::findPlaybackIntent`), 명령은 재생 세계가 틱 앞에 다시 낸다.
-                    if ( isWanted( trackFirstTick ) == false || track._kind != ControlIntentTrackKind::Pawn )
+                    if ( isWanted( trackFirstTick ) == false || track._type != ControlIntentTrackType::Pawn )
                         continue;
                     GameObject*           pPawnObject = manager.findGameObjectByName( pawnName );
                     PawnComponent*        pPawn       = pPawnObject != nullptr ? pPawnObject->getComponent<PawnComponent>() : nullptr;
@@ -60,7 +60,7 @@ namespace sw
                         continue;
                     }
                     // 트랙이 먼저 빙의하면 자동 빙의가 AI 조종자를 세우지 않는다. 그러면 폰이 실은 조종자 상태가 키 값에서 멈춘 채 해시에 든다.
-                    const bool bAIDriven = pPawn->getAutoPossess() == PawnAutoPossess::AI || ControlSystem::findControllerKind( manager, *pPawn ) == PawnControllerKind::AI;
+                    const bool bAIDriven = pPawn->getAutoPossess() == PawnAutoPossess::AI || ControlSystem::findControllerType( manager, *pPawn ) == PawnControllerType::AI;
                     if ( aiPawn == AIPawn::Leave && bAIDriven )
                         continue;
                     const uint32 skipCount = firstTick > trackFirstTick ? firstTick - trackFirstTick : 0u;

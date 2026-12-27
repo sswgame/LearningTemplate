@@ -31,9 +31,9 @@ namespace
 
         // 구간이 둘인 옷: 메시 변형(피해 단계가 고른다)과 머티리얼 변형(꾸미기가 고른다)이 구간 하나씩 바꾸고, 변형 · 피해 단계가 구간 하나에 값을 건다.
         static constexpr const utf8* kVisualsXML = R"(<ItemVisualCatalog>
-            <ItemVisual id="body"><Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
+            <ItemVisual id="body"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
             <ItemVisual id="suit" customization="Suit">
-              <Part name="Suit" kind="Skinned" mesh="suit.mesh">
+              <Part name="Suit" type="Skinned" mesh="suit.mesh">
                 <Section name="cloth" material="cloth.material"/>
                 <Section name="trim" material="trim.material"/>
                 <Variant name="Worn"><Section name="trim" material="trim_worn.material"/><Material section="cloth" name="_dirt" value="0.5"/></Variant>
@@ -41,8 +41,8 @@ namespace
               </Part>
               <DamageStage name="Hit" threshold="0.5"><Variant part="Suit" name="Worn"/><Material part="Suit" section="trim" name="_scorch" value="1"/></DamageStage>
             </ItemVisual>
-            <ItemVisual id="pauldron"><Part name="Plate" kind="Skinned" deforms="false" mesh="plate.mesh" socket="Shoulder"/></ItemVisual>
-            <ItemVisual id="paper"><Part name="Cap" kind="Sprite" sprite="cap.sprite.xml" socket="Head" layer="3"/></ItemVisual>
+            <ItemVisual id="pauldron"><Part name="Plate" type="Skinned" deforms="false" mesh="plate.mesh" socket="Shoulder"/></ItemVisual>
+            <ItemVisual id="paper"><Part name="Cap" type="Sprite" sprite="cap.sprite.xml" socket="Head" layer="3"/></ItemVisual>
         </ItemVisualCatalog>)";
 
         static constexpr const utf8* kSchemaXML = R"(<CustomizationSchemaCatalog><Schema id="Suit">
@@ -176,10 +176,10 @@ SW_TEST_CASE( AppearanceSectionsTest, UnreadablePropertiesFailToLoad )
     ValidationContext context;
     // 지는 읽기다 — 오류는 context 에 있고 아래가 그 글을 본다
     (void)test::ItemVisualTestCatalog::load( R"(<ItemVisualCatalog>
-        <ItemVisual id="a"><Part name="Cap" kind="Sprite" sprite="cap.sprite.xml" socket="Head" deforms="true"/></ItemVisual>
-        <ItemVisual id="b"><Part name="Plate" kind="Skinned" mesh="plate.mesh" deforms="false"/></ItemVisual>
-        <ItemVisual id="c"><Part name="Gun" kind="SocketPrefab" prefab="gun.prefab" socket="Grip" layer="1"/></ItemVisual>
-        <ItemVisual id="d"><Part name="Suit" kind="Skinned" mesh="suit.mesh"><Section name="cloth" material="cloth.material"/><Variant name="V"><Section name="trim" material="trim.material"/></Variant></Part></ItemVisual>
+        <ItemVisual id="a"><Part name="Cap" type="Sprite" sprite="cap.sprite.xml" socket="Head" deforms="true"/></ItemVisual>
+        <ItemVisual id="b"><Part name="Plate" type="Skinned" mesh="plate.mesh" deforms="false"/></ItemVisual>
+        <ItemVisual id="c"><Part name="Gun" type="SocketPrefab" prefab="gun.prefab" socket="Grip" layer="1"/></ItemVisual>
+        <ItemVisual id="d"><Part name="Suit" type="Skinned" mesh="suit.mesh"><Section name="cloth" material="cloth.material"/><Variant name="V"><Section name="trim" material="trim.material"/></Variant></Part></ItemVisual>
     </ItemVisualCatalog>)",
                                              catalog, context );
     SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "Appearance.PartDeformsInvalid" ), uint32{ 1 } );
@@ -240,10 +240,10 @@ SW_TEST_CASE( AppearanceSectionsTest, ElementAttributesComeFromTheirParams )
         ValidationContext context;
         // 지는 읽기다 — 오류는 context 에 있고 아래가 그 글을 본다
         (void)test::ItemVisualTestCatalog::load( R"(<ItemVisualCatalog>
-            <ItemVisual id="ok"><Part name="Gun" kind="SocketPrefab" prefab="gun.prefab" socket="Grip"/></ItemVisual>
-            <ItemVisual id="part"><Part name="Gun" kind="SocketPrefab" prefab="gun.prefab" mesh="gun.mesh" socket="Grip"/></ItemVisual>
-            <ItemVisual id="variant"><Part name="Cap" kind="Sprite" sprite="cap.sprite.xml" socket="Head"><Variant name="V" mesh="cap.mesh"/></Part></ItemVisual>
-            <ItemVisual id="missing"><Part name="Coat" kind="Skinned"/></ItemVisual>
+            <ItemVisual id="ok"><Part name="Gun" type="SocketPrefab" prefab="gun.prefab" socket="Grip"/></ItemVisual>
+            <ItemVisual id="part"><Part name="Gun" type="SocketPrefab" prefab="gun.prefab" mesh="gun.mesh" socket="Grip"/></ItemVisual>
+            <ItemVisual id="variant"><Part name="Cap" type="Sprite" sprite="cap.sprite.xml" socket="Head"><Variant name="V" mesh="cap.mesh"/></Part></ItemVisual>
+            <ItemVisual id="missing"><Part name="Coat" type="Skinned"/></ItemVisual>
         </ItemVisualCatalog>)",
                                                  catalog, context );
         SW_EXPECT_EQUAL( ValidationContextTestAccess::countWithLogID( context, "Appearance.PartAttributeNotAllowed" ), uint32{ 2 } );
@@ -258,11 +258,11 @@ SW_TEST_CASE( AppearanceSectionsTest, DyeChangesResolveHashButNotMeshHash )
     AppearanceDatabase database;
     Util::load( database, Util::kSlotsXML );
     Util::load( database, R"(<ItemVisualCatalog>
-        <ItemVisual id="body"><Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
-        <ItemVisual id="cloak" customization="Dye"><Part name="Cloak" kind="Skinned" mesh="cloak.mesh" material="cloak.material"/></ItemVisual>
+        <ItemVisual id="body"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
+        <ItemVisual id="cloak" customization="Dye"><Part name="Cloak" type="Skinned" mesh="cloak.mesh" material="cloak.material"/></ItemVisual>
     </ItemVisualCatalog>)" );
     Util::load( database, R"(<CustomizationSchemaCatalog><Schema id="Dye">
-        <Color name="Tint" default="1 1 1 1"><Drive kind="MaterialColor" target="_color"/></Color>
+        <Color name="Tint" default="1 1 1 1"><Drive type="MaterialColor" target="_color"/></Color>
     </Schema></CustomizationSchemaCatalog>)" );
     Util::bindNoItems( database );
     ExpandedAppearance spec;
@@ -287,13 +287,13 @@ SW_TEST_CASE( AppearanceSectionsTest, OwnerDriveSectionTagsComeFromOptionVisuals
         AppearanceDatabase database;
         Util::load( database, Util::kSlotsXML );
         Util::load( database, R"(<ItemVisualCatalog>
-            <ItemVisual id="body"><Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
-            <ItemVisual id="robe"><Part name="Robe" kind="Skinned" mesh="robe.mesh"><Section name="cloth" alias="top" material="cloth.material"/></Part></ItemVisual>
+            <ItemVisual id="body"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
+            <ItemVisual id="robe"><Part name="Robe" type="Skinned" mesh="robe.mesh"><Section name="cloth" alias="top" material="cloth.material"/></Part></ItemVisual>
         </ItemVisualCatalog>)" );
         fixed_string<constant::buffer::kMax1024> schema;
         formatTruncated( schema, R"(<CustomizationSchemaCatalog><Schema id="Look">
             <Choice name="Outfit"><Option name="Robe" visual="robe"/></Choice>
-            <Color name="Dye" default="1 1 1 1"><Drive kind="MaterialColor" target="_color" owner="Outfit" include="%#"/></Color>
+            <Color name="Dye" default="1 1 1 1"><Drive type="MaterialColor" target="_color" owner="Outfit" include="%#"/></Color>
         </Schema></CustomizationSchemaCatalog>)",
                          bKnown ? "top" : "hem" );
         Util::load( database, schema.c_str() );

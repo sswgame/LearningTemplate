@@ -87,9 +87,9 @@ namespace sw::editor
         _uiFrame._bAnimationRequested = SW_FALSE;
     }
 
-    void EditorRenderViewSubsystem::markViewDrawn( EditorViewKind kind, const float2& imageClientPosition )
+    void EditorRenderViewSubsystem::markViewDrawn( EditorViewType type, const float2& imageClientPosition )
     {
-        EditorUIFrameOutput::ViewMark& mark = _uiFrame._arrView[kind];
+        EditorUIFrameOutput::ViewMark& mark = _uiFrame._arrView[type];
         mark._windowX                       = MathUtil::roundToInt<int32>( imageClientPosition._x );
         mark._windowY                       = MathUtil::roundToInt<int32>( imageClientPosition._y );
         mark._bDrawn                        = SW_TRUE;
@@ -97,9 +97,9 @@ namespace sw::editor
 
     void EditorRenderViewSubsystem::destroyViewTargets()
     {
-        for ( const EditorViewKind kind : EnumRange<EditorViewKind>{} )
+        for ( const EditorViewType type : EnumRange<EditorViewType>{} )
         {
-            destroyTarget( _arrViewTarget[kind] );
+            destroyTarget( _arrViewTarget[type] );
         }
         for ( EditorPreviewViewTarget& preview : _listPreviewTarget )
         {
@@ -108,9 +108,9 @@ namespace sw::editor
         _listPreviewTarget.clear();
     }
 
-    void EditorRenderViewSubsystem::ensureViewTargetSize( EditorViewKind kind, uint32 width, uint32 height )
+    void EditorRenderViewSubsystem::ensureViewTargetSize( EditorViewType type, uint32 width, uint32 height )
     {
-        ensureTargetSize( _arrViewTarget[kind], width, height );
+        ensureTargetSize( _arrViewTarget[type], width, height );
     }
 
     const EditorPreviewTargetState* EditorRenderViewSubsystem::findUIPreviewTargetState( uint32 id ) const
@@ -122,10 +122,10 @@ namespace sw::editor
     {
         EditorTargetSnapshot& states = _gameTargets;
         states._listPreview.clear();
-        for ( const EditorViewKind kind : EnumRange<EditorViewKind>{} )
+        for ( const EditorViewType type : EnumRange<EditorViewType>{} )
         {
-            applyIfReady( _arrViewTarget[kind] );
-            states._arrView[kind] = EditorViewTargetState::capture( _arrViewTarget[kind] );
+            applyIfReady( _arrViewTarget[type] );
+            states._arrView[type] = EditorViewTargetState::capture( _arrViewTarget[type] );
         }
         for ( EditorPreviewViewTarget& preview : _listPreviewTarget )
         {

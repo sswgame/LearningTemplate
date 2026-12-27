@@ -32,7 +32,7 @@ namespace sw
 
     /** @brief 선택지의 종류입니다. */
     ENUM()
-    enum class RunUpgradeKind : uint8
+    enum class RunUpgradeType : uint8
     {
         Boon = 0,  ///< 판 안의 축복(합동 · 저주 포함)
         Weapon,    ///< 자동 공격 무기
@@ -54,7 +54,7 @@ namespace sw
         PROPERTY()
         string _name{}; ///< 적지 않으면 id
         PROPERTY()
-        RunUpgradeKind _kind{ RunUpgradeKind::Boon };
+        RunUpgradeType _type{ RunUpgradeType::Boon };
         PROPERTY()
         hashed_string _family{}; ///< 축복 계열(합동 축복이 두 계열을 요구한다)
         PROPERTY()
@@ -121,7 +121,7 @@ namespace sw
 
     /**
      * @class RunUpgradeCatalog
-     * @brief `<RunUpgradeCatalog><Upgrade id="whip" kind="Weapon" behavior="nearest" maxRank="8"><Stats damage="10"/><PerRank damage="3"/></Upgrade><Line text="..."/>
+     * @brief `<RunUpgradeCatalog><Upgrade id="whip" type="Weapon" behavior="nearest" maxRank="8"><Stats damage="10"/><PerRank damage="3"/></Upgrade><Line text="..."/>
      *        <TagSet tag="iron"><Bonus count="2"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>` 를 읽습니다.
      * @details 선택지의 태그 · 덧수 태그에 `<TagSet>` 이 없거나, 단계의 개수가 `CountTierUtil::forEachProblem` 에 걸리면(다 모은 수보다 많다 · 같은 개수 둘) 읽기 오류다.
      */
@@ -130,12 +130,12 @@ namespace sw
         friend class XMLCatalog<RunUpgradeCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind         = "runupgrades";
+        static constexpr const utf8* kDataType         = "runupgrades";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".runupgrades.xml", AssetSuffixRole::Plain },
         };
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         RunUpgradeCatalog();
 
@@ -190,10 +190,10 @@ namespace sw
          */
         bool isAvailable( const RunUpgradeDef& def, const RunBuild* pPermanent = nullptr ) const;
         /**
-         * @brief 가능한 선택지 중 @p kindMask(`1 << RunUpgradeKind`)에 든 것을 가중치로 겹치지 않게 @p count 개까지 뽑아 @p outListID 에 담습니다(다시 뽑기는 다시 부른다).
+         * @brief 가능한 선택지 중 @p typeMask(`1 << RunUpgradeType`)에 든 것을 가중치로 겹치지 않게 @p count 개까지 뽑아 @p outListID 에 담습니다(다시 뽑기는 다시 부른다).
          * @details 이미 가진 태그의 선택지는 가중치에 그 `<TagSet heldWeight>` 를 곱한다(태그가 여럿이면 모두 곱한다). @p pPermanent 는 `isAvailable` 의 것이다.
          */
-        void roll( const RunUpgradeCatalog& catalog, uint32 kindMask, int32 count, DeterministicRandom32& random, vector<hashed_string>& outListID, const RunBuild* pPermanent = nullptr ) const;
+        void roll( const RunUpgradeCatalog& catalog, uint32 typeMask, int32 count, DeterministicRandom32& random, vector<hashed_string>& outListID, const RunBuild* pPermanent = nullptr ) const;
         /** @brief 랭크를 하나 올립니다. 진화면 `replaces` 의 선택지를 빼고 다시 나오지 않게 한다. 고를 수 없으면(@p pPermanent 는 `isAvailable` 의 것) false 이고 바뀌지 않습니다. */
         [[nodiscard]] bool take( const RunUpgradeCatalog& catalog, const hashed_string& id, const RunBuild* pPermanent = nullptr );
         /** @brief 랭크를 하나 올리고, 이미 최대면 뺍니다(켜고 끄는 난이도 조건). 고를 수 없으면 false 이고 바뀌지 않습니다. */
@@ -215,6 +215,6 @@ namespace sw
         void  clear();
 
         /** @brief `roll` 의 종류 비트입니다. */
-        static constexpr uint32 makeMask( RunUpgradeKind kind ) { return 1u << static_cast<uint32>( kind ); }
+        static constexpr uint32 makeMask( RunUpgradeType type ) { return 1u << static_cast<uint32>( type ); }
     };
 } // namespace sw

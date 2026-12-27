@@ -85,7 +85,7 @@ namespace sw
     };
 
     /**
-     * @brief 지도의 노드 종류(`Kind`) 하나가 여는 작전의 전장입니다. 같은 종류가 여럿이면 작전 시드가 하나를 고릅니다.
+     * @brief 지도의 노드 종류(`Type`) 하나가 여는 작전의 전장입니다. 같은 종류가 여럿이면 작전 시드가 하나를 고릅니다.
      * @details 아군은 명단이 나가므로 칸(`Deploy Cells`)만 둔다(앞 명단부터 선다). 적은 유닛과 칸을 함께 둔다.
      */
     REFLECT()
@@ -93,7 +93,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Run map node kind that opens this battle" )
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY( Min = 1 )
         int32 _width{ 6 };
         PROPERTY( Min = 1 )
@@ -225,7 +225,7 @@ namespace sw
         optional<int32> findBurningCells() const { return _field.transform( &SRPGBattlefield::countBurningCells ); }
         /** @brief 성장 기록에 남은 레벨 오름 수입니다. */
         FUNCTION( Watch = "SRPG.LevelUps", Tooltip = "Level-ups left in the battle growth log (pilot and unit)" )
-        int32 getLevelUps() const { return static_cast<int32>( _growthLog.countKind( GrowthEventKind::LevelUp ) ); }
+        int32 getLevelUps() const { return static_cast<int32>( _growthLog.countOfType( GrowthEventType::LevelUp ) ); }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -261,7 +261,7 @@ namespace sw
         uint32 _seed{ 7 };
         PROPERTY( Category = "Campaign", DisplayName = "Floors", Min = 2, Tooltip = "Missions in the campaign (the run map is one column wide)" )
         int32 _floorCount{ 2 };
-        PROPERTY( Category = "Campaign", DisplayName = "Node Kinds", Tooltip = "Run map node kinds with the floors they can appear on (minFloor / maxFloor); at least one" )
+        PROPERTY( Category = "Campaign", DisplayName = "Node Types", Tooltip = "Run map node kinds with the floors they can appear on (minFloor / maxFloor); at least one" )
         vector<RunNodeRule> _listNodeRule{};
         PROPERTY( Category = "Campaign", DisplayName = "Roster", Tooltip = "Units the campaign starts with; at least one" )
         vector<SRPGRosterStart> _listRosterStart{};
@@ -275,8 +275,8 @@ namespace sw
         Duration _aiStepInterval{};
         PROPERTY( Category = "AI", DisplayName = "Speed Range", Tooltip = "Slowest and fastest time scale of the AI step pacing and the factor of one step; required when the AI step interval is set" )
         GameSpeedRange _speedRange{};
-        PROPERTY( Required, Category = "Sound", DisplayName = "SRPGEventKind Sounds", Tooltip = "Sound event per SRPGEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<SRPGEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "SRPGEventType Sounds", Tooltip = "Sound event per SRPGEventType; an empty value is silent (every key must be written)" )
+        EnumArray<SRPGEventType, hashed_string> _arrEventSound;
 
         BoundAssetRef<SRPGCatalog> _pCatalog;
         PROPERTY( CustomState )

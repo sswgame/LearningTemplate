@@ -386,7 +386,7 @@
 		       text="플레이어 수 — 전용 서버면 클라이언트 수, 리슨 호스트면 호스트를 넣은 수"
 		       sourceHash="d0cc12d17911d7a8" />
 		<entry key="EdCommon.NoActiveScene" text="활성 씬이 없습니다." sourceHash="554770b7cdf6d60a" />
-		<entry key="EdCommon.NoAssetsOfKind"
+		<entry key="EdCommon.NoAssetsOfType"
 		       text="Content/ 아래에 이 종류의 에셋이 없습니다."
 		       sourceHash="10b0fd0669498688" />
 		<entry key="EdCommon.NoComponentTypes"
@@ -653,8 +653,8 @@
 		<entry key="EdFacial.HeadPrefab"
 		       text="머리 프리팹(루트에 모프 타깃이 있는 스켈레탈 메시)"
 		       sourceHash="74de77c479a9d79d" />
-		<entry key="EdFacial.KindExpression" text="표정" sourceHash="6ab73c998850c5ab" />
-		<entry key="EdFacial.KindViseme" text="비즘" sourceHash="90d091ce348a742a" />
+		<entry key="EdFacial.TypeExpression" text="표정" sourceHash="6ab73c998850c5ab" />
+		<entry key="EdFacial.TypeViseme" text="비즘" sourceHash="90d091ce348a742a" />
 		<entry key="EdFacial.LoadTrack" text="트랙 불러오기" sourceHash="5573aeb9e47371aa" />
 		<entry key="EdFacial.LoadTrackTip"
 		       text="이 음성의 비즘 트랙을 읽습니다 — 재생 막대나 시각 칸으로 훑어보세요"
@@ -1143,7 +1143,7 @@
 		       text="활성 씬과 컴포넌트 분포"
 		       sourceHash="9e636986667fd1b4" />
 		<entry key="EdSection.AddNewActionLayer" text="새 액션 · 레이어 추가" sourceHash="df49a867f23e5194" />
-		<entry key="EdSection.AssetKindSummary" text="에셋 종류 요약" sourceHash="d83668cbff93c01b" />
+		<entry key="EdSection.AssetTypeSummary" text="에셋 종류 요약" sourceHash="d83668cbff93c01b" />
 		<entry key="EdSection.AttachByAddress" text="주소로 붙기" sourceHash="4595bdd6e003ff29" />
 		<entry key="EdSection.Bindings" text="바인딩" sourceHash="3d5586781c492703" />
 		<entry key="EdSection.BoneMasks" text="뼈 마스크" sourceHash="f025c39882264496" />
@@ -1203,7 +1203,7 @@
 		<entry key="EdSection.TopMemoryAllocationsByCallStack"
 		       text="호출 스택별 상위 메모리 할당"
 		       sourceHash="f53c9ebb898b2e63" />
-		<entry key="EdSection.TrackedMemoryByKind" text="종류별 추적 메모리" sourceHash="4c81ae042ec79a6d" />
+		<entry key="EdSection.TrackedMemoryByType" text="종류별 추적 메모리" sourceHash="4c81ae042ec79a6d" />
 		<entry key="EdSection.Transform" text="트랜스폼" sourceHash="c1fff4f356dfb2fb" />
 		<entry key="EdSection.Transitions" text="전이" sourceHash="5798e7f4322a6963" />
 		<entry key="EdSection.UnitTests" text="단위 테스트" sourceHash="02fb39ac5c0f71e2" />
@@ -1244,7 +1244,7 @@
 		<entry key="EdStatus.CatalogGameCannotLoad"
 		       text="게임이 이 파일을 지금 그대로는 읽지 못합니다. 카탈로그 편집기에서 고치세요 — 이유는 출력 로그에 있습니다."
 		       sourceHash="30b925464a50a1cc" />
-		<entry key="EdStatus.CatalogKindNotRegistered"
+		<entry key="EdStatus.CatalogTypeNotRegistered"
 		       text="등록된 종류가 없어 검증할 수 없습니다"
 		       sourceHash="ae079038300e207d" />
 		<entry key="EdStatus.CatalogReadFailed" text="파일을 읽지 못했습니다" sourceHash="99496a8a48242e28" />
@@ -2237,7 +2237,7 @@
 		<entry key="EditorCatalog.NoChildRules"
 		       text="이 행에는 보일 자식 칸이 없습니다"
 		       sourceHash="45f3ee43bec4f5b5" />
-		<entry key="EditorCatalog.NoKinds"
+		<entry key="EditorCatalog.NoTypes"
 		       text="등록된 카탈로그 종류가 없습니다"
 		       sourceHash="e8f03e81c7886d00" />
 		<entry key="EditorCatalog.OverrideInherited" text="덮어쓰기" sourceHash="749e8ca6ae962ffd" />
@@ -3022,7 +3022,7 @@
 		<entry key="EditorMaterialGraph.SubgraphStatus"
 		       text="하위 그래프 - 쓰는 그래프 안에서 컴파일됩니다"
 		       sourceHash="cd23dde134a6f226" />
-		<entry key="EditorMemory.AllKinds" text="전부" sourceHash="f993bb199fefbe04" />
+		<entry key="EditorMemory.AllTypes" text="전부" sourceHash="f993bb199fefbe04" />
 		<entry key="EditorMemory.Capture" text="스냅숏 찍기" sourceHash="710833e9ca691f8e" />
 		<entry key="EditorMemory.CaptureRemote" text="원격 스냅숏 찍기" sourceHash="73d2df739b9b688c" />
 		<entry key="EditorMemory.CaptureRemoteTip"
@@ -3147,14 +3147,14 @@
 		       sourceHash="fc97c0fd3e2d087b" />
 		<entry key="EditorMultiplayer.PresetNameHint" text="프리셋 이름" sourceHash="14edb97df7e47b21" />
 		<entry key="EditorMultiplayer.ProfilerClear" text="모은 기록을 지웁니다" sourceHash="e9fdfcfffd494bf0" />
-		<entry key="EditorMultiplayer.ProfilerKinds" text="받은 메시지 종류별 비중" sourceHash="31b3c1f16f666fbb" />
-		<entry key="EditorMultiplayer.ProfilerKindsAllProcesses"
+		<entry key="EditorMultiplayer.ProfilerTypes" text="받은 메시지 종류별 비중" sourceHash="31b3c1f16f666fbb" />
+		<entry key="EditorMultiplayer.ProfilerTypesAllProcesses"
 		       text="고른 프로세스 대신 모든 프로세스가 받은 메시지 종류를 합쳐 봅니다"
 		       sourceHash="51810d3676d429ac" />
-		<entry key="EditorMultiplayer.ProfilerKindsSent"
+		<entry key="EditorMultiplayer.ProfilerTypesSent"
 		       text="받은 메시지 종류 대신 프로세스가 보내려고 쌓은 종류를 보입니다(한 프로세스가 두 방향을 모두 보입니다)"
 		       sourceHash="0061fd61eb6f82f9" />
-		<entry key="EditorMultiplayer.ProfilerNoKinds"
+		<entry key="EditorMultiplayer.ProfilerNoTypes"
 		       text="아직 받은 메시지가 없습니다"
 		       sourceHash="d8b7c54f7554458b" />
 		<entry key="EditorMultiplayer.ProfilerNoReplicas"
@@ -3324,7 +3324,7 @@
 		<entry key="EditorRenderDebug.ColumnCurrent" text="새 값" sourceHash="3741f519c32ac391" />
 		<entry key="EditorRenderDebug.ColumnDrawn" text="그림" sourceHash="d5cda52f7f80b647" />
 		<entry key="EditorRenderDebug.ColumnFrustum" text="절두체 밖" sourceHash="40fdd4615c0e8502" />
-		<entry key="EditorRenderDebug.ColumnKind" text="종류" sourceHash="70af97de3ad8fb23" />
+		<entry key="EditorRenderDebug.ColumnType" text="종류" sourceHash="70af97de3ad8fb23" />
 		<entry key="EditorRenderDebug.ColumnName" text="이름" sourceHash="ef49aec68fd1dc66" />
 		<entry key="EditorRenderDebug.ColumnOccluded" text="가려짐" sourceHash="d2a0468630a2ef48" />
 		<entry key="EditorRenderDebug.ColumnPrevious" text="이전 값" sourceHash="f3ff78cc329d3528" />
@@ -3346,8 +3346,8 @@
 		<entry key="EditorRenderDebug.GraphSummary"
 		       text="패스 {passCount}  레벨 {levelCount}  자원 {resourceCount}  전이 {transitionCount}"
 		       sourceHash="99c4afe273d82ab6" />
-		<entry key="EditorRenderDebug.KindMaterial" text="머티리얼" sourceHash="026f7568983161e0" />
-		<entry key="EditorRenderDebug.KindMesh" text="메시" sourceHash="432408a2e33116bc" />
+		<entry key="EditorRenderDebug.TypeMaterial" text="머티리얼" sourceHash="026f7568983161e0" />
+		<entry key="EditorRenderDebug.TypeMesh" text="메시" sourceHash="432408a2e33116bc" />
 		<entry key="EditorRenderDebug.MaterialChangesTab" text="머티리얼 변경" sourceHash="fefb8622fe3bb091" />
 		<entry key="EditorRenderDebug.Next" text="다음" sourceHash="0fbf6dc6a1966408" />
 		<entry key="EditorRenderDebug.NoBindings"
@@ -3853,8 +3853,8 @@
 		<entry key="EditorSettings.ModuleDefaultState" text="기본값" sourceHash="11326fd2590f4e5e" />
 		<entry key="EditorSettings.ModuleDependencies" text="의존 모듈" sourceHash="35078fbad7759569" />
 		<entry key="EditorSettings.ModuleDependents" text="이 모듈에 의존하는 모듈" sourceHash="1553a04a9f9c808d" />
-		<entry key="EditorSettings.ModuleKindAll" text="모든 종류" sourceHash="6376d96dd9fddb50" />
-		<entry key="EditorSettings.ModuleKindFilter"
+		<entry key="EditorSettings.ModuleTypeAll" text="모든 종류" sourceHash="6376d96dd9fddb50" />
+		<entry key="EditorSettings.ModuleTypeFilter"
 		       text="한 종류의 모듈만 보입니다"
 		       sourceHash="72239a1f3f3a2d1e" />
 		<entry key="EditorSettings.ModuleLocked"
@@ -4214,8 +4214,8 @@
 		<entry key="EditorTileSet.GridTip"
 		       text="아틀라스를 몇 칸으로 나눌지입니다. 셀 번호는 그대로라 밖으로 나간 셀은 문제로 보입니다."
 		       sourceHash="7daf38977ee3df61" />
-		<entry key="EditorTileSet.KindRule" text="규칙 타일" sourceHash="771284da15382675" />
-		<entry key="EditorTileSet.KindTile" text="타일" sourceHash="1e5099ef2e9bcca9" />
+		<entry key="EditorTileSet.TypeRule" text="규칙 타일" sourceHash="771284da15382675" />
+		<entry key="EditorTileSet.TypeTile" text="타일" sourceHash="1e5099ef2e9bcca9" />
 		<entry key="EditorTileSet.LoadingAtlasHint"
 		       text="아틀라스 텍스처를 읽는 중입니다."
 		       sourceHash="fefa24d8a7845482" />
@@ -4465,15 +4465,15 @@
 		<entry key="Enum.SequenceTrackIssue.MissingPropertyPath"
 		       text="대상 경로가 없습니다. 재생해도 아무것도 움직이지 않습니다 — 프로퍼티나 리그 칸을 적으세요."
 		       sourceHash="815d46c8253d25f7" />
-		<entry key="Enum.SequenceTrackIssue.UnknownKind"
+		<entry key="Enum.SequenceTrackIssue.UnknownType"
 		       text="모르는 트랙 종류입니다. 파일이 읽히지 않습니다 — 트랙을 지우세요."
 		       sourceHash="1e0032aecb9020f0" />
-		<entry key="Enum.SourceControlChangeKind.Added" text="더함" sourceHash="e871c20e39ace2a5" />
-		<entry key="Enum.SourceControlChangeKind.Conflicted" text="충돌" sourceHash="4e4bf859a9914e0f" />
-		<entry key="Enum.SourceControlChangeKind.Deleted" text="지움" sourceHash="44a9ac9dd7567f4a" />
-		<entry key="Enum.SourceControlChangeKind.Modified" text="고침" sourceHash="7f47cec3e840a432" />
-		<entry key="Enum.SourceControlChangeKind.Renamed" text="이름 바꿈" sourceHash="a0327e0c415aa4d5" />
-		<entry key="Enum.SourceControlChangeKind.Untracked" text="새 파일(추적 안 함)" sourceHash="4aaea49de7cffbaf" />
+		<entry key="Enum.SourceControlChangeType.Added" text="더함" sourceHash="e871c20e39ace2a5" />
+		<entry key="Enum.SourceControlChangeType.Conflicted" text="충돌" sourceHash="4e4bf859a9914e0f" />
+		<entry key="Enum.SourceControlChangeType.Deleted" text="지움" sourceHash="44a9ac9dd7567f4a" />
+		<entry key="Enum.SourceControlChangeType.Modified" text="고침" sourceHash="7f47cec3e840a432" />
+		<entry key="Enum.SourceControlChangeType.Renamed" text="이름 바꿈" sourceHash="a0327e0c415aa4d5" />
+		<entry key="Enum.SourceControlChangeType.Untracked" text="새 파일(추적 안 함)" sourceHash="4aaea49de7cffbaf" />
 		<entry key="Enum.StreamingCellPreviewState.Keep" text="남기기" sourceHash="d60a7dde73859828" />
 		<entry key="Enum.StreamingCellPreviewState.Load" text="불러오기" sourceHash="4f20edb48a6287c9" />
 		<entry key="Enum.StreamingCellPreviewState.NoCamera" text="-" sourceHash="af63a04c86018698" />

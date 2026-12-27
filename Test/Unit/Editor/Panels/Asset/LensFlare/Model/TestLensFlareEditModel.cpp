@@ -76,7 +76,7 @@ SW_TEST_CASE( LensFlareEditModelTest, TextureAndShapeChangeTogether )
     LensFlareEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kPairXML ) );
     CatalogFieldRow texture = makeRow( "_texture" );
-    texture._kind           = CatalogFieldKind::Asset;
+    texture._type           = CatalogFieldType::Asset;
 
     SW_REQUIRE_TRUE( model.commitField( model.getFlareElements()[1], texture, kTexturePath ) );
     SW_EXPECT_TRUE( model.getFlare()._listElement[1]._shape == LensFlareShape::Image );
@@ -126,7 +126,7 @@ SW_TEST_CASE( LensFlareEditModelTest, SpritesFollowTheLight )
     SW_EXPECT_TRUE( listSprite.empty() );
 
     CatalogFieldRow texture = makeRow( "_texture" );
-    texture._kind           = CatalogFieldKind::Asset;
+    texture._type           = CatalogFieldType::Asset;
     SW_REQUIRE_TRUE( model.commitField( model.getFlareElements()[0], texture, kTexturePath ) );
     model.collectSprites( float2{ 0.5f, -0.5f }, 2.0f, listSprite );
     SW_REQUIRE_EQUAL( size_t( 2 ), listSprite.size() );

@@ -24,8 +24,8 @@ namespace sw
     WesternInteraction WesternInteractionComponent::makeInteraction( const float3& position ) const
     {
         WesternInteraction deed;
-        deed._kind     = _kind;
-        deed._id       = findKindID();
+        deed._type     = _type;
+        deed._id       = findTypeID();
         deed._weapon   = _weapon.key();
         deed._zone     = _zone.key();
         deed._hitCount = _hitCount;
@@ -35,16 +35,16 @@ namespace sw
         return deed;
     }
 
-    hashed_string WesternInteractionComponent::findKindID() const
+    hashed_string WesternInteractionComponent::findTypeID() const
     {
-        // 종류마다 싣는 칸은 목록(`SW_WESTERN_INTERACTION_KIND_LIST`)의 둘째 칸이다.
-        switch ( _kind )
+        // 종류마다 싣는 칸은 목록(`SW_WESTERN_INTERACTION_TYPE_LIST`)의 둘째 칸이다.
+        switch ( _type )
         {
-#define SW_WESTERN_INTERACTION_KIND_ID( id, componentID, bAllowedInCell ) \
-    case WesternInteractionKind::id:                                      \
+#define SW_WESTERN_INTERACTION_TYPE_ID( id, componentID, bAllowedInCell ) \
+    case WesternInteractionType::id:                                      \
         return componentID;
-            SW_WESTERN_INTERACTION_KIND_LIST( SW_WESTERN_INTERACTION_KIND_ID ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
-#undef SW_WESTERN_INTERACTION_KIND_ID
+            SW_WESTERN_INTERACTION_TYPE_LIST( SW_WESTERN_INTERACTION_TYPE_ID ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
+#undef SW_WESTERN_INTERACTION_TYPE_ID
         }
         return hashed_string{}; // 열거자는 위가 전부다(covered-switch) — 닿지 않는다
     }
@@ -98,12 +98,12 @@ namespace sw
         return pBodyObject != nullptr ? pBodyObject->getComponent<WesternCarcassComponent>() : nullptr;
     }
 
-    int32 WesternInteractionComponent::countUses( const GameObjectManager& manager, WesternInteractionKind kind )
+    int32 WesternInteractionComponent::countUses( const GameObjectManager& manager, WesternInteractionType type )
     {
         int32 uses = 0;
         for ( const WesternInteractionComponent* pDeed : manager.getComponentRegistry().getAll<WesternInteractionComponent>() )
         {
-            if ( pDeed->_kind == kind )
+            if ( pDeed->_type == type )
                 uses += pDeed->_useCount;
         }
         return uses;
@@ -115,11 +115,11 @@ namespace sw
         return pPicked != nullptr && pPicked->perform( manager, outlaw, pStore ) ? pPicked : nullptr;
     }
 
-    const WesternInteractionComponent* WesternInteractionComponent::findFirst( const GameObjectManager& manager, WesternInteractionKind kind )
+    const WesternInteractionComponent* WesternInteractionComponent::findFirst( const GameObjectManager& manager, WesternInteractionType type )
     {
         for ( const WesternInteractionComponent* pDeed : manager.getComponentRegistry().getAll<WesternInteractionComponent>() )
         {
-            if ( pDeed->_kind == kind )
+            if ( pDeed->_type == type )
                 return pDeed;
         }
         return nullptr;
@@ -162,8 +162,8 @@ namespace sw
             const SceneComponent* pScene = owner.isActiveInHierarchy() ? owner.getPrimarySceneComponent() : nullptr;
             if ( pScene == nullptr || pDeed->canUse() == false )
                 continue;
-            const bool                 bSkipped      = bHuntOnly && ( pDeed->_kind != WesternInteractionKind::Hunt || VectorUtil::contains( listSkipID, owner.getObjectID() ) );
-            const bool                 bCargoSkipped = bSkipCargo && pDeed->_kind == WesternInteractionKind::Cargo;
+            const bool                 bSkipped      = bHuntOnly && ( pDeed->_type != WesternInteractionType::Hunt || VectorUtil::contains( listSkipID, owner.getObjectID() ) );
+            const bool                 bCargoSkipped = bSkipCargo && pDeed->_type == WesternInteractionType::Cargo;
             const DamageMarkComponent* pTrace        = owner.getComponent<DamageMarkComponent>();
             const bool                 bBroken       = pTrace != nullptr && pTrace->isActive(); // 흔적이 남은 것은 다시 부술 수 없다
             const bool                 bFiltered     = bSkipped || bCargoSkipped;

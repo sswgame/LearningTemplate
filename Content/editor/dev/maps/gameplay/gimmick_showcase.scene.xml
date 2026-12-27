@@ -104,7 +104,7 @@
 					</SplineComponent>
 					<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
 						<_listNode>
-							<GimmickNodeDesc _id="move" _kind="Mover" _params="speed=2; mode=PingPong; pause=0.5" />
+							<GimmickNodeDesc _id="move" _type="Mover" _params="speed=2; mode=PingPong; pause=0.5" />
 						</_listNode>
 						<_listNodeTarget>
 							<item>0</item>
@@ -140,7 +140,7 @@
 					               _bVisible="true" />
 					<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
 						<_listNode>
-							<GimmickNodeDesc _id="spin" _kind="Rotator" _params="speed=45; axis=0 1 0" />
+							<GimmickNodeDesc _id="spin" _type="Rotator" _params="speed=45; axis=0 1 0" />
 						</_listNode>
 						<_listNodeTarget>
 							<item>0</item>
@@ -229,8 +229,8 @@
 					                     _radius="6" />
 					<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
 						<_listNode>
-							<GimmickNodeDesc _id="flame" _kind="Signal" _params="" />
-							<GimmickNodeDesc _id="light" _kind="Light" _params="intensity=1" />
+							<GimmickNodeDesc _id="flame" _type="Signal" _params="" />
+							<GimmickNodeDesc _id="light" _type="Light" _params="intensity=1" />
 						</_listNode>
 						<_listNodeTarget>
 							<item>0</item>
@@ -295,8 +295,8 @@
 					                     _radius="6" />
 					<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
 						<_listNode>
-							<GimmickNodeDesc _id="flame" _kind="Signal" _params="" />
-							<GimmickNodeDesc _id="light" _kind="Light" _params="intensity=1" />
+							<GimmickNodeDesc _id="flame" _type="Signal" _params="" />
+							<GimmickNodeDesc _id="light" _type="Light" _params="intensity=1" />
 						</_listNode>
 						<_listNodeTarget>
 							<item>0</item>
@@ -466,15 +466,15 @@
 					</ContentRulesComponent>
 					<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
 						<_listNode>
-							<GimmickNodeDesc _id="clock" _kind="Timer" _params="interval=2" />
-							<GimmickNodeDesc _id="flip" _kind="Toggle" _params="" />
-							<GimmickNodeDesc _id="torchA" _kind="Signal" _params="" />
-							<GimmickNodeDesc _id="torchB" _kind="Signal" _params="" />
-							<GimmickNodeDesc _id="bothLit" _kind="And" _params="" />
-							<GimmickNodeDesc _id="openGate" _kind="Or" _params="" />
-							<GimmickNodeDesc _id="gate" _kind="Door" _params="openTime=0.8; closeTime=0.8; openOffset=0 3 0" />
-							<GimmickNodeDesc _id="lift" _kind="Elevator" _params="floors=0 4; speed=2" />
-							<GimmickNodeDesc _id="flipFlag" _kind="Flag" _params="flag=showcase.flip" />
+							<GimmickNodeDesc _id="clock" _type="Timer" _params="interval=2" />
+							<GimmickNodeDesc _id="flip" _type="Toggle" _params="" />
+							<GimmickNodeDesc _id="torchA" _type="Signal" _params="" />
+							<GimmickNodeDesc _id="torchB" _type="Signal" _params="" />
+							<GimmickNodeDesc _id="bothLit" _type="And" _params="" />
+							<GimmickNodeDesc _id="openGate" _type="Or" _params="" />
+							<GimmickNodeDesc _id="gate" _type="Door" _params="openTime=0.8; closeTime=0.8; openOffset=0 3 0" />
+							<GimmickNodeDesc _id="lift" _type="Elevator" _params="floors=0 4; speed=2" />
+							<GimmickNodeDesc _id="flipFlag" _type="Flag" _params="flag=showcase.flip" />
 						</_listNode>
 						<_listNodeTarget>
 							<item>0</item>

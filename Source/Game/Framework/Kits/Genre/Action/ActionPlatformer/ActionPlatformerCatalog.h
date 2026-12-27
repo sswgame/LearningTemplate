@@ -185,7 +185,7 @@ namespace sw
         vector<ActionRoomEnemyDef> _listEnemy{};
     };
 
-    /** @brief 갈림길의 방 하나(`<Room id kind startX startY>`)입니다. 적을 모두 쓰러뜨리면 지난다. */
+    /** @brief 갈림길의 방 하나(`<Room id type startX startY>`)입니다. 적을 모두 쓰러뜨리면 지난다. */
     REFLECT()
     struct ActionRoomDef
     {
@@ -194,7 +194,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        hashed_string _kind{}; ///< 갈림길 노드 종류
+        hashed_string _type{}; ///< 갈림길 노드 종류
         PROPERTY( Required )
         float32 _startX{ 0.0f };
         PROPERTY( Required )
@@ -255,7 +255,7 @@ namespace sw
 
     /** @brief 주문의 맞는 범위입니다. */
     ENUM()
-    enum class ActionSpellKind : uint8
+    enum class ActionSpellType : uint8
     {
         Bolt = 0, ///< 눈앞의 가장 가까운 적 하나
         Nova,     ///< 범위 안의 적 모두
@@ -272,7 +272,7 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Required )
-        ActionSpellKind _kind{ ActionSpellKind::Bolt };
+        ActionSpellType _type{ ActionSpellType::Bolt };
         PROPERTY( Required, Min = 1 )
         int32 _damage{ 1 };
         PROPERTY( Required, Min = 0 )
@@ -308,7 +308,7 @@ namespace sw
         PROPERTY( Name = "npc", Required )
         hashed_string _npcID{};
         PROPERTY( Name = "room", Required )
-        hashed_string _roomKind{}; ///< 이 종류의 방을 지나면 구한다
+        hashed_string _roomType{}; ///< 이 종류의 방을 지나면 구한다
         PROPERTY( Name = "upgrades", Required )
         vector<CatalogKey<RunUpgradeDef>> _listUpgrade{}; ///< 이 시설이 파는 영구 강화. 한 판에서 강화 하나는 한 시설만 판다
     };
@@ -408,8 +408,8 @@ namespace sw
     /**
      * @class ActionPlatformerCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<ActionPlatformer><Grading time="1" hits="1" collect="1"><Grade id="S" min="90"/></Grading><Body glideFallSpeed="2" .../>
-     *        <Defense reflectRadius="1.5" reflectSpeed="1.5" reflectDamage="2" reflectTime="0.133"><Cue kind="Parried" hitstop="0.1"/></Defense>
-     *        <Stage id="1-1" name="Rooftops" parTime="90" lives="3" hitTolerance="5" checkpoints="cp1,cp2" secrets="gem1,gem2"><Respawn><Policy kind="LastCheckpoint"/></Respawn></Stage>
+     *        <Defense reflectRadius="1.5" reflectSpeed="1.5" reflectDamage="2" reflectTime="0.133"><Cue type="Parried" hitstop="0.1"/></Defense>
+     *        <Stage id="1-1" name="Rooftops" parTime="90" lives="3" hitTolerance="5" checkpoints="cp1,cp2" secrets="gem1,gem2"><Respawn><Policy type="LastCheckpoint"/></Respawn></Stage>
      *        <Pattern id="gunner" start="patrol"><State id="patrol" frames="90" next="aim" onNear="aim" near="5" moveX="1"/>
      *        <State id="aim" frames="20" next="shoot"/><State id="shoot" frames="1" next="patrol" fire="true" fireSpeed="9"/></Pattern></ActionPlatformer>`
      * @details `<Grading>` 과 등급 하나 이상, 몸의 움직임 규칙 `<Motor runSpeed="7" .../>`(모든 칸 필수, 감사 K-4)는 반드시 적는다(없으면 읽기 실패다). 스키마를 어긴 원소는 넣지 않고 오류로 남긴다.
@@ -422,14 +422,14 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.actionplatformer.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "actionplatformer";
+        static constexpr const utf8* kDataType = "actionplatformer";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<ActionPlatformerCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".actionplatformer.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `ActionPlatformerCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.actionplatformer.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         ActionPlatformerCatalog();
 
@@ -440,13 +440,13 @@ namespace sw
         const ActionCutsceneDef*         findCutscene( const hashed_string& id ) const { return _cutsceneCatalog.find( id ); }
         const ActionSpellDef*            findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
         const ActionRogueDef*            findRogue( const hashed_string& id ) const { return _rogueCatalog.find( id ); }
-        /** @brief 종류 @p kind 의 방 중 @p variant 번째(방 수로 돌린다)입니다. 그 종류의 방이 없으면 nullptr 입니다. */
-        const ActionRoomDef* findRoom( const hashed_string& kind, int32 variant ) const;
+        /** @brief 종류 @p type 의 방 중 @p variant 번째(방 수로 돌린다)입니다. 그 종류의 방이 없으면 nullptr 입니다. */
+        const ActionRoomDef* findRoom( const hashed_string& type, int32 variant ) const;
         /**
          * @brief 실제로 여는 방을 만듭니다. `findRoom` 이 고른 방에 @p seed 로 섞은 조각과 오른쪽 벽을 붙이고, 음식은 하나만 남깁니다. 그 종류의 방이 없으면 값이 없습니다.
          * @details 같은 @p seed 는 같은 방이라 저장한 판을 읽을 때 지형을 싣지 않고 다시 만든다. 조각은 한 바퀴 다 쓰기 전에는 겹치지 않는다.
          */
-        [[nodiscard]] optional<ActionRoomDef> makeRoom( const hashed_string& kind, int32 variant, uint32 seed ) const;
+        [[nodiscard]] optional<ActionRoomDef> makeRoom( const hashed_string& type, int32 variant, uint32 seed ) const;
         const ActionFoodDef*                  findFood( const hashed_string& id ) const { return _foodCatalog.find( id ); }
         /** @brief 음식이 적은 강화가 모두 @p upgrades 의 `Passive` 인지 봅니다. 아니면 오류를 남기고 false 입니다. 강화는 다른 파일이라 판을 여는 쪽이 부른다. */
         [[nodiscard]] bool            validateFoodUpgrades( const RunUpgradeCatalog& upgrades ) const;

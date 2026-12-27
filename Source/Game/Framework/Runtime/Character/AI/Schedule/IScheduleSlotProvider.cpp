@@ -55,7 +55,7 @@ namespace sw
     {
         ScheduleReservation reservation;
         reservation._npc         = request._npc;
-        reservation._kind        = request._objectKind;
+        reservation._type        = request._objectType;
         reservation._id          = _reservationIDAllocator.allocate();
         reservation._slot        = slot;
         reservation._position    = position;
@@ -83,7 +83,7 @@ namespace sw
             return false;
         ScheduleReservation reservation;
         reservation._npc         = state._npc;
-        reservation._kind        = state._kind;
+        reservation._type        = state._type;
         reservation._id          = state._id;
         reservation._slot        = slot;
         reservation._position    = position;
@@ -137,7 +137,7 @@ namespace sw
         for ( int32 spotIndex = 0; spotIndex < static_cast<int32>( listSpot.size() ); ++spotIndex )
         {
             const ScheduleSpotDef& spot = listSpot[static_cast<size_t>( spotIndex )];
-            if ( spot._kind != request._objectKind )
+            if ( spot._type != request._objectType )
                 continue;
             if ( _reservationList.countOthersOverlapping( request._npc, ScheduleSlotKey{ 0, spotIndex }, request._day, request._startMinute, request._endMinute ) >= spot._capacity )
                 continue;
@@ -175,7 +175,7 @@ namespace sw
             ScheduleReservationSaveState state;
             state._spot        = _pCatalog->getSpots()[static_cast<size_t>( reservation._slot._index )]._id;
             state._npc         = reservation._npc;
-            state._kind        = reservation._kind;
+            state._type        = reservation._type;
             state._id          = reservation._id;
             state._day         = reservation._day;
             state._startMinute = reservation._startMinute;

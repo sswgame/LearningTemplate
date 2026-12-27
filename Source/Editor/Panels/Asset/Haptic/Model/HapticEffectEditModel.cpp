@@ -29,7 +29,7 @@ namespace sw::editor
 
     bool HapticEffectEditModel::loadRuntime( string_view text )
     {
-        return _effect.loadFromDetachedText( text, getSession().getKindLabel() );
+        return _effect.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void HapticEffectEditModel::rebuildRows()

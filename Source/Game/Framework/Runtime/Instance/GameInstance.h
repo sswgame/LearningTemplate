@@ -228,20 +228,20 @@ namespace sw
         SubsystemCollection& getGameScope() { return _gameScope; }
 
         /**
-         * @brief 필수 데이터 하나를 읽습니다. 자리는 팩 매니페스트가 종류 @p kindLabel 로 적은 줄이다(`GamePackDataUtil::tryMakeKindPath`). 팩은 이 게임 팩이고, gamesettings 의 `<RequiredData kind pack>` 이 적은 종류만 그 팩(공용 `common` 등)이다.
+         * @brief 필수 데이터 하나를 읽습니다. 자리는 팩 매니페스트가 종류 @p typeLabel 로 적은 줄이다(`GamePackDataUtil::tryMakeTypePath`). 팩은 이 게임 팩이고, gamesettings 의 `<RequiredData type pack>` 이 적은 종류만 그 팩(공용 `common` 등)이다.
          * @details 게임 코드는 경로를 적지 않는다. 카탈로그 자리의 기준은 팩 매니페스트 하나다.
          *          경로를 만들 수 없거나 @p load( path ) 가 false 면 종류 · 파일 · 이유를 오류로 남기고 false 를 돌려준다.
          *          `onInitialize` 는 그 false 를 그대로 돌려준다. 필수 데이터 없이 게임을 띄우지 않는다(모듈 초기화 실패로 기동이 멈춘다).
          */
         template <typename TLoad>
-        [[nodiscard]] bool loadRequiredData( string_view kindLabel, TLoad&& load )
+        [[nodiscard]] bool loadRequiredData( string_view typeLabel, TLoad&& load )
         {
             string path;
-            if ( tryMakeRequiredDataPath( kindLabel, path ) == false )
+            if ( tryMakeRequiredDataPath( typeLabel, path ) == false )
                 return false;
             if ( load( static_cast<const string&>( path ) ) )
                 return true;
-            reportRequiredDataFailure( kindLabel, AssetID{ path } );
+            reportRequiredDataFailure( typeLabel, AssetID{ path } );
             return false;
         }
         /**
@@ -252,7 +252,7 @@ namespace sw
         template <class TCatalog>
         [[nodiscard]] bool loadRequiredCatalog( SharedAssetRef<TCatalog>& outCatalog )
         {
-            if ( loadRequiredData( TCatalog::kDataKind, [&outCatalog]( const string& path )
+            if ( loadRequiredData( TCatalog::kDataType, [&outCatalog]( const string& path )
             {
                 outCatalog = SharedAssetCache<TCatalog>::acquireRetained( path );
                 return outCatalog != nullptr;
@@ -328,9 +328,9 @@ namespace sw
          */
         [[nodiscard]] bool loadDeclaredCharacterData();
         /** @brief `loadRequiredData` 의 경로를 만듭니다. 못 만들면 이유를 오류로 남기고 false 입니다. */
-        [[nodiscard]] bool tryMakeRequiredDataPath( string_view kindLabel, string& outPath ) const;
+        [[nodiscard]] bool tryMakeRequiredDataPath( string_view typeLabel, string& outPath ) const;
         /** @brief 필수 데이터 @p assetID 를 읽지 못했음을 파일과 이유로 알립니다. */
-        void reportRequiredDataFailure( string_view kindLabel, const AssetID& assetID ) const;
+        void reportRequiredDataFailure( string_view typeLabel, const AssetID& assetID ) const;
         /**
          * @brief 서버에 붙은 클라이언트이거나 활성 씬이 서버의 월드인 동안 세이브를 막습니다.
          * @details 클라이언트의 씬은 서버의 상태를 비춘 것이라 찍으면 남의 세계가 자기 진행이 된다(언리얼은 서버만 세이브한다). 세션이 닫혀도 그 씬을 떠날 때까지다. 호스트 · 혼자 하는 게임은 막지 않는다.
@@ -357,8 +357,8 @@ namespace sw
         Subscription                      _clientSessionOpening; ///< 클라이언트 세션 열기 알림의 구독(`onClientSessionOpening`)
         vector<uint8>                     _preSessionSave;       ///< 세션을 열기 전 자리(`SerializePurpose::SaveGame` 봉투). 비면 돌아갈 혼자 하던 자리가 없다
         SubsystemCollection               _gameScope;            ///< 게임 범위 — 인스턴스 서브시스템(화면 전환 · 로딩 화면)을 소유하고, 기동부터 종료까지 `game::findSubsystem<T>()` 의 지금 범위다
-        SharedAssetRef<ItemCatalog>       _pItemCatalog;         ///< `<RequiredData kind="items">` 를 적은 게임의 아이템 카탈로그(공유 캐시의 한 벌, 게임 범위 서비스)
-        unique_ptr<AppearanceDatabase>    _pAppearanceDatabase;  ///< `<RequiredData kind="appearance">` 를 적은 게임의 외형 데이터(게임 범위 서비스)
+        SharedAssetRef<ItemCatalog>       _pItemCatalog;         ///< `<RequiredData type="items">` 를 적은 게임의 아이템 카탈로그(공유 캐시의 한 벌, 게임 범위 서비스)
+        unique_ptr<AppearanceDatabase>    _pAppearanceDatabase;  ///< `<RequiredData type="appearance">` 를 적은 게임의 외형 데이터(게임 범위 서비스)
         unique_ptr<AppearanceDataWatcher> _pAppearanceWatcher;   ///< 외형 데이터 핫 리로드(`update` 가 돌린다). 감시 창구가 없으면 비었다
         unique_ptr<AutosaveController>    _pAutosave;            ///< `autosaveSettings` 를 적은 게임의 자동 저장(게임 범위 서비스)
         unique_ptr<ScopedGameFeature>     _pGameFeatureScope;    ///< gamesettings `gameFeatures` 의 게임 범위 기능(`activateGameFeatures` 가 켜고 서브시스템 종료 뒤에 끈다)

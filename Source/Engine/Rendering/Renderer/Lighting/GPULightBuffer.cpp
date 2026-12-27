@@ -426,21 +426,21 @@ namespace sw
                 if ( pLight == pShadowLight )
                     light._params._x = 1.0f;
                 // LTC 표를 읽는 종류(면광원)는 표 자리를 `_params.w` 에 받는다. 표는 그런 빛이 있는 수집에만 붙고, 프로브 원소를 모으지 않는 경로(베이크)는 자리가 없어 그 빛이 0 이다.
-                if ( LightKindTable::hasFeature( lightType, LightFeatureFlags::AreaLTC ) && pOutProbeElement != nullptr )
+                if ( LightTypeTable::hasFeature( lightType, LightFeatureFlags::AreaLTC ) && pOutProbeElement != nullptr )
                     light._params._w = static_cast<float32>( pOutProbeElement->appendLTCTable() );
                 // 아틀라스 그림자를 받는 종류(방향광은 씬이 하나 고른다)이고 그림자를 켠 빛은 번호 · 정체 · 조명 채널(캐스터를 거른다)만 적는다. 아틀라스 슬롯(`_params.x`, `_params.w`)은 슬롯 수를 아는 쪽이 나눠 준다(FrameShadowData).
-                const bool bShadowKind = pOutListShadowLight != nullptr && LightKindTable::hasFeature( lightType, LightFeatureFlags::LocalShadow );
-                if ( bShadowKind && pLight->castsShadow() )
+                const bool bShadowType = pOutListShadowLight != nullptr && LightTypeTable::hasFeature( lightType, LightFeatureFlags::LocalShadow );
+                if ( bShadowType && pLight->castsShadow() )
                     pOutListShadowLight->push_back( LocalShadowLight{ static_cast<uint32>( outList.size() ), pLight->getComponentID(), pLight->getLightingChannels() } );
                 // 빛별 옵션(조명 채널 · 쿠키 · IES)은 빛 원소 바로 뒤의 확장 원소에 싣는다. 옵션이 기본값인 빛은 원소를 붙이지 않는다.
                 // IES 표는 프로브 버퍼에 붙으므로 프로브 원소를 모으지 않는 경로(베이크)에서는 그 빛이 프로필 없이 들어간다.
                 GPULightExtension extension{};
-                if ( LightKindTable::hasFeature( lightType, LightFeatureFlags::Extension ) )
+                if ( LightTypeTable::hasFeature( lightType, LightFeatureFlags::Extension ) )
                     pLight->writeGPULightExtension( extension );
-                const bool bProfileKind = LightKindTable::hasFeature( lightType, LightFeatureFlags::LightProfile ) && pOutProbeElement != nullptr;
-                if ( bProfileKind && pLight->getIESProfilePath().empty() == false )
+                const bool bProfileType = LightTypeTable::hasFeature( lightType, LightFeatureFlags::LightProfile ) && pOutProbeElement != nullptr;
+                if ( bProfileType && pLight->getIESProfilePath().empty() == false )
                     extension._profileBase = pOutProbeElement->appendLightProfile( pLight->getIESProfilePath() );
-                const bool   bExtension = LightKindTable::hasFeature( lightType, LightFeatureFlags::Extension ) && extension.isDefault() == false;
+                const bool   bExtension = LightTypeTable::hasFeature( lightType, LightFeatureFlags::Extension ) && extension.isDefault() == false;
                 const uint32 headIndex  = static_cast<uint32>( outList.size() );
                 if ( bExtension )
                     GPULightExtension::linkHead( light, headIndex + 1u );

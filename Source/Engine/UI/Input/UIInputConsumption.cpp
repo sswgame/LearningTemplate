@@ -25,23 +25,23 @@ namespace sw
             };
 
             /** @brief 종류마다 누름 슬롯입니다(조합 키는 트리거 키만 씁니다. 수정 키를 소비하면 달리기 Shift 가 묶이기 때문입니다). 스틱은 기울기로 따로 본다. */
-            static constexpr auto kArrPressSlotRange = EnumArray<BindingKind, PressSlotRange>::makeKeyed( {
-                {       BindingKind::SingleSlot, { 0, 1 }},
-                {  BindingKind::Axis1DComposite, { 0, 2 }},
-                {BindingKind::Vector2DComposite, { 0, 4 }},
-                {   BindingKind::GamepadStick2D, { 0, 0 }},
-                {            BindingKind::Chord, { 1, 1 }},
-                {     BindingKind::MouseDelta2D, { 0, 0 }},
-                {         BindingKind::Shortcut, { 0, 1 }},
-                {           BindingKind::AnyKey, { 0, 0 }},
-                {BindingKind::VirtualJoystick2D, { 0, 0 }},
-                {     BindingKind::MouseWheel1D, { 0, 0 }},
-                {    BindingKind::GamepadGyro2D, { 0, 0 }},
+            static constexpr auto kArrPressSlotRange = EnumArray<BindingType, PressSlotRange>::makeKeyed( {
+                {       BindingType::SingleSlot, { 0, 1 }},
+                {  BindingType::Axis1DComposite, { 0, 2 }},
+                {BindingType::Vector2DComposite, { 0, 4 }},
+                {   BindingType::GamepadStick2D, { 0, 0 }},
+                {            BindingType::Chord, { 1, 1 }},
+                {     BindingType::MouseDelta2D, { 0, 0 }},
+                {         BindingType::Shortcut, { 0, 1 }},
+                {           BindingType::AnyKey, { 0, 0 }},
+                {BindingType::VirtualJoystick2D, { 0, 0 }},
+                {     BindingType::MouseWheel1D, { 0, 0 }},
+                {    BindingType::GamepadGyro2D, { 0, 0 }},
             } );
 
             static bool isSlotDown( const InputSubsystem& input, const InputKey& slot )
             {
-                const IInputDevice* pDevice = input.getDevice( slot._deviceKind, slot._deviceIndex );
+                const IInputDevice* pDevice = input.getDevice( slot._deviceType, slot._deviceIndex );
                 return pDevice != nullptr && pDevice->isConnected() && pDevice->isControlDown( slot._controlIndex );
             }
 
@@ -104,13 +104,13 @@ namespace sw
             const ActionBinding* pBinding = inputMap.getBinding( action, bindIndex );
             if ( pBinding == nullptr )
                 continue;
-            if ( pBinding->_kind == BindingKind::GamepadStick2D )
+            if ( pBinding->_type == BindingType::GamepadStick2D )
             {
                 if ( UIInputConsumptionInternal::isStickTilted( input, pBinding->_deviceIndex, pBinding->_stick ) )
                     _consumedStickMask = static_cast<uint8>( _consumedStickMask | UIInputConsumptionInternal::makeStickBit( *pBinding ) );
                 continue;
             }
-            const UIInputConsumptionInternal::PressSlotRange& range = UIInputConsumptionInternal::kArrPressSlotRange[pBinding->_kind];
+            const UIInputConsumptionInternal::PressSlotRange& range = UIInputConsumptionInternal::kArrPressSlotRange[pBinding->_type];
             for ( uint32 slotIndex = range._first; slotIndex < range._first + range._count; ++slotIndex )
             {
                 const InputKey& slot = pBinding->_arrSlot[slotIndex];
@@ -124,7 +124,7 @@ namespace sw
     {
         const InputKey slot = InputKey::fromMouseButton( event._button );
         consumeSlot( slot );
-        if ( event._kind != UIPointerEventKind::Up )
+        if ( event._type != UIPointerEventType::Up )
             return;
         for ( ConsumedSlot& entry : _listConsumedSlot )
         {
@@ -145,7 +145,7 @@ namespace sw
             const ActionBinding* pBinding = inputMap.getBinding( action, bindIndex );
             if ( pBinding == nullptr )
                 continue;
-            if ( pBinding->_kind == BindingKind::GamepadStick2D )
+            if ( pBinding->_type == BindingType::GamepadStick2D )
             {
                 const bool bConsumed = ( _consumedStickMask & UIInputConsumptionInternal::makeStickBit( *pBinding ) ) != 0;
                 const bool bTilted   = UIInputConsumptionInternal::isStickTilted( input, pBinding->_deviceIndex, pBinding->_stick );
@@ -153,7 +153,7 @@ namespace sw
                 bSawFree             = bSawFree || ( bTilted && bConsumed == false );
                 continue;
             }
-            const UIInputConsumptionInternal::PressSlotRange& range = UIInputConsumptionInternal::kArrPressSlotRange[pBinding->_kind];
+            const UIInputConsumptionInternal::PressSlotRange& range = UIInputConsumptionInternal::kArrPressSlotRange[pBinding->_type];
             for ( uint32 slotIndex = range._first; slotIndex < range._first + range._count; ++slotIndex )
             {
                 const InputKey& slot = pBinding->_arrSlot[slotIndex];
@@ -177,7 +177,7 @@ namespace sw
         if ( isSlotConsumed( slot ) )
             return true;
         const VirtualCursor& cursor = input.getVirtualCursor();
-        if ( cursor.isEnabled() == false || slot._deviceKind != InputDeviceKind::Mouse )
+        if ( cursor.isEnabled() == false || slot._deviceType != InputDeviceType::Mouse )
             return false;
         if ( slot._controlIndex == static_cast<uint16>( MouseButton::Left ) )
             return isSlotConsumed( InputKey::fromGamepadButton( VirtualCursorSettings::kPrimaryButton, VirtualCursorSettings::kPadIndex ) );

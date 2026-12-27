@@ -74,24 +74,24 @@ SW_TEST_CASE( AutomationLogCaptureTest, DrawnProbeTellsRenderWrittenWatchFromTim
     timeline.startDrawnProbe( "3", 120 );
     SW_EXPECT_FALSE( timeline._bSimulationOnlyWait != 0 ); // 다음 프레임은 그린다
     SW_EXPECT_TRUE( timeline._bDrawnProbe != 0 );
-    SW_EXPECT_TRUE( timeline.finishDrawnProbe( false, "4" ) == AutomationFailureKind::WatchSourceMismatch );
+    SW_EXPECT_TRUE( timeline.finishDrawnProbe( false, "4" ) == AutomationFailureType::WatchSourceMismatch );
     SW_EXPECT_FALSE( timeline._bDrawnProbe != 0 );
 
     // 그린 프레임에서 조건이 맞은 값도 같다(글이 같아도 `increaseFrom` 같은 기억 값 비교가 맞을 수 있다).
     timeline._noDrawStartValue = "3";
     timeline.startDrawnProbe( "3", 120 );
-    SW_EXPECT_TRUE( timeline.finishDrawnProbe( true, "3" ) == AutomationFailureKind::WatchSourceMismatch );
+    SW_EXPECT_TRUE( timeline.finishDrawnProbe( true, "3" ) == AutomationFailureType::WatchSourceMismatch );
 
     // 정말 바뀌지 않는 값은 지금처럼 시한 실패다.
     timeline._noDrawStartValue = "3";
     timeline.startDrawnProbe( "3", 120 );
-    SW_EXPECT_TRUE( timeline.finishDrawnProbe( false, "3" ) == AutomationFailureKind::WaitTimeout );
+    SW_EXPECT_TRUE( timeline.finishDrawnProbe( false, "3" ) == AutomationFailureType::WaitTimeout );
 
     // 그리지 않는 동안에도 바뀌던 값(속도 · 자리)은 그린 프레임에서 또 바뀌어도 시한 실패다.
     timeline._noDrawStartValue = "1";
     timeline.startDrawnProbe( "3", 120 );
-    SW_EXPECT_TRUE( timeline.finishDrawnProbe( false, "4" ) == AutomationFailureKind::WaitTimeout );
-    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureKind::WatchSourceMismatch, "x", {} ).getResult() == AutomationResult::Failed );
+    SW_EXPECT_TRUE( timeline.finishDrawnProbe( false, "4" ) == AutomationFailureType::WaitTimeout );
+    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureType::WatchSourceMismatch, "x", {} ).getResult() == AutomationResult::Failed );
 }
 
 // 줄의 프레임은 받은 순간이 아니라 남긴 순간의 것이다 — 미룬 줄이 다음 프레임의 `<ExpectLog>` 를 맞추지 않는다.

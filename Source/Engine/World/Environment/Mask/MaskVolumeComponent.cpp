@@ -15,10 +15,10 @@ namespace sw
     bool MaskVolumeComponent::computePlacedShape( PlacedVolumeShape& outShape ) const
     {
         outShape          = PlacedVolumeShape{};
-        outShape._bSphere = _volume._kind == VolumeShapeKind::Sphere ? SW_TRUE : SW_FALSE;
-        if ( _volume._kind == VolumeShapeKind::Unbound )
+        outShape._bSphere = _volume._type == VolumeShapeType::Sphere ? SW_TRUE : SW_FALSE;
+        if ( _volume._type == VolumeShapeType::Unbound )
             return true;
-        const float3   half         = _volume._kind == VolumeShapeKind::Box ? _volume._halfExtents : float3{ _volume._radius, _volume._radius, _volume._radius };
+        const float3   half         = _volume._type == VolumeShapeType::Box ? _volume._halfExtents : float3{ _volume._radius, _volume._radius, _volume._radius };
         const float4x4 world        = getWorldMatrix();
         const bool     bEmptyExtent = half._x <= 0.0f || half._y <= 0.0f || half._z <= 0.0f;
         if ( bEmptyExtent || world.determinant() == 0.0f )

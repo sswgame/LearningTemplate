@@ -35,7 +35,7 @@ namespace sw
         /** @brief 출처의 이름을 표 차례로 @p outListName 에 담습니다(먼저 비운다). */
         using CollectFunction = void ( * )( vector<hashed_string>& outListName );
 
-        static constexpr const utf8* kEntryKind = "Property name source";
+        static constexpr const utf8* kEntryType = "Property name source";
 
         const utf8*       _pName{ nullptr };                      ///< `NameSource = ` 에 적는 출처 이름
         const utf8*       _pTableLabel{ nullptr };                ///< 오류 글의 표 이름(`"physics materials (physics_settings.xml)"`)

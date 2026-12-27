@@ -196,7 +196,7 @@ namespace sw
     {
     public:
         /** @brief @p buffer 가 @p pDevice 에서 @p allowed 종류면 배리어를 만듭니다. 핸들 0 · 놓은 핸들 · 다른 종류는 장치가 알리고, 장치가 없으면 그냥 빈 배리어입니다. */
-        [[nodiscard]] static RHICheckedUAVBarrier check( const IRHIDevice* pDevice, RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller );
+        [[nodiscard]] static RHICheckedUAVBarrier check( const IRHIDevice* pDevice, RHIBufferHandle buffer, RHIBufferTypeSet allowed, const utf8* pCaller );
 
         bool            isEmpty() const { return _buffer == nullptr; }
         RHIBufferHandle getBuffer() const { return _buffer; }

@@ -97,8 +97,8 @@ namespace sw
         optional<float32> findEnemyHealth() const;
         FUNCTION( Watch = "Survivors.Floor", Tooltip = "Floor of the current segment (0 = first)" )
         optional<int32> findFloor() const;
-        FUNCTION( Watch = "Survivors.NodeKind", Tooltip = "Branch kind of the current segment" )
-        optional<hashed_string> findNodeKind() const;
+        FUNCTION( Watch = "Survivors.NodeType", Tooltip = "Branch kind of the current segment" )
+        optional<hashed_string> findNodeType() const;
         FUNCTION( Watch = "Survivors.Rerolls", Tooltip = "Rerolls left in this run" )
         optional<int32> findRerollCount() const;
         FUNCTION( Watch = "Survivors.Banishes", Tooltip = "Banishes left in this run" )

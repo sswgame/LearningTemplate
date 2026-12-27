@@ -691,37 +691,37 @@ msgid "Keyboard & Mouse"
 msgstr "키보드와 마우스"
 
 #: Source/Engine/System/Module/ModuleCatalog.h
-msgctxt "Enum.ModuleKind.DevFeature"
+msgctxt "Enum.ModuleType.DevFeature"
 msgid "Dev features"
 msgstr "개발 기능"
 
 #: Source/Engine/System/Module/ModuleCatalog.h
-msgctxt "Enum.ModuleKind.Editor"
+msgctxt "Enum.ModuleType.Editor"
 msgid "Editor"
 msgstr "에디터"
 
 #: Source/Engine/System/Module/ModuleCatalog.h
-msgctxt "Enum.ModuleKind.EditorExtension"
+msgctxt "Enum.ModuleType.EditorExtension"
 msgid "Editor extensions"
 msgstr "에디터 확장"
 
 #: Source/Engine/System/Module/ModuleCatalog.h
-msgctxt "Enum.ModuleKind.Game"
+msgctxt "Enum.ModuleType.Game"
 msgid "Game"
 msgstr "게임"
 
 #: Source/Engine/System/Module/ModuleCatalog.h
-msgctxt "Enum.ModuleKind.GameFramework"
+msgctxt "Enum.ModuleType.GameFramework"
 msgid "GameFramework"
 msgstr "GameFramework"
 
 #: Source/Engine/System/Module/ModuleCatalog.h
-msgctxt "Enum.ModuleKind.Kit"
+msgctxt "Enum.ModuleType.Kit"
 msgid "Kits"
 msgstr "키트"
 
 #: Source/Engine/System/Module/ModuleCatalog.h
-msgctxt "Enum.ModuleKind.RHI"
+msgctxt "Enum.ModuleType.RHI"
 msgid "RHI backends"
 msgstr "RHI 백엔드"
 
@@ -901,67 +901,67 @@ msgid "Wireframe"
 msgstr "와이어프레임"
 
 #: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
-msgctxt "Enum.SequenceCameraSignalKind.CinematicBegin"
+msgctxt "Enum.SequenceCameraSignalType.CinematicBegin"
 msgid "blend in"
 msgstr "블렌드 인"
 
 #: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
-msgctxt "Enum.SequenceCameraSignalKind.CinematicEnd"
+msgctxt "Enum.SequenceCameraSignalType.CinematicEnd"
 msgid "blend out"
 msgstr "블렌드 아웃"
 
 #: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
-msgctxt "Enum.SequenceCameraSignalKind.CutBegin"
+msgctxt "Enum.SequenceCameraSignalType.CutBegin"
 msgid "cut"
 msgstr "컷"
 
 #: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
-msgctxt "Enum.SequenceCameraSignalKind.CutPrewarm"
+msgctxt "Enum.SequenceCameraSignalType.CutPrewarm"
 msgid "standby view"
 msgstr "대기 뷰"
 
 #: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
-msgctxt "Enum.SequenceCameraSignalKind.PlaybackEnd"
+msgctxt "Enum.SequenceCameraSignalType.PlaybackEnd"
 msgid "playback end"
 msgstr "재생 끝"
 
 #: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
-msgctxt "Enum.SequenceCameraSignalKind.Shake"
+msgctxt "Enum.SequenceCameraSignalType.Shake"
 msgid "shake"
 msgstr "흔들림"
 
 #: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
-msgctxt "Enum.SequenceHistoryKind.CameraSignal"
+msgctxt "Enum.SequenceHistoryType.CameraSignal"
 msgid "Camera"
 msgstr "카메라"
 
 #: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
-msgctxt "Enum.SequenceHistoryKind.Event"
+msgctxt "Enum.SequenceHistoryType.Event"
 msgid "Event"
 msgstr "사건"
 
 #: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
-msgctxt "Enum.SequenceHistoryKind.Finished"
+msgctxt "Enum.SequenceHistoryType.Finished"
 msgid "Finished"
 msgstr "끝남"
 
 #: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
-msgctxt "Enum.SequenceHistoryKind.Span"
+msgctxt "Enum.SequenceHistoryType.Span"
 msgid "Span"
 msgstr "구간"
 
 #: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
-msgctxt "Enum.SequenceHistoryKind.Started"
+msgctxt "Enum.SequenceHistoryType.Started"
 msgid "Started"
 msgstr "시작"
 
 #: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
-msgctxt "Enum.SequenceHistoryKind.Stopped"
+msgctxt "Enum.SequenceHistoryType.Stopped"
 msgid "Stopped"
 msgstr "멈춤"
 
 #: Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h
-msgctxt "Enum.SequenceHistoryKind.UnboundBinding"
+msgctxt "Enum.SequenceHistoryType.UnboundBinding"
 msgid "Unbound"
 msgstr "묶이지 않음"
 

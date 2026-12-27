@@ -503,7 +503,7 @@ namespace sw
         return projection;
     }
 
-    void DirectionalLightComponent::writeGPULightKindProperties( GPULight& outLight ) const
+    void DirectionalLightComponent::writeGPULightTypeProperties( GPULight& outLight ) const
     {
         const float3 direction     = getLightDirection();
         outLight._directionType._x = direction._x;

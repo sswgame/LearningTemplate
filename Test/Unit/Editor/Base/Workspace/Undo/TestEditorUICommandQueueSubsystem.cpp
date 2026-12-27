@@ -29,10 +29,10 @@ SW_TEST_CASE( EditorUICommandQueueSubsystemTest, PostedCommandAppearsNextFrame )
     SW_EXPECT_EQUAL( firstFrame + 1, queue.getCollectingFrame() );
 
     // UI 프레임 1 이 Pause 를 넣는다 — 바로 뒤의 게임 틱 2 시작에 나온다(그 틱이 멈춤을 본다).
-    SW_REQUIRE_TRUE( queue.post( EditorUICommand::make( EditorUICommandKind::Pause ) ) );
+    SW_REQUIRE_TRUE( queue.post( EditorUICommand::make( EditorUICommandType::Pause ) ) );
     queue.takeDue( listDue );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listDue.size() );
-    SW_EXPECT_TRUE( listDue[0]._kind == EditorUICommandKind::Pause );
+    SW_EXPECT_TRUE( listDue[0]._type == EditorUICommandType::Pause );
 
     // 한 번 꺼낸 명령은 다시 나오지 않는다.
     queue.takeDue( listDue );
@@ -47,25 +47,25 @@ SW_TEST_CASE( EditorUICommandQueueSubsystemTest, KeepsOrderAndValues )
     EditorUICommandQueueSubsystem queue;
     vector<EditorUICommand>       listDue;
 
-    SW_REQUIRE_TRUE( queue.post( EditorUICommand::makeFitViewTarget( EditorViewKind::Game, 640, 360 ) ) );
+    SW_REQUIRE_TRUE( queue.post( EditorUICommand::makeFitViewTarget( EditorViewType::Game, 640, 360 ) ) );
     SW_REQUIRE_TRUE( queue.post( EditorUICommand::makeStart( false, true ) ) );
     SW_REQUIRE_TRUE( queue.post( EditorUICommand::makeStep( 7 ) ) );
     SW_REQUIRE_TRUE( queue.post( EditorUICommand::makeStart( true, false ) ) );
-    SW_REQUIRE_TRUE( queue.post( EditorUICommand::make( EditorUICommandKind::Stop ) ) );
+    SW_REQUIRE_TRUE( queue.post( EditorUICommand::make( EditorUICommandType::Stop ) ) );
     queue.takeDue( listDue );
 
     SW_REQUIRE_EQUAL( size_t{ 5 }, listDue.size() );
-    SW_EXPECT_TRUE( listDue[0]._kind == EditorUICommandKind::FitViewTarget );
-    SW_EXPECT_TRUE( listDue[0]._view == EditorViewKind::Game );
+    SW_EXPECT_TRUE( listDue[0]._type == EditorUICommandType::FitViewTarget );
+    SW_EXPECT_TRUE( listDue[0]._view == EditorViewType::Game );
     SW_EXPECT_EQUAL( 640u, listDue[0]._width );
     SW_EXPECT_EQUAL( 360u, listDue[0]._height );
-    SW_EXPECT_TRUE( listDue[1]._kind == EditorUICommandKind::StartPlay );
+    SW_EXPECT_TRUE( listDue[1]._type == EditorUICommandType::StartPlay );
     SW_EXPECT_TRUE( listDue[1]._bStartAtCamera == SW_TRUE );
-    SW_EXPECT_TRUE( listDue[2]._kind == EditorUICommandKind::Step );
+    SW_EXPECT_TRUE( listDue[2]._type == EditorUICommandType::Step );
     SW_EXPECT_EQUAL( 7u, listDue[2]._stepFrameCount );
-    SW_EXPECT_TRUE( listDue[3]._kind == EditorUICommandKind::StartSimulate );
+    SW_EXPECT_TRUE( listDue[3]._type == EditorUICommandType::StartSimulate );
     SW_EXPECT_TRUE( listDue[3]._bStartAtCamera == SW_FALSE );
-    SW_EXPECT_TRUE( listDue[4]._kind == EditorUICommandKind::Stop );
+    SW_EXPECT_TRUE( listDue[4]._type == EditorUICommandType::Stop );
 }
 
 /**
@@ -104,8 +104,8 @@ SW_TEST_CASE( EditorUICommandQueueSubsystemTest, ShutdownDropsPending )
     vector<EditorUICommand>       listDue;
     const uint32                  frame = queue.getCollectingFrame();
 
-    SW_REQUIRE_TRUE( queue.post( EditorUICommand::make( EditorUICommandKind::Pause ) ) );
-    SW_REQUIRE_TRUE( queue.postAt( EditorUICommand::make( EditorUICommandKind::Stop ), frame + 3 ) );
+    SW_REQUIRE_TRUE( queue.post( EditorUICommand::make( EditorUICommandType::Pause ) ) );
+    SW_REQUIRE_TRUE( queue.postAt( EditorUICommand::make( EditorUICommandType::Stop ), frame + 3 ) );
     queue.takeDue( listDue );
     SW_EXPECT_EQUAL( size_t{ 1 }, listDue.size() );
     queue.shutdownSubsystem();
@@ -126,11 +126,11 @@ SW_TEST_CASE( EditorUICommandQueueSubsystemTest, EjectIsOneCommand )
     vector<EditorUICommand>       listDue;
 
     SW_REQUIRE_TRUE( queue.post( EditorUICommand::makeStart( false, false ) ) );
-    SW_REQUIRE_TRUE( queue.post( EditorUICommand::make( EditorUICommandKind::ToggleEject ) ) );
+    SW_REQUIRE_TRUE( queue.post( EditorUICommand::make( EditorUICommandType::ToggleEject ) ) );
     queue.takeDue( listDue );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listDue.size() );
-    SW_EXPECT_TRUE( listDue[0]._kind == EditorUICommandKind::StartPlay );
-    SW_EXPECT_TRUE( listDue[1]._kind == EditorUICommandKind::ToggleEject );
+    SW_EXPECT_TRUE( listDue[0]._type == EditorUICommandType::StartPlay );
+    SW_EXPECT_TRUE( listDue[1]._type == EditorUICommandType::ToggleEject );
 }
 
 SW_TEST_FILE_END()

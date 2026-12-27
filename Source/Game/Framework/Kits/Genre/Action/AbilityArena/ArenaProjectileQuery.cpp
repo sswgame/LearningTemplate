@@ -39,7 +39,7 @@ namespace sw
         {
             outHit._other  = ProjectileTargetID{ pHit->_unitID };
             outHit._normal = ProjectileHit::makeBodyNormal( outHit._position, pHit->_position._value, segment );
-            outHit._kind   = ProjectileHitKind::Target;
+            outHit._type   = ProjectileHitType::Target;
             return true;
         }
         const bool bOutX = MathUtil::abs( to._x ) > _boundsHalfSize;
@@ -47,7 +47,7 @@ namespace sw
             return false;
         outHit._position = to;
         outHit._normal   = bOutX ? float3{ to._x > 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f } : float3{ 0.0f, 0.0f, to._z > 0.0f ? -1.0f : 1.0f };
-        outHit._kind     = ProjectileHitKind::Surface;
+        outHit._type     = ProjectileHitType::Surface;
         return true;
     }
 

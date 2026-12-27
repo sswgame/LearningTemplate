@@ -159,7 +159,7 @@ SW_TEST_CASE( SequenceNetSimulationTest, EveryonePlaysForAllAndLateJoinFollowsTh
     const SequencePlayerComponent* pLatePlayer = SequenceNetSimulationGame::findDirector( *pLate, SequenceNetSimulationGame::kEveryoneDirector );
     SW_REQUIRE_NOT_NULL( pLatePlayer );
     SW_EXPECT_TRUE( pLatePlayer->getCurrentFrame() >= 30 );
-    SW_EXPECT_EQUAL( 1u, pLatePlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
+    SW_EXPECT_EQUAL( 1u, pLatePlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
 
     // 서버 재생이 끝나면 모두 끝난다.
     SW_EXPECT_TRUE( fixture.waitPlaying( fixture._firstClient, SequenceNetSimulationGame::kEveryoneDirector, false, 700 ) );
@@ -207,7 +207,7 @@ SW_TEST_CASE( SequenceNetSimulationTest, ActivatorPlaysOnlyForThatPlayerAndRecor
     const SequencePlayerComponent* pFirstPlayer = SequenceNetSimulationGame::findDirector( *pFirst, SequenceNetSimulationGame::kPlayerDirector );
     SW_REQUIRE_NOT_NULL( pFirstPlayer );
     SW_EXPECT_FALSE( pFirstPlayer->isPlaying() );
-    SW_EXPECT_EQUAL( 0u, pFirstPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
+    SW_EXPECT_EQUAL( 0u, pFirstPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
     SW_EXPECT_EQUAL( 1.0, SequenceNetSimulationTestUtil::readServerValue( harness, "PlayerSeen2" ) );
     SW_EXPECT_EQUAL( 0.0, SequenceNetSimulationTestUtil::readServerValue( harness, "PlayerSeen1" ) );
     SW_EXPECT_EQUAL( 0.0, SequenceNetSimulationTestUtil::readServerValue( harness, "EveryoneSeen" ) );

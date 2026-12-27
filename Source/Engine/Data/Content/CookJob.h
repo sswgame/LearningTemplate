@@ -7,7 +7,7 @@
  *            그래서 쿠킹 중의 에셋 로드는 워커로 넘기지 않고 요청한 스레드에서 읽는다(`needsCallingThreadRead` — `AssetLoadOperation::startLoad` 가 본다).
  *          - 쿠킹 세션(`CookSession`)이 열려 있는 동안 범위 밖에서 일어난 읽기는 오류다(읽기가 실패한다). 전역 캐시가 미리 읽어 둔 것을 쓰면 기록이 빠지기 때문이다.
  *          - 작업 키 = 해시(쿠커 이름, 쿠커 코드 지문, 대상, 설정 해시, 출력 이름, 정렬한 입력 목록)이다(`computeKey`). 코드 지문은 빌드가 쿠커 소스를 해시한 값이다(`CookCodeDigest`).
- *          - 입력은 셋이다(`CookInputKind`): 에셋(에셋 id 의 내용 해시), 디스크 파일(콘텐츠 루트 밖 절대 경로의 내용 해시), 목록(폴더 아래 확장자가 같은 파일 이름들의 해시, `collectFiles`).
+ *          - 입력은 셋이다(`CookInputType`): 에셋(에셋 id 의 내용 해시), 디스크 파일(콘텐츠 루트 밖 절대 경로의 내용 해시), 목록(폴더 아래 확장자가 같은 파일 이름들의 해시, `collectFiles`).
  *            없는 것을 찾은 것도 해시 없음으로 남는다. 종류는 기록할 때 정하고 다시 풀 때 그 종류의 규칙으로만 푼다(글 모양으로 종류를 짐작하지 않는다).
  *            폴더를 훑어 정한 출력(레지스트리)은 파일이 하나 더 생겨도 읽은 파일이 바뀌지 않으므로 목록이 입력이어야 한다.
  *          - 디스크 읽기가 콘텐츠 루트 · 붙인 도메인 아래면 에셋 입력으로 기록한다(`AssetPaths::toAssetID`). 같은 파일을 절대 경로와 id 로 읽어도 입력 하나다.
@@ -54,7 +54,7 @@ namespace sw
 
     /** @brief 입력의 종류입니다. 작업 키 · 쿠킹 기록에는 열거자 이름(`getEnumName`)을 적는다. */
     ENUM()
-    enum class CookInputKind : uint8
+    enum class CookInputType : uint8
     {
         Asset,    ///< 에셋 하나의 내용(`_source` 는 에셋 id - 다시 풀 때 검색 순서로 이긴 파일). 없으면 해시 없음
         DiskFile, ///< 콘텐츠 루트 밖 디스크 파일 하나의 내용(`_source` 는 절대 경로). 없으면 해시 없음
@@ -65,21 +65,21 @@ namespace sw
     /** @struct CookInput @brief 작업이 읽은 입력 하나(종류 · 출처와 그때의 내용 해시)입니다. */
     struct CookInput
     {
-        CookInputKind    _kind{ CookInputKind::Asset };
+        CookInputType    _type{ CookInputType::Asset };
         string           _source;      ///< 에셋 id(`Asset`) 또는 절대 경로(`DiskFile` · `Listing`) - 종류가 정한다
         string           _extension;   ///< 목록일 때만 쓴다(예: ".material")
         optional<uint64> _contentHash; ///< 그때의 내용 해시. 없음은 찾지 못한 입력이다(그 입력이 생기면 다시 굽는다) — 해시 0 은 값이라 표지로 쓰지 않는다
 
         bool operator==( const CookInput& other ) const
         {
-            return _kind == other._kind && _contentHash == other._contentHash && _source == other._source && _extension == other._extension;
+            return _type == other._type && _contentHash == other._contentHash && _source == other._source && _extension == other._extension;
         }
         /** @brief 같은 입력(종류 · id · 확장자, 해시는 보지 않는다)의 동치를 문자열 하나로 만든 키입니다(탭으로 구분 — id 에는 탭이 없다). 해시 집합의 키로 쓴다. */
         string makeSourceKey() const
         {
             string key;
             key.reserve( _source.size() + _extension.size() + 3 );
-            key.push_back( _kind == CookInputKind::Listing ? 'L' : ( _kind == CookInputKind::DiskFile ? 'D' : 'R' ) );
+            key.push_back( _type == CookInputType::Listing ? 'L' : ( _type == CookInputType::DiskFile ? 'D' : 'R' ) );
             key.push_back( '\t' );
             key.append( _source );
             key.push_back( '\t' );

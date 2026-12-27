@@ -28,18 +28,18 @@ SW_TEST_CASE( GitChangeCommandsTest, ParsesPorcelainStatus )
     vector<SourceControlChange> listChange;
     SW_REQUIRE_TRUE( GitChangeCommands::parseStatusOutput( listLine, listChange ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 7 ), listChange.size() );
-    SW_EXPECT_TRUE( listChange[0]._kind == SourceControlChangeKind::Modified );
+    SW_EXPECT_TRUE( listChange[0]._type == SourceControlChangeType::Modified );
     SW_EXPECT_FALSE( listChange[0]._bStaged );
     SW_EXPECT_EQUAL( string( "Content/game/hub/resource/maps/hub/editortest.scene.xml" ), listChange[0]._path );
     SW_EXPECT_TRUE( listChange[1]._bStaged );
-    SW_EXPECT_TRUE( listChange[2]._kind == SourceControlChangeKind::Added );
-    SW_EXPECT_TRUE( listChange[3]._kind == SourceControlChangeKind::Deleted );
-    SW_EXPECT_TRUE( listChange[4]._kind == SourceControlChangeKind::Renamed );
+    SW_EXPECT_TRUE( listChange[2]._type == SourceControlChangeType::Added );
+    SW_EXPECT_TRUE( listChange[3]._type == SourceControlChangeType::Deleted );
+    SW_EXPECT_TRUE( listChange[4]._type == SourceControlChangeType::Renamed );
     SW_EXPECT_EQUAL( string( "Content/a.material" ), listChange[4]._originalPath );
     SW_EXPECT_EQUAL( string( "Content/b.material" ), listChange[4]._path );
-    SW_EXPECT_TRUE( listChange[5]._kind == SourceControlChangeKind::Untracked );
+    SW_EXPECT_TRUE( listChange[5]._type == SourceControlChangeType::Untracked );
     SW_EXPECT_EQUAL( string( "Content/with space.txt" ), listChange[5]._path );
-    SW_EXPECT_TRUE( listChange[6]._kind == SourceControlChangeKind::Conflicted );
+    SW_EXPECT_TRUE( listChange[6]._type == SourceControlChangeType::Conflicted );
 }
 
 /**
@@ -62,7 +62,7 @@ SW_TEST_CASE( GitChangeCommandsTest, SkipsWarningLinesAmongStatusLines )
     SW_REQUIRE_TRUE( GitChangeCommands::parseStatusOutput( listLine, listChange ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listChange.size() );
     SW_EXPECT_EQUAL( string( "ok.txt" ), listChange[0]._path );
-    SW_EXPECT_TRUE( listChange[1]._kind == SourceControlChangeKind::Untracked );
+    SW_EXPECT_TRUE( listChange[1]._type == SourceControlChangeType::Untracked );
 }
 
 /**
@@ -70,10 +70,10 @@ SW_TEST_CASE( GitChangeCommandsTest, SkipsWarningLinesAmongStatusLines )
  */
 SW_TEST_CASE( GitChangeCommandsTest, RevertOnlyTrackedChanges )
 {
-    SW_EXPECT_TRUE( GitChangeCommands::canRevert( SourceControlChange{ "a.txt", "", SourceControlChangeKind::Modified, false } ) );
-    SW_EXPECT_TRUE( GitChangeCommands::canRevert( SourceControlChange{ "a.txt", "", SourceControlChangeKind::Added, true } ) );
-    SW_EXPECT_FALSE( GitChangeCommands::canRevert( SourceControlChange{ "a.txt", "", SourceControlChangeKind::Untracked, false } ) );
-    SW_EXPECT_FALSE( GitChangeCommands::canRevert( SourceControlChange{ "a.txt", "", SourceControlChangeKind::Conflicted, false } ) );
+    SW_EXPECT_TRUE( GitChangeCommands::canRevert( SourceControlChange{ "a.txt", "", SourceControlChangeType::Modified, false } ) );
+    SW_EXPECT_TRUE( GitChangeCommands::canRevert( SourceControlChange{ "a.txt", "", SourceControlChangeType::Added, true } ) );
+    SW_EXPECT_FALSE( GitChangeCommands::canRevert( SourceControlChange{ "a.txt", "", SourceControlChangeType::Untracked, false } ) );
+    SW_EXPECT_FALSE( GitChangeCommands::canRevert( SourceControlChange{ "a.txt", "", SourceControlChangeType::Conflicted, false } ) );
     const ProcessCommand revert = GitChangeCommands::makeRevertCommand( "Content/a.material" );
     SW_EXPECT_EQUAL( string( "Content/a.material" ), revert._listArgument.back() );
 }

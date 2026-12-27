@@ -31,7 +31,7 @@ namespace sw
         ~DismountOnDeathComponent() override = default;
 
         void onHealthChanged( const HealthChangedEvent& event );
-        /** @brief 물리로 떨어진 탑승자의 걷기 멈춤을 쥡니다(`VehicleSeatComponent` 가 내릴 때 넘긴다). 부활(`HealthChangeKind::Reset`)이 물리를 끝내고 놓습니다. */
+        /** @brief 물리로 떨어진 탑승자의 걷기 멈춤을 쥡니다(`VehicleSeatComponent` 가 내릴 때 넘긴다). 부활(`HealthChangeType::Reset`)이 물리를 끝내고 놓습니다. */
         void holdFall( Subscription&& suspension );
 
     protected:

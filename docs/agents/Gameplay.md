@@ -11,7 +11,7 @@
 위에서부터 처음 맞는 것에서 멈춘다.
 
 1. **자기 오브젝트만 읽고 쓴다** → `onTick`(또는 서브틱). 쓸 수 있는 오브젝트는 `TickContext::getSelf()` 하나이고 `getManager()` 는 읽기 전용이다. 남의 것은 `context.deferPostTickOnComponent( *this, []( T& self, GameObjectManager& manager ) { … } )` 로 쓴다. 틱과 그 도우미에서 `getMutableManager()` 를 부르지 않는다.
-2. **이번 프레임 다른 오브젝트의 틱 뒤에 돌아야 한다** → 주 틱에 `addTickPrerequisite( Component::kMainTickID, other.getTickHandle(), kind )`. 순서를 얻으려고 서브틱을 만들지 않는다. 서브틱은 틱 함수가 하나 더 필요할 때만 쓰고, 그때는 첫 인자가 그 서브틱 id 다. 남이 이번 프레임에 쓴 트랜스폼을 읽으면 `ReadsWrites`, 아니면 `OrderOnly`. 씬마다 하나인 생산자는 핸들을 내놓고 읽는 쪽이 묶는다. 틱 그룹은 물리에 대한 뜻으로만 고르고 동료 뒤에 오려고 고르지 않는다. `TickPhase` 는 오브젝트 하나 안의 항목 순서이고 오브젝트 사이 순서가 아니다.
+2. **이번 프레임 다른 오브젝트의 틱 뒤에 돌아야 한다** → 주 틱에 `addTickPrerequisite( Component::kMainTickID, other.getTickHandle(), type )`. 순서를 얻으려고 서브틱을 만들지 않는다. 서브틱은 틱 함수가 하나 더 필요할 때만 쓰고, 그때는 첫 인자가 그 서브틱 id 다. 남이 이번 프레임에 쓴 트랜스폼을 읽으면 `ReadsWrites`, 아니면 `OrderOnly`. 씬마다 하나인 생산자는 핸들을 내놓고 읽는 쪽이 묶는다. 틱 그룹은 물리에 대한 뜻으로만 고르고 동료 뒤에 오려고 고르지 않는다. `TickPhase` 는 오브젝트 하나 안의 항목 순서이고 오브젝트 사이 순서가 아니다.
 3. **다른 컴포넌트를 찾는다** → `ComponentRegistry`: 클래스 본문에 `SW_REGISTERED_COMPONENT( T )` 를 적고 `getAll<T>()` 를 읽는다(표시가 없으면 컴파일되지 않는다). 프레임 경로에서 `forEachGameObject` + `getComponent` 나 `forEachComponentOfType` 을 쓰지 않는다.
 4. **모드를 고른다** → `REFLECT( TickMode = Batch|Task|Main )`: `Batch`(기본)는 형식마다 비가상 호출을 파도로 돈다, `Task` 는 틱이 적거나 고르지 않을 때(계획 · 풀이 · 게임 모드), `Main` 은 메인 스레드 전용 API(입력 · UI · 렌더 큐).
    - 주기마다만 할 일은 손 타이머 대신 `kTickInterval`(주 틱 전체) 또는 `registerSubTick` 의 `interval`(일부 · 인스턴스별)로 선언한다. 프레임이 주기보다 길면 주 틱은 `context.getIntervalCount( *this )` 만큼 돈다(형식이 `kTickInterval` 을 선언하지 않으면 컴파일되지 않는다). 한 걸음 함수를 그만큼 부르는 반복은 `context.forEachStep( *this, &T::stepOnce )` 로 쓰고 손으로 짜지 않는다. 서브틱은 `getDeltaTime` 을 쓴다. 판의 시작에서 세는 규칙 시간(쿨다운 · 라운드)은 `Countdown` 이다.
@@ -38,7 +38,7 @@
 
 ## 전투 · 게임 규칙
 
-- 탄 효과는 표면 종류 표의 반응 표(`SurfaceKindDef::findReaction`, 사건 `ProjectileHit`, 탄 태그 조건)가 정한다. 탄에 반응 수치를 베끼지 않는다. 표면 반응(발걸음 · 탄 맞음 · 충돌)은 이 표 하나에 둔다. 무기 호환은 탄 태그 식(`_accepts`).
+- 탄 효과는 표면 종류 표의 반응 표(`SurfaceTypeDef::findReaction`, 사건 `ProjectileHit`, 탄 태그 조건)가 정한다. 탄에 반응 수치를 베끼지 않는다. 표면 반응(발걸음 · 탄 맞음 · 충돌)은 이 표 하나에 둔다. 무기 호환은 탄 태그 식(`_accepts`).
 - 2D 는 평면 제약 3D 다. 차원마다 관통 · 튕김 · 유도를 두 벌 쓰지 않는다. 걸음 안에서 세계를 바꾸지 않는다(사건은 걸음 뒤). 복제가 생기면 시뮬레이션과 짐(`ProjectilePayload`)은 서버 권위.
 - 리스폰: `MechArenaSimulation`(비트 동일) · `TrampolineArena` · 카트 관문은 공통 키트로 옮기지 않는다. 목숨 · 시체 · 적 리셋 · 팀 코스트는 장르 규칙, 동료 부활은 `HealthStateMachine`. 클라이언트는 정책 종류 · 지점 id 해시만 보내고 자리 · 비용 · 잔액은 서버가 판정한다.
 - `GameActionCall` · `ActionRegistry` 와 GAS 형 `Ability` 는 합치지 않는다.
@@ -52,7 +52,7 @@
 한 판의 선택지 데이터(`*.runupgrades.xml` · `<Rogue>`)를 쓸 때 지킨다. 칸의 뜻은 `RunUpgradeCatalog.h` · `ActionPlatformerCatalog.h` 주석이 정본이다.
 
 - 태그 하나(`<TagSet>`)의 단계(`<Bonus>`)는 4 안팎으로 둔다. 단계의 개수는 그 태그를 다 모은 수(덧수 `tagBonus` 포함) 안이어야 읽힌다.
-- 영구 강화(`kind="Permanent"`)는 기본 능력치(체력 · 마나 · 피해 · 금화)만 올린다. 새 동작과 태그는 판 안의 선택지가 주고, 영구 강화는 그 선택지를 선행(`requires`)으로 열 수만 있다.
+- 영구 강화(`type="Permanent"`)는 기본 능력치(체력 · 마나 · 피해 · 금화)만 올린다. 새 동작과 태그는 판 안의 선택지가 주고, 영구 강화는 그 선택지를 선행(`requires`)으로 열 수만 있다.
 - 음식(`<Food>`)은 회복(`heal`)과 능력치(`upgrade` 의 패시브 강화)를 한 벌로 적는다. 회복만 하는 음식 · 능력치만 주는 음식을 따로 늘리지 않는다.
 - 재사용 대기를 줄이는 효과는 대기 시간을 빼는 값이 아니라 속도(배율) 능력치로 적는다. 여러 개가 겹쳐도 대기가 0 이하로 내려가지 않는다.
 

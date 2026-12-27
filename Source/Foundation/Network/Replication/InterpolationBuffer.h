@@ -1,7 +1,7 @@
 /**
  * @file InterpolationBuffer.h
  * @brief 보간 표본 큐를 구현합니다. 틱이 붙은 표본을 틱 순서로 보관하고, 렌더 틱을 사이에 둔 두 표본과 비율을 찾습니다.
- * @details 구간 규칙은 하나다(`InterpolationBracketKind`). 앞은 렌더 틱 이하의 가장 새 표본, 뒤는 그보다 큰 가장 오래된 표본이고, 비율은 `NetSampleRatio` 가 든다.
+ * @details 구간 규칙은 하나다(`InterpolationBracketType`). 앞은 렌더 틱 이하의 가장 새 표본, 뒤는 그보다 큰 가장 오래된 표본이고, 비율은 `NetSampleRatio` 가 든다.
  *          뒤가 없으면 앞에 멈춘다(내다보지 않으므로 외삽하지 않는다).
  *          앞이 없으면(첫 표본보다 앞) 첫 표본을 앞과 뒤 양쪽에 주고 그 사실을 알린다. 그릴지 말지는 부르는 쪽이 정한다.
  *          복제 클라이언트는 그리고, 파괴 덩어리(같은 사건으로 혼자 날아가는 중)는 그리지 않는다.
@@ -23,7 +23,7 @@ namespace sw
 {
     /** @brief 렌더 틱이 표본들의 어디에 있는지 나타냅니다. */
     ENUM()
-    enum class InterpolationBracketKind : uint8
+    enum class InterpolationBracketType : uint8
     {
         Empty,       ///< 표본이 없다. 앞과 뒤가 모두 nullptr 이다.
         BeforeFirst, ///< 첫 표본보다 앞이다. 앞과 뒤가 모두 첫 표본이다.
@@ -173,19 +173,19 @@ namespace sw
          * @brief 렌더 틱을 사이에 둔 두 표본과 비율을 찾습니다. 규칙은 파일 머리말을 참고하세요. @p pOutFrom 과 @p pOutTo 는 다음 `insert` 나 `removeConsumed` 전까지 유효합니다.
          * @return 렌더 틱이 표본들의 어디에 있는지 반환합니다.
          */
-        InterpolationBracketKind findBracket( float64 renderTick, const Sample*& pOutFrom, const Sample*& pOutTo, NetSampleRatio& outRatio ) const
+        InterpolationBracketType findBracket( float64 renderTick, const Sample*& pOutFrom, const Sample*& pOutTo, NetSampleRatio& outRatio ) const
         {
             pOutFrom = nullptr;
             pOutTo   = nullptr;
             outRatio = NetSampleRatio::makeHeld();
             if ( _listSample.empty() )
-                return InterpolationBracketKind::Empty;
+                return InterpolationBracketType::Empty;
             const Sample& first = _listSample.front();
             pOutFrom            = &first;
             if ( static_cast<float64>( first._tick ) > renderTick )
             {
                 pOutTo = &first;
-                return InterpolationBracketKind::BeforeFirst;
+                return InterpolationBracketType::BeforeFirst;
             }
             for ( const Sample& sample : _listSample )
             {
@@ -193,12 +193,12 @@ namespace sw
                 {
                     pOutTo   = &sample;
                     outRatio = NetSampleRatio::make( pOutFrom->_tick, sample._tick, renderTick );
-                    return InterpolationBracketKind::Between;
+                    return InterpolationBracketType::Between;
                 }
                 pOutFrom = &sample;
             }
             pOutTo = pOutFrom;
-            return InterpolationBracketKind::AfterLast;
+            return InterpolationBracketType::AfterLast;
         }
 
         /** @brief 다 쓴 표본을 버립니다. 렌더 틱 이하는 마지막 하나(보간의 앞)만 남기며, 두 개보다 적게는 줄이지 않습니다. */

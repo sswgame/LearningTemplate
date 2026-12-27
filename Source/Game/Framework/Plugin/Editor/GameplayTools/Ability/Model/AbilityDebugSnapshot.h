@@ -52,7 +52,7 @@ namespace sw::editor
     /** @brief 최근 이펙트 기록(적용 · 거부 까닭 · 제거 원인) 한 줄입니다(`AbilitySystemComponent::collectEffectLog`). */
     struct AbilityDebugLogRow
     {
-        string  _event{};  ///< 기록 종류 이름(`AbilityEffectLogKind`)
+        string  _event{};  ///< 기록 종류 이름(`AbilityEffectLogType`)
         string  _effect{}; ///< 이펙트 id
         string  _source{}; ///< 건 길. 비면 어빌리티 · 코드
         float32 _time{ 0.0f };

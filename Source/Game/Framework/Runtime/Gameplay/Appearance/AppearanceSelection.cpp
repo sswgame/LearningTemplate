@@ -23,7 +23,7 @@ namespace sw
         struct AppearanceSelectionInternal
         {
             static constexpr uint32 kMaxCount      = 1024; ///< 읽을 때의 개수 상한. 망가진 입력이나 악의적인 입력이 큰 할당을 일으키지 않게 한다
-            static constexpr int32  kKindBits      = 2;
+            static constexpr int32  kTypeBits      = 2;
             static constexpr int32  kColorBits     = 8;
             static constexpr int32  kDamageBits    = 8;
             static constexpr int32  kFineBits      = 16; ///< 피부 층 이동 · 크기 · 회전(`SkinLayerValue::encodeFine` 의 `unorm16`)
@@ -97,7 +97,7 @@ namespace sw
             /** @brief 값 @p value 가 스키마 @p schemaID 의 매개변수가 아니라 프리셋에 담을 수 없다는 오류입니다. */
             static Error makeNotParameterError( const hashed_string& value, const hashed_string& schemaID )
             {
-                Error error{ ErrorKind::NotFound, "the value is not a parameter of the schema (value, schema)", value.c_str() };
+                Error error{ ErrorType::NotFound, "the value is not a parameter of the schema (value, schema)", value.c_str() };
                 error.appendDetail( ", " ).appendDetail( schemaID.c_str() );
                 return error;
             }
@@ -170,15 +170,15 @@ namespace sw
             static void writeValue( BitWriter& writer, const CustomizationParamDef& param, const CustomizationValue& value )
             {
                 writer.writeUint32( CustomizationSchemaDef::toSavedHash( param._name ) );
-                writer.writeBits( static_cast<uint32>( param._kind ), kKindBits );
-                switch ( param._kind )
+                writer.writeBits( static_cast<uint32>( param._type ), kTypeBits );
+                switch ( param._type )
                 {
-                    case CustomizationKind::Slider:
+                    case CustomizationType::Slider:
                     {
                         writer.writeFloat( value._number._x );
                         break;
                     }
-                    case CustomizationKind::Color:
+                    case CustomizationType::Color:
                     {
                         writeColorChannel( writer, value._number._x );
                         writeColorChannel( writer, value._number._y );
@@ -186,8 +186,8 @@ namespace sw
                         writeColorChannel( writer, value._number._w );
                         break;
                     }
-                    case CustomizationKind::Choice:
-                    case CustomizationKind::Attachment:
+                    case CustomizationType::Choice:
+                    case CustomizationType::Attachment:
                     {
                         writer.writeUint32( CustomizationSchemaDef::toSavedHash( value._option ) );
                         break;
@@ -255,28 +255,28 @@ namespace sw
                 for ( uint32 index = 0; index < count; ++index )
                 {
                     const uint32                 nameHash = reader.readUint32();
-                    const CustomizationKind      kind     = static_cast<CustomizationKind>( reader.readBits( kKindBits ) );
+                    const CustomizationType      type     = static_cast<CustomizationType>( reader.readBits( kTypeBits ) );
                     const CustomizationParamDef* pParam   = nullptr;
                     if ( pSchema != nullptr )
                     {
                         for ( const CustomizationParamDef& param : pSchema->_listParameter )
                         {
-                            if ( CustomizationSchemaDef::toSavedHash( param._name ) == nameHash && param._kind == kind )
+                            if ( CustomizationSchemaDef::toSavedHash( param._name ) == nameHash && param._type == type )
                                 pParam = &param;
                         }
                     }
                     CustomizationValue value;
                     value._parameter = pParam != nullptr ? pParam->_name : CustomizationSchemaDef::makeHashPlaceholder( nameHash );
-                    switch ( kind )
+                    switch ( type )
                     {
-                        case CustomizationKind::Slider:
+                        case CustomizationType::Slider:
                         {
                             value._number._x = reader.readFiniteFloat();
                             if ( reader.hasFailed() )
                                 return false;
                             break;
                         }
-                        case CustomizationKind::Color:
+                        case CustomizationType::Color:
                         {
                             value._number._x = readColorChannel( reader );
                             value._number._y = readColorChannel( reader );
@@ -284,8 +284,8 @@ namespace sw
                             value._number._w = readColorChannel( reader );
                             break;
                         }
-                        case CustomizationKind::Choice:
-                        case CustomizationKind::Attachment:
+                        case CustomizationType::Choice:
+                        case CustomizationType::Attachment:
                         {
                             const uint32 optionHash = reader.readUint32();
                             value._option           = pParam != nullptr ? findByHash<&CustomizationOptionDef::_name>( optionHash, pParam->_listOption ) : CustomizationSchemaDef::makeHashPlaceholder( optionHash );
@@ -351,10 +351,10 @@ namespace sw
                 for ( const CustomizationValue& value : values.getValues() )
                 {
                     const CustomizationParamDef* pParam      = pSchema != nullptr ? pSchema->findParameter( value._parameter ) : nullptr;
-                    const bool                   bOptionKind = pParam != nullptr && CustomizationParamDef::isOptionKind( pParam->_kind );
+                    const bool                   bOptionType = pParam != nullptr && CustomizationParamDef::isOptionType( pParam->_type );
                     if ( pParam == nullptr )
                         addDropped( outReport, value._parameter );
-                    else if ( bOptionKind && pParam->findOption( value._option ) == nullptr )
+                    else if ( bOptionType && pParam->findOption( value._option ) == nullptr )
                         addDropped( outReport, value._option );
                     else
                         outValues.setValue( value );
@@ -450,13 +450,13 @@ namespace sw
             }
             if ( selection.includesCategory( pParam->_category ) == false )
                 continue;
-            if ( CustomizationParamDef::isOptionKind( pParam->_kind ) && pParam->findOption( value._option ) == nullptr )
+            if ( CustomizationParamDef::isOptionType( pParam->_type ) && pParam->findOption( value._option ) == nullptr )
             {
                 Internal::addDropped( outReport, value._option );
                 continue;
             }
             const bool bOutOfRange = value._number._x < pParam->_min || value._number._x > pParam->_max;
-            if ( pParam->_kind == CustomizationKind::Slider && bOutOfRange )
+            if ( pParam->_type == CustomizationType::Slider && bOutOfRange )
             {
                 // 저장한 판보다 범위가 좁아졌다 — 끝에 붙이고 알린다(해석기도 범위로 자르지만 플레이어가 모르게 바뀌지 않게)
                 CustomizationValue clamped = value;
@@ -526,7 +526,7 @@ namespace sw
     {
         outDef = CharacterAppearanceDef{};
         if ( presetID.empty() || selection.isPartial() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, presetID.empty() ? "a preset needs an id" : "a partial selection (only some categories) cannot become a preset" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, presetID.empty() ? "a preset needs an id" : "a partial selection (only some categories) cannot become a preset" } );
         outDef._id            = presetID;
         outDef._parent        = selection._basePresetID;
         outDef._schema        = selection._schema;
@@ -554,22 +554,22 @@ namespace sw
                 return unexpected( AppearanceSelectionInternal::makeNotParameterError( value._parameter, selection._schema ) );
             CharacterAppearanceValueDef valueDef;
             valueDef._parameter = value._parameter;
-            switch ( pParam->_kind )
+            switch ( pParam->_type )
             {
-                case CustomizationKind::Slider:
+                case CustomizationType::Slider:
                 {
                     valueDef._bHasNumber = SW_TRUE;
                     valueDef._min        = value._number._x;
                     valueDef._max        = value._number._x;
                     break;
                 }
-                case CustomizationKind::Color:
+                case CustomizationType::Color:
                 {
                     valueDef._listColor.push_back( value._number );
                     break;
                 }
-                case CustomizationKind::Choice:
-                case CustomizationKind::Attachment:
+                case CustomizationType::Choice:
+                case CustomizationType::Attachment:
                 {
                     valueDef._listOption.push_back( value._option );
                     break;
@@ -582,7 +582,7 @@ namespace sw
         {
             const bool bUnrepresentable = request._customization.isEmpty() == false || request._listDetachedPart.empty() == false || request._bSuppressed == SW_TRUE || request._bHiddenByPlayer == SW_TRUE;
             if ( bUnrepresentable )
-                return unexpected( Error{ ErrorKind::Unsupported, "the slot has item instance values, detached parts, a suppressed state or is hidden by the player, which a preset cannot carry yet", request._slot.c_str() } );
+                return unexpected( Error{ ErrorType::Unsupported, "the slot has item instance values, detached parts, a suppressed state or is hidden by the player, which a preset cannot carry yet", request._slot.c_str() } );
             CharacterAppearanceSlotDef slot;
             slot._slot = request._slot;
             if ( request._itemID.empty() )
@@ -763,7 +763,7 @@ namespace sw
         using Internal = AppearanceSelectionInternal;
         vector<uint8> bytes;
         if ( Base64Util::decode( StringUtil::trim( code ), bytes, Base64Alphabet::URLSafe ) == false || bytes.size() <= Internal::kChecksumBytes )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "not a share code" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "not a share code" } );
         const size_t payloadSize = bytes.size() - Internal::kChecksumBytes;
         uint32       storedCRC   = 0;
         for ( uint32 byteIndex = 0; byteIndex < Internal::kChecksumBytes; ++byteIndex )
@@ -771,13 +771,13 @@ namespace sw
             storedCRC |= static_cast<uint32>( bytes[payloadSize + byteIndex] ) << ( byteIndex * 8 );
         }
         if ( Hash::compute<HashAlgorithm::CRC32>( bytes.data(), payloadSize ) != storedCRC )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "checksum mismatch" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "checksum mismatch" } );
         BitReader    reader( bytes.data(), static_cast<int32>( payloadSize ) );
         const uint32 version = reader.readBits( Internal::kVersionBits );
         if ( version != kShareCodeVersion ) // 저장된 프리셋이 공유 코드다 — 판을 올리는 커밋은 옛 판 읽기를 남긴다
-            return unexpected( Error{ ErrorKind::Unsupported, "unsupported share code version" } );
+            return unexpected( Error{ ErrorType::Unsupported, "unsupported share code version" } );
         if ( AppearanceSelection::readSelection( reader, database, outSelection ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "truncated share code" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "truncated share code" } );
         // 값을 지금 스키마 판으로 올린다 — 이 콘텐츠보다 새 판이면 거절한다(값을 기본값으로 바꿔 담지 않는다. 저장된 코드는 그대로 남는다)
         return Internal::migrateSelection( database, outSelection );
     }

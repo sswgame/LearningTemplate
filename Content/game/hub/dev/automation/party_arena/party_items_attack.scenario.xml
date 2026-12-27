@@ -2,7 +2,7 @@
 <!--
   파티 아레나의 아이템 · 공격 · 우승 — 개발 명령으로 봇을 멈추고 자리와 아이템을 정하므로 봇의 난수와 상관없이 같은 자리에서 맞는다.
   스프링(두 배로 튄다) → 내려찍기 → 점프 콤보 → 모루를 들고 상대를 가장자리 밖으로 → 방울이 돌진을 막는다 → 라운드 1 위(3 점) → 둘째 라운드도 1 위 → 스스로 떨어져도 우승(6 점, 5 점에서 끝).
-  감시 값: PartyArena.PlayerHits · .PlayerScore · .PlayerCombo · .PlayerHeight · .Invulnerable · .PlayerEventCount(키는 TrampolineEventKind 이름).
+  감시 값: PartyArena.PlayerHits · .PlayerScore · .PlayerCombo · .PlayerHeight · .Invulnerable · .PlayerEventCount(키는 TrampolineEventType 이름).
   명령: party.giveitem <사람> <아이템> · party.place <사람> <x> <y> <z> · party.freezebots 0|1.
   실행: App -scenario=dev/game/automation/party_arena/party_items_attack.scenario.xml -unattended
 -->

@@ -93,9 +93,9 @@ SW_TEST_CASE( VFXSimulationSpaceTest, ParticlesSpawnInsideTheBox )
 {
     const VFXEmitterDef emitter = Util::makeEmitter( VFXSimulationSpace::World );
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
-    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorKind::CPU ) );
-    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorKind::GPU ) );
-    SW_EXPECT_TRUE( Util::makeEmitter( VFXSimulationSpace::Local ).computeSupportedTargets().has( ProcessorKind::GPU ) );
+    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorType::CPU ) );
+    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorType::GPU ) );
+    SW_EXPECT_TRUE( Util::makeEmitter( VFXSimulationSpace::Local ).computeSupportedTargets().has( ProcessorType::GPU ) );
     VFXCPUSimulation simulation{ make_shared<const VFXEmitterDef>( emitter ), 7u, 1.0f };
     for ( uint32 step = 0; step < 10; ++step )
     {

@@ -221,10 +221,10 @@ namespace sw
             class EntrySource final : public DataInheritanceSource
             {
             public:
-                EntrySource( const XMLNode& fileRoot, const utf8* pKindName, const string& keyAttribute, const DataInheritanceSchema& entrySchema, ParentFiles& parentFiles )
+                EntrySource( const XMLNode& fileRoot, const utf8* pTypeName, const string& keyAttribute, const DataInheritanceSchema& entrySchema, ParentFiles& parentFiles )
                     : DataInheritanceSource{ parentFiles.findMaxDepth() }
                     , _fileRoot{ fileRoot }
-                    , _pKindName{ pKindName }
+                    , _pTypeName{ pTypeName }
                     , _keyAttribute{ keyAttribute }
                     , _entrySchema{ entrySchema }
                     , _parentFiles{ parentFiles }
@@ -241,7 +241,7 @@ namespace sw
                     if ( root.isValid() == false )
                         return false;
                     XMLNode entry{};
-                    for ( const XMLNode candidate : root.children( _pKindName ) )
+                    for ( const XMLNode candidate : root.children( _pTypeName ) )
                     {
                         if ( candidate.getAttributeText( _keyAttribute.c_str() ) == entryPart )
                         {
@@ -252,7 +252,7 @@ namespace sw
                     if ( entry.isValid() == false )
                         return false;
                     XMLDocument   doc;
-                    const XMLNode out = doc.appendRoot( _pKindName );
+                    const XMLNode out = doc.appendRoot( _pTypeName );
                     if ( wrapElement( entry, _entrySchema, out, false, false, baseID ) == false )
                         return false;
                     // 다른 파일 항목의 `_base` 는 그 파일 기준이다 — 이 문서에서 찾지 않게 파일을 붙인다.
@@ -271,7 +271,7 @@ namespace sw
 
             private:
                 XMLNode                      _fileRoot;
-                const utf8*                  _pKindName;
+                const utf8*                  _pTypeName;
                 const string&                _keyAttribute;
                 const DataInheritanceSchema& _entrySchema;
                 ParentFiles&                 _parentFiles;
@@ -280,23 +280,23 @@ namespace sw
             /** @brief 항목 하나를 펼쳐 @p outRoot 의 자식으로 더합니다. */
             [[nodiscard]] static bool flattenEntry( const XMLNode& entry, const XMLNode& fileRoot, const DataInheritanceSchema& schema, ParentFiles& parentFiles, string_view sourceName, const XMLNode& outRoot )
             {
-                const DataInheritanceSchema* pKind = schema.findField( entry.getName() );
-                if ( pKind == nullptr || pKind->_keyAttribute.empty() )
+                const DataInheritanceSchema* pType = schema.findField( entry.getName() );
+                if ( pType == nullptr || pType->_keyAttribute.empty() )
                 {
-                    SW_LOG_ERROR_ID( "DataCatalogInheritance.KindNotListed", "'%#': <%#> has %# but it is not an entry kind of <%#> in %#", sourceName, entry.getName(), DataInheritance::kBaseAttribute, fileRoot.getName(),
+                    SW_LOG_ERROR_ID( "DataCatalogInheritance.TypeNotListed", "'%#': <%#> has %# but it is not an entry kind of <%#> in %#", sourceName, entry.getName(), DataInheritance::kBaseAttribute, fileRoot.getName(),
                                      DataCatalogInheritance::kTableAssetID );
                     return false;
                 }
-                DataInheritanceSchema entrySchema = *pKind; // 항목 문서의 맨 위는 목록이 아니라 칸이다
+                DataInheritanceSchema entrySchema = *pType; // 항목 문서의 맨 위는 목록이 아니라 칸이다
                 entrySchema._keyAttribute.clear();
                 string entryName{ sourceName };
                 entryName += DataCatalogInheritance::kFileSeparator;
-                entryName += entry.getAttributeText( pKind->_keyAttribute.c_str() );
+                entryName += entry.getAttributeText( pType->_keyAttribute.c_str() );
 
                 string wrappedText;
                 if ( wrapToText( entry, entrySchema, false, entryName, wrappedText ) == false )
                     return false;
-                EntrySource entrySource{ fileRoot, entry.getName(), pKind->_keyAttribute, entrySchema, parentFiles };
+                EntrySource entrySource{ fileRoot, entry.getName(), pType->_keyAttribute, entrySchema, parentFiles };
                 string      mergedText;
                 if ( DataInheritance::flatten( wrappedText, entryName, entrySchema, entrySource, mergedText ) == false )
                     return false;
@@ -371,19 +371,19 @@ namespace sw
         };
     } // namespace
 
-    bool DataCatalogInheritance::parseRule( DataInheritanceRuleKind kind, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
+    bool DataCatalogInheritance::parseRule( DataInheritanceRuleType type, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
     {
         using Internal      = DataCatalogInheritanceInternal;
-        const bool bCatalog = kind == DataInheritanceRuleKind::Catalog;
+        const bool bCatalog = type == DataInheritanceRuleType::Catalog;
         return Internal::readRow( tableText, bCatalog ? Internal::kCatalogElement : Internal::kDocumentElement, bCatalog ? Internal::kEntryElement : Internal::kFieldElement, bCatalog, rootName,
                                   outSchema, outbListed );
     }
 
-    bool DataCatalogInheritance::loadRule( DataInheritanceRuleKind kind, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
+    bool DataCatalogInheritance::loadRule( DataInheritanceRuleType type, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
     {
         outbListed = false;
         string text;
-        return DataCatalogInheritanceInternal::readTable( text ) && parseRule( kind, text, rootName, outSchema, outbListed );
+        return DataCatalogInheritanceInternal::readTable( text ) && parseRule( type, text, rootName, outSchema, outbListed );
     }
 
     bool DataCatalogInheritance::flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText )
@@ -457,7 +457,7 @@ namespace sw
             return true;
         DataInheritanceSchema schema{ root.getName() };
         bool                  bListed = false;
-        if ( loadRule( DataInheritanceRuleKind::Catalog, root.getName(), schema, bListed ) == false )
+        if ( loadRule( DataInheritanceRuleType::Catalog, root.getName(), schema, bListed ) == false )
             return false;
         if ( bListed == false )
             return true; // 파이프라인 · 머티리얼 · 프리팹은 자기 입구가 펼친다

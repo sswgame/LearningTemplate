@@ -22,23 +22,23 @@ namespace sw::editor
     public:
         /** @brief Hits 표의 열 — 위치 xyz · 방향 xyz · 반경 · 세기 · 감쇠(원소 9 개). */
         static constexpr MeshModifierListColumn kArrColumn[] = {
-            { "Position", MeshModifierListColumnKind::Vector3},
-            {"Direction", MeshModifierListColumnKind::Vector3},
-            {   "Radius",   MeshModifierListColumnKind::Float},
-            { "Strength",   MeshModifierListColumnKind::Float},
-            {  "Falloff",   MeshModifierListColumnKind::Float},
+            { "Position", MeshModifierListColumnType::Vector3},
+            {"Direction", MeshModifierListColumnType::Vector3},
+            {   "Radius",   MeshModifierListColumnType::Float},
+            { "Strength",   MeshModifierListColumnType::Float},
+            {  "Falloff",   MeshModifierListColumnType::Float},
         };
         static constexpr uint32 kStride = MeshModifierListColumn::computeStride( kArrColumn );
 
         HitDeformModifier()
             : MeshModifier()
             , _hitsParam{
-                  addParam( MeshModifierParamDef{ "Hits", MeshModifierParamKind::NumberList, kPositionRange, float3{ 0.0f, 0.0f, 0.0f }, kStride,
+                  addParam( MeshModifierParamDef{ "Hits", MeshModifierParamType::NumberList, kPositionRange, float3{ 0.0f, 0.0f, 0.0f }, kStride,
                                                  "x y z dirX dirY dirZ radius strength falloff" }
                                 .withColumns( kArrColumn )
                                 .withLayout( "Hits", "Static hit points in modifier space that dent nearby vertices" ) )
         },
-            _scaleParam{ addParam( MeshModifierParamDef{ "Scale", MeshModifierParamKind::Float, kFactorRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Response", "Multiplier applied to every hit strength" ) ) }
+            _scaleParam{ addParam( MeshModifierParamDef{ "Scale", MeshModifierParamType::Float, kFactorRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Response", "Multiplier applied to every hit strength" ) ) }
         {
         }
 

@@ -21,9 +21,9 @@ struct PopulationTestUtil
             <Density hour="6" crowd="2" traffic="4"/>
             <Density hour="18" crowd="10" traffic="4"/>
             <Density hour="0" zone="Market" crowd="7"/>
-            <Member kind="Crowd" prefab="engine/prefabs/visitor.prefab.xml"/>
-            <Member kind="Crowd" prefab="engine/prefabs/seller.prefab.xml" zone="Market"/>
-            <Member kind="Traffic" prefab="engine/prefabs/car.prefab.xml"/>
+            <Member type="Crowd" prefab="engine/prefabs/visitor.prefab.xml"/>
+            <Member type="Crowd" prefab="engine/prefabs/seller.prefab.xml" zone="Market"/>
+            <Member type="Traffic" prefab="engine/prefabs/car.prefab.xml"/>
         </PopulationCatalog>)",
                                                 "population" );
     }
@@ -36,16 +36,16 @@ SW_TEST_CASE( PopulationTest, TargetFollowsHourAndZone )
     SW_REQUIRE_TRUE( PopulationTestUtil::load( catalog ) );
     const hashed_string market( "Market" );
     const hashed_string street( "Street" );
-    SW_EXPECT_EQUAL( 2, catalog.computeTargetCount( PopulationKind::Crowd, hashed_string{}, 6.0f ) );
-    SW_EXPECT_EQUAL( 6, catalog.computeTargetCount( PopulationKind::Crowd, hashed_string{}, 12.0f ) );
-    SW_EXPECT_EQUAL( 6, catalog.computeTargetCount( PopulationKind::Crowd, street, 0.0f ) ); // 18 시와 다음 날 6 시의 가운데
-    SW_EXPECT_EQUAL( 4, catalog.computeTargetCount( PopulationKind::Traffic, street, 15.0f ) );
-    SW_EXPECT_EQUAL( 7, catalog.computeTargetCount( PopulationKind::Crowd, market, 12.0f ) );
-    SW_EXPECT_EQUAL( 0, catalog.computeTargetCount( PopulationKind::Traffic, market, 12.0f ) );
+    SW_EXPECT_EQUAL( 2, catalog.computeTargetCount( PopulationType::Crowd, hashed_string{}, 6.0f ) );
+    SW_EXPECT_EQUAL( 6, catalog.computeTargetCount( PopulationType::Crowd, hashed_string{}, 12.0f ) );
+    SW_EXPECT_EQUAL( 6, catalog.computeTargetCount( PopulationType::Crowd, street, 0.0f ) ); // 18 시와 다음 날 6 시의 가운데
+    SW_EXPECT_EQUAL( 4, catalog.computeTargetCount( PopulationType::Traffic, street, 15.0f ) );
+    SW_EXPECT_EQUAL( 7, catalog.computeTargetCount( PopulationType::Crowd, market, 12.0f ) );
+    SW_EXPECT_EQUAL( 0, catalog.computeTargetCount( PopulationType::Traffic, market, 12.0f ) );
 
     DeterministicRandom32   random{ 3 };
-    const PopulationMember* pSeller  = catalog.pickMember( PopulationKind::Crowd, market, random );
-    const PopulationMember* pVisitor = catalog.pickMember( PopulationKind::Crowd, street, random );
+    const PopulationMember* pSeller  = catalog.pickMember( PopulationType::Crowd, market, random );
+    const PopulationMember* pVisitor = catalog.pickMember( PopulationType::Crowd, street, random );
     SW_REQUIRE_NOT_NULL( pSeller );
     SW_REQUIRE_NOT_NULL( pVisitor );
     SW_EXPECT_TRUE( pSeller->_zone == market );

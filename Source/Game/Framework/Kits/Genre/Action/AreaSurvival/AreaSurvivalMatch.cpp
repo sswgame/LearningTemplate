@@ -160,7 +160,7 @@ namespace sw
         if ( bSurvivor == false || _bEnded )
             return false;
         Survivor& survivor = _listSurvivor[static_cast<size_t>( command._survivor )];
-        if ( command._kind == SurvivalCommandKind::SetBot )
+        if ( command._type == SurvivalCommandType::SetBot )
         {
             survivor._bBot = command._value != 0;
             return true;
@@ -168,9 +168,9 @@ namespace sw
         if ( survivor.isAlive() == false )
             return false;
 
-        switch ( command._kind )
+        switch ( command._type )
         {
-            case SurvivalCommandKind::Move:
+            case SurvivalCommandType::Move:
             {
                 survivor._destination = command._point;
                 survivor._bMoving     = true;
@@ -178,7 +178,7 @@ namespace sw
                 survivor._wildTarget  = kNoSurvivalIndex;
                 return true;
             }
-            case SurvivalCommandKind::Attack:
+            case SurvivalCommandType::Attack:
             {
                 const bool bTarget = 0 <= command._value && command._value < static_cast<int32>( _listSurvivor.size() );
                 if ( bTarget == false )
@@ -191,7 +191,7 @@ namespace sw
                 survivor._bMoving    = false;
                 return true;
             }
-            case SurvivalCommandKind::Hunt:
+            case SurvivalCommandType::Hunt:
             {
                 const bool bWild = 0 <= command._value && command._value < static_cast<int32>( _listWild.size() );
                 if ( bWild == false || _listWild[static_cast<size_t>( command._value )].isAlive() == false )
@@ -201,7 +201,7 @@ namespace sw
                 survivor._bMoving    = false;
                 return true;
             }
-            case SurvivalCommandKind::Open:
+            case SurvivalCommandType::Open:
             {
                 const bool bChest = 0 <= command._value && command._value < static_cast<int32>( _listChest.size() );
                 if ( bChest == false )
@@ -213,7 +213,7 @@ namespace sw
                 (void)_pLoot->roll( _pCatalog->getAreas().getAll()[static_cast<size_t>( chest._area )]._lootTable, _random, survivor._bag );
                 return true;
             }
-            case SurvivalCommandKind::Gather:
+            case SurvivalCommandType::Gather:
             {
                 const int32 area = findArea( survivor._position );
                 if ( area == kNoSurvivalIndex || survivor._gatherCooldown > Duration::zero() )
@@ -221,11 +221,11 @@ namespace sw
                 survivor._gatherCooldown = Internal::kGatherInterval;
                 return survivor._bag.addItem( _pCatalog->getAreas().getAll()[static_cast<size_t>( area )]._gatherItem, 1 );
             }
-            case SurvivalCommandKind::Craft:
+            case SurvivalCommandType::Craft:
             {
                 return tryCraft( survivor._bag, command._id );
             }
-            case SurvivalCommandKind::Equip:
+            case SurvivalCommandType::Equip:
             {
                 const SurvivalGearDef* pGear = _pCatalog->getGear().find( command._id );
                 if ( pGear == nullptr || survivor._bag.hasItem( command._id ) == false )
@@ -244,7 +244,7 @@ namespace sw
                 survivor._health = MathUtil::min( survivor._maxHealth, survivor._health + MathUtil::max( 0.0f, gain ) );
                 return true;
             }
-            case SurvivalCommandKind::Use:
+            case SurvivalCommandType::Use:
             {
                 const SurvivalGearDef* pGear = _pCatalog->getGear().find( command._id );
                 if ( pGear == nullptr || pGear->_slot != SurvivalGearSlot::Food )
@@ -324,10 +324,10 @@ namespace sw
         return area != kNoSurvivalIndex && isAreaRestricted( area );
     }
 
-    SurvivalWeaponKind AreaSurvivalMatch::findWeaponKind( const Survivor& survivor ) const
+    SurvivalWeaponType AreaSurvivalMatch::findWeaponType( const Survivor& survivor ) const
     {
         const SurvivalGearDef* pWeapon = survivor._weapon.empty() ? nullptr : _pCatalog->getGear().find( survivor._weapon );
-        return pWeapon != nullptr ? pWeapon->_weapon : SurvivalWeaponKind::Fist;
+        return pWeapon != nullptr ? pWeapon->_weapon : SurvivalWeaponType::Fist;
     }
 
     float32 AreaSurvivalMatch::computeAttack( int32 survivor ) const
@@ -336,7 +336,7 @@ namespace sw
         const SurvivalRulesDef& rules   = _pCatalog->getRules();
         const SurvivalGearDef*  pWeapon = self._weapon.empty() ? nullptr : _pCatalog->getGear().find( self._weapon );
         const float32           base    = rules._attack + ( pWeapon != nullptr ? pWeapon->_attack : 0.0f );
-        const int32             level   = self._experience[static_cast<int32>( findWeaponKind( self ) )] / rules._experiencePerLevel;
+        const int32             level   = self._experience[static_cast<int32>( findWeaponType( self ) )] / rules._experiencePerLevel;
         return base * ( 1.0f + rules._masteryBonus * static_cast<float32>( level ) );
     }
 
@@ -405,7 +405,7 @@ namespace sw
     {
         Survivor&         self       = _listSurvivor[static_cast<size_t>( attacker )];
         SurvivalWildlife& wild       = _listWild[static_cast<size_t>( target )];
-        int32&            experience = self._experience[static_cast<int32>( findWeaponKind( self ) )];
+        int32&            experience = self._experience[static_cast<int32>( findWeaponType( self ) )];
         wild._target                 = attacker;
         const bool bDepleted         = DepletionUtil::take( wild._health, computeAttack( attacker ) )._bDepleted == SW_TRUE;
         ++experience;
@@ -474,7 +474,7 @@ namespace sw
             hitWildlife( index, self._wildTarget );
             return;
         }
-        ++self._experience[static_cast<int32>( findWeaponKind( self ) )];
+        ++self._experience[static_cast<int32>( findWeaponType( self ) )];
         hitSurvivor( self._target, computeAttack( index ) );
     }
 
@@ -510,10 +510,10 @@ namespace sw
     {
         const Survivor& self = _listSurvivor[static_cast<size_t>( index )];
         // 봇의 명령은 판 안에서 나므로 기록하지 않는다(다시 흘리면 같은 명령이 난다).
-        const auto command = [this, index]( SurvivalCommandKind kind, int32 value, const float2& point, const hashed_string& id )
+        const auto command = [this, index]( SurvivalCommandType type, int32 value, const float2& point, const hashed_string& id )
         {
             SurvivalCommand order;
-            order._kind     = kind;
+            order._type     = type;
             order._survivor = index;
             order._value    = value;
             order._point    = point;
@@ -527,14 +527,14 @@ namespace sw
             if ( gear._slot == SurvivalGearSlot::Food )
             {
                 if ( bLow )
-                    (void)command( SurvivalCommandKind::Use, 0, float2{}, gear._id );
+                    (void)command( SurvivalCommandType::Use, 0, float2{}, gear._id );
                 continue;
             }
             const bool bEmptySlot = gear._slot == SurvivalGearSlot::Weapon ? self._weapon.empty() : self._armor.empty();
             if ( bEmptySlot == false )
                 continue;
-            (void)command( SurvivalCommandKind::Craft, 0, float2{}, gear._id );
-            (void)command( SurvivalCommandKind::Equip, 0, float2{}, gear._id );
+            (void)command( SurvivalCommandType::Craft, 0, float2{}, gear._id );
+            (void)command( SurvivalCommandType::Equip, 0, float2{}, gear._id );
         }
 
         const vector<SurvivalAreaDef>& listArea = _pCatalog->getAreas().getAll();
@@ -552,21 +552,21 @@ namespace sw
         const float2 refuge = safeArea != kNoSurvivalIndex ? Internal::computeCenter( listArea[static_cast<size_t>( safeArea )] ) : self._position;
         if ( isRestricted( self._position ) && safeArea != kNoSurvivalIndex )
         {
-            (void)command( SurvivalCommandKind::Move, 0, refuge, hashed_string{} );
+            (void)command( SurvivalCommandType::Move, 0, refuge, hashed_string{} );
             return;
         }
 
         for ( int32 other = 0; other < static_cast<int32>( _listSurvivor.size() ); ++other )
         {
             const bool bNear = float2::getDistance( self._position, _listSurvivor[static_cast<size_t>( other )]._position ) <= Internal::kBotSight;
-            if ( bNear && command( SurvivalCommandKind::Attack, other, float2{}, hashed_string{} ) )
+            if ( bNear && command( SurvivalCommandType::Attack, other, float2{}, hashed_string{} ) )
                 return;
         }
         const bool bArmed = self._weapon.empty() == false;
         for ( int32 wild = 0; wild < static_cast<int32>( _listWild.size() ) && bArmed; ++wild )
         {
             const bool bNear = float2::getDistance( self._position, _listWild[static_cast<size_t>( wild )]._position ) <= Internal::kBotSight;
-            if ( bNear && command( SurvivalCommandKind::Hunt, wild, float2{}, hashed_string{} ) )
+            if ( bNear && command( SurvivalCommandType::Hunt, wild, float2{}, hashed_string{} ) )
                 return;
         }
 
@@ -585,12 +585,12 @@ namespace sw
         }
         if ( chest != kNoSurvivalIndex )
         {
-            if ( command( SurvivalCommandKind::Open, chest, float2{}, hashed_string{} ) == false )
-                (void)command( SurvivalCommandKind::Move, 0, _listChest[static_cast<size_t>( chest )]._position, hashed_string{} );
+            if ( command( SurvivalCommandType::Open, chest, float2{}, hashed_string{} ) == false )
+                (void)command( SurvivalCommandType::Move, 0, _listChest[static_cast<size_t>( chest )]._position, hashed_string{} );
             return;
         }
-        if ( command( SurvivalCommandKind::Gather, 0, float2{}, hashed_string{} ) == false )
-            (void)command( SurvivalCommandKind::Move, 0, refuge, hashed_string{} );
+        if ( command( SurvivalCommandType::Gather, 0, float2{}, hashed_string{} ) == false )
+            (void)command( SurvivalCommandType::Move, 0, refuge, hashed_string{} );
     }
 
     void AreaSurvivalMatch::step()

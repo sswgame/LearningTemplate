@@ -91,25 +91,25 @@ namespace sw
         _session.pollEvents( _listEvent );
         for ( const RhythmEvent& event : _listEvent )
         {
-            if ( event._kind == RhythmEvent::Kind::Judged )
+            if ( event._type == RhythmEvent::Type::Judged )
             {
                 getSoundQueue().queueEvent( event._grade.empty() ? _missedSound : _judgedSound );
                 _lastGrade = event._grade.empty() ? hashed_string( "Miss" ) : event._grade;
             }
-            else if ( event._kind == RhythmEvent::Kind::HoldBroken )
+            else if ( event._type == RhythmEvent::Type::HoldBroken )
             {
                 ++_holdBreakCount;
             }
-            else if ( event._kind == RhythmEvent::Kind::EmptyPress )
+            else if ( event._type == RhythmEvent::Type::EmptyPress )
             {
                 getSoundQueue().queueEvent( _emptyPressSound );
             }
-            else if ( event._kind == RhythmEvent::Kind::Cleared )
+            else if ( event._type == RhythmEvent::Type::Cleared )
             {
                 SW_LOG_INFO_ID( "Rhythm.Cleared", "[Rhythm] cleared - score %#, max combo %#, accuracy %#%%, rank '%#'", _session.getScore(), _session.getMaxCombo(), _session.computeAccuracy(),
                                 _session.computeRank().c_str() );
             }
-            else if ( event._kind == RhythmEvent::Kind::Failed )
+            else if ( event._type == RhythmEvent::Type::Failed )
             {
                 SW_LOG_INFO_ID( "Rhythm.Failed", "[Rhythm] failed after %# of %# judgments, rank '%#'", _session.getJudgedCount(), _pChart->getJudgmentCount(), _session.computeRank().c_str() );
             }

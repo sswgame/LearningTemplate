@@ -60,11 +60,11 @@ namespace sw
     };
 
     // 원시 입력 이벤트 종류의 목록이다. 칸은 이름과, 그 종류가 페이로드에 싣는 실수 · 글 칸(`IntegerOnly` 는 정수 칸뿐)이다.
-    // 열거자(`RawInputEventKind`)와 바깥 파일에서 읽은 이벤트의 검사(`ReplayRawInputTrack.cpp` 의 `isPlayable<둘째 칸>`)가 여기서 나온다 —
+    // 열거자(`RawInputEventType`)와 바깥 파일에서 읽은 이벤트의 검사(`ReplayRawInputTrack.cpp` 의 `isPlayable<둘째 칸>`)가 여기서 나온다 —
     // 종류를 더하면 여기 한 줄이고, 그 종류를 장치에 적용하는 일은 `InputSubsystem::dispatchRawEvent` 의 갈래에 적는다.
     // 번호가 리플레이 파일에 저장되므로 뒤에만 더한다.
     // clang-format off
-#define SW_RAW_INPUT_EVENT_KIND_LIST( X )                                                                                         \
+#define SW_RAW_INPUT_EVENT_TYPE_LIST( X )                                                                                         \
     X( None,                     IntegerOnly )                                                                                   \
     X( KeyDown,                  IntegerOnly )                                                                                   \
     X( KeyUp,                    IntegerOnly )                                                                                   \
@@ -90,14 +90,14 @@ namespace sw
     X( TouchUp,                  IntegerOnly )  /* 손가락이 떨어졌습니다. */
     // clang-format on
 
-#define SW_RAW_INPUT_EVENT_KIND_ENUMERATOR( id, checkedPayload ) id,
-    /** @brief 원시 입력 이벤트 종류입니다(`SW_RAW_INPUT_EVENT_KIND_LIST`). */
+#define SW_RAW_INPUT_EVENT_TYPE_ENUMERATOR( id, checkedPayload ) id,
+    /** @brief 원시 입력 이벤트 종류입니다(`SW_RAW_INPUT_EVENT_TYPE_LIST`). */
     ENUM()
-    enum class RawInputEventKind : uint8
+    enum class RawInputEventType : uint8
     {
-        SW_RAW_INPUT_EVENT_KIND_LIST( SW_RAW_INPUT_EVENT_KIND_ENUMERATOR )
+        SW_RAW_INPUT_EVENT_TYPE_LIST( SW_RAW_INPUT_EVENT_TYPE_ENUMERATOR )
     };
-#undef SW_RAW_INPUT_EVENT_KIND_ENUMERATOR
+#undef SW_RAW_INPUT_EVENT_TYPE_ENUMERATOR
 
     /**
      * @struct RawInputEvent
@@ -105,8 +105,8 @@ namespace sw
      */
     struct RawInputEvent
     {
-        RawInputEventKind      _type;
-        InputDeviceKind        _deviceKind;
+        RawInputEventType      _type;
+        InputDeviceType        _deviceType;
         uint8                  _deviceIndex;
         [[maybe_unused]] uint8 _reservedLayout;     /**< 빈 칸. 원시 입력 리플레이 덩이가 이 배치를 바이트로 쓰므로(`ReplayRawInputTrack`) 칸을 빼면 그 파일의 static_assert(크기 · 칸 자리)를 함께 고친다. */
         uint8                  _bRepeat        : 1; /**< 이미 눌린 키의 누름(자동 반복)입니다. 플랫폼이 아니라 `InputSubsystem::beginFrame` 이 키 상태로 채운다. */
@@ -162,8 +162,8 @@ namespace sw
         } _payload;
 
         RawInputEvent()
-            : _type{ RawInputEventKind::None }
-            , _deviceKind{ InputDeviceKind::Keyboard }
+            : _type{ RawInputEventType::None }
+            , _deviceType{ InputDeviceType::Keyboard }
             , _deviceIndex{ 0 }
             , _reservedLayout{ 0 }
             , _bRepeat{ SW_FALSE }
@@ -178,25 +178,25 @@ namespace sw
         /** @brief @p other 가 같은 장치의 같은 키 · 버튼 · 축 · 손가락에 대한 이벤트인지입니다(누름 · 뗌 · 값 · 위치는 견주지 않는다). 그 밖의 종류는 false 입니다. */
         bool isSameControl( const RawInputEvent& other ) const
         {
-            const bool bSameDevice = _deviceKind == other._deviceKind && _deviceIndex == other._deviceIndex;
-            if ( getPressKind( _type ) != getPressKind( other._type ) || bSameDevice == false )
+            const bool bSameDevice = _deviceType == other._deviceType && _deviceIndex == other._deviceIndex;
+            if ( getPressType( _type ) != getPressType( other._type ) || bSameDevice == false )
                 return false;
             switch ( _type )
             {
-                case RawInputEventKind::KeyDown:
-                case RawInputEventKind::KeyUp:
+                case RawInputEventType::KeyDown:
+                case RawInputEventType::KeyUp:
                     return _payload._keyData._key == other._payload._keyData._key;
-                case RawInputEventKind::MouseButtonDown:
-                case RawInputEventKind::MouseButtonUp:
+                case RawInputEventType::MouseButtonDown:
+                case RawInputEventType::MouseButtonUp:
                     return _payload._mouseData._button == other._payload._mouseData._button;
-                case RawInputEventKind::GamepadButtonDown:
-                case RawInputEventKind::GamepadButtonUp:
+                case RawInputEventType::GamepadButtonDown:
+                case RawInputEventType::GamepadButtonUp:
                     return _payload._gamepadData._button == other._payload._gamepadData._button;
-                case RawInputEventKind::GamepadAxis:
+                case RawInputEventType::GamepadAxis:
                     return _payload._gamepadData._axisIndex == other._payload._gamepadData._axisIndex;
-                case RawInputEventKind::TouchDown:
-                case RawInputEventKind::TouchMove:
-                case RawInputEventKind::TouchUp:
+                case RawInputEventType::TouchDown:
+                case RawInputEventType::TouchMove:
+                case RawInputEventType::TouchUp:
                     return _payload._touchData._pointerIndex == other._payload._touchData._pointerIndex;
                 default:
                     return false;
@@ -208,13 +208,13 @@ namespace sw
         {
             switch ( _type )
             {
-                case RawInputEventKind::KeyDown:
-                case RawInputEventKind::MouseButtonDown:
-                case RawInputEventKind::GamepadButtonDown:
-                case RawInputEventKind::TouchDown:
-                case RawInputEventKind::TouchMove:
+                case RawInputEventType::KeyDown:
+                case RawInputEventType::MouseButtonDown:
+                case RawInputEventType::GamepadButtonDown:
+                case RawInputEventType::TouchDown:
+                case RawInputEventType::TouchMove:
                     return true;
-                case RawInputEventKind::GamepadAxis:
+                case RawInputEventType::GamepadAxis:
                     return _payload._gamepadData._axisValue != 0.0f;
                 default:
                     return false;
@@ -222,62 +222,62 @@ namespace sw
         }
 
         /** @brief 뗌 · 손가락 이동을 그 누름 종류로 접습니다(`KeyUp` → `KeyDown`). 나머지는 그대로입니다. */
-        static RawInputEventKind getPressKind( RawInputEventKind type )
+        static RawInputEventType getPressType( RawInputEventType type )
         {
             switch ( type )
             {
-                case RawInputEventKind::KeyUp:
-                    return RawInputEventKind::KeyDown;
-                case RawInputEventKind::MouseButtonUp:
-                    return RawInputEventKind::MouseButtonDown;
-                case RawInputEventKind::GamepadButtonUp:
-                    return RawInputEventKind::GamepadButtonDown;
-                case RawInputEventKind::TouchMove:
-                case RawInputEventKind::TouchUp:
-                    return RawInputEventKind::TouchDown;
+                case RawInputEventType::KeyUp:
+                    return RawInputEventType::KeyDown;
+                case RawInputEventType::MouseButtonUp:
+                    return RawInputEventType::MouseButtonDown;
+                case RawInputEventType::GamepadButtonUp:
+                    return RawInputEventType::GamepadButtonDown;
+                case RawInputEventType::TouchMove:
+                case RawInputEventType::TouchUp:
+                    return RawInputEventType::TouchDown;
                 default:
                     return type;
             }
         }
 
         /** @brief 손가락 이벤트입니다. @p type 은`TouchDown` · `TouchMove` · `TouchUp` 입니다. */
-        static RawInputEvent makeTouch( RawInputEventKind type, uint16 pointerIndex, int32 x, int32 y )
+        static RawInputEvent makeTouch( RawInputEventType type, uint16 pointerIndex, int32 x, int32 y )
         {
             RawInputEvent event{};
             event._type                             = type;
-            event._deviceKind                       = InputDeviceKind::Touch;
+            event._deviceType                       = InputDeviceType::Touch;
             event._payload._touchData._x            = x;
             event._payload._touchData._y            = y;
             event._payload._touchData._pointerIndex = pointerIndex;
             return event;
         }
 
-        static RawInputEvent makeKeyDown( Key key, uint16 vk = 0 ) { return makeKey( RawInputEventKind::KeyDown, key, vk ); }
-        static RawInputEvent makeKeyUp( Key key, uint16 vk = 0 ) { return makeKey( RawInputEventKind::KeyUp, key, vk ); }
+        static RawInputEvent makeKeyDown( Key key, uint16 vk = 0 ) { return makeKey( RawInputEventType::KeyDown, key, vk ); }
+        static RawInputEvent makeKeyUp( Key key, uint16 vk = 0 ) { return makeKey( RawInputEventType::KeyUp, key, vk ); }
 
         /** @brief 커서 위치 이벤트를 만듭니다. 원시 이동량은 싣지 않습니다 — 원시 이동은 `makeMouseRawDelta` 하나로만 온다(출처가 원시 원천을 정한다, `MouseDevice::getMovementDelta`). */
         static RawInputEvent makeMouseMove( int32 x, int32 y )
         {
             RawInputEvent event{};
-            event._type                  = RawInputEventKind::MouseMove;
-            event._deviceKind            = InputDeviceKind::Mouse;
+            event._type                  = RawInputEventType::MouseMove;
+            event._deviceType            = InputDeviceType::Mouse;
             event._payload._mouseData._x = x;
             event._payload._mouseData._y = y;
             return event;
         }
 
-        static RawInputEvent makeMouseButtonDown( MouseButton btn, int32 x = 0, int32 y = 0 ) { return makeMouseButton( RawInputEventKind::MouseButtonDown, btn, x, y ); }
-        static RawInputEvent makeMouseButtonUp( MouseButton btn, int32 x = 0, int32 y = 0 ) { return makeMouseButton( RawInputEventKind::MouseButtonUp, btn, x, y ); }
-        static RawInputEvent makeMouseDoubleClick( MouseButton btn, int32 x = 0, int32 y = 0 ) { return makeMouseButton( RawInputEventKind::MouseDoubleClick, btn, x, y ); }
-        static RawInputEvent makeMouseWheel( float32 delta ) { return makeWheel( RawInputEventKind::MouseWheel, delta ); }
-        static RawInputEvent makeMouseHorizontalWheel( float32 delta ) { return makeWheel( RawInputEventKind::MouseWheelHorizontal, delta ); }
+        static RawInputEvent makeMouseButtonDown( MouseButton btn, int32 x = 0, int32 y = 0 ) { return makeMouseButton( RawInputEventType::MouseButtonDown, btn, x, y ); }
+        static RawInputEvent makeMouseButtonUp( MouseButton btn, int32 x = 0, int32 y = 0 ) { return makeMouseButton( RawInputEventType::MouseButtonUp, btn, x, y ); }
+        static RawInputEvent makeMouseDoubleClick( MouseButton btn, int32 x = 0, int32 y = 0 ) { return makeMouseButton( RawInputEventType::MouseDoubleClick, btn, x, y ); }
+        static RawInputEvent makeMouseWheel( float32 delta ) { return makeWheel( RawInputEventType::MouseWheel, delta ); }
+        static RawInputEvent makeMouseHorizontalWheel( float32 delta ) { return makeWheel( RawInputEventType::MouseWheelHorizontal, delta ); }
 
         /** @brief 위치 없이 이동량만 담은 이벤트를 만듭니다(원시 마우스 입력). */
         static RawInputEvent makeMouseRawDelta( float32 rawDx, float32 rawDy )
         {
             RawInputEvent event{};
-            event._type                            = RawInputEventKind::MouseRawDelta;
-            event._deviceKind                      = InputDeviceKind::Mouse;
+            event._type                            = RawInputEventType::MouseRawDelta;
+            event._deviceType                      = InputDeviceType::Mouse;
             event._payload._mouseData._rawDelta._x = rawDx;
             event._payload._mouseData._rawDelta._y = rawDy;
             return event;
@@ -287,8 +287,8 @@ namespace sw
         static RawInputEvent makePointerCrossing( bool bEntered )
         {
             RawInputEvent event{};
-            event._type       = bEntered ? RawInputEventKind::PointerEntered : RawInputEventKind::PointerLeft;
-            event._deviceKind = InputDeviceKind::Mouse;
+            event._type       = bEntered ? RawInputEventType::PointerEntered : RawInputEventType::PointerLeft;
+            event._deviceType = InputDeviceType::Mouse;
             return event;
         }
 
@@ -296,12 +296,12 @@ namespace sw
         static RawInputEvent makeFocusChange( bool bGained )
         {
             RawInputEvent event{};
-            event._type = bGained ? RawInputEventKind::FocusGained : RawInputEventKind::FocusLost;
+            event._type = bGained ? RawInputEventType::FocusGained : RawInputEventType::FocusLost;
             return event;
         }
 
-        static RawInputEvent makeGamepadButtonDown( GamepadButton btn, uint8 padIndex = 0 ) { return makeGamepadButton( RawInputEventKind::GamepadButtonDown, btn, padIndex ); }
-        static RawInputEvent makeGamepadButtonUp( GamepadButton btn, uint8 padIndex = 0 ) { return makeGamepadButton( RawInputEventKind::GamepadButtonUp, btn, padIndex ); }
+        static RawInputEvent makeGamepadButtonDown( GamepadButton btn, uint8 padIndex = 0 ) { return makeGamepadButton( RawInputEventType::GamepadButtonDown, btn, padIndex ); }
+        static RawInputEvent makeGamepadButtonUp( GamepadButton btn, uint8 padIndex = 0 ) { return makeGamepadButton( RawInputEventType::GamepadButtonUp, btn, padIndex ); }
 
         /// 패드 축 번호입니다(`GamepadDevice::setAxis`): 왼쪽 스틱 x · y 0 · 1, 오른쪽 스틱 x · y 2 · 3, 트리거 4 · 5. 스틱 y 는 x 의 다음 번호다.
         static constexpr uint16 kLeftStickAxisX  = 0;
@@ -311,8 +311,8 @@ namespace sw
         static RawInputEvent makeGamepadAxis( uint16 axisIndex, float32 value, uint8 padIndex = 0 )
         {
             RawInputEvent event{};
-            event._type                            = RawInputEventKind::GamepadAxis;
-            event._deviceKind                      = InputDeviceKind::Gamepad;
+            event._type                            = RawInputEventType::GamepadAxis;
+            event._deviceType                      = InputDeviceType::Gamepad;
             event._deviceIndex                     = padIndex;
             event._payload._gamepadData._axisIndex = axisIndex;
             event._payload._gamepadData._axisValue = value;
@@ -322,8 +322,8 @@ namespace sw
         static RawInputEvent makeGamepadConnection( uint8 padIndex, bool bConnected )
         {
             RawInputEvent event{};
-            event._type                             = RawInputEventKind::GamepadConnectionChanged;
-            event._deviceKind                       = InputDeviceKind::Gamepad;
+            event._type                             = RawInputEventType::GamepadConnectionChanged;
+            event._deviceType                       = InputDeviceType::Gamepad;
             event._deviceIndex                      = padIndex;
             event._payload._gamepadData._bConnected = bConnected ? SW_TRUE : SW_FALSE;
             event._payload._gamepadData._reserved   = 0;
@@ -336,8 +336,8 @@ namespace sw
         static RawInputEvent makeTextInput( string_view text )
         {
             RawInputEvent event{};
-            event._type       = RawInputEventKind::TextInput;
-            event._deviceKind = InputDeviceKind::Keyboard;
+            event._type       = RawInputEventType::TextInput;
+            event._deviceType = InputDeviceType::Keyboard;
             copyTextPayload( event, text );
             return event;
         }
@@ -346,8 +346,8 @@ namespace sw
         static RawInputEvent makeTextComposition( string_view text, bool bContinued )
         {
             RawInputEvent event{};
-            event._type           = RawInputEventKind::TextComposition;
-            event._deviceKind     = InputDeviceKind::Keyboard;
+            event._type           = RawInputEventType::TextComposition;
+            event._deviceType     = InputDeviceType::Keyboard;
             event._bTextContinued = bContinued ? SW_TRUE : SW_FALSE;
             copyTextPayload( event, text );
             return event;
@@ -383,41 +383,41 @@ namespace sw
         }
 
         // 누름 · 뗌 짝 팩토리가 함께 쓰는 몸통입니다.
-        static RawInputEvent makeKey( RawInputEventKind type, Key key, uint16 vk )
+        static RawInputEvent makeKey( RawInputEventType type, Key key, uint16 vk )
         {
             RawInputEvent event{};
             event._type                               = type;
-            event._deviceKind                         = InputDeviceKind::Keyboard;
+            event._deviceType                         = InputDeviceType::Keyboard;
             event._payload._keyData._key              = key;
             event._payload._keyData._nativeVirtualKey = vk;
             return event;
         }
 
-        static RawInputEvent makeMouseButton( RawInputEventKind type, MouseButton btn, int32 x, int32 y )
+        static RawInputEvent makeMouseButton( RawInputEventType type, MouseButton btn, int32 x, int32 y )
         {
             RawInputEvent event{};
             event._type                       = type;
-            event._deviceKind                 = InputDeviceKind::Mouse;
+            event._deviceType                 = InputDeviceType::Mouse;
             event._payload._mouseData._button = btn;
             event._payload._mouseData._x      = x;
             event._payload._mouseData._y      = y;
             return event;
         }
 
-        static RawInputEvent makeWheel( RawInputEventKind type, float32 delta )
+        static RawInputEvent makeWheel( RawInputEventType type, float32 delta )
         {
             RawInputEvent event{};
             event._type                           = type;
-            event._deviceKind                     = InputDeviceKind::Mouse;
+            event._deviceType                     = InputDeviceType::Mouse;
             event._payload._mouseData._wheelDelta = delta;
             return event;
         }
 
-        static RawInputEvent makeGamepadButton( RawInputEventKind type, GamepadButton btn, uint8 padIndex )
+        static RawInputEvent makeGamepadButton( RawInputEventType type, GamepadButton btn, uint8 padIndex )
         {
             RawInputEvent event{};
             event._type                         = type;
-            event._deviceKind                   = InputDeviceKind::Gamepad;
+            event._deviceType                   = InputDeviceType::Gamepad;
             event._deviceIndex                  = padIndex;
             event._payload._gamepadData._button = btn;
             return event;

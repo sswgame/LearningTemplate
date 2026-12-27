@@ -20,7 +20,7 @@ namespace sw
     {
         class LoopbackStreamTransport;
 
-        enum class LoopbackEventKind : uint8
+        enum class LoopbackEventType : uint8
         {
             Opened = 0,
             Received,
@@ -34,7 +34,7 @@ namespace sw
             NetAddress             _remote{};
             StreamConnectionHandle _handle{};
             StreamCloseReason      _reason{ StreamCloseReason::None };
-            LoopbackEventKind      _kind{ LoopbackEventKind::Opened };
+            LoopbackEventType      _type{ LoopbackEventType::Opened };
             StreamOpenOrigin       _origin{ StreamOpenOrigin::Connected };
         };
 
@@ -204,7 +204,7 @@ namespace sw
                 if ( bConnectRefused )
                 {
                     // 실제 전송처럼 핸들은 주고 다음 pollIO 에 ConnectFailed 로 닫는다(칸은 링크 없이 섰다).
-                    _pState->pushEventLocked( *this, LoopbackEvent{ {}, remote, handle, StreamCloseReason::ConnectFailed, LoopbackEventKind::Closed } );
+                    _pState->pushEventLocked( *this, LoopbackEvent{ {}, remote, handle, StreamCloseReason::ConnectFailed, LoopbackEventType::Closed } );
                     return handle;
                 }
                 const int32                  linkIndex  = _pState->allocateLinkLocked();
@@ -222,8 +222,8 @@ namespace sw
                 }
                 *_slotTable.find( handle )            = LoopbackHandleSlot{ linkIndex, 0 };
                 *pPeer->_slotTable.find( peerHandle ) = LoopbackHandleSlot{ linkIndex, 1 };
-                _pState->pushEventLocked( *this, LoopbackEvent{ {}, remote, handle, StreamCloseReason::None, LoopbackEventKind::Opened, StreamOpenOrigin::Connected } );
-                _pState->pushEventLocked( *pPeer, LoopbackEvent{ {}, NetAddress::makeLoopback( _localPort ), peerHandle, StreamCloseReason::None, LoopbackEventKind::Opened, StreamOpenOrigin::Accepted } );
+                _pState->pushEventLocked( *this, LoopbackEvent{ {}, remote, handle, StreamCloseReason::None, LoopbackEventType::Opened, StreamOpenOrigin::Connected } );
+                _pState->pushEventLocked( *pPeer, LoopbackEvent{ {}, NetAddress::makeLoopback( _localPort ), peerHandle, StreamCloseReason::None, LoopbackEventType::Opened, StreamOpenOrigin::Accepted } );
                 ++_stats._arrTotal[StreamTransportStat::ConnectedCount];
                 ++pPeer->_stats._arrTotal[StreamTransportStat::AcceptedCount];
                 return handle;
@@ -291,24 +291,24 @@ namespace sw
                 }
                 for ( LoopbackEvent& event : _listDispatch )
                 {
-                    switch ( event._kind )
+                    switch ( event._type )
                     {
-                        case LoopbackEventKind::Opened:
+                        case LoopbackEventType::Opened:
                         {
                             _pHandler->onStreamOpened( event._handle, event._remote, event._origin );
                             break;
                         }
-                        case LoopbackEventKind::Received:
+                        case LoopbackEventType::Received:
                         {
                             _pHandler->onStreamReceived( event._handle, event._bytes.data(), static_cast<int32>( event._bytes.size() ) );
                             break;
                         }
-                        case LoopbackEventKind::Writable:
+                        case LoopbackEventType::Writable:
                         {
                             _pHandler->onStreamWritable( event._handle );
                             break;
                         }
-                        case LoopbackEventKind::Closed:
+                        case LoopbackEventType::Closed:
                         {
                             _pHandler->onStreamClosed( event._handle, event._reason );
                             ScopedLock<mutex> lock{ _pState->_mutex };
@@ -435,7 +435,7 @@ namespace sw
                     continue;
                 link._arrClosed[index]             = SW_TRUE;
                 const StreamCloseReason sideReason = index == side ? reason : StreamCloseReason::Reset;
-                pushEventLocked( *link._arrSide[index], LoopbackEvent{ {}, {}, link._arrHandle[index], sideReason, LoopbackEventKind::Closed } );
+                pushEventLocked( *link._arrSide[index], LoopbackEvent{ {}, {}, link._arrHandle[index], sideReason, LoopbackEventType::Closed } );
             }
         }
 
@@ -462,7 +462,7 @@ namespace sw
                     if ( _conditions._maxChunkBytes > 0 )
                         take = MathUtil::min( take, nextRandomInRangeLocked( _conditions._maxChunkBytes ) );
                     take = MathUtil::min( take, budget );
-                    LoopbackEvent  event{ {}, {}, link._arrHandle[side], StreamCloseReason::None, LoopbackEventKind::Received };
+                    LoopbackEvent  event{ {}, {}, link._arrHandle[side], StreamCloseReason::None, LoopbackEventType::Received };
                     StreamSendSpan arrSpan[8];
                     const int32    spanCount = queue.collectSpans( arrSpan, 8, take );
                     for ( int32 index = 0; index < spanCount; ++index )
@@ -475,7 +475,7 @@ namespace sw
                     ++transport._stats._arrTotal[StreamTransportStat::ReceiveCallCount];
                     pushEventLocked( transport, std::move( event ) );
                     if ( queue.consume( moved ) && link._arrSide[peerSide] != nullptr ) // 먼저 내린 저쪽은 nullptr
-                        pushEventLocked( *link._arrSide[peerSide], LoopbackEvent{ {}, {}, link._arrHandle[peerSide], StreamCloseReason::None, LoopbackEventKind::Writable } );
+                        pushEventLocked( *link._arrSide[peerSide], LoopbackEvent{ {}, {}, link._arrHandle[peerSide], StreamCloseReason::None, LoopbackEventType::Writable } );
                 }
                 // 저쪽의 EOF — 저쪽 줄을 다 넘겨받은 뒤. 이쪽이 아직 닫지 않았으면 실제 전송처럼 이쪽도 우아하게 닫는다(반쯤 열린 연결은 두지 않는다).
                 const bool bPeerFinPending = link._arrFinRequested[peerSide] == SW_TRUE && queue.isEmpty() && link._arrFinDelivered[peerSide] == SW_FALSE;
@@ -501,7 +501,7 @@ namespace sw
                 if ( link._arrClosed[index] == SW_TRUE )
                     continue;
                 link._arrClosed[index] = SW_TRUE;
-                pushEventLocked( *link._arrSide[index], LoopbackEvent{ {}, {}, link._arrHandle[index], link._arrCloseReason[index], LoopbackEventKind::Closed } );
+                pushEventLocked( *link._arrSide[index], LoopbackEvent{ {}, {}, link._arrHandle[index], link._arrCloseReason[index], LoopbackEventType::Closed } );
             }
         }
     } // namespace

@@ -63,7 +63,7 @@ namespace sw::editor
     void AnimationRewindPanel::drawRecordingControls()
     {
         bool bRecord = _viewState._bRecordingRequested != SW_FALSE;
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Record" ), &bRecord } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Record" ), &bRecord } ) )
             _viewModel.setRecordingRequested( bRecord );
         EditorAutomationTags::record( "animationRewind.record" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "RecordTip" ) );
@@ -76,12 +76,12 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "WindowTip" ) );
         bool bDraw = _bDrawSkeleton == SW_TRUE;
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Skeleton" ) ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Skeleton" ), &bDraw } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Skeleton" ), &bDraw } ) )
             _bDrawSkeleton = bDraw ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "SkeletonTip" ) );
         bool bAll = _bAllTracks == SW_TRUE;
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "All" ) ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "All" ), &bAll } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "All" ), &bAll } ) )
             _bAllTracks = bAll ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "AllTracksTip" ) );
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "TracksSOfHistory", TextArgumentList().addInteger( "tracksCount", static_cast<int64>( _viewState._trackCount ) ).addDecimal( "byteCount", static_cast<float64>( static_cast<float64>( _viewState._byteCount ) / static_cast<float64>( constant::memory::kBytesPerKilobyte ) ), 1 ).addDecimal( "latestTime", _viewState._historySeconds, 1 ) ).c_str() );
@@ -115,7 +115,7 @@ namespace sw::editor
         ImGui::SameLine();
         if ( _viewState._bScrubbing != SW_FALSE )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Resume" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Resume" ) } ) )
             {
                 _viewModel.resume();
                 _scrubSecondsAgo = 0.0f;

@@ -4,7 +4,7 @@
  * @details 덩이 바이트(틱은 덩이 머리에 있다):
  *          | 트랙 | 바이트 |
  *          | --- | --- |
- *          | `Intent` | 비트 스트림: 새 트랙 수(가변 정수) · 새 트랙마다 이름(blob) + 종류(가변 정수, `ControlIntentTrackKind`), 의도 수(가변 정수) · 의도마다 트랙 번호(가변 정수) + `ControlIntent::write` |
+ *          | `Intent` | 비트 스트림: 새 트랙 수(가변 정수) · 새 트랙마다 이름(blob) + 종류(가변 정수, `ControlIntentTrackType`), 의도 수(가변 정수) · 의도마다 트랙 번호(가변 정수) + `ControlIntent::write` |
  *          | `FrameDelta` | dt 초 f32 |
  *          | `Seed` | 씨앗 u64 |
  *          | `Arrival` | 도착한 것의 id u64(스트리밍 셀 · 로드한 에셋) |
@@ -37,7 +37,7 @@ namespace sw
     class IIntentRewindTarget;
     struct GameObjectHash;
 
-    enum class ControlIntentTrackKind : uint8;
+    enum class ControlIntentTrackType : uint8;
 
     /**
      * @class ReplayRecorder
@@ -134,7 +134,7 @@ namespace sw
         {
             hashed_string          _name;
             uint32                 _lastTick{ 0 };     ///< 의도를 마지막으로 쓴 틱(`_bWritten` 일 때만 뜻이 있다)
-            ControlIntentTrackKind _kind{};            ///< 같은 이름이라도 종류가 다르면 다른 파일 트랙이다
+            ControlIntentTrackType _type{};            ///< 같은 이름이라도 종류가 다르면 다른 파일 트랙이다
             bool                   _bWritten{ false }; ///< 의도를 한 번이라도 썼다
         };
 

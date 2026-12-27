@@ -141,7 +141,7 @@ namespace sw
         pGhost->_fleeDirection = GhostEncounterInternal::flatten( toGhost );
         if ( pGhost->_fleeDirection.getLengthSquared() < 0.5f )
             chooseFleeDirection( *pGhost );
-        pushEvent( GhostEventKind::SuctionStarted, ghostID );
+        pushEvent( GhostEventType::SuctionStarted, ghostID );
         return true;
     }
 
@@ -153,7 +153,7 @@ namespace sw
         if ( pGhost == nullptr || pGhost->_state != GhostState::Sucking )
             return;
         enterState( *pGhost, GhostState::Hidden );
-        pushEvent( GhostEventKind::Escaped, pGhost->_id, pGhost->_hp );
+        pushEvent( GhostEventType::Escaped, pGhost->_id, pGhost->_hp );
     }
 
     GhostSuctionResult GhostEncounter::updateSuction( const float3& pullDirection, GameSeconds frameTime )
@@ -195,7 +195,7 @@ namespace sw
             return false;
         _surgeGauge          = 0.0f;
         const float32 damage = _pCatalog->getVacuum()._surgeDamage;
-        pushEvent( GhostEventKind::Surge, pGhost->_id, damage );
+        pushEvent( GhostEventType::Surge, pGhost->_id, damage );
         applySuctionDamage( *pGhost, damage );
         return true;
     }
@@ -240,7 +240,7 @@ namespace sw
                 }
                 case GhostState::Attacking:
                 {
-                    pushEvent( GhostEventKind::AttackLanded, ghost._id, ghost._pDef->_attackDamage );
+                    pushEvent( GhostEventType::AttackLanded, ghost._id, ghost._pDef->_attackDamage );
                     enterState( ghost, GhostState::Hidden );
                     break;
                 }
@@ -299,7 +299,7 @@ namespace sw
             case GhostState::Visible:
             {
                 ghost._timer.start( def._appearTime );
-                pushEvent( GhostEventKind::Appeared, ghost._id );
+                pushEvent( GhostEventType::Appeared, ghost._id );
                 break;
             }
             case GhostState::Attacking:
@@ -310,7 +310,7 @@ namespace sw
             case GhostState::Stunned:
             {
                 ghost._timer.start( def._stunTime );
-                pushEvent( GhostEventKind::Stunned, ghost._id );
+                pushEvent( GhostEventType::Stunned, ghost._id );
                 break;
             }
             case GhostState::Sucking:
@@ -342,10 +342,10 @@ namespace sw
         enterState( ghost, GhostState::Caught );
         _suctionTarget = 0;
         _surgeGauge    = 0.0f;
-        pushEvent( GhostEventKind::Caught, ghost._id, 0.0f, ghost._pDef->_coins );
+        pushEvent( GhostEventType::Caught, ghost._id, 0.0f, ghost._pDef->_coins );
     }
 
-    void GhostEncounter::pushEvent( GhostEventKind type, uint32 ghostID, float32 amount, int32 coins )
+    void GhostEncounter::pushEvent( GhostEventType type, uint32 ghostID, float32 amount, int32 coins )
     {
         GhostEvent event;
         event._type    = type;

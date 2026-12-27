@@ -1,7 +1,7 @@
 /**
  * @file GPUCullShader.h
  * @brief 엔진 컴퓨트 셰이더의 매개변수 구조체입니다 — 셰이더 파일 하나(또는 커널 묶음)에 형식 하나, 칸의 글은 셰이더의 선언 이름 그대로입니다.
- * @details PSO 저장소가 컴퓨트 PSO 를 만들 때 패스 종류의 표(`RenderPassKindInfo::getComputeParameterTable`)로 이 칸들을 리플렉션에 풀고, 패스 몸통은
+ * @details PSO 저장소가 컴퓨트 PSO 를 만들 때 패스 종류의 표(`RenderPassTypeInfo::getComputeParameterTable`)로 이 칸들을 리플렉션에 풀고, 패스 몸통은
  *          `ComputeShaderParameters<형식>` 의 칸에 값을 넣어 건다. 셰이더에 자원을 더하면 여기 칸 한 줄을 더한다 — 빠뜨리면 PSO 생성이 이름과 함께 오류로 멈춘다.
  *          셰이더 메시지 링(`g_GPUMessageRW`, gpu_message.hlsli)은 칸으로 적지 않는다. 명령 컨텍스트가 PSO 를 걸 때 건다(`IRHICommandContext::bindGPUMessageRing`).
  *          RW 텍스처 칸(에뮬 u4..u6 — g_SwRWSlot0..2)도 칸으로 적지 않는다. `IRHIPassCommandList::bindComputeRWTexture` 가 셰이더 형식의 칸 상수(`ComputeRWTextureSlot`)로 건다.

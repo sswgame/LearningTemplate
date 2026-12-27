@@ -64,28 +64,28 @@ namespace sw::editor
         return sample;
     }
 
-    void EditorNetProfilerSample::computeKindShares( const vector<NetStatsKindEntry>& listEntry, vector<EditorNetKindShare>& outListShare )
+    void EditorNetProfilerSample::computeTypeShares( const vector<NetStatsTypeEntry>& listEntry, vector<EditorNetTypeShare>& outListShare )
     {
         outListShare.clear();
         uint64 totalBytes = 0;
-        for ( const NetStatsKindEntry& entry : listEntry )
+        for ( const NetStatsTypeEntry& entry : listEntry )
         {
             totalBytes += entry._byteCount;
             // 종류는 많아야 수십 개라 차례로 본다.
-            EditorNetKindShare* pShare = VectorUtil::findBy<&EditorNetKindShare::_kind>( outListShare, entry._kind );
+            EditorNetTypeShare* pShare = VectorUtil::findBy<&EditorNetTypeShare::_type>( outListShare, entry._type );
             if ( pShare == nullptr )
             {
-                outListShare.push_back( EditorNetKindShare{ entry._messageCount, entry._byteCount, 0.0f, entry._kind } );
+                outListShare.push_back( EditorNetTypeShare{ entry._messageCount, entry._byteCount, 0.0f, entry._type } );
                 continue;
             }
             pShare->_messageCount += entry._messageCount;
             pShare->_byteCount += entry._byteCount;
         }
-        for ( EditorNetKindShare& share : outListShare )
+        for ( EditorNetTypeShare& share : outListShare )
         {
             share._share = totalBytes > 0 ? static_cast<float32>( static_cast<float64>( share._byteCount ) / static_cast<float64>( totalBytes ) ) : 0.0f;
         }
-        VectorUtil::sort( outListShare, Lexicographic<Descending<&EditorNetKindShare::_byteCount>, Ascending<&EditorNetKindShare::_kind>>{} ); // 큰 것부터, 같으면 종류 번호 순
+        VectorUtil::sort( outListShare, Lexicographic<Descending<&EditorNetTypeShare::_byteCount>, Ascending<&EditorNetTypeShare::_type>>{} ); // 큰 것부터, 같으면 종류 번호 순
     }
 
     void EditorNetProfilerSample::computeReplicaRates( const vector<NetStatsReplicaEntry>& listPrevious, const vector<NetStatsReplicaEntry>& listCurrent, float64 elapsedSeconds,
@@ -221,13 +221,13 @@ namespace sw::editor
         return peak;
     }
 
-    void EditorNetProfilerHistory::collectKindEntries( NetStatsKindDirection direction, vector<NetStatsKindEntry>& outListEntry ) const
+    void EditorNetProfilerHistory::collectTypeEntries( NetStatsTypeDirection direction, vector<NetStatsTypeEntry>& outListEntry ) const
     {
         for ( const EditorNetProfilerTrack& track : _listTrack )
         {
             if ( track._bHasReport == false )
                 continue;
-            const vector<NetStatsKindEntry>& listEntry = track._lastReport.getKindEntries( direction );
+            const vector<NetStatsTypeEntry>& listEntry = track._lastReport.getTypeEntries( direction );
             outListEntry.insert( outListEntry.end(), listEntry.begin(), listEntry.end() );
         }
     }

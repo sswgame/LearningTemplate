@@ -33,7 +33,7 @@ namespace sw
         /** @brief 이름공간을 빼고 바깥 형식부터 이은 이름(`Outer::Inner`)입니다. 이름공간 바로 안의 형식이면 자기 이름뿐입니다. */
         static string makeNestedTypeName( CXCursor cursor );
 
-        /** @brief 생성 코드 · 등록부에 적는 형식 글입니다. 클래스 안 열거는 적힌 철자(`Kind`)가 아니라 등록 이름(`Outer::Kind`), 그 밖은 clang 철자입니다. */
+        /** @brief 생성 코드 · 등록부에 적는 형식 글입니다. 클래스 안 열거는 적힌 철자(`Type`)가 아니라 등록 이름(`Outer::Type`), 그 밖은 clang 철자입니다. */
         static string getTypeSpelling( CXType type );
 
         /**

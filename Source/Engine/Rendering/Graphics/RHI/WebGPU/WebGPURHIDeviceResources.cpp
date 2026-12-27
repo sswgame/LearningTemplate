@@ -140,13 +140,13 @@ namespace sw
              */
             static WGPUTextureSampleType toSampleType( const WebGPUShaderBinding& binding )
             {
-                switch ( binding._sampleKind )
+                switch ( binding._sampleType )
                 {
-                    case WebGPUShaderBinding::SampleKind::SignedInt:
+                    case WebGPUShaderBinding::SampleType::SignedInt:
                         return WGPUTextureSampleType_Sint;
-                    case WebGPUShaderBinding::SampleKind::UnsignedInt:
+                    case WebGPUShaderBinding::SampleType::UnsignedInt:
                         return WGPUTextureSampleType_Uint;
-                    case WebGPUShaderBinding::SampleKind::Float:
+                    case WebGPUShaderBinding::SampleType::Float:
                         break;
                 }
                 return binding._bMultisample != SW_FALSE ? WGPUTextureSampleType_UnfilterableFloat : WGPUTextureSampleType_Float;
@@ -169,46 +169,46 @@ namespace sw
             /** @brief WGSL 선언 하나를 단계 @p stage 가 보는 레이아웃 항목으로 옮깁니다. 저장 텍셀 형식을 모르면 false 입니다. */
             [[nodiscard]] static bool fillLayoutEntry( const WebGPUShaderBinding& binding, WGPUShaderStage stage, WGPUBindGroupLayoutEntry& outEntry )
             {
-                using Kind          = WebGPUShaderBinding::Kind;
+                using Type          = WebGPUShaderBinding::Type;
                 outEntry            = WGPUBindGroupLayoutEntry{};
                 outEntry.binding    = binding._binding;
                 outEntry.visibility = stage;
-                switch ( binding._kind )
+                switch ( binding._type )
                 {
-                    case Kind::UniformBuffer:
+                    case Type::UniformBuffer:
                     {
                         outEntry.buffer.type = WGPUBufferBindingType_Uniform;
                         return true;
                     }
-                    case Kind::StorageBuffer:
+                    case Type::StorageBuffer:
                     {
                         outEntry.buffer.type = WGPUBufferBindingType_Storage;
                         return true;
                     }
-                    case Kind::ReadOnlyStorageBuffer:
+                    case Type::ReadOnlyStorageBuffer:
                     {
                         outEntry.buffer.type = WGPUBufferBindingType_ReadOnlyStorage;
                         return true;
                     }
-                    case Kind::Sampler:
+                    case Type::Sampler:
                     {
                         outEntry.sampler.type = WGPUSamplerBindingType_Filtering; // 거르지 않는 정적 샘플러도 받는다(명세)
                         return true;
                     }
-                    case Kind::ComparisonSampler:
+                    case Type::ComparisonSampler:
                     {
                         outEntry.sampler.type = WGPUSamplerBindingType_Comparison;
                         return true;
                     }
-                    case Kind::Texture:
-                    case Kind::DepthTexture:
+                    case Type::Texture:
+                    case Type::DepthTexture:
                     {
-                        outEntry.texture.sampleType    = binding._kind == Kind::DepthTexture ? WGPUTextureSampleType_Depth : toSampleType( binding );
+                        outEntry.texture.sampleType    = binding._type == Type::DepthTexture ? WGPUTextureSampleType_Depth : toSampleType( binding );
                         outEntry.texture.viewDimension = toViewDimension( binding._dimension );
                         outEntry.texture.multisampled  = binding._bMultisample != SW_FALSE;
                         return true;
                     }
-                    case Kind::StorageTexture:
+                    case Type::StorageTexture:
                     {
                         outEntry.storageTexture.access        = toStorageAccess( binding._access );
                         outEntry.storageTexture.viewDimension = toViewDimension( binding._dimension );
@@ -507,7 +507,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 버퍼
     // ------------------------------------------------------------------------------
-    RHIBufferHandle WebGPURHIDevice::createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, WGPUBufferUsage usage, const void* pData, const utf8* pLabel )
+    RHIBufferHandle WebGPURHIDevice::createBufferOfType( uint64 sizeBytes, uint32 elementSize, RHIBufferType type, WGPUBufferUsage usage, const void* pData, const utf8* pLabel )
     {
         using Internal                   = WebGPURHIDeviceResourcesInternal;
         const uint64         alignedSize = MathUtil::align( MathUtil::max<uint64>( sizeBytes, Internal::kCopyAlignment ), Internal::kCopyAlignment );
@@ -528,7 +528,7 @@ namespace sw
         record._sizeBytes   = alignedSize;
         record._usage       = usage;
         record._elementSize = elementSize;
-        record._kind        = kind;
+        record._type        = type;
         return _buffers.insert( std::move( record ) );
     }
 
@@ -537,36 +537,36 @@ namespace sw
         // 종류마다의 용도 비트도 여기서 정한다(레코드 `_usage` 에 남는다). 컬링 컴퓨트가 간접 인자를 구조 버퍼로 쓰고 간접 그리기로 읽는다(Storage | Indirect).
         // 정점 버퍼는 프록시 → 정점 풀 복사의 원본이다(CopySrc, R-15). GPU 정점 버퍼는 복사의 도착 · 원본이고, 동적 메시는 구조 버퍼 갱신(큐 쓰기)으로 채운다(GPUMeshVertexPool).
         constexpr WGPUBufferUsage kVertexUsage = WGPUBufferUsage_Vertex | WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc;
-        switch ( desc._kind )
+        switch ( desc._type )
         {
-            case RHIBufferKind::Constant:
-            case RHIBufferKind::ConstantPage: // 균일 버퍼 하나를 구간이 나눠 쓴다(감사 R-4). 구간은 새로 받았을 때 한 번만 쓴다(`writeConstantBufferSlice`).
+            case RHIBufferType::Constant:
+            case RHIBufferType::ConstantPage: // 균일 버퍼 하나를 구간이 나눠 쓴다(감사 R-4). 구간은 새로 받았을 때 한 번만 쓴다(`writeConstantBufferSlice`).
             {
                 const uint64 aligned = MathUtil::align( static_cast<uint64>( desc._sizeBytes ), WebGPURHIDeviceResourcesInternal::kUniformSizeAlignment );
-                return createBufferOfKind( aligned, 0, RHIBufferKind::Constant, WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst, nullptr, "SW Constant Buffer" );
+                return createBufferOfType( aligned, 0, RHIBufferType::Constant, WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst, nullptr, "SW Constant Buffer" );
             }
-            case RHIBufferKind::Structured:
+            case RHIBufferType::Structured:
             {
                 constexpr WGPUBufferUsage kStructuredUsage = WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc | WGPUBufferUsage_Indirect;
                 return uploadInitialContent(
-                    createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Structured, kStructuredUsage, nullptr, "SW Structured Buffer" ), desc );
+                    createBufferOfType( desc._sizeBytes, desc._elementSize, RHIBufferType::Structured, kStructuredUsage, nullptr, "SW Structured Buffer" ), desc );
             }
-            case RHIBufferKind::Vertex:
+            case RHIBufferType::Vertex:
             {
-                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Vertex, kVertexUsage, desc._pInitialData, "SW Vertex Buffer" );
+                return createBufferOfType( desc._sizeBytes, 0, RHIBufferType::Vertex, kVertexUsage, desc._pInitialData, "SW Vertex Buffer" );
             }
-            case RHIBufferKind::GPUVertex:
+            case RHIBufferType::GPUVertex:
             {
                 // 내용 없이 만든 버퍼는 0 으로 시작한다(명세). 복사의 도착 · 원본(다시 꾸릴 때 옛 풀이 원본이다).
-                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::GPUVertex, kVertexUsage, nullptr, "SW GPU Vertex Buffer" );
+                return createBufferOfType( desc._sizeBytes, 0, RHIBufferType::GPUVertex, kVertexUsage, nullptr, "SW GPU Vertex Buffer" );
             }
-            case RHIBufferKind::Index:
+            case RHIBufferType::Index:
             {
-                return createBufferOfKind( desc._sizeBytes, 0, RHIBufferKind::Index, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst, desc._pInitialData, "SW Index Buffer" );
+                return createBufferOfType( desc._sizeBytes, 0, RHIBufferType::Index, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst, desc._pInitialData, "SW Index Buffer" );
             }
-            case RHIBufferKind::Readback:
+            case RHIBufferType::Readback:
             {
-                return createBufferOfKind( desc._sizeBytes, desc._elementSize, RHIBufferKind::Readback, WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst, nullptr, "SW Readback Buffer" );
+                return createBufferOfType( desc._sizeBytes, desc._elementSize, RHIBufferType::Readback, WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst, nullptr, "SW Readback Buffer" );
             }
         }
         return nullptr;

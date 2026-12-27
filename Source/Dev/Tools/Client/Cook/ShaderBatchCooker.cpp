@@ -40,7 +40,7 @@
 #include "Dev/Tools/Material/MaterialGraphCooker.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
-#include "Engine/Base/PathRemovalKind.h"
+#include "Engine/Base/PathRemovalType.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
@@ -56,7 +56,7 @@
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 
 #include "sw/config/ScriptReadKeys.gen.h"
@@ -101,7 +101,7 @@ namespace sw
              */
             static uint32 countRolesOutsideContract( const ShaderReflectionData& reflection, uint64 readableRoleMask, string_view binaryPath )
             {
-                if ( readableRoleMask == RenderPassKindInfo::kAnyRoleMask )
+                if ( readableRoleMask == RenderPassTypeInfo::kAnyRoleMask )
                     return 0;
                 uint32 count{ 0 };
                 for ( const ShaderBufferInfo& buffer : reflection._listConstantBuffer )
@@ -114,7 +114,7 @@ namespace sw
                             continue;
                         SW_LOG_ERROR_ID( "ShaderCooker.PassReadsRoleOutsideContract",
                                          "%#: the pass shader reads engine role '%#' (%#) outside the input contract of the pass types that use it - the graph binds no texture there; add the role to the contract "
-                                         "(RenderPassKindInfo) and the pipeline inputs",
+                                         "(RenderPassTypeInfo) and the pipeline inputs",
                                          binaryPath, getEngineTextureRoleName( role ), variable._name.c_str() );
                         ++count;
                     }
@@ -284,7 +284,7 @@ namespace sw
                 }
                 // 옛 바이너리는 수천 개일 수 있어 한꺼번에 병렬로 지운다
                 vector<uint8> listRemoved;
-                inoutRemovedCount += engine::PathRemovalUtil::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
+                inoutRemovedCount += engine::PathRemovalUtil::removePaths( listStale, engine::PathRemovalType::File, listRemoved );
                 bool bAllRemoved = true;
                 for ( size_t index = 0; index < listStale.size(); ++index )
                 {
@@ -564,7 +564,7 @@ namespace sw
                 uint64 mask = 0;
                 for ( const ShaderReflectedBinding& binding : reflection._listResource )
                 {
-                    if ( binding._kind != ShaderBindingKind::Texture && binding._kind != ShaderBindingKind::Sampler )
+                    if ( binding._type != ShaderBindingType::Texture && binding._type != ShaderBindingType::Sampler )
                         continue;
                     for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
                     {

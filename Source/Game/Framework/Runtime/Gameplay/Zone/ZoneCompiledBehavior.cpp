@@ -145,31 +145,31 @@ namespace sw
             /** @brief 칸 @p info 의 형식대로 @p text 를 @p outParam 에 해석합니다. */
             static bool compileParam( const ZoneParamInfo& info, string_view text, const string& sourceName, const AbilityCatalog* pCatalog, ZoneCompiledParam& outParam )
             {
-                outParam._kind = info._kind;
+                outParam._type = info._type;
                 outParam._text = string( text );
-                switch ( info._kind )
+                switch ( info._type )
                 {
-                    case ZoneParamKind::Number:
+                    case ZoneParamType::Number:
                     {
                         return compileExpr( text, sourceName, outParam._expr );
                     }
-                    case ZoneParamKind::Text:
+                    case ZoneParamType::Text:
                     {
                         outParam._textName = hashed_string( outParam._text.c_str() );
                         return true;
                     }
-                    case ZoneParamKind::Enum:
+                    case ZoneParamType::Enum:
                     {
                         return compileEnum( info, text, sourceName, outParam );
                     }
-                    case ZoneParamKind::Vector:
+                    case ZoneParamType::Vector:
                     {
                         if ( XMLReadUtil::parseFloat3( text, outParam._vector ) )
                             return true;
                         SW_LOG_ERROR_ID( "Zone.VectorInvalid", "%#: '%#' is not x,y,z", sourceName, text );
                         return false;
                     }
-                    case ZoneParamKind::Actions:
+                    case ZoneParamType::Actions:
                     {
                         return compileActions( text, sourceName, pCatalog, outParam._listCall );
                     }
@@ -184,12 +184,12 @@ namespace sw
                 sourceNameBuilder.appendFormat( "%# module '%#'", profileName, def._name.c_str() );
                 const string sourceName = sourceNameBuilder.toString();
                 outModule._name         = def._name;
-                outModule._kind         = def._kind;
-                outModule._pProcessor   = ZoneBehaviorRegistry::find( def._kind.view() );
+                outModule._type         = def._type;
+                outModule._pProcessor   = ZoneBehaviorRegistry::find( def._type.view() );
                 outModule._target       = def._target == ZoneTargetRole::Inherit ? ZoneTargetRole::Occupant : def._target;
                 if ( outModule._pProcessor == nullptr )
                 {
-                    SW_LOG_ERROR_ID( "Zone.ModuleKindUnknown", "%#: kind '%#' has no processor (known: %#)", sourceName, def._kind.c_str(), ZoneBehaviorRegistry::joinNames() );
+                    SW_LOG_ERROR_ID( "Zone.ModuleTypeUnknown", "%#: kind '%#' has no processor (known: %#)", sourceName, def._type.c_str(), ZoneBehaviorRegistry::joinNames() );
                     return false;
                 }
                 bool bOk = compileExpr( def._condition, sourceName, outModule._condition );
@@ -203,10 +203,10 @@ namespace sw
                     ZoneCompiledParam   param;
                     const ZoneParamDef* pDef = def.findParam( hashed_string( info._pName ) );
                     param._name              = hashed_string( info._pName );
-                    param._kind              = info._kind;
+                    param._type              = info._type;
                     if ( pDef == nullptr && info._pDefault == nullptr )
                     {
-                        SW_LOG_ERROR_ID( "Zone.ParamMissing", "%#: kind '%#' needs parameter '%#'", sourceName, def._kind.c_str(), info._pName );
+                        SW_LOG_ERROR_ID( "Zone.ParamMissing", "%#: kind '%#' needs parameter '%#'", sourceName, def._type.c_str(), info._pName );
                         bOk = false;
                     }
                     else
@@ -214,9 +214,9 @@ namespace sw
                         bOk = compileParam( info, pDef != nullptr ? string_view( pDef->_value ) : string_view( info._pDefault ), sourceName, pCatalog, param ) && bOk;
                     }
                     // 식이 값을 내지 못하면 칸을 적지 않은 것과 같게 기본값을 쓴다(중력 배율 · 마찰의 기본값 1 은 0 과 뜻이 반대다).
-                    const bool bNumberDefault = info._kind == ZoneParamKind::Number && info._pDefault != nullptr;
+                    const bool bNumberDefault = info._type == ZoneParamType::Number && info._pDefault != nullptr;
                     if ( bNumberDefault && StringUtil::parseFloat( info._pDefault, param._missingValue ) == false )
-                        reportFatalError( "지역 모듈 종류 '%#' 가 수치 칸 '%#' 의 기본값을 수가 아닌 '%#' 로 선언했다", def._kind.c_str(), info._pName, info._pDefault );
+                        reportFatalError( "지역 모듈 종류 '%#' 가 수치 칸 '%#' 의 기본값을 수가 아닌 '%#' 로 선언했다", def._type.c_str(), info._pName, info._pDefault );
                     outModule._listParam.push_back( std::move( param ) );
                 }
                 // 표 밖의 이름 — 할 일 모듈이면 동작이 읽는 값(식), 아니면 오타다.
@@ -228,14 +228,14 @@ namespace sw
                         continue;
                     if ( outModule._pProcessor->supportsActionParams() == false )
                     {
-                        SW_LOG_ERROR_ID( "Zone.ParamUnknown", "%#: kind '%#' has no parameter '%#'", sourceName, def._kind.c_str(), paramDef._name.c_str() );
+                        SW_LOG_ERROR_ID( "Zone.ParamUnknown", "%#: kind '%#' has no parameter '%#'", sourceName, def._type.c_str(), paramDef._name.c_str() );
                         bOk = false;
                         continue;
                     }
                     ZoneCompiledParam param;
                     param._name        = paramDef._name;
                     param._bExtraValue = SW_TRUE;
-                    bOk                = compileParam( ZoneParamInfo{ paramDef._name.c_str(), ZoneParamKind::Number }, paramDef._value, sourceName, pCatalog, param ) && bOk;
+                    bOk                = compileParam( ZoneParamInfo{ paramDef._name.c_str(), ZoneParamType::Number }, paramDef._value, sourceName, pCatalog, param ) && bOk;
                     outModule._listParam.push_back( std::move( param ) );
                 }
                 outModule._nearbyRadiusParam = VectorUtil::findIndexBy<&ZoneCompiledParam::_name, uint32>( outModule._listParam, hashed_string( "radius" ) );
@@ -248,7 +248,7 @@ namespace sw
                 }
                 if ( def._listCase.empty() == false && outModule._pProcessor->supportsCaseList() == false )
                 {
-                    SW_LOG_ERROR_ID( "Zone.CasesNotAccepted", "%#: kind '%#' does not take cases", sourceName, def._kind.c_str() );
+                    SW_LOG_ERROR_ID( "Zone.CasesNotAccepted", "%#: kind '%#' does not take cases", sourceName, def._type.c_str() );
                     bOk = false;
                 }
                 for ( const ZoneCaseDef& caseDef : def._listCase )
@@ -289,7 +289,7 @@ namespace sw
 
     float32 ZoneCompiledBehavior::evaluateNumber( const ZoneCompiledParam& param, const GameplayContext& context )
     {
-        if ( param._kind != ZoneParamKind::Number )
+        if ( param._type != ZoneParamType::Number )
             return 0.0f;
         // 값이 없음(대상에 없는 속성 — NaN, 0 나누기 · float32 를 넘는 값 — 무한)은 칸을 적지 않은 것과 같다.
         const float64 value    = param._expr.evaluateNumber( context );

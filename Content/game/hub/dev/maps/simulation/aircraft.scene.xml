@@ -56,7 +56,7 @@
 					</PawnComponent>
 					<VehicleSeatComponent _localID="4011" _seatOffset="0,0.6,0.5" _exitOffset="-2,0,0" />
 					<AircraftComponent _localID="4001" _rudderAnalog="Aircraft.Rudder">
-						<_flight _kind="FixedWing" _thrust="14">
+						<_flight _type="FixedWing" _thrust="14">
 							<_aero lift="0.025" />
 						</_flight>
 					</AircraftComponent>
@@ -93,7 +93,7 @@
 					</PawnComponent>
 					<VehicleSeatComponent _localID="4012" _seatOffset="0,0.4,0.8" _exitOffset="-2.5,0,0" />
 					<AircraftComponent _localID="4002" _rudderAnalog="Aircraft.Rudder">
-						<_flight _kind="Rotorcraft" />
+						<_flight _type="Rotorcraft" />
 					</AircraftComponent>
 				</_listComponent>
 			</GameObject>

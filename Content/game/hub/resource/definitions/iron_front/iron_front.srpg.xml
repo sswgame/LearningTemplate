@@ -15,12 +15,12 @@
 	<UnitCurve base="40" exponent="0" maxLevel="10"/>
 	<Terrain id="if_plain" name="Plain"/>
 	<Terrain id="if_rubble" name="Rubble" cost="2 1 1 2" defense="15" evasion="5"/>
-	<Weapon id="if_cutter" name="Arc Cutter" kind="Melee" maxRange="1" power="3000" hit="999" crit="-999"/>
-	<Weapon id="if_pike" name="Breach Pike" kind="Melee" maxRange="2" power="3600" hit="999" crit="-999" en="15" counter="false"/>
-	<Weapon id="if_rivet" name="Rivet Gun" kind="Shooting" maxRange="2" power="1200" hit="999" crit="-999"/>
-	<Weapon id="if_claw" name="Scrap Claw" kind="Melee" maxRange="1" power="1200" hit="999" crit="-999"/>
-	<Weapon id="if_maul" name="Siege Maul" kind="Melee" maxRange="1" power="2000" hit="999" crit="-999" counter="false"/>
-	<Weapon id="if_longrifle" name="Long Rifle" kind="Shooting" minRange="2" maxRange="4" power="2200" crit="10" postMove="false"/>
+	<Weapon id="if_cutter" name="Arc Cutter" type="Melee" maxRange="1" power="3000" hit="999" crit="-999"/>
+	<Weapon id="if_pike" name="Breach Pike" type="Melee" maxRange="2" power="3600" hit="999" crit="-999" en="15" counter="false"/>
+	<Weapon id="if_rivet" name="Rivet Gun" type="Shooting" maxRange="2" power="1200" hit="999" crit="-999"/>
+	<Weapon id="if_claw" name="Scrap Claw" type="Melee" maxRange="1" power="1200" hit="999" crit="-999"/>
+	<Weapon id="if_maul" name="Siege Maul" type="Melee" maxRange="1" power="2000" hit="999" crit="-999" counter="false"/>
+	<Weapon id="if_longrifle" name="Long Rifle" type="Shooting" minRange="2" maxRange="4" power="2200" crit="10" postMove="false"/>
 	<Unit id="if_vanguard" name="Vanguard" hp="3000" en="60" move="4" armor="400" weapons="if_cutter" developsTo="if_lancer:2"/>
 	<Unit id="if_lancer" name="Lancer" hp="3600" en="60" move="4" armor="500" weapons="if_cutter,if_pike"/>
 	<Unit id="if_tender" name="Field Tender" hp="2000" en="40" move="4" armor="200" weapons="if_rivet" supportRepair="500" supportSupply="20"/>

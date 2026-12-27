@@ -183,7 +183,7 @@ SW_TEST_CASE( ModelImportOutputsTest, SlotRoundTripsAndInstanceValuesDoNotMix )
     SW_EXPECT_EQUAL( string( "0.5" ), pRoughness->_defaultValue );
     SW_EXPECT_EQUAL( string( "common/textures/a.dds" ), pAlbedo->_assetPath );
     SW_EXPECT_EQUAL( string( "Base Color" ), pColor->_displayName );
-    SW_EXPECT_TRUE( pColor->_shaderType == MaterialPropertyKind::Float4 ); // 파일에 적지 않은 칸 형식
+    SW_EXPECT_TRUE( pColor->_shaderType == MaterialPropertyType::Float4 ); // 파일에 적지 않은 칸 형식
 
     shared_ptr<MaterialInstance> first  = MaterialInstance::create( material.get() );
     shared_ptr<MaterialInstance> second = MaterialInstance::create( material.get() );
@@ -241,9 +241,9 @@ SW_TEST_CASE( ModelImportOutputsTest, ExtractedImageKeepsItsNameAndNeverOverwrit
     string color;
     string again;
     string normal;
-    SW_REQUIRE_TRUE( ModelImportMaterial::writeEmbeddedImage( Util::makeImage( "bark", 1 ), TextureKind::Color, folder, color ) );
-    SW_REQUIRE_TRUE( ModelImportMaterial::writeEmbeddedImage( Util::makeImage( "bark", 1 ), TextureKind::Color, folder, again ) );
-    SW_REQUIRE_TRUE( ModelImportMaterial::writeEmbeddedImage( Util::makeImage( "bark", 1 ), TextureKind::Normal, folder, normal ) );
+    SW_REQUIRE_TRUE( ModelImportMaterial::writeEmbeddedImage( Util::makeImage( "bark", 1 ), TextureType::Color, folder, color ) );
+    SW_REQUIRE_TRUE( ModelImportMaterial::writeEmbeddedImage( Util::makeImage( "bark", 1 ), TextureType::Color, folder, again ) );
+    SW_REQUIRE_TRUE( ModelImportMaterial::writeEmbeddedImage( Util::makeImage( "bark", 1 ), TextureType::Normal, folder, normal ) );
     SW_EXPECT_EQUAL( string( "scratch/extractimage/textures/crate/bark.dds" ), color );
     SW_EXPECT_EQUAL( color, again );
     SW_EXPECT_EQUAL( string( "scratch/extractimage/textures/crate/bark_normal.dds" ), normal );
@@ -251,12 +251,12 @@ SW_TEST_CASE( ModelImportOutputsTest, ExtractedImageKeepsItsNameAndNeverOverwrit
     AssetMeta meta;
     SW_REQUIRE_TRUE( AssetImportPathFilter::readSourceMeta( model.makeImagePath( "bark.png" ), meta ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, meta._listImportOverride.size() );
-    SW_EXPECT_EQUAL( string( TextureImportConfig::kKindKey ), meta._listImportOverride[0]._key );
+    SW_EXPECT_EQUAL( string( TextureImportConfig::kTypeKey ), meta._listImportOverride[0]._key );
     SW_EXPECT_EQUAL( string( R"("Color")" ), meta._listImportOverride[0]._value );
     SW_EXPECT_TRUE( AssetImportPipeline::isExtractedSource( model.makeImagePath( "bark.png" ) ) );
 
     SW_EXPECT_LOG( "ModelImporter.ImageNameTaken" );
-    SW_EXPECT_FALSE( ModelImportMaterial::writeEmbeddedImage( Util::makeImage( "bark", 9 ), TextureKind::Color, folder, again ) );
+    SW_EXPECT_FALSE( ModelImportMaterial::writeEmbeddedImage( Util::makeImage( "bark", 9 ), TextureType::Color, folder, again ) );
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( model.makeImagePath( "bark.png" ), bytes ).has_value() );
     SW_EXPECT_EQUAL( uint8{ 1 }, bytes[0] );
@@ -335,7 +335,7 @@ SW_TEST_CASE( ModelImportOutputsTest, MovedModelTakesOnlyItsExtractedImages )
     using Util = ModelImportOutputsTestUtil;
     const Util::ScratchModel model{ "movemodel" };
     string                   assetPath;
-    SW_REQUIRE_TRUE( ModelImportMaterial::writeEmbeddedImage( Util::makeImage( "bark", 1 ), TextureKind::Color, ModelImportMaterial::makeRawTextureFolder( model._sourcePath ), assetPath ) );
+    SW_REQUIRE_TRUE( ModelImportMaterial::writeEmbeddedImage( Util::makeImage( "bark", 1 ), TextureType::Color, ModelImportMaterial::makeRawTextureFolder( model._sourcePath ), assetPath ) );
     const AbsolutePath handPath = model.makeImagePath( "hand.png" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( handPath, "hand" ).has_value() && AssetMeta::saveSidecar( handPath, AssetGUID::create() ) );
 

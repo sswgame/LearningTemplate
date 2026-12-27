@@ -22,7 +22,7 @@ namespace sw
 
     /** @brief 피해의 종류입니다. 변형이 퍼지는 방식은 같고, 런타임이 떨어진 조각에 주는 충격이 다릅니다. */
     ENUM()
-    enum class DestructionDamageKind : uint8
+    enum class DestructionDamageType : uint8
     {
         Point = 0, ///< 맞은 지점이다(총알, 근접). 반경이 0 이면 가장 가까운 잎 하나(또는 `_leafHint`)가 맞는다.
         Radial,    ///< 폭발이다. 반경 안에서 거리에 따라 감쇠하고, 떨어진 조각을 바깥으로 민다.
@@ -45,7 +45,7 @@ namespace sw
         float32               _impulse{ 0.0f };         ///< 떨어진 조각에 줄 충격량이다(뉴턴초). 런타임만 쓴다.
         int32                 _leafHint{ kNoLeafHint }; ///< 맞은 잎이다(광선이 고른 것). 있으면 그 잎은 감쇠 없이 `_strain` 을 받는다.
         uint32                _groupID{ 0 };            ///< 이 그룹의 잎만 맞는다(떨어져서 다른 곳에 있는 덩어리를 맞힌 경우). 0 이면 모든 잎이 대상이다.
-        DestructionDamageKind _kind{ DestructionDamageKind::Point };
+        DestructionDamageType _type{ DestructionDamageType::Point };
 
         /** @brief 실수 칸이 모두 유한한지입니다. NaN · 무한은 상태와 속도에 그대로 번지므로 적용하기 전에 거절합니다. */
         bool isFinite() const;

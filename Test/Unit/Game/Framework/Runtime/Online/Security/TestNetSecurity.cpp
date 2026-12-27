@@ -61,9 +61,9 @@ namespace
     };
 
     template <typename T>
-    bool hasErrorKind( const expected<T>& result, ErrorKind kind )
+    bool hasErrorType( const expected<T>& result, ErrorType type )
     {
-        return result.has_value() == false && result.error().kind() == kind;
+        return result.has_value() == false && result.error().type() == type;
     }
 } // namespace
 
@@ -78,7 +78,7 @@ SW_TEST_CASE( NetSecurityTest, ResolvesProjectPaths )
     const string& project = ProcessRoots::get()._project.str();
     SW_EXPECT_TRUE( relative->str().substr( 0, project.size() ) == project && relative->str().find( "server.crt" ) != string::npos );
 #if defined( SW_PLATFORM_WINDOWS )
-    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::resolveProjectPath( "C:server.crt" ), ErrorKind::InvalidArgument ) ); // 드라이브 상대는 경로가 아니다
+    SW_EXPECT_TRUE( hasErrorType( NetSecurity::resolveProjectPath( "C:server.crt" ), ErrorType::InvalidArgument ) ); // 드라이브 상대는 경로가 아니다
     const utf8* const pAboveRoot = "C:/../server.crt";
 #elif defined( SW_PLATFORM_POSIX )
     SW_EXPECT_TRUE( NetSecurity::resolveProjectPath( "C:server.crt" ).has_value() ); // POSIX 에는 드라이브가 없어 `:` 가 든 이름이다
@@ -86,7 +86,7 @@ SW_TEST_CASE( NetSecurityTest, ResolvesProjectPaths )
 #else
     #error "Unsupported platform"
 #endif
-    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::resolveProjectPath( pAboveRoot ), ErrorKind::InvalidArgument ) ); // 절대 꼴이어도 뿌리 위로 나가면 경로가 아니다
+    SW_EXPECT_TRUE( hasErrorType( NetSecurity::resolveProjectPath( pAboveRoot ), ErrorType::InvalidArgument ) ); // 절대 꼴이어도 뿌리 위로 나가면 경로가 아니다
 }
 
 /** @brief [NetSecurityTest] 서버는 짝이 맞는 인증서 · 키로만 선다. 하나만 있거나 없는 파일 · 인증서가 아닌 파일이면 오류이고 개발 인증서로 물러나지 않는다 */
@@ -94,11 +94,11 @@ SW_TEST_CASE( NetSecurityTest, ServerNeedsACertificatePair )
 {
     NetSecurityTestFiles files( "net_security_server" );
     SW_EXPECT_TRUE( NetSecurity::createServerTLSContext( files._provider, files._certificateFile, files._privateKeyFile, "" ).has_value() );
-    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::createServerTLSContext( files._provider, files._certificateFile, "", "" ), ErrorKind::InvalidArgument ) );
-    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::createServerTLSContext( files._provider, "", files._privateKeyFile, "" ), ErrorKind::InvalidArgument ) );
+    SW_EXPECT_TRUE( hasErrorType( NetSecurity::createServerTLSContext( files._provider, files._certificateFile, "", "" ), ErrorType::InvalidArgument ) );
+    SW_EXPECT_TRUE( hasErrorType( NetSecurity::createServerTLSContext( files._provider, "", files._privateKeyFile, "" ), ErrorType::InvalidArgument ) );
     const string missing = string( files._folder.join( "missing.key" ).str() );
     SW_EXPECT_LOG( "File.NotFound" );
-    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::createServerTLSContext( files._provider, files._certificateFile, missing, "" ), ErrorKind::NotFound ) );
+    SW_EXPECT_TRUE( hasErrorType( NetSecurity::createServerTLSContext( files._provider, files._certificateFile, missing, "" ), ErrorType::NotFound ) );
     SW_EXPECT_FALSE( NetSecurity::createServerTLSContext( files._provider, files._garbageFile, files._privateKeyFile, "" ).has_value() );
 }
 
@@ -108,10 +108,10 @@ SW_TEST_CASE( NetSecurityTest, ClientNeedsANameOrAPinnedCertificate )
     NetSecurityTestFiles files( "net_security_client" );
     SW_EXPECT_TRUE( NetSecurity::createClientTLSContext( files._provider, files._certificateFile, "localhost" ).has_value() );
     SW_EXPECT_TRUE( NetSecurity::createClientTLSContext( files._provider, files._certificateFile, "" ).has_value() );
-    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::createClientTLSContext( files._provider, files._garbageFile, "" ), ErrorKind::InvalidArgument ) );
+    SW_EXPECT_TRUE( hasErrorType( NetSecurity::createClientTLSContext( files._provider, files._garbageFile, "" ), ErrorType::InvalidArgument ) );
     const string missing = string( files._folder.join( "missing.pem" ).str() );
     SW_EXPECT_LOG( "File.NotFound" );
-    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::createClientTLSContext( files._provider, missing, "localhost" ), ErrorKind::NotFound ) );
+    SW_EXPECT_TRUE( hasErrorType( NetSecurity::createClientTLSContext( files._provider, missing, "localhost" ), ErrorType::NotFound ) );
 }
 
 /**
@@ -123,7 +123,7 @@ SW_TEST_CASE( NetSecurityTest, ReadsTheCertificateBlocksOfAKeyAndCertificateFile
     NetSecurityTestFiles files( "net_security_key_and_certificate" );
     SW_EXPECT_TRUE( NetSecurity::createServerTLSContext( files._provider, files._keyAndCertificateFile, files._keyAndCertificateFile, "" ).has_value() );
     SW_EXPECT_TRUE( NetSecurity::createClientTLSContext( files._provider, files._keyAndCertificateFile, "" ).has_value() );
-    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::createServerTLSContext( files._provider, files._privateKeyFile, files._privateKeyFile, "" ), ErrorKind::InvalidArgument ) );
+    SW_EXPECT_TRUE( hasErrorType( NetSecurity::createServerTLSContext( files._provider, files._privateKeyFile, files._privateKeyFile, "" ), ErrorType::InvalidArgument ) );
 }
 
 /**
@@ -145,7 +145,7 @@ SW_TEST_CASE( NetSecurityTest, ClientRefusesATrustAssetFromAModPack )
 
     GameSettings settings;
     SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( settings, hashed_string( "_onlineTrustFile" ), kTrustAssetID ) );
-    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::createClientTLSContextFromAsset( files._provider, settings._onlineTrustFile, "localhost" ), ErrorKind::AccessDenied ) );
+    SW_EXPECT_TRUE( hasErrorType( NetSecurity::createClientTLSContextFromAsset( files._provider, settings._onlineTrustFile, "localhost" ), ErrorType::AccessDenied ) );
 }
 
 /**

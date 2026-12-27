@@ -67,10 +67,10 @@ namespace sw
         // 부모가 자식보다 뒤에 있으면 모델 공간을 한 번 훑어서 구할 수 없다. 읽을 때 걸러 낸다.
         const int32 boneCount = static_cast<int32>( _listBone.size() );
         if ( parentIndex < constant::invalid_index::kInt32 || boneCount <= parentIndex )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the parent is not an already-added bone", name.c_str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the parent is not an already-added bone", name.c_str() } );
         // 이름이 본을 찾는 열쇠다(`findBoneIndex` 는 첫 일치). 겹치면 리그 · 클립 트랙 · 소켓이 뒤 본을 찾지 못한다(언리얼 FBX 임포트도 같은 이름 본을 거절한다).
         if ( findBoneIndex( name ).has_value() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a bone with this name already exists", name.c_str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a bone with this name already exists", name.c_str() } );
 
         SkeletonBone bone{};
         bone._name          = name;

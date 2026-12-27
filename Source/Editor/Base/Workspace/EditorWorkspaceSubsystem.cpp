@@ -186,7 +186,7 @@ namespace sw::editor
         return SubsystemInitResult::Succeeded;
     }
 
-    void EditorWorkspaceSubsystem::onSceneLoadRequested( const string& scenePath, SceneLoadKind /*kind*/, const TaskFuture<SceneHandle>& /*future*/ )
+    void EditorWorkspaceSubsystem::onSceneLoadRequested( const string& scenePath, SceneLoadType /*type*/, const TaskFuture<SceneHandle>& /*future*/ )
     {
         if ( EditorPlaySessionSubsystem::isStopped() == false )
             return;
@@ -311,9 +311,9 @@ namespace sw::editor
         _openPanelRequestQueue.push( EditorPanelOpenRequest{ string{ panelID }, EditorAssetType{}, true } );
     }
 
-    void EditorWorkspaceSubsystem::requestOpenDocumentPanel( const EditorAssetType& kind )
+    void EditorWorkspaceSubsystem::requestOpenDocumentPanel( const EditorAssetType& type )
     {
-        _openPanelRequestQueue.push( EditorPanelOpenRequest{ string{}, kind } );
+        _openPanelRequestQueue.push( EditorPanelOpenRequest{ string{}, type } );
     }
 
     void EditorWorkspaceSubsystem::requestOpenPanelForDocument( string_view assetPath )
@@ -328,17 +328,17 @@ namespace sw::editor
 
     void EditorWorkspaceSubsystem::requestLoadScene( string_view path )
     {
-        _sceneFileRequestQueue.push( EditorSceneFileRequest{ EditorSceneFileRequestKind::Open, string{ path } } );
+        _sceneFileRequestQueue.push( EditorSceneFileRequest{ EditorSceneFileRequestType::Open, string{ path } } );
     }
 
     void EditorWorkspaceSubsystem::requestSaveSceneAs( string_view absPath )
     {
-        _sceneFileRequestQueue.push( EditorSceneFileRequest{ EditorSceneFileRequestKind::SaveAs, string{ absPath } } );
+        _sceneFileRequestQueue.push( EditorSceneFileRequest{ EditorSceneFileRequestType::SaveAs, string{ absPath } } );
     }
 
     void EditorWorkspaceSubsystem::requestUnsavedSceneChoice( EditorUnsavedChoice choice )
     {
-        _sceneFileRequestQueue.push( EditorSceneFileRequest{ EditorSceneFileRequestKind::UnsavedChoice, string{}, choice } );
+        _sceneFileRequestQueue.push( EditorSceneFileRequest{ EditorSceneFileRequestType::UnsavedChoice, string{}, choice } );
     }
 
     bool EditorWorkspaceSubsystem::takeSceneFileRequests( vector<EditorSceneFileRequest>& outListRequest )

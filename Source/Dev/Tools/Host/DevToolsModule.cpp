@@ -47,16 +47,16 @@ namespace sw
             SW_SUBSYSTEM_NAME( "DevConsole", MemoryTag::EngineMisc );
 
             /** @brief @p pDevTools 는 개발 계층의 칸을 가리킨다 — 호스트 범위를 세울 때 채워지고, 이 서비스는 그 뒤에 선다. */
-            DevConsoleHostSubsystem( DevToolsHostSubsystem* const& pDevTools, const utf8* pGameServiceName, HostKind hostKind )
+            DevConsoleHostSubsystem( DevToolsHostSubsystem* const& pDevTools, const utf8* pGameServiceName, HostType hostType )
                 : _pDevTools{ pDevTools }
                 , _arrDependency{ pGameServiceName }
-                , _hostKind{ hostKind }
+                , _hostType{ hostType }
             {
             }
 
             SubsystemInitResult initializeSubsystem() override
             {
-                _pDevTools->startConsole( _hostKind );
+                _pDevTools->startConsole( _hostType );
                 return SubsystemInitResult::Succeeded;
             }
             void                    shutdownSubsystem() override { _pDevTools->stopConsole(); }
@@ -65,7 +65,7 @@ namespace sw
         private:
             DevToolsHostSubsystem* const& _pDevTools;
             const utf8*                   _arrDependency[1]; ///< 게임 호스트 서비스 이름(프로그램 내내 사는 글)
-            HostKind                      _hostKind;
+            HostType                      _hostType;
         };
 
         /**
@@ -104,15 +104,15 @@ namespace sw
                 DebugKeyActionsSubsystem& debugKeys = engine::getSubsystem<DebugKeyActionsSubsystem>();
                 debugKeys.update( engine::getSubsystem<InputSubsystem>(), deltaTime );
 #if SW_WITH_DYNAMIC_MODULES
-                _moduleReload.pollReloadActions( debugKeys, _hostKind );
+                _moduleReload.pollReloadActions( debugKeys, _hostType );
 #endif
             }
 
 #if SW_WITH_DYNAMIC_MODULES
-            bool initializeModuleReload( uint8 targetMask, HostKind hostKind, const ProgramModule* pProgram, SubsystemCollection& host, ModuleLoaderSubsystem& moduleLibraryHost,
+            bool initializeModuleReload( uint8 targetMask, HostType hostType, const ProgramModule* pProgram, SubsystemCollection& host, ModuleLoaderSubsystem& moduleLibraryHost,
                                          ModuleCatalog& outCatalog, ModuleResolution& outResolution ) override
             {
-                _hostKind = hostKind;
+                _hostType = hostType;
                 return _moduleReload.initialize( targetMask, pProgram, host, moduleLibraryHost, _fileWatch, outCatalog, outResolution );
             }
 
@@ -136,9 +136,9 @@ namespace sw
             void         updateModuleReload() override { _moduleReload.update(); }
 #else
             // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`Module/HotReload/` 를 짓지 않는다) — 루프는 정적 적재기로 링크된 표를 쓴다.
-            bool initializeModuleReload( uint8, HostKind hostKind, const ProgramModule*, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override
+            bool initializeModuleReload( uint8, HostType hostType, const ProgramModule*, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override
             {
-                _hostKind = hostKind;
+                _hostType = hostType;
                 return true;
             }
             unique_ptr<IGameModuleLoader> createGameModuleLoader( IHostLoop& /*loop*/ ) override
@@ -171,7 +171,7 @@ namespace sw
             {
                 // 호스트 서비스 목록은 이름 의존으로만 정렬한다(형식 조회 칸 없이 목록에만 더한다 — `HostLaunch::addHostSubsystem` 과 같은 길).
                 const ScopedMemoryTag memoryScope{ DevConsoleHostSubsystem::kSubsystemMemoryTag };
-                (void)hostSubsystems.add( make_unique<DevConsoleHostSubsystem>( _pDevTools, pGameServiceName, _hostKind ) );
+                (void)hostSubsystems.add( make_unique<DevConsoleHostSubsystem>( _pDevTools, pGameServiceName, _hostType ) );
             }
             unique_ptr<IServerDebugControl> createServerDebugControl( const ServerTickCountDelegate& tickCount ) override { return sw::createServerDebugControl( tickCount ); } // 한정하지 않으면 같은 이름의 이 멤버를 불러 끝없이 돈다
             void                            detach() override
@@ -256,7 +256,7 @@ namespace sw
             MonotonicNanoseconds _start;                                 ///< 이 계층을 만든 시각(호스트 `initialize` 첫 줄 — 시작 시간의 기준)
             MonotonicNanoseconds _mainLoopStart{};                       ///< 메인 루프에 들어간 시각 — 첫 그림까지 걸린 시간의 기준
             uint32               _startupFrameCount = 0;                 ///< 로그로 찍은 첫 프레임 수
-            HostKind             _hostKind          = HostKind::Runtime; ///< 호스트 종류 — `initializeModuleReload` 가 받는다(셸 단축키 · 개발 콘솔보다 먼저 선다)
+            HostType             _hostType          = HostType::Runtime; ///< 호스트 종류 — `initializeModuleReload` 가 받는다(셸 단축키 · 개발 콘솔보다 먼저 선다)
         };
     } // namespace
 

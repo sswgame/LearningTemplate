@@ -42,9 +42,9 @@ namespace sw
             static constexpr float32 kSmoothing      = 0.5f;                     ///< 클라이언트가 받은 위치로 틱마다 다가가는 비율
             static constexpr float32 kSnapDistance   = MathUtil::kCoarseEpsilon; ///< 이 거리 안이면 받은 위치로 붙는다(멈춘 뒤 서버와 같은 값이 되게)
             /** @brief 클라이언트 → 서버: 이동 입력(`NetSimulationSampleInputBody`). */
-            using InputMessage = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::Unreliable, NetSimulationSampleInputBody>, NetRequestLimit::kPerTick>;
+            using InputMessage = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::Unreliable, NetSimulationSampleInputBody>, NetRequestLimit::kPerTick>;
             /** @brief 서버 → 클라이언트: 아바타 목록(`NetSimulationSampleStateBody`). */
-            using StateMessage = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::Unreliable, NetSimulationSampleStateBody>;
+            using StateMessage = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::Unreliable, NetSimulationSampleStateBody>;
             using MessageTable = NetMessageTable<NetMessageRange::kGame, InputMessage, StateMessage>;
 
             /** @brief 아바타 외곽선 색입니다. 복제 객체 id 로 고른다. */

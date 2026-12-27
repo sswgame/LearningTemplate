@@ -97,7 +97,7 @@ SW_TEST_CASE( TextGathererTest, CodeScannerReadsLiteralMacroCalls )
     SW_EXPECT_EQUAL( size_t( 5 ), gatherer.getTexts().size() );
     const sw::GatheredText* pBought = TextGathererTestInternal::tryGetText( gatherer, "Menu.Bought" ); // 메시지는 키만 가리킨다 — 표에 없으면 병합이 오류로 멈춘다
     SW_REQUIRE_NOT_NULL( pBought );
-    SW_EXPECT_TRUE( pBought->_kind == sw::GatheredTextKind::KeyReference );
+    SW_EXPECT_TRUE( pBought->_type == sw::GatheredTextType::KeyReference );
     const sw::GatheredText* pStart = TextGathererTestInternal::tryGetText( gatherer, "Menu.Start" );
     SW_REQUIRE_NOT_NULL( pStart );
     SW_EXPECT_EQUAL( sw::string( "Start Game" ), pStart->_source );
@@ -150,7 +150,7 @@ SW_TEST_CASE( TextGathererTest, EnumeratorDisplayNamesAreGatheredUnderEnumKeys )
 
     const sw::GatheredText* pOk = TextGathererTestInternal::tryGetText( gatherer, "Enum.ProbeStatus.Ok" );
     SW_REQUIRE_NOT_NULL( pOk );
-    SW_EXPECT_TRUE( pOk->_kind == sw::GatheredTextKind::Keyed );
+    SW_EXPECT_TRUE( pOk->_type == sw::GatheredTextType::Keyed );
     SW_EXPECT_EQUAL( sw::string( "Bought it." ), pOk->_source );
     const sw::GatheredText* pTip = TextGathererTestInternal::tryGetText( gatherer, "Enum.ProbeStatus.Ok.Tooltip" );
     SW_REQUIRE_NOT_NULL( pTip );
@@ -277,7 +277,7 @@ SW_TEST_CASE( TextGathererTest, KeyOnlyMacrosGatherReferencesAndNeverWriteSource
     SW_EXPECT_EQUAL( size_t( 3 ), gatherer.getTexts().size() );
     const sw::GatheredText* pKnown = TextGathererTestInternal::tryGetText( gatherer, "EditorTip.Known" );
     SW_REQUIRE_NOT_NULL( pKnown );
-    SW_EXPECT_TRUE( pKnown->_kind == sw::GatheredTextKind::KeyReference );
+    SW_EXPECT_TRUE( pKnown->_type == sw::GatheredTextType::KeyReference );
     SW_EXPECT_TRUE( TextGathererTestInternal::tryGetText( gatherer, "EditorTip.Counted" ) != nullptr );
 
     sw::SourceStringTable table;

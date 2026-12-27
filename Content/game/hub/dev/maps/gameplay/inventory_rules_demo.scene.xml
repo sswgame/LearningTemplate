@@ -36,8 +36,8 @@
 					</InventoryRulesComponent>
 					<QuickSlotComponent _localID="7310146000000000002">
 						<_listDefault>
-							<QuickSlotEntry _kind="Item" _entryID="potion_health" />
-							<QuickSlotEntry _kind="Ability" _entryID="GA_Heal" />
+							<QuickSlotEntry _type="Item" _entryID="potion_health" />
+							<QuickSlotEntry _type="Ability" _entryID="GA_Heal" />
 						</_listDefault>
 					</QuickSlotComponent>
 					<GameMacroComponent _localID="7310146000000000004">
@@ -46,10 +46,10 @@
 							<GameMacro _name="combo" _mode="Sequence" _repeat="1">
 								<_listStep>
 									<GameMacroStep _delay="0.2">
-										<_action _kind="Item" _entryID="potion_health" />
+										<_action _type="Item" _entryID="potion_health" />
 									</GameMacroStep>
 									<GameMacroStep _delay="0.2">
-										<_action _kind="Ability" _entryID="GA_Heal" />
+										<_action _type="Ability" _entryID="GA_Heal" />
 									</GameMacroStep>
 								</_listStep>
 							</GameMacro>

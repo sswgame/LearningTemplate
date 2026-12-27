@@ -148,7 +148,7 @@ namespace sw
 
     /** @brief 동결 구간의 종류입니다(파일 머리말). */
     ENUM()
-    enum class StructuralFreezeKind : uint8
+    enum class StructuralFreezeType : uint8
     {
         Callback,     ///< 날 포인터 목록을 든 채 사용자 콜백을 부르는 자리 — 컴포넌트 해체만 미룬다
         ParallelTick, ///< 컴포넌트 틱 — 구조 변경을 모두 미루고 트랜스폼을 읽기 전용으로 둔다
@@ -162,7 +162,7 @@ namespace sw
     class SW_API ScopedStructuralFreeze
     {
     public:
-        ScopedStructuralFreeze( StructuralChangeBuffer& buffer, StructuralFreezeKind kind );
+        ScopedStructuralFreeze( StructuralChangeBuffer& buffer, StructuralFreezeType type );
         ~ScopedStructuralFreeze();
 
         ScopedStructuralFreeze( const ScopedStructuralFreeze& )            = delete;
@@ -172,7 +172,7 @@ namespace sw
 
     private:
         StructuralChangeBuffer& _buffer;
-        StructuralFreezeKind    _kind;
+        StructuralFreezeType    _type;
     };
 
     /** @class StructuralChangeBuffer @brief 틱 중 규칙(동결 · 지연 큐 · 비우는 순서)입니다. 파일 머리말 참고. */

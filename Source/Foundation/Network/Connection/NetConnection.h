@@ -77,7 +77,7 @@ namespace sw
     enum class NetReliableOrder : uint8
     {
         Independent = 0, ///< 닿는 대로 넘긴다
-        AfterReliable,   ///< 마지막 장벽까지의 신뢰 메시지를 모두 넘긴 뒤에 넘긴다(`NetChannelKind::Unreliable` 만)
+        AfterReliable,   ///< 마지막 장벽까지의 신뢰 메시지를 모두 넘긴 뒤에 넘긴다(`NetChannelType::Unreliable` 만)
         Barrier,         ///< 뒤에 넣는 `AfterReliable` 메시지가 앞지르지 못하는 신뢰 메시지(신뢰 채널만)
     };
 
@@ -96,7 +96,7 @@ namespace sw
         static constexpr int32    kMaxReliablePerPacket      = 64;  ///< 패킷 하나에 싣는 신뢰 메시지 상한(보낸 패킷 기록이 힙을 쓰지 않게 한다).
         static constexpr int32    kMaxNotifiedPerPacket      = 8;   ///< 패킷 하나에 싣는 전달 통지 메시지 상한(넘는 것은 다음 패킷에 싣는다).
         static constexpr int32    kReliableWindow            = 256; ///< 확인되지 않은 신뢰 메시지의 상한. 넘으면 `sendMessage` 가 거절한다(막힘). 2 의 거듭제곱(`KeyedRingBuffer`).
-        static constexpr int32    kReliableBulkWindow        = 128; ///< `NetSendMode::Kind::FailOnFull` 보내기가 쓰는 신뢰 창의 몫. 나머지는 닫는 보내기(`CloseOnFull`)의 것이다 — 큰 상태를 나눠 보내는 쪽이 창을 다 채우면 그 뒤의 작은 메시지 하나가 연결을 닫는다
+        static constexpr int32    kReliableBulkWindow        = 128; ///< `NetSendMode::Type::FailOnFull` 보내기가 쓰는 신뢰 창의 몫. 나머지는 닫는 보내기(`CloseOnFull`)의 것이다 — 큰 상태를 나눠 보내는 쪽이 창을 다 채우면 그 뒤의 작은 메시지 하나가 연결을 닫는다
         static constexpr uint32   kPacketWindow              = 256; ///< 보낸 · 받은 패킷을 기억하는 슬롯 수. 2 의 거듭제곱(`KeyedRingBuffer`).
         static constexpr int32    kPacketHeaderBits          = 16 + 16 + 32;
         static constexpr int32    kFastResendGap             = 3;                                 ///< 이만큼 뒤의 패킷이 확인됐는데 확인이 없으면 잃은 것으로 본다.
@@ -133,7 +133,7 @@ namespace sw
          * @brief 메시지를 채널에 넣습니다. 채널 상한(`getMaxMessageSize`)을 넘으면 오류 로그와 함께 false 를 반환하고,
          *        신뢰 창이 메시지 전체(조각 모두)를 받을 수 없으면 로그 없이 false 를 반환합니다. 둘 다 아무것도 넣지 않으므로 반쪽 메시지가 생기지 않습니다.
          */
-        [[nodiscard]] bool sendMessage( NetChannelKind channel, const uint8* pData, int32 size, NetReliableOrder order = NetReliableOrder::Independent );
+        [[nodiscard]] bool sendMessage( NetChannelType channel, const uint8* pData, int32 size, NetReliableOrder order = NetReliableOrder::Independent );
         /** @brief @p size 바이트 신뢰 메시지(조각 모두)를 지금 신뢰 창이 받을 수 없으면 true 입니다. */
         bool isReliableWindowFull( int32 size ) const;
         /** @brief 같되 나눠 보내는 쪽의 몫(`kReliableBulkWindow`)을 봅니다. */
@@ -146,19 +146,19 @@ namespace sw
         /** @brief 판정이 난 전달 통지를 @p inoutListNotification 뒤에 옮깁니다. 연결 ID 는 -1 로 둡니다(엔드포인트가 채운다). */
         void pollDeliveryNotifications( vector<NetDeliveryNotification>& inoutListNotification );
         /** @brief 채널 하나의 메시지 상한입니다. 신뢰 순서는 `kMaxReliableMessageSize`, 나머지는 `kMaxSingleMessageSize` 입니다. */
-        static int32 getMaxMessageSize( NetChannelKind channel );
+        static int32 getMaxMessageSize( NetChannelType channel );
         /**
          * @brief @p size 가 채널 상한을 넘으면 오류를 남기고 true 입니다. 부른 쪽의 실수(키트 예산 · 상한 상수)라 조용히 버리면 받는 쪽은 영영 모른다.
          * @details 엔드포인트는 잠금을 잡기 전에 이것을 부른다(잠금 안에서 남기면 잎 잠금 규칙에 어긋난다). @p channel 은 `Count` 가 아니어야 한다.
          */
-        [[nodiscard]] static bool reportOversizeMessage( NetChannelKind channel, int32 size );
+        [[nodiscard]] static bool reportOversizeMessage( NetChannelType channel, int32 size );
         /**
          * @brief @p outBuffer 를 비운 뒤 받은 메시지 하나를 꺼내 담습니다(`receiveMessageAppend`). 없으면 false 이고 @p outBuffer 는 비어 있습니다.
          * @details 연결 안의 사본은 지운다. 테스트 · 진단이 쓰고, 키트는 `NetInbound`(`receiveMessageAppend`)로 받는다.
          */
-        [[nodiscard]] bool receiveMessage( NetChannelKind channel, SecretBuffer& outBuffer );
+        [[nodiscard]] bool receiveMessage( NetChannelType channel, SecretBuffer& outBuffer );
         /** @brief 받은 메시지 하나를 꺼내 @p inoutBytes 뒤에 덧붙입니다. 여러 메시지를 아레나 하나에 모을 때 중간 버퍼 복사가 없습니다. 없으면 false 이고 그대로 둡니다. */
-        [[nodiscard]] bool receiveMessageAppend( NetChannelKind channel, SecretBuffer& inoutBytes );
+        [[nodiscard]] bool receiveMessageAppend( NetChannelType channel, SecretBuffer& inoutBytes );
 
         /**
          * @brief 패킷 본문을 씁니다. 헤더(시퀀스, ack, ack 비트), 들어가는 만큼의 메시지, 확인 요청 비트 순서입니다.
@@ -202,7 +202,7 @@ namespace sw
 
             uint16               _arrReliableID[kMaxReliablePerPacket]{};
             uint32               _arrNotifiedTag[kMaxNotifiedPerPacket]{};  ///< 이 패킷에 실은 전달 통지 메시지의 값.
-            uint8                _arrNotifiedKind[kMaxNotifiedPerPacket]{}; ///< 그 메시지의 종류(첫 바이트).
+            uint8                _arrNotifiedType[kMaxNotifiedPerPacket]{}; ///< 그 메시지의 종류(첫 바이트).
             MonotonicNanoseconds _time{};
             int32                _byteCount{ 0 };
             int32                _reliableCount{ 0 };
@@ -232,7 +232,7 @@ namespace sw
             uint8                _bResendNow{ SW_FALSE };                      ///< 실린 패킷을 잃었다. 재전송 간격을 기다리지 않는다.
             uint8                _backoffShift{ 0 };                           ///< 시한으로 다시 실은 횟수(`kMaxResendBackoffShift` 까지) — 시한은 기본 시한 × 2^이 값이다. 빠른 재전송은 늘리지 않는다
             uint8                _bMore{ SW_FALSE };                           ///< 다음 ID가 같은 메시지의 이어지는 조각이다(신뢰 순서만).
-            NetChannelKind       _channel{ NetChannelKind::ReliableOrdered };  ///< 신뢰 순서와 신뢰 순서 없음이 ID와 창을 하나로 공유한다.
+            NetChannelType       _channel{ NetChannelType::ReliableOrdered };  ///< 신뢰 순서와 신뢰 순서 없음이 ID와 창을 하나로 공유한다.
 
             /** @brief 모든 필드를 기본값으로 되돌리되 버퍼 용량은 남깁니다(`KeyedRingBuffer` 가 슬롯을 다시 쓸 때 부른다). */
             void resetForReuse()
@@ -274,7 +274,7 @@ namespace sw
         struct SequencedStream
         {
             uint16 _lastID{ 0 };
-            uint8  _kind{ 0 };
+            uint8  _type{ 0 };
         };
 
         struct ParsedMessage
@@ -282,7 +282,7 @@ namespace sw
             SecretBuffer     _buffer{};
             optional<uint16> _afterReliableID{}; ///< 이 신뢰 ID 앞까지 넘긴 뒤에 넘긴다(비신뢰만)
             uint16           _id{ 0 };
-            NetChannelKind   _channel{ NetChannelKind::Unreliable };
+            NetChannelType   _channel{ NetChannelType::Unreliable };
             uint8            _bMore{ SW_FALSE }; ///< 신뢰 순서에서 다음 ID가 같은 메시지다.
         };
 
@@ -316,7 +316,7 @@ namespace sw
             uint16               _sequence{ 0 }; ///< 이 패킷의 번호 — 비신뢰 · 순서만 메시지의 흐름 id 가 (번호, 패킷 안 자리)다
 
             /** @brief 메시지 하나를 "더 있다" 1비트와 함께 씁니다. 예산이나 메시지 수 상한을 넘으면 쓰지 않고 false 를 반환합니다. */
-            [[nodiscard]] bool tryWriteMessage( NetChannelKind channel, uint16 messageID, const SecretBuffer& buffer, bool bMore, optional<uint16> afterReliableID = {} );
+            [[nodiscard]] bool tryWriteMessage( NetChannelType channel, uint16 messageID, const SecretBuffer& buffer, bool bMore, optional<uint16> afterReliableID = {} );
         };
 
         /** @brief 비신뢰 줄의 나이를 셉니다. 처음 만난 메시지는 지금으로 적고, @p maxAge 를 넘게 기다린 것은 버립니다. 상한 없는 값은 없다(엔드포인트가 0 이하를 거절한다). */
@@ -325,8 +325,8 @@ namespace sw
         void writeReliableMessages( PacketBody& body );
         /** @brief 순서만 메시지를 종류마다 가장 새 것 하나씩 싣습니다. 못 실은 것은 다음 패킷으로 남깁니다. */
         void writeSequencedMessages( PacketBody& body );
-        /** @brief 순서만 채널 흐름 목록에서 @p kind 의 흐름을 찾고, 없으면 번호 0 으로 더합니다. */
-        static SequencedStream& getOrCreateSequencedStream( vector<SequencedStream>& listStream, uint8 kind );
+        /** @brief 순서만 채널 흐름 목록에서 @p type 의 흐름을 찾고, 없으면 번호 0 으로 더합니다. */
+        static SequencedStream& getOrCreateSequencedStream( vector<SequencedStream>& listStream, uint8 type );
         /** @brief 비신뢰 메시지를 들어가는 만큼 싣습니다. 못 실은 것은 다음 패킷으로 남깁니다. */
         void writeUnreliableMessages( PacketBody& body );
 
@@ -341,7 +341,7 @@ namespace sw
          * @brief 메시지 하나의 흐름 사건을 남깁니다(`NetFlowLog`). 흐름 신원(`setFlowIdentity`)이 없으면 아무것도 하지 않습니다.
          * @param wireIndex 양쪽이 같게 아는 메시지 번호 — 신뢰 순서는 넣은 · 꺼낸 순번, 신뢰 순서 없음은 신뢰 ID, 비신뢰 · 순서만은 (패킷 번호 << 8 | 자리)
          */
-        void recordFlow( NetChannelKind channel, uint64 wireIndex, const uint8* pData, size_t size, NetFlowDirection direction ) const;
+        void recordFlow( NetChannelType channel, uint64 wireIndex, const uint8* pData, size_t size, NetFlowDirection direction ) const;
 
         /** @brief 기다리던 신뢰 메시지를 모두 넘긴 비신뢰 메시지를 온 순서대로 받은 큐에 넣습니다. */
         void releaseHeldUnreliable();
@@ -359,11 +359,11 @@ namespace sw
         uint32   computeAckBits( uint16 ack ) const;
         Duration computeResendDelay() const;
         /** @brief 신뢰 메시지를 보낼 큐에 넣습니다(신뢰 순서는 조각으로 나눠 넣습니다). 창이 조각 모두를 받을 수 없으면 아무것도 넣지 않고 false 를 반환합니다. */
-        bool queueReliable( NetChannelKind channel, const uint8* pData, int32 size );
+        bool queueReliable( NetChannelType channel, const uint8* pData, int32 size );
         /** @brief 순서가 온 신뢰 조각 하나를 넘기거나(조각이 하나뿐인 경우) 모읍니다(마지막 조각에서 한 메시지로 넘깁니다). */
         void deliverReliable( IncomingReliable& incoming );
         /** @brief 받은 메시지를 채널 큐에 넣습니다. 큐가 `kMaxPendingReceiveBytes` 를 넘게 되면 비신뢰는 오래된 것을 버리고, 신뢰는 넣지 않고 `_bReceiveOverflowed` 를 세운다. @p buffer 는 빈다. */
-        void pushIncoming( NetChannelKind channel, SecretBuffer& buffer );
+        void pushIncoming( NetChannelType channel, SecretBuffer& buffer );
         /** @brief 채널 큐의 맨 앞 메시지를 빼고 바이트 수를 줄입니다. 큐가 비어 있지 않아야 한다. */
         void popIncoming( IncomingQueue& queue );
 
@@ -372,7 +372,7 @@ namespace sw
         KeyedRingBuffer<ReceivedPacket, NetSequence, kPacketWindow>                            _receivedPackets;
         KeyedRingBuffer<OutgoingReliable, NetSequence, static_cast<uint32>( kReliableWindow )> _outgoingReliable;
         KeyedRingBuffer<IncomingReliable, NetSequence, static_cast<uint32>( kReliableWindow )> _incomingReliable;
-        EnumArray<NetChannelKind, IncomingQueue>                                               _arrIncoming;
+        EnumArray<NetChannelType, IncomingQueue>                                               _arrIncoming;
         vector<SecretBuffer>                                                                   _listOutgoingSequenced; ///< 종류(첫 바이트)마다 가장 새 메시지 하나. 쌓인 순서대로 보관한다.
         deque<QueuedUnreliable>                                                                _listOutgoingUnreliable;
         vector<HeldUnreliable>                                                                 _listHeldUnreliable;       ///< 앞선 신뢰 메시지를 기다리는 받은 비신뢰(온 순서)

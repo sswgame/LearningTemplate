@@ -23,17 +23,17 @@ namespace sw
         return nullptr;
     }
 
-    unique_ptr<IOpenGLPlatformContext> IOpenGLPlatformContext::create( [[maybe_unused]] NativeSurfaceKind surfaceKind )
+    unique_ptr<IOpenGLPlatformContext> IOpenGLPlatformContext::create( [[maybe_unused]] NativeSurfaceType surfaceType )
     {
         // 플랫폼을 하나 더 지원하려면 여기 한 줄과 파일 한 쌍이면 된다.
 #if defined( SW_PLATFORM_WINDOWS )
         return make_unique<WGLPlatformContext>();
 #elif defined( SW_PLATFORM_LINUX )
         // 창 시스템이 문맥 API 를 정한다 — X11 은 GLX, Wayland 는 EGL. 다른 쪽으로 대신하지 않는다.
-        if ( surfaceKind == NativeSurfaceKind::X11 )
+        if ( surfaceType == NativeSurfaceType::X11 )
             return make_unique<GLXPlatformContext>();
     #if defined( SW_WITH_WAYLAND )
-        if ( surfaceKind == NativeSurfaceKind::Wayland )
+        if ( surfaceType == NativeSurfaceType::Wayland )
             return make_unique<EGLPlatformContext>();
     #endif
         SW_LOG_ERROR_ID( "OpenGL.OpenGLLinuxNeedsX112", "OpenGL on Linux needs an X11 window (GLX) or, in a build with SW_ENABLE_WAYLAND, a Wayland window (EGL)" );

@@ -23,18 +23,18 @@ namespace sw
             /** @brief 대상이 "<옵션> (<경로>)" 인 오류입니다. */
             static Error makeFileError( const utf8* pMessage, const utf8* pProvidersOption, const AbsolutePath& providersFile )
             {
-                Error error{ ErrorKind::InvalidArgument, pMessage, pProvidersOption };
+                Error error{ ErrorType::InvalidArgument, pMessage, pProvidersOption };
                 error.appendDetail( " (" ).appendDetail( providersFile.str() ).appendDetail( ")" );
                 return error;
             }
         };
     } // namespace
 
-    expected<void> OnlineProviderFile::validateKindOnly( const OnlineProviderEntry& entry )
+    expected<void> OnlineProviderFile::validateTypeOnly( const OnlineProviderEntry& entry )
     {
         if ( entry._listSetting.empty() )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "the development provider kind takes no keys besides 'kind'", entry._kind } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "the development provider kind takes no keys besides 'kind'", entry._type } );
     }
 
     expected<vector<OnlineProviderEntry>> OnlineProviderFile::readEntries( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const utf8* pProvidersOption,
@@ -45,7 +45,7 @@ namespace sw
         {
             if ( trustFile.has_value() == false )
                 return vector<OnlineProviderEntry>{};
-            Error error{ ErrorKind::InvalidArgument, "the trust file option is set but the providers file option is not", pTrustOption };
+            Error error{ ErrorType::InvalidArgument, "the trust file option is set but the providers file option is not", pTrustOption };
             error.appendDetail( " without " ).appendDetail( pProvidersOption );
             return unexpected( error );
         }

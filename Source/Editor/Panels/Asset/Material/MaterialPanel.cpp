@@ -65,9 +65,9 @@ namespace sw::editor
         static bool drawFloatProperty( const utf8* pLabel, EditorWidgetID widgetID, MaterialProperty& prop, uint32 count )
         {
             float32 arrValue[4]{};
-            if ( MaterialPreviewInputs::parseValue( prop._value, count, prop._type == MaterialPropertyKind::Color, arrValue ) == false )
+            if ( MaterialPreviewInputs::parseValue( prop._value, count, prop._type == MaterialPropertyType::Color, arrValue ) == false )
                 return drawUnreadableValue( pLabel, prop );
-            const bool bRange   = prop._type == MaterialPropertyKind::Range && prop._min < prop._max;
+            const bool bRange   = prop._type == MaterialPropertyType::Range && prop._min < prop._max;
             const bool bChanged = EditorWidgets::drawFloatsRow( pLabel, widgetID, arrValue, count, count == 4, bRange ? prop._min : 0.0f, bRange ? prop._max : 0.0f );
             if ( bChanged )
                 MaterialViewModel::writeFloats( prop._value, arrValue, count );
@@ -91,38 +91,38 @@ namespace sw::editor
 
             switch ( prop._type )
             {
-                case MaterialPropertyKind::Bool:
+                case MaterialPropertyType::Bool:
                 {
                     bool bValue{ false };
                     if ( StringUtil::tryParseBool( prop._value, bValue ) == false )
                         return drawUnreadableValue( pLabel, prop );
                     EditorWidgets::drawPropertyRowLabel( pLabel );
-                    if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, pID, &bValue } ) )
+                    if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, pID, &bValue } ) )
                     {
                         prop._value = bValue ? "true" : "false";
                         return true;
                     }
                     return false;
                 }
-                case MaterialPropertyKind::Float:
-                case MaterialPropertyKind::Range:
+                case MaterialPropertyType::Float:
+                case MaterialPropertyType::Range:
                 {
                     return drawFloatProperty( pLabel, widgetID, prop, 1 );
                 }
-                case MaterialPropertyKind::Float2:
+                case MaterialPropertyType::Float2:
                 {
                     return drawFloatProperty( pLabel, widgetID, prop, 2 );
                 }
-                case MaterialPropertyKind::Float3:
+                case MaterialPropertyType::Float3:
                 {
                     return drawFloatProperty( pLabel, widgetID, prop, 3 );
                 }
-                case MaterialPropertyKind::Color:
-                case MaterialPropertyKind::Float4:
+                case MaterialPropertyType::Color:
+                case MaterialPropertyType::Float4:
                 {
                     return drawFloatProperty( pLabel, widgetID, prop, 4 ); // 넷짜리는 색 칸으로 고친다
                 }
-                case MaterialPropertyKind::Int:
+                case MaterialPropertyType::Int:
                 {
                     int32 iValue{ 0 };
                     if ( StringUtil::parseInt( prop._value, iValue ) == false )
@@ -133,7 +133,7 @@ namespace sw::editor
                         prop._value = to_string( iValue );
                     return bChanged;
                 }
-                case MaterialPropertyKind::Enum:
+                case MaterialPropertyType::Enum:
                 {
                     int32 selected{ 0 };
                     if ( StringUtil::parseInt( prop._value, selected ) == false )
@@ -159,10 +159,10 @@ namespace sw::editor
                     }
                     return bChanged;
                 }
-                case MaterialPropertyKind::Texture2D:
-                case MaterialPropertyKind::TextureCube:
-                case MaterialPropertyKind::Texture3D:
-                case MaterialPropertyKind::Texture2DArray:
+                case MaterialPropertyType::Texture2D:
+                case MaterialPropertyType::TextureCube:
+                case MaterialPropertyType::Texture3D:
+                case MaterialPropertyType::Texture2DArray:
                 {
                     // 텍스처는 값 글이 아니라 에셋 칸 하나다 — 파일의 칸(`MaterialPropertyParams::_assetPath`)이 쿠킹본만 받아 원본 이미지를 놓으면 그 쿠킹본을 적는다.
                     string path = prop._assetPath;
@@ -285,10 +285,10 @@ namespace sw::editor
 
         // 문서 경로는 위의 문서 고르기 칸이 보인다 — 같은 경로를 한 줄 더 쓰지 않는다.
         // 글 단추 셋(다시 읽기 · 저장 · 선택에 적용)은 아이콘 단추 + 툴팁으로 줄인다(언리얼 머티리얼 에디터 툴바 · Godot 인스펙터 머리 줄과 같은 모양).
-        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "material", SW_LOCKEY( "EditorMaterial", "ReloadTip" ), EditorButtonKind::Icon );
-        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "material", SW_LOCKEY( "EditorMaterial", "SaveTip" ), EditorButtonKind::Icon );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "material", SW_LOCKEY( "EditorMaterial", "ReloadTip" ), EditorButtonType::Icon );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "material", SW_LOCKEY( "EditorMaterial", "SaveTip" ), EditorButtonType::Icon );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##materialApply", false, SW_EDITOR_ICON( "Check" ), SW_LOCKEY( "EditorMaterial", "ApplyToSelectionTip" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##materialApply", false, SW_EDITOR_ICON( "Check" ), SW_LOCKEY( "EditorMaterial", "ApplyToSelectionTip" ) } ) )
             applyLivePreview();
         drawPreview();
         // 렌더러가 그리는 미리보기 씬의 구 — 메인 뷰포트의 선택 오브젝트를 빌리지 않는다.
@@ -352,7 +352,7 @@ namespace sw::editor
             // 기본값과 다른 행만 되돌리기 단추를 둔다 — 인스펙터와 같은 공용 단추라 모양 · 툴팁이 같다.
             if ( bModified )
             {
-                const bool bResetPressed   = EditorWidgets::drawButton( { EditorButtonKind::Small, "##reset", false, SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) } );
+                const bool bResetPressed   = EditorWidgets::drawButton( { EditorButtonType::Small, "##reset", false, SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) } );
                 const bool bResetRequested = bResetPressed || bResetByWheel;
                 if ( bResetRequested && _model.resetProperty( hashed_string( pProp->_name.c_str() ) ) )
                 {

@@ -218,7 +218,7 @@ namespace sw
         customer._patience = pType->_patience;
         _listCustomer.push_back( customer );
         ++_today._arrivals;
-        _eventBuffer.push( RestaurantEvent{ typeID, 0, customer._id, RestaurantEvent::Kind::CustomerArrived } );
+        _eventBuffer.push( RestaurantEvent{ typeID, 0, customer._id, RestaurantEvent::Type::CustomerArrived } );
         return customer._id;
     }
 
@@ -267,7 +267,7 @@ namespace sw
         for ( const IngredientSpoilage& spoilage : _listSpoilageScratch )
         {
             _pendingSpoilageCost += spoilage._cost;
-            _eventBuffer.push( RestaurantEvent{ spoilage._itemID, spoilage._count, nullopt, RestaurantEvent::Kind::IngredientSpoiled } );
+            _eventBuffer.push( RestaurantEvent{ spoilage._itemID, spoilage._count, nullopt, RestaurantEvent::Type::IngredientSpoiled } );
         }
         _market.advanceDay();
         rollMarketPrices();
@@ -537,7 +537,7 @@ namespace sw
                 continue;
             order._bReady      = SW_TRUE;
             cook._taskCustomer = RestaurantCustomer::kNoCustomer;
-            _eventBuffer.push( RestaurantEvent{ order._dishID, order._quality, order._customerID, RestaurantEvent::Kind::DishCooked } );
+            _eventBuffer.push( RestaurantEvent{ order._dishID, order._quality, order._customerID, RestaurantEvent::Type::DishCooked } );
             addXP( cook, _settings._cookXP );
             order._cook = constant::invalid_index::kInt32;
         }
@@ -765,7 +765,7 @@ namespace sw
         order._station    = pRecipe->_station;
         order._customerID = customer._id;
         _listOrder.push_back( order );
-        _eventBuffer.push( RestaurantEvent{ pDish->_id, customer._price, customer._id, RestaurantEvent::Kind::OrderPlaced } );
+        _eventBuffer.push( RestaurantEvent{ pDish->_id, customer._price, customer._id, RestaurantEvent::Type::OrderPlaced } );
         return true;
     }
 
@@ -788,7 +788,7 @@ namespace sw
         const int32 reputationDelta = MathUtil::roundToInt<int32>( ( satisfaction * 2.0f - 1.0f ) * static_cast<float32>( _settings._reputationPerServe ) );
         if ( reputationDelta != 0 )
             (void)_pReputation->changeValue( _settings._reputationFaction, reputationDelta );
-        _eventBuffer.push( RestaurantEvent{ customer._dishID, customer._price + tip, customer._id, RestaurantEvent::Kind::CustomerPaid } );
+        _eventBuffer.push( RestaurantEvent{ customer._dishID, customer._price + tip, customer._id, RestaurantEvent::Type::CustomerPaid } );
     }
 
     void RestaurantSimulation::leaveCustomer( RestaurantCustomer& customer, bool bWalkout )
@@ -816,7 +816,7 @@ namespace sw
         }
         customer._state = CustomerState::Left;
         customer._seat  = constant::invalid_index::kInt32;
-        _eventBuffer.push( RestaurantEvent{ customer._typeID, bWalkout ? 1 : 0, customer._id, RestaurantEvent::Kind::CustomerLeft } );
+        _eventBuffer.push( RestaurantEvent{ customer._typeID, bWalkout ? 1 : 0, customer._id, RestaurantEvent::Type::CustomerLeft } );
     }
 
     void RestaurantSimulation::pushSatisfaction( float32 satisfaction )
@@ -830,7 +830,7 @@ namespace sw
         if ( _pStaffCurve == nullptr || amount <= 0 )
             return;
         if ( staff._level.addXP( *_pStaffCurve, amount ) > 0 )
-            _eventBuffer.push( RestaurantEvent{ staff._name, staff._level.getLevel(), nullopt, RestaurantEvent::Kind::StaffLevelUp } );
+            _eventBuffer.push( RestaurantEvent{ staff._name, staff._level.getLevel(), nullopt, RestaurantEvent::Type::StaffLevelUp } );
     }
 
     void RestaurantSimulation::rollMarketPrices()

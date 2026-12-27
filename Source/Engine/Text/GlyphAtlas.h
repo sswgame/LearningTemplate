@@ -77,8 +77,8 @@ namespace sw
     public:
         static constexpr uint32 kPadding = 1; ///< 글리프 사이 빈 텍셀(쌍선형 표본이 이웃을 읽지 않게)
 
-        /** @brief @p kind 의 거리장을 @p layout 모양의 페이지에 담습니다. 모양이 범위 밖이면 멈춘다(카탈로그 검사가 먼저 막는다). */
-        GlyphAtlas( GlyphFieldKind kind, const GlyphAtlasLayout& layout );
+        /** @brief @p type 의 거리장을 @p layout 모양의 페이지에 담습니다. 모양이 범위 밖이면 멈춘다(카탈로그 검사가 먼저 막는다). */
+        GlyphAtlas( GlyphFieldType type, const GlyphAtlasLayout& layout );
 
         /**
          * @brief @p width × @p height 영역을 잡습니다(여백은 이쪽이 더합니다). 지금 페이지들에 자리가 없으면 페이지를 늘립니다.
@@ -106,9 +106,9 @@ namespace sw
         void requestFullUpload() { _bFullUploadRequested.store( true, std::memory_order_release ); }
 
         /** @brief 이 아틀라스가 담는 거리장 종류입니다. */
-        GlyphFieldKind getFieldKind() const { return _kind; }
+        GlyphFieldType getFieldType() const { return _type; }
         /** @brief 텍셀당 바이트입니다(SDF 1, MSDF 4). */
-        uint32 getBytesPerTexel() const { return getFieldBytesPerTexel( _kind ); }
+        uint32 getBytesPerTexel() const { return getFieldBytesPerTexel( _type ); }
         /** @brief 페이지 한 변(텍셀)입니다. 글리프 UV 는 이 값으로 나눈다. */
         uint32 getPageSize() const { return _layout._pageSize; }
         /** @brief 지금 페이지 수입니다. */
@@ -143,7 +143,7 @@ namespace sw
     private:
         vector<Page>     _listPage;
         GlyphAtlasLayout _layout;
-        GlyphFieldKind   _kind;
+        GlyphFieldType   _type;
         uint32           _generation;
         uint64           _uploadSequence;       ///< 마지막으로 낸 묶음 번호입니다(0 = 아직 없음).
         atomic<bool>     _bFullUploadRequested; ///< 렌더러 거울이 묶음을 놓쳤다(`requestFullUpload`)

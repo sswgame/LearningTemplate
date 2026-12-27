@@ -63,13 +63,13 @@ namespace sw::editor
 
     void BugReportPanel::drawRowActions( const BugReportRow& row )
     {
-        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_EDITOR_ICON( "FolderOpen" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_EDITOR_ICON( "FolderOpen" ) } ) )
             BugReportViewModel::showInFileExplorer( row._folder );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "ShowInExplorer" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_EDITOR_ICON( "Copy" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_EDITOR_ICON( "Copy" ) } ) )
             ImGui::SetClipboardText( row._folder.c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "CopyPath" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EditorBugReport", "GoTo" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EditorBugReport", "GoTo" ) ) ) )
             BugReportViewModel::goTo( row._folder );
     }
 
@@ -80,14 +80,14 @@ namespace sw::editor
         (void)EditorWidgets::drawTextFieldMultiline( "##bugreport_note", _note, 3, SW_LOCKEY( "EditorBugReport", "NoteHint" ) );
         EditorAutomationTags::record( "bugReport.note" );
 
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "CollectNow" ), "Collect Now" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "CollectNow" ), "Collect Now" ) } ) )
         {
             if ( _viewModel.captureNow( _note ) ) // 결과는 알림으로 알린다
                 _note.clear();                    // 모은 메모는 info.txt 에 남았다
         }
         EditorAutomationTags::record( "bugReport.capture" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "Capture" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ) } ) )
             _viewModel.requestRefresh();
 
         ImGui::Separator();

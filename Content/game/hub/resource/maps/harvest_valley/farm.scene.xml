@@ -1185,7 +1185,7 @@
 					                 _bActive="true"
 					                 _gameMode="35"
 					                 _heightOffset="0"
-					                 _kind="Farmer" />
+					                 _type="Farmer" />
 					<PawnComponent _localID="11149290121538025405" _componentName="PawnComponent"
 					               _bActive="true"
 					               _moveAction="Move"
@@ -1262,7 +1262,7 @@
 					                 _bActive="true"
 					                 _gameMode="35"
 					                 _heightOffset="0.1"
-					                 _kind="Target" />
+					                 _type="Target" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1438,7 +1438,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000041" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Forage" _spotID="bush" />
+					                   _bActive="true" _type="Forage" _spotID="bush" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1460,7 +1460,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000042" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Forage" _spotID="woods" />
+					                   _bActive="true" _type="Forage" _spotID="woods" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1481,7 +1481,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000043" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Fishing" _spotID="pond" />
+					                   _bActive="true" _type="Fishing" _spotID="pond" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1503,7 +1503,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000044" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Mine" _spotID="mine" _requiredFlag="harvestBridgeRepaired" />
+					                   _bActive="true" _type="Mine" _spotID="mine" _requiredFlag="harvestBridgeRepaired" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1525,7 +1525,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000045" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Machine" _spotID="furnace" />
+					                   _bActive="true" _type="Machine" _spotID="furnace" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1547,7 +1547,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000046" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Machine" _spotID="preserves" />
+					                   _bActive="true" _type="Machine" _spotID="preserves" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1569,7 +1569,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000047" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Machine" _spotID="mayonnaise_machine" />
+					                   _bActive="true" _type="Machine" _spotID="mayonnaise_machine" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1590,7 +1590,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000048" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Animal" _spotID="chicken" />
+					                   _bActive="true" _type="Animal" _spotID="chicken" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1611,7 +1611,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000049" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Animal" _spotID="cow" />
+					                   _bActive="true" _type="Animal" _spotID="cow" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1633,7 +1633,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000050" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Project" _spotID="bridge" />
+					                   _bActive="true" _type="Project" _spotID="bridge" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1655,7 +1655,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000051" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Stall" _spotID="hay" />
+					                   _bActive="true" _type="Stall" _spotID="hay" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1677,7 +1677,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000052" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Stall" _spotID="bouquet" />
+					                   _bActive="true" _type="Stall" _spotID="bouquet" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1699,7 +1699,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000053" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Stall" _spotID="ring" />
+					                   _bActive="true" _type="Stall" _spotID="ring" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1721,7 +1721,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000054" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Kitchen" _spotID="kitchen" />
+					                   _bActive="true" _type="Kitchen" _spotID="kitchen" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1743,7 +1743,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000055" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Project" _spotID="watering_can_upgrade" />
+					                   _bActive="true" _type="Project" _spotID="watering_can_upgrade" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1765,7 +1765,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000056" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Project" _spotID="pickaxe_upgrade" />
+					                   _bActive="true" _type="Project" _spotID="pickaxe_upgrade" />
 				</_listComponent>
 			</GameObject>
 		</node>

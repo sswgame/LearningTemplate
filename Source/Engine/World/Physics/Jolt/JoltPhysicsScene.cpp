@@ -1853,7 +1853,7 @@ namespace sw
     }
 
     void JoltPhysicsScene::recordContact( const JPH::Body& bodyA, const JPH::Body& bodyB, const JPH::ContactManifold& manifold, JPH::ContactSettings& ioSettings,
-                                          uint8 kind )
+                                          uint8 type )
     {
         // 겹침 응답 쌍(두 프로필 중 약한 쪽이 Overlap)은 밀어내지 않고 겹침만 낸다 — 이 쌍의 접촉을 센서로 돌린다(Jolt `ContactSettings::mIsSensor`).
         // 잡 스레드가 읽는다 — 응답 표는 step 사이(`setLayerCollision`)에만 바뀐다. 추가 · 유지 모두 매번 정해야 한다(설정은 접촉마다 새로 온다).
@@ -1883,7 +1883,7 @@ namespace sw
             ioSettings.mRelativeLinearSurfaceVelocity = JoltUtil::toJolt( velocityB - velocityA );
         }
         // 유지 값은 유지를 내는 쌍만 쓴다 — 나머지는 충격량 어림과 전역 잠금을 건너뛴다(감사 S-1). 추적기는 step 사이에만 쓰여 잡 스레드가 함께 읽어도 된다.
-        if ( kind == 1 && _contactTracker.isStayReported( handleA, handleB ) == false )
+        if ( type == 1 && _contactTracker.isStayReported( handleA, handleB ) == false )
             return;
 
         ContactReport report;
@@ -1899,7 +1899,7 @@ namespace sw
         report._normal              = JoltUtil::toEngine( manifold.mWorldSpaceNormal );
         report._subShapeA           = manifold.mSubShapeID1.GetValue();
         report._subShapeB           = manifold.mSubShapeID2.GetValue();
-        report._kind                = kind;
+        report._type                = type;
         const bool bSolidPair       = bodyA.IsSensor() == false && bodyB.IsSensor() == false;
         if ( bSolidPair && bOverlapPair == false )
         {
@@ -1923,7 +1923,7 @@ namespace sw
         report._bodyB._body = findHandle( subShapePair.GetBody2ID() );
         report._subShapeA   = subShapePair.GetSubShapeID1().GetValue();
         report._subShapeB   = subShapePair.GetSubShapeID2().GetValue();
-        report._kind        = 2;
+        report._type        = 2;
         ScopedLock<mutex> lock{ _reportMutex };
         _listContactReport.push_back( report );
     }
@@ -1938,7 +1938,7 @@ namespace sw
             return lhs._subShapeA < rhs._subShapeA;
         if ( lhs._subShapeB != rhs._subShapeB )
             return lhs._subShapeB < rhs._subShapeB;
-        return lhs._kind < rhs._kind;
+        return lhs._type < rhs._type;
     }
 
     void JoltPhysicsScene::flushContactReports()
@@ -1953,7 +1953,7 @@ namespace sw
                 continue;
             if ( isContactStepped( report._bodyA._body, report._bodyB._body ) == false )
                 continue; // 서 있는 쌍은 접촉 캐시째 되돌린다 — 추적기도 모른다
-            switch ( report._kind )
+            switch ( report._type )
             {
                 case 0:
                 {

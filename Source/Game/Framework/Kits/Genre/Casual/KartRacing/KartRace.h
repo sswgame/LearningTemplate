@@ -284,9 +284,9 @@ namespace sw
         }
     };
 
-    /** @brief `KartRaceEvent` 의 종류입니다(`KartRaceEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `KartRaceEvent` 의 종류입니다(`KartRaceEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class KartRaceEventKind : uint8
+    enum class KartRaceEventType : uint8
     {
         RaceStarted = 0,
         CheckpointMissed, ///< 결승선을 지났지만 체크포인트가 모자라다. `_value` 는 지난 수이다
@@ -312,13 +312,13 @@ namespace sw
     /** @brief 경기에서 일어난 일을 알리는 이벤트입니다. */
     struct KartRaceEvent
     {
-        using Kind = KartRaceEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `KartRaceEventKind` 이다
+        using Type = KartRaceEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `KartRaceEventType` 이다
         hashed_string   _itemID{};
         float32         _time{ 0.0f };
         optional<int32> _racer{};
         optional<int32> _other{};
         int32           _value{ 0 };
-        Kind            _kind{ Kind::RaceStarted };
+        Type            _type{ Type::RaceStarted };
     };
 
     class KartProjectileQuery;
@@ -467,7 +467,7 @@ namespace sw
         /** @brief 진행 방향 앞 가까이에 다른 차가 있는 시간을 쌓아 다 차면 부스트를 줍니다. */
         void updateSlipstream( StepSeconds step );
         void resolveRaceEnd();
-        void pushEvent( KartRaceEvent::Kind kind, optional<int32> racer, optional<int32> other, int32 value, float32 time );
+        void pushEvent( KartRaceEvent::Type type, optional<int32> racer, optional<int32> other, int32 value, float32 time );
 
     private:
         /// 차마다 Runtime 형식(KinematicVehicleMotor · KartAIDriver)과 트랙에 묶인 검사(체크포인트 수)를 가져 손 본문이 싣는다. 차 수는 설정이 정한다(expect).

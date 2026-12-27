@@ -66,7 +66,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY()
         hashed_string _area{};
         PROPERTY( Required, Units = m )
@@ -130,7 +130,7 @@ namespace sw
         PROPERTY()
         hashed_string _place{};
         PROPERTY()
-        hashed_string _objectKind{}; ///< `UseObject` 가 쓰는 스마트 오브젝트 종류
+        hashed_string _objectType{}; ///< `UseObject` 가 쓰는 스마트 오브젝트 종류
         PROPERTY()
         hashed_string _appointment{}; ///< `Meet` 가 쓰는 약속. 시간과 장소는 약속의 것을 쓴다
         PROPERTY()
@@ -246,7 +246,7 @@ namespace sw
      *     <Schedules>
      *       <Calendar days="Mon,Tue,Wed,Thu,Fri,Sat,Sun" seasons="Spring,Summer,Fall,Winter" weathers="sunny,rain"/>
      *       <Place id="store" area="town" position="20 0 4" radius="2"/>
-     *       <Spot id="bench_a" kind="Bench" area="park" position="30 0 10" capacity="1"/>
+     *       <Spot id="bench_a" type="Bench" area="park" position="30 0 10" capacity="1"/>
      *       <Interrupt id="Talk" priority="10" timeout="30"/>
      *       <Appointment id="lunch" place="saloon" start="12:00" end="13:00" wait="30" priority="50" days="Fri"/>
      *       <Archetype id="villager"><Routine id="base"><Block start="0:00" end="7:00" activity="Sleep"/></Routine></Archetype>

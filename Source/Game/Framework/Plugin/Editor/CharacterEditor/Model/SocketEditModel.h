@@ -46,9 +46,9 @@ namespace sw::editor
         explicit SocketEditModel( CommandStack& stack, InteractionDelegate readInteraction = {} );
 
         /** @brief 소켓 종류 표를 정합니다. 종류를 고르거나 검증할 때 이 표를 봅니다. 비어 있으면 종류 검증을 하지 않습니다. */
-        void setKindTable( const SocketKindTable& kinds )
+        void setTypeTable( const SocketTypeTable& types )
         {
-            _kinds       = kinds;
+            _types       = types;
             _bIssueFresh = SW_FALSE;
         }
         /** @brief 부모로 쓸 수 있는 본 이름을 정합니다. 비어 있으면 부모 이름을 검증하지 않습니다. 가상 본은 따로 인정합니다. */
@@ -60,7 +60,7 @@ namespace sw::editor
         void setMirrorRules( const MirrorNameRules& rules ) { _mirrorRules = rules; }
         void setMirrorAxis( CoordinateAxis axis ) { _mirrorAxis = axis; }
 
-        const SocketKindTable& getKindTable() const { return _kinds; }
+        const SocketTypeTable& getTypeTable() const { return _types; }
         const MirrorNameRules& getMirrorRules() const { return _mirrorRules; }
         CoordinateAxis         getMirrorAxis() const { return _mirrorAxis; }
 
@@ -99,12 +99,12 @@ namespace sw::editor
         // 실패하면 표를 바꾸지 않고 되돌리기 기록도 남기지 않은 채 이유(`Error`)를 돌려줍니다.
         // 위젯 · 기즈모 끌기 한 번은 되돌리기 한 단계입니다(생성자의 읽기 함수가 정한다).
 
-        [[nodiscard]] expected<void> addSocket( const hashed_string& name, const hashed_string& parent, const hashed_string& kind );
+        [[nodiscard]] expected<void> addSocket( const hashed_string& name, const hashed_string& parent, const hashed_string& type );
         [[nodiscard]] expected<void> removeSocket( const hashed_string& name );
         /** @brief 이름을 바꿉니다. 다른 소켓의 후보 목록에 있는 옛 이름도 새 이름으로 바꿉니다. 표 안의 순서는 유지합니다. */
         [[nodiscard]] expected<void> renameSocket( const hashed_string& oldName, const hashed_string& newName );
         [[nodiscard]] expected<void> setParent( const hashed_string& name, const hashed_string& parent );
-        [[nodiscard]] expected<void> setKind( const hashed_string& name, const hashed_string& kind );
+        [[nodiscard]] expected<void> setType( const hashed_string& name, const hashed_string& type );
         [[nodiscard]] expected<void> setTranslation( const hashed_string& name, const float3& translation );
         /** @brief 회전을 도(피치 · 요 · 롤, 파일의 `rotation` 과 같은 배치)로 정합니다. */
         [[nodiscard]] expected<void> setRotationDegrees( const hashed_string& name, const float3& degrees );
@@ -145,7 +145,7 @@ namespace sw::editor
         /** @brief 소켓 목록을 통째로 바꿉니다(가상 본은 유지). */
         void replaceSockets( const vector<SocketDef>& listSocket );
         bool isParentAllowed( const hashed_string& parent ) const;
-        bool isKindAllowed( const hashed_string& kind ) const;
+        bool isTypeAllowed( const hashed_string& type ) const;
 
     private:
         using CaptureDelegate = EditorDocumentState<SocketSet>::CaptureDelegate;
@@ -154,7 +154,7 @@ namespace sw::editor
 
     private:
         SocketSet                      _sockets;
-        SocketKindTable                _kinds;
+        SocketTypeTable                _types;
         MirrorNameRules                _mirrorRules;
         vector<hashed_string>          _listBoneName;
         EditorDocumentState<SocketSet> _state; ///< 저장한 글 · 되돌리기

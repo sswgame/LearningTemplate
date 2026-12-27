@@ -1,6 +1,6 @@
 {
     "_name": "Game_Client_TacticsSRPG",
-    "_kind": "Kit",
+    "_type": "Kit",
     "_description": "택틱스 SRPG 키트(클라이언트) — 커서 입력을 디렉터 명령으로 바꾸고 전장을 그린다(뷰 · 입력 · HUD). 규칙 · 디렉터는 Game_TacticsSRPG",
     "_listDependency": [
         {

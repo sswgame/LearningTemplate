@@ -289,12 +289,12 @@ namespace sw
             byteCount                = Xutf8LookupString( static_cast<XIC>( _pInputContext ), pEvent, longText.data(), byteCount, &keySym, &status );
             const bool bLongTextRead = ( status == XLookupChars || status == XLookupBoth ) && byteCount > 0;
             if ( bLongTextRead && _textSink.isBound() )
-                _textSink( WindowTextInputKind::Commit, string_view( longText.data(), static_cast<size_t>( byteCount ) ) );
+                _textSink( WindowTextInputType::Commit, string_view( longText.data(), static_cast<size_t>( byteCount ) ) );
             return;
         }
         const bool bTextRead = ( status == XLookupChars || status == XLookupBoth ) && byteCount > 0;
         if ( bTextRead && _textSink.isBound() )
-            _textSink( WindowTextInputKind::Commit, string_view( arrStack, static_cast<size_t>( byteCount ) ) );
+            _textSink( WindowTextInputType::Commit, string_view( arrStack, static_cast<size_t>( byteCount ) ) );
     }
 
     void X11InputMethod::emitKeySymText( void* pKeyPressEvent )
@@ -309,7 +309,7 @@ namespace sw
         // ASCII 는 로캘과 무관하게 같은 바이트다(제어 문자 포함 - Win32 의 WM_CHAR 처럼 받는 쪽이 고른다). 그 밖의 바이트는 로캘 인코딩이라 키심으로 읽는다.
         if ( byteCount == 1 && CharUtil::isASCII( arrBytes[0] ) )
         {
-            _textSink( WindowTextInputKind::Commit, string_view( arrBytes, 1 ) );
+            _textSink( WindowTextInputType::Commit, string_view( arrBytes, 1 ) );
             return;
         }
         const uint64 sym      = static_cast<uint64>( keySym );
@@ -327,7 +327,7 @@ namespace sw
             return;
         string text;
         StringUtil::appendUTF8( text, codePoint );
-        _textSink( WindowTextInputKind::Commit, text );
+        _textSink( WindowTextInputType::Commit, text );
     }
 
     void X11InputMethod::onFocusChanged( uint64 window, bool bFocused )
@@ -386,7 +386,7 @@ namespace sw
     {
         _composition.applyEdit( firstCharacter, deleteCount, insertedText );
         if ( _textSink.isBound() )
-            _textSink( WindowTextInputKind::Composition, _composition.getText() );
+            _textSink( WindowTextInputType::Composition, _composition.getText() );
     }
 
     void X11InputMethod::onPreeditFinished()
@@ -399,7 +399,7 @@ namespace sw
     {
         _composition.clear();
         if ( _textSink.isBound() )
-            _textSink( WindowTextInputKind::Composition, string_view{} );
+            _textSink( WindowTextInputType::Composition, string_view{} );
     }
 } // namespace sw
 #endif

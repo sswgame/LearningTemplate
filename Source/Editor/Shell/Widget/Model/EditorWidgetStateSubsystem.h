@@ -24,7 +24,7 @@ namespace sw::editor
     /** @brief 그래프 복사 버퍼 — 마지막으로 복사한 노드 조각과 그 애셋 종류입니다(유니티처럼 편집기 프로세스 안에 둔다). */
     struct EditorGraphClipboard
     {
-        string _kind{};
+        string _type{};
         string _text{};
     };
 
@@ -43,7 +43,7 @@ namespace sw::editor
     {
         uint32                        _filteredHintFrame{ 0 };   ///< 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임(0 = 그린 적 없음)
         unordered_map<uint32, uint32> _mapEmptyStateIconFrame{}; ///< ImGui 창 id → 큰 그림을 곁들인 빈 상태 안내(`EditorWidgets::drawEmptyState`)를 그 창에 마지막으로 그린 ImGui 프레임. 빈 패널이 여럿이면 저마다 줄이 있다
-        uint32                        _assetKindIconFrame{ 0 };  ///< 에셋 경로 칸의 아는 종류 아이콘(`EditorWidgets::drawAssetKindIcon`)을 마지막으로 그린 ImGui 프레임(0 = 그린 적 없음)
+        uint32                        _assetTypeIconFrame{ 0 };  ///< 에셋 경로 칸의 아는 종류 아이콘(`EditorWidgets::drawAssetTypeIcon`)을 마지막으로 그린 ImGui 프레임(0 = 그린 적 없음)
         LocalizedFormatCache<string>  _text{};                   ///< 0건 안내 글(검색어가 키)
     };
 

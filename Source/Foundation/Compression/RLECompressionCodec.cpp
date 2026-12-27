@@ -12,9 +12,9 @@ namespace sw
         constexpr size_t kMaxLiteralLength = 128;
     } // namespace
 
-    CompressionCodecKind NullCompressionCodec::getCodecType() const
+    CompressionCodecType NullCompressionCodec::getCodecType() const
     {
-        return CompressionCodecKind::None;
+        return CompressionCodecType::None;
     }
 
     const utf8* NullCompressionCodec::getCodecName() const
@@ -61,9 +61,9 @@ namespace sw
         return true;
     }
 
-    CompressionCodecKind RLECompressionCodec::getCodecType() const
+    CompressionCodecType RLECompressionCodec::getCodecType() const
     {
-        return CompressionCodecKind::RLE;
+        return CompressionCodecType::RLE;
     }
 
     const utf8* RLECompressionCodec::getCodecName() const

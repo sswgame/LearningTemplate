@@ -103,9 +103,9 @@ namespace sw::editor
         }
         for ( const EditorGizmoCommand& command : listCommand )
         {
-            switch ( command._kind )
+            switch ( command._type )
             {
-                case EditorDragCommandKind::Capture:
+                case EditorDragCommandType::Capture:
                 {
                     endDrag(); // 앞 드래그의 스냅샷을 새 대상에 커밋하지 않는다
                     _pTarget                    = &selection;
@@ -120,14 +120,14 @@ namespace sw::editor
                     }
                     break;
                 }
-                case EditorDragCommandKind::Drag:
+                case EditorDragCommandType::Drag:
                 {
                     _bDragged = SW_TRUE;
                     openStackInteraction();
                     applyWorlds( command );
                     break;
                 }
-                case EditorDragCommandKind::End:
+                case EditorDragCommandType::End:
                 {
                     endDrag();
                     break;
@@ -218,7 +218,7 @@ namespace sw::editor
         }
         if ( _bTracking == false && bPressed )
         {
-            outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandKind::Capture, { target }, false } );
+            outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandType::Capture, { target }, false } );
             _bCaptured = true;
         }
         _tracked = target._object;
@@ -231,7 +231,7 @@ namespace sw::editor
     void EditorGizmoDragTracker::captureGroup( const vector<EditorGizmoTarget>& listTarget, vector<EditorGizmoCommand>& outListCommand )
     {
         end( outListCommand );
-        outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandKind::Capture, listTarget, false } );
+        outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandType::Capture, listTarget, false } );
         _bCaptured = true;
         _tracked   = GameObjectHandle{};
     }
@@ -250,11 +250,11 @@ namespace sw::editor
         {
             // 클릭 없이 시작된 드래그(잡기가 없다)는 Model 에 스냅샷이 없어 끝에서 기록하지 않는다.
             _bTracking = true;
-            outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandKind::Drag, std::move( listMovedWorld ), bSurfaceSnap } );
+            outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandType::Drag, std::move( listMovedWorld ), bSurfaceSnap } );
             return;
         }
         if ( listMovedWorld.empty() == false )
-            outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandKind::Drag, std::move( listMovedWorld ), bSurfaceSnap } );
+            outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandType::Drag, std::move( listMovedWorld ), bSurfaceSnap } );
         // 놓았거나, 눌렀지만 기즈모가 잡지 않았다 — 닫는다(끌기 없는 잡기는 Model 이 기록하지 않는다).
         if ( _bTracking || _bCaptured )
             end( outListCommand );
@@ -263,7 +263,7 @@ namespace sw::editor
     void EditorGizmoDragTracker::end( vector<EditorGizmoCommand>& outListCommand )
     {
         if ( _bTracking || _bCaptured )
-            outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandKind::End, {}, false } );
+            outListCommand.push_back( EditorGizmoCommand{ EditorDragCommandType::End, {}, false } );
         _bTracking = false;
         _bCaptured = false;
         _tracked   = GameObjectHandle{};

@@ -69,24 +69,24 @@ struct GimmickResult
     float3 _emissive;
 };
 
-/** @brief 효과 종류 @p kind 가 @p effect 인지(값 분기 — 머티리얼 값은 실수다). */
-bool isEffect( float kind, float effect )
+/** @brief 효과 종류 @p effectType 가 @p effect 인지(값 분기 — 머티리얼 값은 실수다). */
+bool isEffect( float effectType, float effect )
 {
-    return abs( kind - effect ) < 0.5f;
+    return abs( effectType - effect ) < 0.5f;
 }
 
 /** @brief 효과 하나를 평가한다. 표면 훅과 발광 훅이 함께 부른다. 이른 반환 없이 출구가 하나다(material_shader.hlsli 규칙). */
 GimmickResult evaluateGimmick( PixelContext context )
 {
-    MaterialData material = context._material;
-    const float3 position = context._worldPosition;
-    const float3 normal   = context._normal;
-    const float3 toView   = View::computeToView( position );
-    const float  time     = g_SwMaterialTime;
-    const float  fresnel  = SurfaceFunction::computeFresnel( normal, toView, material._fresnelPower );
-    const float  kind     = material._effect;
-    const float4 scale    = material._patternScale;
-    const float3 glow     = material._emissiveColor.rgb * material._emissiveStrength;
+    MaterialData material   = context._material;
+    const float3 position   = context._worldPosition;
+    const float3 normal     = context._normal;
+    const float3 toView     = View::computeToView( position );
+    const float  time       = g_SwMaterialTime;
+    const float  fresnel    = SurfaceFunction::computeFresnel( normal, toView, material._fresnelPower );
+    const float  effectType = material._effect;
+    const float4 scale      = material._patternScale;
+    const float3 glow       = material._emissiveColor.rgb * material._emissiveStrength;
     // 화소 하나가 덮는 거리(m) — 화소보다 작은 반짝임을 지운다. 미분은 분기 밖에서 구한다.
     const float pixelSize = length( fwidth( position ) );
 
@@ -98,16 +98,16 @@ GimmickResult evaluateGimmick( PixelContext context )
     result._normal    = normal;
     result._emissive  = float3( 0.0f, 0.0f, 0.0f );
 
-    if ( isEffect( kind, kEffectEmissive ) )
+    if ( isEffect( effectType, kEffectEmissive ) )
     {
         result._emissive = glow;
     }
-    else if ( isEffect( kind, kEffectHighlight ) )
+    else if ( isEffect( effectType, kEffectHighlight ) )
     {
         const float pulse = 0.6f + 0.4f * sin( time * material._pulseSpeed );
         result._emissive  = glow * fresnel * pulse;
     }
-    else if ( isEffect( kind, kEffectDissolve ) )
+    else if ( isEffect( effectType, kEffectDissolve ) )
     {
         // 노이즈가 문턱보다 낮은 곳은 알파 0.5 아래라 컷오프가 오리고, 문턱 바로 위 띠(폭 z)가 탄다.
         const float noiseValue = SurfaceFunction::computeFbm( position / max( scale.x, 1.0e-4f ), 4u );
@@ -115,7 +115,7 @@ GimmickResult evaluateGimmick( PixelContext context )
         result._alpha          = saturate( margin * 8.0f + 0.5f );
         result._emissive       = glow * ( 1.0f - smoothstep( 0.0f, max( scale.z, 1.0e-4f ), margin ) );
     }
-    else if ( isEffect( kind, kEffectHologram ) )
+    else if ( isEffect( effectType, kEffectHologram ) )
     {
         const float scan    = SurfaceFunction::computeScanlines( position, scale.x, material._flowSpeed, time );
         const float flicker = 0.85f + 0.15f * SurfaceFunction::computeValueNoise( float3( time * 12.0f, 0.0f, 0.0f ) );
@@ -123,7 +123,7 @@ GimmickResult evaluateGimmick( PixelContext context )
         result._alpha       = saturate( material._baseColor.a * ( 0.4f + scan + fresnel ) * flicker );
         result._emissive    = glow * ( 0.3f + scan * 0.7f + fresnel ) * flicker;
     }
-    else if ( isEffect( kind, kEffectForce ) )
+    else if ( isEffect( effectType, kEffectForce ) )
     {
         const float2 hexUv  = SurfaceFunction::projectDominantAxis( position, normal ) / max( scale.x, 1.0e-4f );
         const float  edge   = 1.0f - smoothstep( 0.0f, max( scale.z, 1.0e-4f ), SurfaceFunction::computeHexEdge( hexUv ) );
@@ -132,7 +132,7 @@ GimmickResult evaluateGimmick( PixelContext context )
         result._alpha       = saturate( material._baseColor.a + fresnel + edge * 0.4f * ripple );
         result._emissive    = glow * ( fresnel + edge * ( 0.3f + 0.7f * ripple ) );
     }
-    else if ( isEffect( kind, kEffectLava ) )
+    else if ( isEffect( effectType, kEffectLava ) )
     {
         // 식은 껍질 판(보로노이 칸)이 천천히 흐르고 판 사이 틈이 빛난다. 틈 밝기는 느린 노이즈로 숨 쉰다.
         const float2 flowUv = SurfaceFunction::projectDominantAxis( position, normal ) / max( scale.x, 1.0e-4f ) + float2( time * material._flowSpeed, time * material._flowSpeed * 0.37f );
@@ -143,7 +143,7 @@ GimmickResult evaluateGimmick( PixelContext context )
         result._roughness   = lerp( material._roughness, 0.4f, crack );
         result._emissive    = glow * crack * heat;
     }
-    else if ( isEffect( kind, kEffectIce ) )
+    else if ( isEffect( effectType, kEffectIce ) )
     {
         // 안쪽 균열(칸 무늬)은 밝은 흰 선, 가장자리는 프레넬로 차가운 빛, 표면은 작은 거울 칸이 반짝인다.
         const MaterialPattern cracks = SurfaceFunction::computeCellPattern( SurfaceFunction::projectDominantAxis( position, normal ), scale.x, scale.z, kGimmickSeed );
@@ -152,14 +152,14 @@ GimmickResult evaluateGimmick( PixelContext context )
         SurfaceFunction::applySparkle( result._roughness, result._normal, position, kIceSparkleDensity, kIceSparkle );
         result._emissive = glow * fresnel;
     }
-    else if ( isEffect( kind, kEffectScreen ) )
+    else if ( isEffect( effectType, kEffectScreen ) )
     {
         // 화소 격자(가로 줄)와 흐르는 주사선. 메시 UV 기준이다(화면 판의 UV 0..1).
         const float pixelRows = SurfaceFunction::computeStripes( float2( context._uv.y, 0.0f ), scale.y, 0.0f );
         const float scan      = SurfaceFunction::computeScanlines( float3( 0.0f, context._uv.y, 0.0f ), 1.0f, material._flowSpeed, time );
         result._emissive      = glow * ( 0.7f + 0.3f * pixelRows ) * ( 0.85f + 0.3f * scan );
     }
-    else if ( isEffect( kind, kEffectSand ) )
+    else if ( isEffect( effectType, kEffectSand ) )
     {
         // x = 낱알 크기(m), y = 물결 간격(m), z = 반짝이는 낱알 비율. 무늬 자리를 시간으로 밀어 흐르게 한다.
         const float2 sandUv = SurfaceFunction::projectDominantAxis( position, normal ) - float2( time * material._flowSpeed, 0.0f );
@@ -176,7 +176,7 @@ GimmickResult evaluateGimmick( PixelContext context )
         const float  fade  = saturate( 2.0f - pixelSize / max( scale.x, 1.0e-4f ) );
         result._emissive   = glow * ( HashMix::toUnit( hash ) < scale.z ? glint * fade : 0.0f );
     }
-    else if ( isEffect( kind, kEffectFoil ) )
+    else if ( isEffect( effectType, kEffectFoil ) )
     {
         // x = 무지개 띠 수(UV 당), y = 번쩍이는 띠 수. 색과 띠 자리가 시선 방향을 따라 움직인다(카드를 기울이면 흐른다).
         // shortcut: 카드 그림 텍스처를 읽지 않고 밑 색 위에 덮는다. 카드 게임이 그림 위 포일을 쓸 때 텍스처 칸을 더한다.

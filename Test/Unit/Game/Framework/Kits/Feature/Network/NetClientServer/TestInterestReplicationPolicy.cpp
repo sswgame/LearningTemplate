@@ -11,7 +11,7 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestType.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
 #include "Engine/Base/WorldOrigin.h"
 
@@ -130,7 +130,7 @@ namespace
                 server.sendSnapshots();
                 cluster.step( 1.0 / 60.0 );
                 int32          connectionID = -1;
-                NetChannelKind channel      = NetChannelKind::Unreliable;
+                NetChannelType channel      = NetChannelType::Unreliable;
                 while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
                 {
                     (void)server.handleMessage( connectionID, buffer ); // 클라이언트의 확인 — 판의 결과는 해시가 본다

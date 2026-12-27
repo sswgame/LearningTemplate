@@ -33,7 +33,7 @@ namespace sw
             static constexpr uint32 kEllipsisFallbackCount = 3;
 
             /** @brief 글리프 뒤에서 끊어도 되는지, 반드시 끊는지 나타냅니다. */
-            enum class BreakKind : uint8
+            enum class BreakType : uint8
             {
                 None,
                 Allowed,
@@ -96,20 +96,20 @@ namespace sw
             }
 
             /** @brief @p current 뒤와 @p next 앞 위치의 줄 바꿈 기회입니다. */
-            static BreakKind classifyBreakAfter( uint32 current, uint32 next, TextWordBreak wordBreak )
+            static BreakType classifyBreakAfter( uint32 current, uint32 next, TextWordBreak wordBreak )
             {
                 if ( current == '\n' )
-                    return BreakKind::Mandatory;
+                    return BreakType::Mandatory;
                 if ( isBreakForbiddenAfter( current ) || isBreakForbiddenBefore( next ) )
-                    return BreakKind::None;
+                    return BreakType::None;
                 const bool bBreakOpportunity = isSpace( current ) || current == '-' || current == 0x2010u;
                 if ( bBreakOpportunity )
-                    return BreakKind::Allowed;
+                    return BreakType::Allowed;
                 const bool bCjkBoundary = isIdeographicOrHangul( current ) || isIdeographicOrHangul( next );
                 if ( bCjkBoundary == false )
-                    return BreakKind::None;
+                    return BreakType::None;
                 // KeepAll 이면 한글 음절끼리는 끊지 않는다. 한자와 가나도 KeepAll 에서는 CSS 처럼 공백에서만 끊는다.
-                return wordBreak == TextWordBreak::Normal ? BreakKind::Allowed : BreakKind::None;
+                return wordBreak == TextWordBreak::Normal ? BreakType::Allowed : BreakType::None;
             }
 
             static uint64 hashFloat( uint64 seed, float32 value )
@@ -224,7 +224,7 @@ namespace sw
                 const vector<float32>&     _listSize;       ///< 폰트 크기
                 const vector<uint32>&      _listColor;      ///< 색(0xFFFFFFFF = 위젯 색)
                 const vector<uint8>&       _listFaux;       ///< 가짜 굵게 · 기울임 비트
-                const vector<uint8>&       _listBreak;      ///< 뒤의 줄 바꿈 기회(`BreakKind`)
+                const vector<uint8>&       _listBreak;      ///< 뒤의 줄 바꿈 기회(`BreakType`)
                 const vector<uint8>&       _listGlyphLevel; ///< 양방향 수준
 
                 /** @brief 1) 욕심쟁이 줄 채우기: 폭이 넘치면 마지막 끊을 기회에서(없으면 금칙을 지키며 그 자리에서) 줄을 나눈다. 강제 줄 바꿈은 늘 나눈다. */
@@ -266,7 +266,7 @@ namespace sw
                             for ( uint32 carried = lineStart; carried < glyphIndex; ++carried )
                             {
                                 penX += _listWidth[carried];
-                                if ( static_cast<BreakKind>( _listBreak[carried] ) == BreakKind::Allowed )
+                                if ( static_cast<BreakType>( _listBreak[carried] ) == BreakType::Allowed )
                                 {
                                     bHasBreak = true;
                                     lastBreak = carried;
@@ -275,13 +275,13 @@ namespace sw
                             continue; // 이 글리프를 새 줄에서 다시 본다
                         }
                         penX += width;
-                        const BreakKind kind = static_cast<BreakKind>( _listBreak[glyphIndex] );
-                        if ( kind == BreakKind::Allowed )
+                        const BreakType type = static_cast<BreakType>( _listBreak[glyphIndex] );
+                        if ( type == BreakType::Allowed )
                         {
                             bHasBreak = true;
                             lastBreak = glyphIndex;
                         }
-                        else if ( kind == BreakKind::Mandatory )
+                        else if ( type == BreakType::Mandatory )
                         {
                             outListLine.push_back( LineRange{ lineStart, glyphIndex + 1, false } );
                             lineStart = glyphIndex + 1;
@@ -597,10 +597,10 @@ namespace sw
             const bool         bLineBreak = TextItemizer::isLineTerminator( glyph._codepoint );
             _listWidthScratch[index]      = bLineBreak ? 0.0f : ( glyph._advance + style._letterSpacing ) * _listSizeScratch[index];
             const uint32        next      = index + 1 < glyphCount ? _listShapedScratch[index + 1]._codepoint : 0u;
-            Internal::BreakKind kind      = Internal::classifyBreakAfter( glyph._codepoint, next, style._wordBreak );
-            if ( index + 1 == glyphCount && kind == Internal::BreakKind::Allowed )
-                kind = Internal::BreakKind::None; // 텍스트 끝 뒤에는 끊을 것이 없다
-            _listBreakScratch[index] = static_cast<uint8>( kind );
+            Internal::BreakType type      = Internal::classifyBreakAfter( glyph._codepoint, next, style._wordBreak );
+            if ( index + 1 == glyphCount && type == Internal::BreakType::Allowed )
+                type = Internal::BreakType::None; // 텍스트 끝 뒤에는 끊을 것이 없다
+            _listBreakScratch[index] = static_cast<uint8>( type );
         }
     }
 

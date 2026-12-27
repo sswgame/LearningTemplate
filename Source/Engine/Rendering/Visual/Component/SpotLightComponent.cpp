@@ -57,7 +57,7 @@ namespace sw
         onPropertyChanged( SW_PROPERTY_NAME( SpotLightComponent, _outerConeAngle ) );
     }
 
-    void SpotLightComponent::writeGPULightKindProperties( GPULight& outLight ) const
+    void SpotLightComponent::writeGPULightTypeProperties( GPULight& outLight ) const
     {
         const float3 position      = getLightPosition();
         const float3 direction     = getLightDirection();

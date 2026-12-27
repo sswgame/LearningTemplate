@@ -680,37 +680,37 @@
 				<item>Source/Engine/Platform/Input/IInputDevice.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ModuleKind.DevFeature" source="Dev features">
+		<entry key="Enum.ModuleType.DevFeature" source="Dev features">
 			<origins>
 				<item>Source/Engine/System/Module/ModuleCatalog.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ModuleKind.Editor" source="Editor">
+		<entry key="Enum.ModuleType.Editor" source="Editor">
 			<origins>
 				<item>Source/Engine/System/Module/ModuleCatalog.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ModuleKind.EditorExtension" source="Editor extensions">
+		<entry key="Enum.ModuleType.EditorExtension" source="Editor extensions">
 			<origins>
 				<item>Source/Engine/System/Module/ModuleCatalog.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ModuleKind.Game" source="Game">
+		<entry key="Enum.ModuleType.Game" source="Game">
 			<origins>
 				<item>Source/Engine/System/Module/ModuleCatalog.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ModuleKind.GameFramework" source="GameFramework">
+		<entry key="Enum.ModuleType.GameFramework" source="GameFramework">
 			<origins>
 				<item>Source/Engine/System/Module/ModuleCatalog.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ModuleKind.Kit" source="Kits">
+		<entry key="Enum.ModuleType.Kit" source="Kits">
 			<origins>
 				<item>Source/Engine/System/Module/ModuleCatalog.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ModuleKind.RHI" source="RHI backends">
+		<entry key="Enum.ModuleType.RHI" source="RHI backends">
 			<origins>
 				<item>Source/Engine/System/Module/ModuleCatalog.h</item>
 			</origins>
@@ -890,67 +890,67 @@
 				<item>Source/Engine/Rendering/Graphics/View/RenderViewMode.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceCameraSignalKind.CinematicBegin" source="blend in">
+		<entry key="Enum.SequenceCameraSignalType.CinematicBegin" source="blend in">
 			<origins>
 				<item>Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceCameraSignalKind.CinematicEnd" source="blend out">
+		<entry key="Enum.SequenceCameraSignalType.CinematicEnd" source="blend out">
 			<origins>
 				<item>Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceCameraSignalKind.CutBegin" source="cut">
+		<entry key="Enum.SequenceCameraSignalType.CutBegin" source="cut">
 			<origins>
 				<item>Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceCameraSignalKind.CutPrewarm" source="standby view">
+		<entry key="Enum.SequenceCameraSignalType.CutPrewarm" source="standby view">
 			<origins>
 				<item>Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceCameraSignalKind.PlaybackEnd" source="playback end">
+		<entry key="Enum.SequenceCameraSignalType.PlaybackEnd" source="playback end">
 			<origins>
 				<item>Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceCameraSignalKind.Shake" source="shake">
+		<entry key="Enum.SequenceCameraSignalType.Shake" source="shake">
 			<origins>
 				<item>Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceHistoryKind.CameraSignal" source="Camera">
+		<entry key="Enum.SequenceHistoryType.CameraSignal" source="Camera">
 			<origins>
 				<item>Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceHistoryKind.Event" source="Event">
+		<entry key="Enum.SequenceHistoryType.Event" source="Event">
 			<origins>
 				<item>Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceHistoryKind.Finished" source="Finished">
+		<entry key="Enum.SequenceHistoryType.Finished" source="Finished">
 			<origins>
 				<item>Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceHistoryKind.Span" source="Span">
+		<entry key="Enum.SequenceHistoryType.Span" source="Span">
 			<origins>
 				<item>Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceHistoryKind.Started" source="Started">
+		<entry key="Enum.SequenceHistoryType.Started" source="Started">
 			<origins>
 				<item>Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceHistoryKind.Stopped" source="Stopped">
+		<entry key="Enum.SequenceHistoryType.Stopped" source="Stopped">
 			<origins>
 				<item>Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceHistoryKind.UnboundBinding" source="Unbound">
+		<entry key="Enum.SequenceHistoryType.UnboundBinding" source="Unbound">
 			<origins>
 				<item>Source/Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h</item>
 			</origins>

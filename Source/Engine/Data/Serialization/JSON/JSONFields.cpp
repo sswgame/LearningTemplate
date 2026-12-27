@@ -95,17 +95,17 @@ namespace sw
                     return true;
                 const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( pOptional != nullptr ? prop._container._elementTypeName : prop._typeName, context.getTypeRegistry() );
                 const bool                bLoose       = prop._metadata->hasFlag( PropertyMetadataFlag::kLooseNumber );
-                switch ( ReflectBuiltinInfo::getBuiltinKind( builtinIndex ) )
+                switch ( ReflectBuiltinInfo::getBuiltinType( builtinIndex ) )
                 {
-                    case ReflectBuiltinKind::Bool:
+                    case ReflectBuiltinType::Bool:
                     {
                         return field.isBool();
                     }
-                    case ReflectBuiltinKind::Text:
+                    case ReflectBuiltinType::Text:
                     {
                         return field.isString() || ( bLoose && field.isInteger() );
                     }
-                    case ReflectBuiltinKind::Number:
+                    case ReflectBuiltinType::Number:
                     {
                         const bool bNumber = ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) ? field.isInteger() : field.isNumber();
                         return bNumber || ( bLoose && field.isString() );

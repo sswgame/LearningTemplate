@@ -61,7 +61,7 @@ namespace sw::editor
             {
                 StartupCaptureSubsystem* const pStartupCapture = findStartupCaptureSubsystem( "was announced" );
                 if ( pStartupCapture != nullptr )
-                    pStartupCapture->expectCapture( StartupCaptureKind::EditorUI );
+                    pStartupCapture->expectCapture( StartupCaptureType::EditorUI );
             }
 
             /** @brief 읽지 못한 `-gv_screenshotEditor` 건의 끝(쓰지 못함)을 장부에 알립니다. 렌더 스레드에서 부른다. */
@@ -69,7 +69,7 @@ namespace sw::editor
             {
                 StartupCaptureSubsystem* const pStartupCapture = findStartupCaptureSubsystem( "finished" );
                 if ( pStartupCapture != nullptr )
-                    pStartupCapture->reportCaptureFinished( StartupCaptureKind::EditorUI, false );
+                    pStartupCapture->reportCaptureFinished( StartupCaptureType::EditorUI, false );
             }
             /** @brief 마젠타 판정 임계값입니다(0..255). 보라색 머티리얼 썸네일(약 160,60,220)은 걸리지 않는다. */
             static constexpr uint8 kMagentaMinRedBlue = 230;
@@ -170,7 +170,7 @@ namespace sw::editor
                     write._pMagentaFraction->abandon();
                 }
                 if ( write._pStartupCapture != nullptr )
-                    write._pStartupCapture->reportCaptureFinished( StartupCaptureKind::EditorUI, bWritten );
+                    write._pStartupCapture->reportCaptureFinished( StartupCaptureType::EditorUI, bWritten );
                 --*pInFlight;
             }
         };

@@ -9,7 +9,7 @@
 	<SwapBackend backend="dx12"/>
 	<WaitUntil watch="RHI.SwapPending" equals="0" timeoutFrames="60"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="Shooter.PlayerControllerKind" is="AI" timeoutFrames="30"/>
+	<WaitUntil watch="Shooter.PlayerControllerType" is="AI" timeoutFrames="30"/>
 	<ReplayStartRecording keyIntervalTicks="60"/>
 	<WaitUntil watch="Killcam.ShotCount" atLeast="1" timeout="30"/>
 	<ReplayStopRecording file="crossbackend.swreplay"/>

@@ -202,8 +202,8 @@ namespace sw::editor
         for ( uint32 bindIndex = 0; bindIndex < _map.getBindingCount( actionName ); ++bindIndex )
         {
             const ActionBinding* pBinding       = _map.getBinding( actionName, bindIndex );
-            const bool           bKeyOrShortcut = pBinding != nullptr && ( pBinding->_kind == BindingKind::SingleSlot || pBinding->_kind == BindingKind::Shortcut );
-            if ( bKeyOrShortcut == false || pBinding->_arrSlot[0]._deviceKind != InputDeviceKind::Keyboard )
+            const bool           bKeyOrShortcut = pBinding != nullptr && ( pBinding->_type == BindingType::SingleSlot || pBinding->_type == BindingType::Shortcut );
+            if ( bKeyOrShortcut == false || pBinding->_arrSlot[0]._deviceType != InputDeviceType::Keyboard )
                 continue;
             if ( outLabel.empty() == false )
                 outLabel += " / ";
@@ -222,7 +222,7 @@ namespace sw::editor
         for ( uint32 bindIndex = 0; bindIndex < _map.getBindingCount( action ); ++bindIndex )
         {
             const ActionBinding* pBinding = _map.getBinding( action, bindIndex );
-            if ( pBinding != nullptr && pBinding->_arrSlot[0]._deviceKind == InputDeviceKind::Keyboard )
+            if ( pBinding != nullptr && pBinding->_arrSlot[0]._deviceType == InputDeviceType::Keyboard )
             {
                 outBindIndex = bindIndex;
                 return true;

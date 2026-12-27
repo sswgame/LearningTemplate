@@ -53,7 +53,7 @@ namespace sw
     struct SceneHandle;
     class SubsystemCollection;
     struct GamePack;
-    enum class SceneLoadKind : uint8; // Engine/World/Scene/SceneSubsystem.h
+    enum class SceneLoadType : uint8; // Engine/World/Scene/SceneSubsystem.h
 
     /**
      * @class MinigameSubsystem
@@ -283,7 +283,7 @@ namespace sw
         /** @brief 나가며 돌아갈 씬(찍은 씬 또는 입구)이 섰습니다. 찍어 둔 씬의 복원 결과(`restoreReturnScene`)를 알리고 결과를 넘깁니다. */
         void onReturnLoaded( Scene* pScene );
         /** @brief 씬 로드 받아들임 알림입니다. 이 흐름이 요청하지 않은 게임 이동이면 칸 스택과 미니게임을 비웁니다(`clearForOutsideTravel`). */
-        void onSceneLoadRequested( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future );
+        void onSceneLoadRequested( const string& scenePath, SceneLoadType type, const TaskFuture<SceneHandle>& future );
         /** @brief 월드의 플레이가 시작(활성 씬의 `beginPlay` 앞) · 끝(`endPlay` 뒤)났습니다. 시작이면 활성 씬의 맵을 가진 미니게임을 켜고, 끝이면 모두 비웁니다. */
         void onWorldPlayChanged( bool bPlaying );
         /** @brief 활성 씬이 씬 전환 미니게임 하나의 맵이면 그 미니게임을 칸(돌아올 씬 없음)으로 켭니다. 여러 미니게임의 맵이면 경고하고 켜지 않습니다. */

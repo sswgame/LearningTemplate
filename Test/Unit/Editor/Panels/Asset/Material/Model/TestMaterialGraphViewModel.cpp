@@ -26,13 +26,13 @@ namespace
 } // namespace
 
 /** @brief [MaterialGraphViewModelTest] 새 노드 이름은 종류 이름 + 겹치지 않는 번호이고 없는 종류는 넣지 않는다 */
-SW_TEST_CASE( MaterialGraphViewModelTest, AddNodeNamesUniquelyAndRejectsUnknownKinds )
+SW_TEST_CASE( MaterialGraphViewModelTest, AddNodeNamesUniquelyAndRejectsUnknownTypes )
 {
     MaterialGraphViewModel model;
     MaterialGraphViewModelTestUtil::addThreeNodes( model );
     SW_EXPECT_EQUAL( string( "Multiply1" ), model.getGraph()._listNode[0]._name );
     SW_EXPECT_EQUAL( string( "Multiply2" ), model.getGraph()._listNode[1]._name );
-    SW_EXPECT_FALSE( model.addNode( "NoSuchKind", float2{ 0.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( model.addNode( "NoSuchType", float2{ 0.0f, 0.0f } ) );
     SW_EXPECT_EQUAL( size_t{ 3 }, model.getGraph()._listNode.size() );
 }
 

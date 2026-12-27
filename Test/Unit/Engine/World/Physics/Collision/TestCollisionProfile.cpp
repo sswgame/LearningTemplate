@@ -43,8 +43,8 @@ namespace
                     <CollisionChannelDef _name="Solid" />
                     <CollisionChannelDef _name="Ghost" />
                     <CollisionChannelDef _name="Mist" />
-                    <CollisionChannelDef _name="Look" _kind="Trace" _defaultResponse="Block" />
-                    <CollisionChannelDef _name="Camera" _kind="Trace" _defaultResponse="Ignore" />
+                    <CollisionChannelDef _name="Look" _type="Trace" _defaultResponse="Block" />
+                    <CollisionChannelDef _name="Camera" _type="Trace" _defaultResponse="Ignore" />
                 </_listChannel>
                 <_listProfile>
                     <CollisionProfileDef _name="Floor" _objectChannel="Floor">
@@ -164,7 +164,7 @@ SW_TEST_CASE( CollisionProfileTest, BadProfileIsLoadError )
     SW_EXPECT_LOG( "PhysicsSettings.PhysicsLayerCollidesUnknown" );
     PhysicsSettings settings;
     SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
-        <_listChannel><CollisionChannelDef _name="Solid" /><CollisionChannelDef _name="Look" _kind="Trace" /></_listChannel>
+        <_listChannel><CollisionChannelDef _name="Solid" /><CollisionChannelDef _name="Look" _type="Trace" /></_listChannel>
         <_listProfile>
             <CollisionProfileDef _name="Default" _objectChannel="Look" />
             <CollisionProfileDef _name="Other" _objectChannel="Solid"><_listResponse><CollisionResponseDef _channel="Nowhere" /></_listResponse></CollisionProfileDef>

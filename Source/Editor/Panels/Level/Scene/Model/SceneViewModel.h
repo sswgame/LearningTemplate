@@ -17,7 +17,7 @@ namespace sw
 
 namespace sw::editor
 {
-    enum class EditorViewKind : uint8;
+    enum class EditorViewType : uint8;
     enum class GizmoOperation : uint8;
 
     /** @brief 디버그 그리기 범주 하나입니다(값만). */
@@ -28,7 +28,7 @@ namespace sw::editor
     };
 
     /** @brief 개발 명령이 씬 뷰 창에 넣는 요청의 종류입니다. 카메라는 뷰포트 클라이언트(View)가 들어 창이 그릴 때 꺼내 적용한다(오버레이 배치는 `SceneViewOverlayLayoutSubsystem` 를 바로 고친다). */
-    enum class SceneViewRequestKind : uint8
+    enum class SceneViewRequestType : uint8
     {
         CameraReset,
         CameraSet,
@@ -38,7 +38,7 @@ namespace sw::editor
     /** @brief 씬 뷰 창 요청 하나입니다(값만). */
     struct SceneViewRequest
     {
-        SceneViewRequestKind _kind{ SceneViewRequestKind::CameraReset };
+        SceneViewRequestType _type{ SceneViewRequestType::CameraReset };
         float32              _arrPose[5]{}; ///< `CameraSet` — x · y · z · 피치 · 요(도). `CameraFocus` — x · y · z · 담을 반지름(m)
     };
 
@@ -53,8 +53,8 @@ namespace sw::editor
         static void setDebugCategoryEnabled( const hashed_string& category, bool bEnabled );
         /** @brief 씬 뷰 카메라(에디터 카메라 — 플레이 중에도)의 월드 위치를 @p outPosition 에 담습니다. 활성 씬에 에디터 카메라가 없으면 false 입니다(감시 값이 읽는다). */
         [[nodiscard]] static bool findCameraPosition( float3& outPosition );
-        /** @brief 뷰 @p kind 의 보기 모드(씬 뷰는 툴바 값, 게임 뷰는 주 출력 값)를 @p outMode 에 담습니다. 렌더러가 없으면(필수 서비스 — 버그) 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool findViewMode( EditorViewKind kind, RenderViewMode& outMode );
+        /** @brief 뷰 @p type 의 보기 모드(씬 뷰는 툴바 값, 게임 뷰는 주 출력 값)를 @p outMode 에 담습니다. 렌더러가 없으면(필수 서비스 — 버그) 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool findViewMode( EditorViewType type, RenderViewMode& outMode );
         /** @brief 작업 공간의 기즈모 조작을 @p outOperation 에 담습니다. 작업 공간이 없으면(에디터를 켜지 않은 실행) false 입니다. */
         [[nodiscard]] static bool tryGetGizmoOperation( GizmoOperation& outOperation );
         /** @brief 개발 명령(`camera.*`)의 요청을 쌓습니다. 창이 다음에 그릴 때 꺼낸다(`takeRequest`). */

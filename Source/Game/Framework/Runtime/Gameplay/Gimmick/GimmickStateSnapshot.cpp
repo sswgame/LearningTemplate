@@ -96,7 +96,7 @@ namespace sw
     {
         BitWriter                   writer;
         [[maybe_unused]] const bool bWritten = LayoutSerializer::write( *this, writer );
-        SW_ASSERT( bWritten ); // 항목 수는 kMaxEntryCount, 회로 상태는 populate · registerKind 가 상한 안으로 막았다
+        SW_ASSERT( bWritten ); // 항목 수는 kMaxEntryCount, 회로 상태는 populate · registerType 가 상한 안으로 막았다
         Hasher builder;
         builder.add( writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) );
         return builder.finish();

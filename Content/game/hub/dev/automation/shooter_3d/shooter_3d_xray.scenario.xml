@@ -8,10 +8,10 @@
 <Scenario name="game.shooter_3d.shooter_3d_xray" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="Shooter.PlayerControllerKind" is="AI" timeoutFrames="30"/>
+	<WaitUntil watch="Shooter.PlayerControllerType" is="AI" timeoutFrames="30"/>
 	<WaitUntil watch="Killcam.ShotCount" atLeast="1" timeout="30"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="10"/>
+	<WaitUntil watch="Shooter.PlayerControllerType" is="Player" timeoutFrames="10"/>
 	<Expect watch="Shooter.XrayBoneCount" equals="0"/>
 	<DevCommand line="killcam.play"/>
 	<WaitUntil watch="Killcam.Phase" is="HitHold" timeout="4"/>

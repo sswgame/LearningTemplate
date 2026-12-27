@@ -73,11 +73,11 @@ namespace sw
         if ( part.addDamage( amount ) == false )
             return;
         const VehiclePartCondition stage = part.getStage();
-        if ( part.getKind() == VehiclePartKind::Engine && stage > _engineStage )
+        if ( part.getType() == VehiclePartType::Engine && stage > _engineStage )
             _engineStage = stage;
-        if ( part.getKind() == VehiclePartKind::Steering && stage > _steeringStage )
+        if ( part.getType() == VehiclePartType::Steering && stage > _steeringStage )
             _steeringStage = stage;
-        const bool bWheelBroke = part.getKind() == VehiclePartKind::Wheel && previous != VehiclePartCondition::Broken;
+        const bool bWheelBroke = part.getType() == VehiclePartType::Wheel && previous != VehiclePartCondition::Broken;
         if ( bWheelBroke && stage == VehiclePartCondition::Broken )
             ++( bLeft ? _brokenLeftWheels : _brokenRightWheels );
         applyToVehicle();

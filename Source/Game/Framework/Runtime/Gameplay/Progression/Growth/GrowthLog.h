@@ -19,7 +19,7 @@ namespace sw
 {
     /** @brief 성장 기록 한 줄의 종류입니다. 이름은 리플렉션이 준다(`getEnumName`). */
     ENUM()
-    enum class GrowthEventKind : uint8
+    enum class GrowthEventType : uint8
     {
         Experience = 0, ///< 경험치를 얻었다(`_value` 는 얻은 양)
         LevelUp,        ///< 레벨이 올랐다(`_value` 는 새 레벨)
@@ -34,7 +34,7 @@ namespace sw
         fixed_string<constant::buffer::kMax64> _what{};    ///< 무엇이(파일럿 레벨 · 스킬 id · 아이템 id)
         fixed_string<constant::buffer::kMax64> _source{};  ///< 일으킨 것(명중 · 격파 · 퀘스트 보상 · 아이템 사용)
         int64                                  _value{ 0 };
-        GrowthEventKind                        _kind{ GrowthEventKind::Experience };
+        GrowthEventType                        _type{ GrowthEventType::Experience };
     };
 
     /**
@@ -49,7 +49,7 @@ namespace sw
         GrowthLog();
 
         /** @brief 한 줄을 적습니다. */
-        void record( GrowthEventKind kind, string_view subject, string_view what, int64 value, string_view source );
+        void record( GrowthEventType type, string_view subject, string_view what, int64 value, string_view source );
         void clear();
         /** @brief 남은 줄 수입니다(최대 `kCapacity`). */
         uint32 getCount() const { return _listEntry.size(); }
@@ -57,8 +57,8 @@ namespace sw
         uint32 getRecordedCount() const { return _recordedCount; }
         /** @brief @p index 번째 줄입니다(0 이 가장 오래된 것). */
         const GrowthEvent& getEntry( uint32 index ) const;
-        /** @brief 종류 @p kind 의 남은 줄 수입니다. */
-        uint32 countKind( GrowthEventKind kind ) const;
+        /** @brief 종류 @p type 의 남은 줄 수입니다. */
+        uint32 countOfType( GrowthEventType type ) const;
 
     private:
         RingBuffer<GrowthEvent, kCapacity> _listEntry;

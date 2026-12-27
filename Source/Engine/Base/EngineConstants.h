@@ -70,7 +70,7 @@ namespace sw
         /** @brief 엔진 셸 기동 XML 입니다(Content 기준 상대 경로). */
         inline constexpr const utf8* kEngineDefaultAssets = "engine/definitions/catalogs/engine.defaultassets.xml";
         /** @brief 팩 매니페스트(`ContentPackManifest`)가 게임 설정 파일을 적는 종류 이름입니다. 런타임은 이 줄로 설정 파일을 찾는다. */
-        inline constexpr const utf8* kGameSettingsKind = "gamesettings";
+        inline constexpr const utf8* kGameSettingsType = "gamesettings";
     } // namespace constant::path
 
     // ------------------------------------------------------------------------------
@@ -101,7 +101,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     /** @brief 일을 하는 처리기입니다. VFX 방출기의 시뮬레이션 자리(언리얼 Niagara 의 Sim Target)와 메시 인스턴스 배치의 값을 쓰는 쪽이 같은 값을 쓴다. 리플렉션 열거입니다. */
     ENUM()
-    enum class ProcessorKind : uint8
+    enum class ProcessorType : uint8
     {
         CPU,
         GPU,

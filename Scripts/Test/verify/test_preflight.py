@@ -1184,7 +1184,7 @@ class RunTest(PreflightTest):
 
         def write_reports() -> None:   # 표지(.start) 뒤에 쓰인 보고만 이번 실행의 것이다
             (automation / "s.vk.json").write_text(json.dumps(make_scenario_report({"name": "game.s", "result": "Failed", "startedAtUnixMs": 1, "backend": "Vulkan",
-                                                                                   "failureKind": "GoldenMismatch", "reason": "1.2% differing",
+                                                                                   "failureType": "GoldenMismatch", "reason": "1.2% differing",
                                                                                    "reproduce": "App.exe -vk \"-log-file=D:/b/s.vk.log\" -unattended"})), encoding="utf-8")
             (automation / "t.vk.json").write_text(json.dumps(make_scenario_report({"name": "game.t", "result": "Passed", "startedAtUnixMs": 1, "backend": "Vulkan"})), encoding="utf-8")
 

@@ -50,8 +50,8 @@ namespace sw
         /** @brief 지금 내는 소리의 반경(m)입니다. 0 이면 조용합니다. */
         float32 getNoiseRadius() const { return _noiseRadius; }
 
-        /** @brief 팀 @p team 의 @p kind 층입니다. 범위 밖 팀은 단언으로 멈춥니다. */
-        static const SpatialGridLayerDesc& getLayer( uint8 team, AIStimulusKind kind );
+        /** @brief 팀 @p team 의 @p type 층입니다. 범위 밖 팀은 단언으로 멈춥니다. */
+        static const SpatialGridLayerDesc& getLayer( uint8 team, AIStimulusType type );
         /**
          * @brief @p ownTeam 이 아닌 팀의 원천 중 @p eye 둘레 반 크기 @p range 상자에 걸린 것(보이는 몸 · 상자에 닿는 소리)을 @p outListStimulus 에 담습니다(먼저 비운다).
          * @details 종류마다 하나씩 담는다(번호 = 오브젝트 id — 보이면서 소리를 내면 둘). 고르기만 하고 보이는지 · 들리는지는 감각이 지금 자리로 판정한다.
@@ -87,6 +87,6 @@ namespace sw
         PROPERTY( Transient )
         float32 _noiseRadius;
         PROPERTY( Transient )
-        SlotHandle _arrEntry[kEnumCount<AIStimulusKind>];
+        SlotHandle _arrEntry[kEnumCount<AIStimulusType>];
     };
 } // namespace sw

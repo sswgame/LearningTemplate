@@ -205,7 +205,7 @@ namespace sw
                 bValid = false;
             }
             // 원문을 담을 수 있는 것은 글뿐이다. 이름(`hashed_string`)은 대소문자를 잃는다.
-            const bool bText = prop._layoutType != nullptr && prop._layoutType->_kind == LayoutValueKind::String;
+            const bool bText = prop._layoutType != nullptr && prop._layoutType->_type == LayoutValueType::String;
             if ( prop._bRawJSON == SW_TRUE && bText == false )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRawJSONNotText", type._site, "PROPERTY( RawJSON ) on '%#' - the field must be a string. It keeps the written JSON value as text.", owner );
@@ -375,7 +375,7 @@ namespace sw
                 return false;
             }
             // 도로 적는 칸은 형식이 단위를 말한다(`Radians` · `EulerAngles` — 글은 도, 값은 라디안). 실수 칸에 도를 담으면 같은 각 칸이 자리마다 도이기도 라디안이기도 하다.
-            if ( ReflectUnit::findUnit( prop._units )->_kind == ReflectUnitKind::Degree )
+            if ( ReflectUnit::findUnit( prop._units )->_type == ReflectUnitType::Degree )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYUnitsDegree", site,
                                         "PROPERTY( Units = deg ) on '%#' - an angle authored in degrees is a Radians or EulerAngles property (text in degrees, value in radians).", owner );

@@ -207,11 +207,11 @@ namespace sw
             return;
         const ComponentRegistry& registry = pObjects->getComponentRegistry();
         // 플레어를 그리는 종류는 처리 표가 정한다(2D 빛은 화면 평면에 있어 렌즈를 지나지 않고, 면광원은 플레어 모양이 아직 없다).
-        for ( const LightKind kind : EnumRange<LightKind>{} )
+        for ( const LightType type : EnumRange<LightType>{} )
         {
-            if ( LightKindTable::hasFeature( kind, LightFeatureFlags::LensFlare ) == false )
+            if ( LightTypeTable::hasFeature( type, LightFeatureFlags::LensFlare ) == false )
                 continue;
-            for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( kind ) ) )
+            for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( type ) ) )
             {
                 const bool bInactive = pLight == nullptr || pLight->isActiveInHierarchy() == false;
                 if ( bInactive || pLight->getLensFlarePath().empty() )
@@ -235,7 +235,7 @@ namespace sw
                 request._position     = pLight->getLightPosition();
                 request._direction    = float3{ element._directionType._x, element._directionType._y, element._directionType._z };
                 request._color        = color;
-                request._bDirectional = kind == LightKind::Directional ? SW_TRUE : SW_FALSE;
+                request._bDirectional = type == LightType::Directional ? SW_TRUE : SW_FALSE;
                 request._pAsset       = std::move( pAsset );
                 packet._listLensFlare.push_back( std::move( request ) );
             }

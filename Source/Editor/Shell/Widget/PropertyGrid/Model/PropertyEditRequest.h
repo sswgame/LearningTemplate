@@ -55,7 +55,7 @@ namespace sw::editor
     };
 
     /** @brief 편집 종류입니다 — 그리드 모델의 쓰기 명령 하나에 하나. */
-    enum class PropertyEditKind : uint8
+    enum class PropertyEditType : uint8
     {
         SetValue,            ///< 내장 값 사본 `_value`(비트필드는 bool)
         SetNumber,           ///< 숫자 `_number` — 허용 범위(`Min` · `Max`)로 자른다
@@ -90,7 +90,7 @@ namespace sw::editor
         float64          _number{ 0.0 };
         int64            _integer{ 0 };
         uint32           _ordinal{ 0 };
-        PropertyEditKind _kind{ PropertyEditKind::SetValue };
+        PropertyEditType _type{ PropertyEditType::SetValue };
 
         /**
          * @brief 인스턴스 @p root(타입 @p type)에서 경로를 풀어 편집을 적용합니다.

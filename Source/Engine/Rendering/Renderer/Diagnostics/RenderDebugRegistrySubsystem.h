@@ -41,7 +41,7 @@ namespace sw
     struct ComputePipeline;
     struct RenderGraphExecutionContext;
     struct RenderGraphPassDesc;
-    enum class ShaderScalarKind : uint8;
+    enum class ShaderScalarType : uint8;
 
     /**
      * @class IRenderDebugHook

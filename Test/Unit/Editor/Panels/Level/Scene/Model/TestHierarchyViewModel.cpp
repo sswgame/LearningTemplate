@@ -26,7 +26,7 @@ namespace
         {
             for ( sw::editor::HierarchyRowEntry& entry : state._listEntry )
             {
-                if ( entry._id == objectID && entry._kind == sw::editor::HierarchyRowKind::Object )
+                if ( entry._id == objectID && entry._type == sw::editor::HierarchyRowType::Object )
                     return &entry;
             }
             return nullptr;
@@ -37,7 +37,7 @@ namespace
         {
             for ( const sw::editor::HierarchyRowEntry& entry : state._listEntry )
             {
-                if ( entry._id == objectID && entry._kind == sw::editor::HierarchyRowKind::Object )
+                if ( entry._id == objectID && entry._type == sw::editor::HierarchyRowType::Object )
                     return entry._bRenaming != 0;
             }
             return false;

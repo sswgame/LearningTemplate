@@ -299,7 +299,7 @@
 // 8) 라이트 타입 — g_SwLights 원소의 `directionType.w` 에 들어가는 값.
 //    슬롯 번호는 아니지만 **C++ 와 셰이더가 같아야 하는 숫자**라 정본을 여기 둔다(이 파일이 양쪽에서 include 된다).
 //    값을 두 군데 두면 언젠가 갈라진다 — 그때 증상은 "빛 하나가 조용히 엉뚱하게 계산된다" 다.
-//    종류마다 받는 처리(조명 고리 · 점 근사 · 프로브 · 안개 · 그림자 …)는 C++ 표 LightKindTable(GPULight.h) 하나가 정하고 셰이더는 그 마스크 SW_LIGHT_KIND_*_MASK 를 받는다.
+//    종류마다 받는 처리(조명 고리 · 점 근사 · 프로브 · 안개 · 그림자 …)는 C++ 표 LightTypeTable(GPULight.h) 하나가 정하고 셰이더는 그 마스크 SW_LIGHT_TYPE_*_MASK 를 받는다.
 // ------------------------------------------------------------------------------
 #define SW_LIGHT_TYPE_DIRECTIONAL 0
 #define SW_LIGHT_TYPE_POINT       1
@@ -315,7 +315,7 @@
 #define SW_LIGHT_TYPE_RECT  6
 #define SW_LIGHT_TYPE_COUNT 7
 // 빛이 아니라 3D 빛 하나의 확장 원소(빛별 옵션: 조명 채널 · 쿠키 · IES 프로필). 옵션을 쓴 3D 빛 원소 바로 뒤에 하나 붙고, 그 빛의 extra.w 가 이 원소의 번호다(0 이면 확장 없음).
-// 받는 종류는 처리 마스크 SW_LIGHT_KIND_EXTENSION_MASK(C++ LightKindTable 의 Extension)가 정한다. 옵션이 없는 빛은 원소를 붙이지 않아 조명 고리가 읽는 양이 그대로다.
+// 받는 종류는 처리 마스크 SW_LIGHT_TYPE_EXTENSION_MASK(C++ LightTypeTable 의 Extension)가 정한다. 옵션이 없는 빛은 원소를 붙이지 않아 조명 고리가 읽는 양이 그대로다.
 // 원소: positionRadius = (조명 채널 비트(2^24 안의 정수 실수), IES 프로필의 첫 원소(프로브 버퍼 t13, 없으면 SW_LIGHT_NO_PROFILE), 0, 0) ·
 //       colorIntensity = (빛의 로컬 +Z(빛 축) xyz, 0) · directionType = (빛의 로컬 +X xyz(쿠키 +U, IES 수평각 0°. 빛 축과 직각인 단위 벡터), 이 타입) · params = 예약(0) ·
 //       extra = (0, 0, 0, 쿠키 아틀라스 칸, 없으면 SW_LIGHT_NO_COOKIE_CELL).
@@ -648,7 +648,7 @@
 // 연막 가장자리(volumetric_fog.hlsl · C++ SmokeCloudComponent, SmokeHole) — 타원체 가장자리가 옅어지는 폭, 구멍 가장자리 폭(반경에 대한 비율). 시야 판정이 화면과 같은 식을 돈다.
 #define SW_SMOKE_EDGE_SOFTNESS 0.25f
 #define SW_SMOKE_HOLE_SOFTNESS 0.5f
-// 캔버스 사각형 종류와 플래그 비트(canvas.hlsl kCanvasQuad* · kCanvasFlag* · C++ CanvasQuadKind · CanvasQuadFlag).
+// 캔버스 사각형 종류와 플래그 비트(canvas.hlsl kCanvasQuad* · kCanvasFlag* · C++ CanvasQuadType · CanvasQuadFlag).
 #define SW_CANVAS_QUAD_RECT                0u
 #define SW_CANVAS_QUAD_IMAGE               1u
 #define SW_CANVAS_QUAD_GLYPH               2u
@@ -678,7 +678,7 @@
 // numthreads 와 groupshared 배열 크기에 들어가 접미 없는 정수다.
 #define SW_GPU_SORT_GROUP_ELEMENTS 512
 #define SW_GPU_SORT_GROUP_THREADS  256
-// 다단 정렬의 단계 종류(instance_sort.hlsl SW_SORT_MULTI_PASS 의 루트 상수 `_stage` · C++ GPUSortStepKind).
+// 다단 정렬의 단계 종류(instance_sort.hlsl SW_SORT_MULTI_PASS 의 루트 상수 `_stage` · C++ GPUSortStepType).
 #define SW_SORT_STAGE_BLOCK    0u
 #define SW_SORT_STAGE_FLIP     1u
 #define SW_SORT_STAGE_DISTANCE 2u

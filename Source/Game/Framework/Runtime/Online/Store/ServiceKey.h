@@ -53,7 +53,7 @@ namespace sw
     struct ServiceKeyLayout
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Hex,     ///< 64 비트 부호 없는 정수. "%x" 칸(16진 16자)만 받는다
             Hex32,   ///< 32 비트 이하 부호 없는 정수. "%x" 칸과 "%h" 칸(16진 8자)을 받는다
@@ -73,43 +73,43 @@ namespace sw
                                                            std::is_convertible<const std::decay_t<T>&, string_view>>;
 
         template <typename T>
-        static constexpr Kind getKind()
+        static constexpr Type getType()
         {
             using U = std::decay_t<T>;
             if constexpr ( std::is_same_v<U, UnixMilliseconds> )
             {
-                return Kind::Time;
+                return Type::Time;
             }
             else if constexpr ( std::is_same_v<U, ServiceKeySegment> )
             {
-                return Kind::Segment;
+                return Type::Segment;
             }
             else if constexpr ( IsUnsignedPart<U>::value )
             {
-                return sizeof( U ) <= sizeof( uint32 ) ? Kind::Hex32 : Kind::Hex;
+                return sizeof( U ) <= sizeof( uint32 ) ? Type::Hex32 : Type::Hex;
             }
             else
             {
                 // 부호 있는 정수는 받지 않는다. 음수가 16진 끝 값이 되어 키 순서가 뒤집히므로 시각은 UnixMilliseconds 로, 수는 부호 없이 넘긴다.
                 static_assert( std::is_convertible_v<const U&, string_view>, "a service key part is an unsigned integer, a UnixMilliseconds or text" );
-                return Kind::Text;
+                return Type::Text;
             }
         }
 
-        /** @brief 칸 표시 글자 @p mark 가 값 종류 @p kind 를 받으면 true 입니다. */
-        static constexpr bool canHold( utf8 mark, Kind kind )
+        /** @brief 칸 표시 글자 @p mark 가 값 종류 @p type 를 받으면 true 입니다. */
+        static constexpr bool canHold( utf8 mark, Type type )
         {
             switch ( mark )
             {
                 case 'x':
-                    return kind == Kind::Hex || kind == Kind::Hex32;
+                    return type == Type::Hex || type == Type::Hex32;
                 case 'h':
-                    return kind == Kind::Hex32;
+                    return type == Type::Hex32;
                 case 't':
-                    return kind == Kind::Time;
+                    return type == Type::Time;
                 case 's':
                 case 'p':
-                    return kind == Kind::Text || kind == Kind::Segment;
+                    return type == Type::Text || type == Type::Segment;
                 default:
                     return false;
             }
@@ -122,7 +122,7 @@ namespace sw
         template <typename... TArgs>
         static constexpr bool matches( const utf8* pLayout, bool bWhole = true )
         {
-            const Kind arrKind[] = { getKind<TArgs>()..., Kind::Text }; // 끝 칸은 인자가 없을 때 빈 배열을 피하는 자리다
+            const Type arrType[] = { getType<TArgs>()..., Type::Text }; // 끝 칸은 인자가 없을 때 빈 배열을 피하는 자리다
             size_t     index     = 0;
             for ( ; *pLayout != '\0'; ++pLayout )
             {
@@ -131,7 +131,7 @@ namespace sw
                 if ( index == sizeof...( TArgs ) )
                     return bWhole == false;
                 ++pLayout;
-                if ( canHold( *pLayout, arrKind[index] ) == false )
+                if ( canHold( *pLayout, arrType[index] ) == false )
                     return false;
                 ++index;
             }
@@ -145,13 +145,13 @@ namespace sw
         template <typename... TArgs>
         static constexpr bool hasBoundedText( const utf8* pLayout )
         {
-            const Kind arrKind[] = { getKind<TArgs>()..., Kind::Hex }; // 끝 칸은 인자가 없을 때 빈 배열을 피하는 자리다
+            const Type arrType[] = { getType<TArgs>()..., Type::Hex }; // 끝 칸은 인자가 없을 때 빈 배열을 피하는 자리다
             size_t     index     = 0;
             for ( ; *pLayout != '\0' && index < sizeof...( TArgs ); ++pLayout )
             {
                 if ( *pLayout != '%' )
                     continue;
-                const bool bTextColumn = arrKind[index] == Kind::Text && pLayout[1] == 's';
+                const bool bTextColumn = arrType[index] == Type::Text && pLayout[1] == 's';
                 if ( bTextColumn && pLayout[2] != '\0' )
                     return true;
                 ++pLayout;
@@ -222,12 +222,12 @@ namespace sw
         {
             appendLiteral( outKey, inoutLayout );
             [[maybe_unused]] const utf8 mark  = takeMark( inoutLayout );
-            constexpr Kind              kKind = getKind<T>();
-            if constexpr ( kKind == Kind::Time )
+            constexpr Type              kType = getType<T>();
+            if constexpr ( kType == Type::Time )
                 ServiceKeyUtil::appendHex64( outKey, static_cast<uint64>( value.count() < 0 ? 0 : value.count() ) );
-            else if constexpr ( kKind == Kind::Text )
+            else if constexpr ( kType == Type::Text )
                 outKey.append( string_view( value ) );
-            else if constexpr ( kKind == Kind::Segment )
+            else if constexpr ( kType == Type::Segment )
                 outKey.append( value.view() );
             else if ( mark == 'h' )
                 ServiceKeyUtil::appendHex32( outKey, static_cast<uint32>( value ) );
@@ -239,7 +239,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] static bool isWithinPart( const utf8* pLayout, const T& value )
         {
-            if constexpr ( getKind<T>() == Kind::Text )
+            if constexpr ( getType<T>() == Type::Text )
             {
                 while ( *pLayout != '%' )
                 {
@@ -272,9 +272,9 @@ namespace sw
             if ( readLiteral( key, inoutPosition, inoutLayout ) == false )
                 return false;
             [[maybe_unused]] const utf8 mark  = takeMark( inoutLayout );
-            constexpr Kind              kKind = getKind<T>();
-            static_assert( kKind != Kind::Segment, "read a segment part as string_view and check it with ServiceKeySegment::tryMake" );
-            if constexpr ( kKind == Kind::Text )
+            constexpr Type              kType = getType<T>();
+            static_assert( kType != Type::Segment, "read a segment part as string_view and check it with ServiceKeySegment::tryMake" );
+            if constexpr ( kType == Type::Text )
             {
                 size_t end = string_view::npos;
                 if ( mark == 'p' )
@@ -306,7 +306,7 @@ namespace sw
                 if ( mark == 'h' )
                     value = value32;
                 inoutPosition += width;
-                if constexpr ( kKind == Kind::Time )
+                if constexpr ( kType == Type::Time )
                 {
                     // 만들기는 음수를 0 으로 붙이므로 int64 밖 값은 만든 키가 아니다
                     if ( value > static_cast<uint64>( std::numeric_limits<int64>::max() ) )
@@ -347,7 +347,7 @@ namespace sw
     {
         static_assert( ServiceKeyLayout::isReadable( TShape::kLayout ), "a text part must be followed by a literal character or end the layout, and nothing but fixed-width parts may follow a path part" );
 
-        // 칸 값이 아닌 인자(복사 · `optional` 변환)에서는 `getKind` 의 static_assert 를 부르지 않도록 `std::conjunction` 이 앞 조건이 참일 때만 연다
+        // 칸 값이 아닌 인자(복사 · `optional` 변환)에서는 `getType` 의 static_assert 를 부르지 않도록 `std::conjunction` 이 앞 조건이 참일 때만 연다
         template <typename... TArgs>
         struct HasNoBoundedText : std::bool_constant<ServiceKeyLayout::hasBoundedText<TArgs...>( TShape::kLayout ) == false>
         {

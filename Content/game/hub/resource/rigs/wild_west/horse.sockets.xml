@@ -3,6 +3,6 @@
      Saddle 은 안장과 짐의 붙임 자리(대기 자세에서 말 루트 기준 0, 1.96, -0.05), Seat 는 탄 사람의 자리(0, 1.62, 0).
      걸음새가 Body 를 오르내리면(달리기는 대기보다 0.08 ~ 0.17 m 낮다) 함께 움직인다. 값은 원본 glb 의 Body 이동 트랙에서 계산했다. -->
 <SocketSet>
-  <Socket name="Saddle" parent="Body" translation="0 0.026 -0.0011" kind="Attach"/>
-  <Socket name="Seat" parent="Body" translation="0 0.0175 0.00017" kind="Attach"/>
+  <Socket name="Saddle" parent="Body" translation="0 0.026 -0.0011" type="Attach"/>
+  <Socket name="Seat" parent="Body" translation="0 0.0175 0.00017" type="Attach"/>
 </SocketSet>

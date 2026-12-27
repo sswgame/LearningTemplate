@@ -94,7 +94,7 @@ namespace sw::editor
                 {
                     arrLabel[index] = arrChoice[index]._pLabel;
                 }
-                if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, pToggleID, bEnabled, pIcon, pToggleTooltip } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::Icon, pToggleID, bEnabled, pIcon, pToggleTooltip } ) )
                     bEnabled = ( bEnabled == false );
                 EditorAutomationTags::record( pToggleMark );
 
@@ -171,7 +171,7 @@ namespace sw::editor
                 nextItem( bVertical );
                 {
                     const bool b2D = overlayBars._viewDimension == ViewDimension::Flat2D;
-                    if ( EditorWidgets::drawButton( { EditorButtonKind::StateIcon, "##viewDimension", b2D, SW_EDITOR_ICON( "Sprite" ), SW_LOCKEY( "EdCommon", "View2D" ),
+                    if ( EditorWidgets::drawButton( { EditorButtonType::StateIcon, "##viewDimension", b2D, SW_EDITOR_ICON( "Sprite" ), SW_LOCKEY( "EdCommon", "View2D" ),
                                                       SW_EDITOR_ICON( "Cube" ), SW_LOCKEY( "EdCommon", "View3D" ) } ) )
                         overlayBars._viewDimension = b2D ? ViewDimension::Scene3D : ViewDimension::Flat2D;
                     EditorAutomationTags::record( "viewport.dimension" );
@@ -186,15 +186,15 @@ namespace sw::editor
             static void drawDisplayBar( EditorViewportOverlayBars& overlayBars, bool bVertical )
             {
                 // 씬 뷰 HUD — 게임 HUD 와 같은 섹션(언리얼 뷰포트 stat 에 해당). 켜고 끄기는 뷰마다, 섹션은 오른쪽 클릭 팝업(게임 HUD 와 같은 설정).
-                if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##hud", overlayBars._bShowHUD, SW_EDITOR_ICON( "Chart" ), SW_LOCKEY( "EdCommon", "ViewportHUD" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##hud", overlayBars._bShowHUD, SW_EDITOR_ICON( "Chart" ), SW_LOCKEY( "EdCommon", "ViewportHUD" ) } ) )
                     overlayBars._bShowHUD = ( overlayBars._bShowHUD == false );
                 EditorAutomationTags::record( "viewport.hud" );
                 EditorDebugHUDControls::drawSectionPopupOnRightClick( "##sceneHUDSections" );
                 nextItem( bVertical );
-                if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##grid", overlayBars._bShowGrid, SW_EDITOR_ICON( "Grid" ), SW_LOCKEY( "EdCommon", "ViewportGrid" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##grid", overlayBars._bShowGrid, SW_EDITOR_ICON( "Grid" ), SW_LOCKEY( "EdCommon", "ViewportGrid" ) } ) )
                     overlayBars._bShowGrid = ( overlayBars._bShowGrid == false );
                 nextItem( bVertical );
-                if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##cube", overlayBars._bShowOrientationCube, SW_EDITOR_ICON( "Axes" ),
+                if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##cube", overlayBars._bShowOrientationCube, SW_EDITOR_ICON( "Axes" ),
                                                   SW_LOCKEY( "EdCommon", "ViewportOrientationCube" ) } ) )
                     overlayBars._bShowOrientationCube = ( overlayBars._bShowOrientationCube == false );
 
@@ -212,21 +212,21 @@ namespace sw::editor
                     formatTruncated( tooltip, "%#: %#", pLabel, LocalizedText::find( visualizer._pTooltip, visualizer._pTooltip ) );
                     const bool bPressed =
                         visualizer._pIconName.isEmpty() == false
-                            ? EditorWidgets::drawButton( { EditorButtonKind::Icon, "##visualizer", bOn, EditorIconGlyphTable::findGlyphByName( visualizer._pIconName ), tooltip.c_str() } )
-                            : EditorWidgets::drawButton( { EditorButtonKind::Chip, EditorThemeUtil::makeStableLabel( pLabel, visualizer._pID ), bOn, nullptr, tooltip.c_str() } );
+                            ? EditorWidgets::drawButton( { EditorButtonType::Icon, "##visualizer", bOn, EditorIconGlyphTable::findGlyphByName( visualizer._pIconName ), tooltip.c_str() } )
+                            : EditorWidgets::drawButton( { EditorButtonType::Chip, EditorThemeUtil::makeStableLabel( pLabel, visualizer._pID ), bOn, nullptr, tooltip.c_str() } );
                     if ( bPressed )
                         overlayBars._visualizerToggles.setOn( visualizer, bOn == false );
                     EditorAutomationTags::recordFormat( "viewport.visualizer.%#", visualizer._pID );
                 }
 
                 nextItem( bVertical );
-                if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##surfaceSnap", overlayBars._bSurfaceSnap, SW_EDITOR_ICON( "Magnet" ), SW_LOCKEY( "EdCommon", "SurfaceSnap" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##surfaceSnap", overlayBars._bSurfaceSnap, SW_EDITOR_ICON( "Magnet" ), SW_LOCKEY( "EdCommon", "SurfaceSnap" ) } ) )
                     overlayBars._bSurfaceSnap = ( overlayBars._bSurfaceSnap == false );
             }
 
             static void drawToolsBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& state )
             {
-                if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##bookmarks", false, SW_EDITOR_ICON( "Bookmark" ), SW_LOCKEY( "EdCommon", "CameraBookmarks" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##bookmarks", false, SW_EDITOR_ICON( "Bookmark" ), SW_LOCKEY( "EdCommon", "CameraBookmarks" ) } ) )
                     EditorInputGUI::openPopup( "##ViewportBookmarksPopup" );
 
                 if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##ViewportBookmarksPopup" ) )
@@ -254,7 +254,7 @@ namespace sw::editor
                 // 정렬은 둘 이상 골랐을 때만 쓴다 — 단추는 늘 두고 막아 둔다(바 크기가 선택마다 바뀌지 않게).
                 const bool bCanAlign = state._selectedObjectCount >= 2;
                 nextItem( bVertical );
-                EditorButtonDesc alignButton{ EditorButtonKind::Icon, "##align", false, SW_EDITOR_ICON( "Align" ), SW_LOCKEY( "EdCommon", "AlignSelected" ) };
+                EditorButtonDesc alignButton{ EditorButtonType::Icon, "##align", false, SW_EDITOR_ICON( "Align" ), SW_LOCKEY( "EdCommon", "AlignSelected" ) };
                 alignButton._pDisabledReason = bCanAlign ? nullptr : ""; // 막혀도 정렬이 무엇인지 툴팁은 보인다
                 if ( EditorWidgets::drawButton( alignButton ) )
                     EditorInputGUI::openPopup( "##ViewportAlignPopup" );
@@ -333,7 +333,7 @@ namespace sw::editor
     void EditorViewportOverlays::drawOverlaysMenu()
     {
         EditorViewportOverlaysViewModel::gather( _listBarState ); // 툴바는 바를 그리기 전에 그린다 — 메뉴의 보임 표시가 이번 프레임 값이다
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Layout" ), SW_LOCKEY( "EdButton", "Overlays" ), "Overlays" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Layout" ), SW_LOCKEY( "EdButton", "Overlays" ), "Overlays" ) } ) )
             EditorInputGUI::openPopup( "##ViewportOverlaysMenu" );
         EditorAutomationTags::record( "sceneView.overlays" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "OverlaysMenu" ) );

@@ -96,7 +96,7 @@ namespace sw::editor
             static void runOpenScene()
             {
                 FileDialogParams params{};
-                params._type               = FileDialogParams::Kind::Open;
+                params._type               = FileDialogParams::Type::Open;
                 params._title              = "Open Scene";
                 params._description        = "Scene";
                 params._bEnableMultiselect = false;
@@ -151,7 +151,7 @@ namespace sw::editor
                 if ( bWarnUnsavedBeforePlay )
                 {
                     editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayUnsaved" ),
-                                                                                NotificationKind::Warning } );
+                                                                                NotificationType::Warning } );
                     return;
                 }
                 // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약). 단축키 Play 는 카메라에서 시작을 쓰지 않으므로 앞 툴바 세션이 남긴 시작 위치를 지운다(언리얼 Play 도 "Play From Here" 가 아니면 기본 시작점).
@@ -179,7 +179,7 @@ namespace sw::editor
 
             static void warn( const utf8* pTitle, const utf8* pDetail )
             {
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { pTitle, pDetail, NotificationKind::Warning } );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( { pTitle, pDetail, NotificationType::Warning } );
             }
 
             /** @brief 붙여넣기 대상 @p pTarget 이 있고 복사한 컴포넌트가 있으면 작업 공간을, 아니면 알리고 nullptr 입니다(@p pMissingTargetKey 는 대상이 없을 때의 글). */
@@ -222,7 +222,7 @@ namespace sw::editor
             static Component* findPresetComponent( uint64 componentID )
             {
                 EditorCommandTarget target{};
-                target._kind       = EditorCommandTargetKind::Component;
+                target._type       = EditorCommandTargetType::Component;
                 target._hoveredID  = componentID;
                 GameObject* pOwner = nullptr;
                 Component*  pComp  = EditorGameObjectCommands::findTargetComponent( target, pOwner );
@@ -260,7 +260,7 @@ namespace sw::editor
             }
 
             /** @brief 고른 컴포넌트의 프리셋 파일 창을 열고, 고른 파일을 @p pRequest 로 게임 단계에 넘깁니다. 컴포넌트를 고르지 않았으면 알립니다. */
-            static void openComponentPresetDialog( FileDialogParams::Kind kind, const utf8* pTitle, vector<string> listFilterExtension,
+            static void openComponentPresetDialog( FileDialogParams::Type type, const utf8* pTitle, vector<string> listFilterExtension,
                                                    void ( *pRequest )( uint64, const AbsolutePath& ) )
             {
                 const Component* pComp = findSelectedComponent();
@@ -270,7 +270,7 @@ namespace sw::editor
                     return;
                 }
                 FileDialogParams params{};
-                params._type                = kind;
+                params._type                = type;
                 params._title               = pTitle;
                 params._description         = "Component Preset";
                 params._bEnableMultiselect  = false;
@@ -286,12 +286,12 @@ namespace sw::editor
 
             static void runLoadComponentPreset()
             {
-                openComponentPresetDialog( FileDialogParams::Kind::Open, "Load Component Preset", { string( EditorTransformCommands::kComponentPresetSuffix ), ".xml" }, &requestLoadPreset );
+                openComponentPresetDialog( FileDialogParams::Type::Open, "Load Component Preset", { string( EditorTransformCommands::kComponentPresetSuffix ), ".xml" }, &requestLoadPreset );
             }
 
             static void runSaveComponentPreset()
             {
-                openComponentPresetDialog( FileDialogParams::Kind::Save, "Save Component Preset", { string( EditorTransformCommands::kComponentPresetSuffix ) }, &requestSavePreset );
+                openComponentPresetDialog( FileDialogParams::Type::Save, "Save Component Preset", { string( EditorTransformCommands::kComponentPresetSuffix ) }, &requestSavePreset );
             }
 
             // 씬 명령은 `void( EditorTransaction& )` 를 받으므로 인자를 고정하는 함수는 필요하지만, 축마다 함수를 만들 이유는 없다. 축을 템플릿 인자로 받으면 등록 줄은 `&runAlign<CoordinateAxis::X>` 로 가리킨다.
@@ -299,7 +299,7 @@ namespace sw::editor
             template <CoordinateAxis TAxis>
             static void runAlign( EditorTransaction& /*transaction*/ )
             {
-                EditorTransformCommands::alignSelectedObjects( TAxis, AlignKind::Center );
+                EditorTransformCommands::alignSelectedObjects( TAxis, AlignType::Center );
             }
 
             template <CoordinateAxis TAxis>

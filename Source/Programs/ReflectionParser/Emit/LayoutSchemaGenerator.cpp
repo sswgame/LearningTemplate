@@ -159,9 +159,9 @@ namespace sw
                             state.reportError( prop, message.view() );
                             return FindResult::Error;
                         }
-                        const LayoutValueKind kind      = candidate._layoutType != nullptr ? candidate._layoutType->_kind : LayoutValueKind::Ineligible;
+                        const LayoutValueType type      = candidate._layoutType != nullptr ? candidate._layoutType->_type : LayoutValueType::Ineligible;
                         const bool            bDuration = candidate._layoutType != nullptr && candidate._layoutType->_bDuration == SW_TRUE;
-                        const bool            bNumeric  = kind == LayoutValueKind::Integer || kind == LayoutValueKind::Float32 || kind == LayoutValueKind::Float64;
+                        const bool            bNumeric  = type == LayoutValueType::Integer || type == LayoutValueType::Float32 || type == LayoutValueType::Float64;
                         const bool            bStored   = candidate._bTransient == SW_FALSE && candidate._bIsBitField == SW_FALSE;
                         // 시간 길이 칸의 메모리는 나노초이고 다른 수 칸은 제 단위다. 한쪽만 시간 길이면 같은 수가 다른 길이를 뜻한다.
                         if ( bDuration != bDurationSite )
@@ -179,7 +179,7 @@ namespace sw
                             state.reportError( prop, message.view() );
                             return FindResult::Error;
                         }
-                        if ( bIntegerSite && kind != LayoutValueKind::Integer )
+                        if ( bIntegerSite && type != LayoutValueType::Integer )
                         {
                             fixed_string<constant::buffer::kMax512> message;
                             formatTruncated( message, "range field '%#' is floating-point but this field is an integer - the fraction would be cut", name );
@@ -213,14 +213,14 @@ namespace sw
                     LayoutSchemaBound bound;
                     bound._bPresent = SW_TRUE;
                     bound._text     = string( term._text );
-                    if ( term._kind == RangeTermKind::Invalid )
+                    if ( term._type == RangeTermType::Invalid )
                     {
                         fixed_string<constant::buffer::kMax512> message;
                         formatTruncated( message, "range term '%#' is not a number", bound._text );
                         state.reportError( prop, message.view() );
                         return false;
                     }
-                    if ( term._kind == RangeTermKind::Number )
+                    if ( term._type == RangeTermType::Number )
                     {
                         bound._value    = term._number;
                         bound._bLiteral = SW_TRUE;
@@ -322,7 +322,7 @@ namespace sw
             /** @brief 가변 길이 단계 수입니다(vector · 문자열). 중첩 REFLECT 타입 안은 그 타입의 키가 맡으므로 세지 않습니다. */
             static int32 countVariableLengthLevels( const ParsedLayoutType& type )
             {
-                const bool bVariable = type._kind == LayoutValueKind::Vector || type._kind == LayoutValueKind::String || type._kind == LayoutValueKind::Bitset;
+                const bool bVariable = type._type == LayoutValueType::Vector || type._type == LayoutValueType::String || type._type == LayoutValueType::Bitset;
                 int32      count     = bVariable ? 1 : 0;
                 if ( type._element != nullptr )
                     count += countVariableLengthLevels( *type._element );
@@ -332,11 +332,11 @@ namespace sw
             /** @brief 원소 타입까지 내려가 인코딩 표 밖의 것을 찾습니다. 없으면 빈 문자열입니다. */
             static string findIneligibleReason( const ParsedLayoutType& type )
             {
-                if ( type._kind == LayoutValueKind::Ineligible )
+                if ( type._type == LayoutValueType::Ineligible )
                     return type._reason;
                 if ( type._element != nullptr )
                     return findIneligibleReason( *type._element );
-                if ( type._kind == LayoutValueKind::Vector || type._kind == LayoutValueKind::StaticArray )
+                if ( type._type == LayoutValueType::Vector || type._type == LayoutValueType::StaticArray )
                     return "container element type is unknown";
                 return {};
             }
@@ -378,7 +378,7 @@ namespace sw
                 return LayoutSchemaNode( call.toString(), LayoutSchemaNode::ChildArgs::None );
             }
 
-            static LayoutSchemaNode makeFloat( const LayoutSchemaSite& site, const LayoutValueKind kind, const LayoutSchemaBound& minBound, const LayoutSchemaBound& maxBound )
+            static LayoutSchemaNode makeFloat( const LayoutSchemaSite& site, const LayoutValueType type, const LayoutSchemaBound& minBound, const LayoutSchemaBound& maxBound )
             {
                 const ParsedPropertyInfo&                 prop = *site._pProp;
                 StringBuilder<constant::buffer::kMax2048> call;
@@ -388,7 +388,7 @@ namespace sw
                     call.appendFormat( "::sw::LayoutFieldDesc::makeFloat32( %#, %#, %#, static_cast<float32>( %# )", site._offsetExpr, makeFloatBound( minBound, true ),
                                        makeFloatBound( maxBound, true ), CodeEmit::floatText( static_cast<float64>( prop._step ) ) );
                 }
-                else if ( kind == LayoutValueKind::Float32 )
+                else if ( type == LayoutValueType::Float32 )
                 {
                     call.appendFormat( "::sw::LayoutFieldDesc::makeFloat32( %#, %#, %#, 0.0f", site._offsetExpr, makeFloatBound( minBound, false ),
                                        makeFloatBound( maxBound, false ) );
@@ -499,7 +499,7 @@ namespace sw
 
             static void emitContainer( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedLayoutType& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaNode>& outListNode )
             {
-                const bool                                bVector = type._kind == LayoutValueKind::Vector;
+                const bool                                bVector = type._type == LayoutValueType::Vector;
                 StringBuilder<constant::buffer::kMax2048> call;
                 if ( bVector )
                     call.appendFormat( "::sw::LayoutFieldDesc::makeVector( %#, %#u, &::sw::LayoutVectorOpsOf< %# >::kInstance", site._offsetExpr, site._pProp->_maxCount, site._typeExpr );
@@ -565,32 +565,32 @@ namespace sw
 
             static void emitValue( LayoutSchemaEmitState& state, const LayoutSchemaSite& site, const ParsedLayoutType& type, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaNode>& outListNode )
             {
-                switch ( type._kind )
+                switch ( type._type )
                 {
-                    case LayoutValueKind::Ineligible:
+                    case LayoutValueType::Ineligible:
                     {
                         break;
                     }
-                    case LayoutValueKind::Bool:
+                    case LayoutValueType::Bool:
                     {
                         outCanonical.append( "bool" );
                         outListNode.push_back( makeBool( site ) );
                         break;
                     }
-                    case LayoutValueKind::Integer:
+                    case LayoutValueType::Integer:
                     {
                         outCanonical.append( "int" );
                         outListNode.push_back( makeInteger( site, pickBound( site._listMin, 0 ), pickBound( site._listMax, 0 ) ) );
                         break;
                     }
-                    case LayoutValueKind::Float32:
-                    case LayoutValueKind::Float64:
+                    case LayoutValueType::Float32:
+                    case LayoutValueType::Float64:
                     {
-                        outCanonical.append( type._kind == LayoutValueKind::Float32 ? "f32" : "f64" );
-                        outListNode.push_back( makeFloat( site, type._kind, pickBound( site._listMin, 0 ), pickBound( site._listMax, 0 ) ) );
+                        outCanonical.append( type._type == LayoutValueType::Float32 ? "f32" : "f64" );
+                        outListNode.push_back( makeFloat( site, type._type, pickBound( site._listMin, 0 ), pickBound( site._listMax, 0 ) ) );
                         break;
                     }
-                    case LayoutValueKind::Math:
+                    case LayoutValueType::Math:
                     {
                         const vector<string>& listMember = type._listMathMember;
                         outCanonical.appendFormat( "math(%#)", type._typeName );
@@ -611,34 +611,34 @@ namespace sw
                             if ( type._bIntegerMath == SW_TRUE )
                                 node._listChild.push_back( makeInteger( child, minBound, maxBound ) );
                             else
-                                node._listChild.push_back( makeFloat( child, LayoutValueKind::Float32, minBound, maxBound ) );
+                                node._listChild.push_back( makeFloat( child, LayoutValueType::Float32, minBound, maxBound ) );
                         }
                         outListNode.push_back( std::move( node ) );
                         break;
                     }
-                    case LayoutValueKind::Enum:
+                    case LayoutValueType::Enum:
                     {
                         appendEnumCanonical( outCanonical, *type._enum );
                         (void)emitEnum( state, site, *type._enum, outListNode );
                         break;
                     }
-                    case LayoutValueKind::String:
-                    case LayoutValueKind::Bitset:
+                    case LayoutValueType::String:
+                    case LayoutValueType::Bitset:
                     {
-                        const bool                               bString = type._kind == LayoutValueKind::String;
+                        const bool                               bString = type._type == LayoutValueType::String;
                         StringBuilder<constant::buffer::kMax512> call;
                         outCanonical.append( bString ? "str" : "bits" );
                         call.appendFormat( "::sw::LayoutFieldDesc::%#( %#, %#u", bString ? "makeString" : "makeBitset", site._offsetExpr, site._pProp->_maxCount );
                         outListNode.emplace_back( call.toString(), LayoutSchemaNode::ChildArgs::None );
                         break;
                     }
-                    case LayoutValueKind::Vector:
-                    case LayoutValueKind::StaticArray:
+                    case LayoutValueType::Vector:
+                    case LayoutValueType::StaticArray:
                     {
                         emitContainer( state, site, type, outCanonical, outListNode );
                         break;
                     }
-                    case LayoutValueKind::Reflect:
+                    case LayoutValueType::Reflect:
                     {
                         emitReflect( state, site, type, outCanonical, outListNode );
                         break;
@@ -661,22 +661,22 @@ namespace sw
                 }
                 const ParsedLayoutType& type         = *prop._layoutType;
                 const ParsedLayoutType& leaf         = type.getLeaf();
-                const LayoutValueKind   leafKind     = leaf._kind;
+                const LayoutValueType   leafType     = leaf._type;
                 const int32             variable     = countVariableLengthLevels( type );
-                const bool              bNumeric     = leafKind == LayoutValueKind::Integer || leafKind == LayoutValueKind::Float32 || leafKind == LayoutValueKind::Float64 ||
-                                                       leafKind == LayoutValueKind::Math;
+                const bool              bNumeric     = leafType == LayoutValueType::Integer || leafType == LayoutValueType::Float32 || leafType == LayoutValueType::Float64 ||
+                                                       leafType == LayoutValueType::Math;
                 const bool              bHasRange    = prop._minRangeExpr._text.empty() == false || prop._maxRangeExpr._text.empty() == false;
-                const bool              bMath        = leafKind == LayoutValueKind::Math;
+                const bool              bMath        = leafType == LayoutValueType::Math;
                 const size_t            elementCount = bMath ? leaf._listMathMember.size() : 1;
                 const bool              bIntegerMath = bMath && leaf._bIntegerMath == SW_TRUE;
 
                 // 1) 키 검사. 생성 오류입니다
-                const bool bRangeOnNonNumeric = bHasRange && bNumeric == false && leafKind != LayoutValueKind::Ineligible;
+                const bool bRangeOnNonNumeric = bHasRange && bNumeric == false && leafType != LayoutValueType::Ineligible;
                 if ( bRangeOnNonNumeric )
                     state.reportError( prop, "Min/Max apply to integer, floating-point and math fields only" );
                 if ( prop._bHasStep == SW_TRUE )
                 {
-                    const bool bFloat32 = leafKind == LayoutValueKind::Float32 || ( leafKind == LayoutValueKind::Math && bIntegerMath == false );
+                    const bool bFloat32 = leafType == LayoutValueType::Float32 || ( leafType == LayoutValueType::Math && bIntegerMath == false );
                     if ( bFloat32 == false )
                         state.reportError( prop, "Step applies to float32 fields (and float32 math types) only" );
                     else if ( ( prop._step > 0.0f ) == false )
@@ -703,7 +703,7 @@ namespace sw
                 {
                     // 시간 길이의 경계는 `Units` 의 단위로 센 수라 소수(0.5 ms)도 받는다 — 아래에서 정수 나노초로 바꾼다.
                     const bool bDuration = leaf._bDuration == SW_TRUE;
-                    const bool bInteger  = ( leafKind == LayoutValueKind::Integer && bDuration == false ) || bIntegerMath;
+                    const bool bInteger  = ( leafType == LayoutValueType::Integer && bDuration == false ) || bIntegerMath;
                     if ( tryResolveBounds( state, prop, prop._minRangeExpr._text, bInteger, bDuration, site._listMin ) == false ||
                          tryResolveBounds( state, prop, prop._maxRangeExpr._text, bInteger, bDuration, site._listMax ) == false )
                         return;
@@ -772,7 +772,7 @@ namespace sw
                     state.markIneligible( prop, "variable-length value without MaxCount" );
                     return;
                 }
-                if ( leafKind == LayoutValueKind::Enum && leaf._enum->collectDistinctValues().empty() )
+                if ( leafType == LayoutValueType::Enum && leaf._enum->collectDistinctValues().empty() )
                 {
                     state.markIneligible( prop, "enum has no enumerators" );
                     return;

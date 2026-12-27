@@ -112,9 +112,9 @@ SW_TEST_CASE( LeaderboardEditModelTest, FieldRowsShowTheDefinitionAndWriteItsAtt
     const int32             element = model.getBoardRows()[kPlainBoard]._element;
     model.collectFieldRows( element, *LeaderboardDef::StaticType(), &model.getCatalog().getBoards()[kPlainBoard], listRow );
     SW_EXPECT_EQUAL( string( "board" ), findField( listRow, "id" )._text );
-    SW_EXPECT_TRUE( findField( listRow, "clientSubmit" )._kind == CatalogFieldKind::Flag );
+    SW_EXPECT_TRUE( findField( listRow, "clientSubmit" )._type == CatalogFieldType::Flag );
     SW_EXPECT_EQUAL( int64( 1 ), findField( listRow, "clientSubmit" )._value );
-    SW_EXPECT_TRUE( findField( listRow, "reset" )._kind == CatalogFieldKind::Enum );
+    SW_EXPECT_TRUE( findField( listRow, "reset" )._type == CatalogFieldType::Enum );
     SW_EXPECT_EQUAL( string( "0" ), findField( listRow, "resetMinute" )._text ); // 적지 않은 칸은 기본값이다
 
     const CatalogFieldRow minute = findField( listRow, "resetMinute" );

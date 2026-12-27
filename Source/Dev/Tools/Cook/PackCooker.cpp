@@ -284,7 +284,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "PackCooker.GamePackListNotRead", "Pack cook: the packs of game '%#' were not listed before the selection", domain );
                         return false;
                     }
-                    const expected<string> settingsPath = found->second.resolveType( constant::path::kGameSettingsKind, {} );
+                    const expected<string> settingsPath = found->second.resolveType( constant::path::kGameSettingsType, {} );
                     if ( settingsPath.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.PackSettingsNotDeclared", "Pack cook: game pack '%#' has no settings file in its manifest - %#", domain, settingsPath.error() );
@@ -636,7 +636,7 @@ namespace sw
 
             /**
              * @brief `-dlc-base` 를 줬으면 굽는 DLC 가 쓰는 본편 에셋 · 본편 팩의 셰이더 변형이 출시한 본편 빌드의 내용 목록에 있는지 봅니다. 주지 않았으면 볼 것이 없다.
-             * @details 기록은 디스크에서 바로 읽는다 — 팩 바이트를 정하는 입력이 아니고 쿠킹마다 다시 본다. 내용 목록이 없는 기록(`PackPatchKind::None`)은 견줄 것이 없어 오류다.
+             * @details 기록은 디스크에서 바로 읽는다 — 팩 바이트를 정하는 입력이 아니고 쿠킹마다 다시 본다. 내용 목록이 없는 기록(`PackPatchMode::None`)은 견줄 것이 없어 오류다.
              */
             [[nodiscard]] static bool validateReleasedBase( const PackCookParams& params, const vector<string>& listDomain, PackDependencyGraph& graph, const PackDependencySet& reach,
                                                             const unordered_set<string>& uniqueBaseIncluded )
@@ -653,7 +653,7 @@ namespace sw
                 }
                 if ( record.readFromBytes( bytes.data(), bytes.size(), recordPath ) == false )
                     return false; // 읽기가 까닭을 남겼다
-                if ( record._patching == PackPatchKind::None )
+                if ( record._patching == PackPatchMode::None )
                 {
                     SW_LOG_ERROR_ID( "PackCooker.DLCBaseHasNoContentList", "팩 쿠킹: -dlc-base 의 빌드 기록 '%#' 에 내용 목록이 없다(patching none) - 본편을 -pack-build=<번호> 로 구운 기록을 준다", recordPath );
                     return false;
@@ -1232,8 +1232,8 @@ namespace sw
             [[nodiscard]] static bool addPackedIdentity( const AssetIdentityRules& rules, const string& domain, const PackItem& item, AssetPackIndex& inoutIndex )
             {
                 const string            assetID = AssetPaths::makeAssetID( domain, item._relativePath );
-                const AssetIdentityKind kind    = rules.classify( assetID );
-                if ( kind == AssetIdentityKind::Skipped || kind == AssetIdentityKind::Sidecar )
+                const AssetIdentityType type    = rules.classify( assetID );
+                if ( type == AssetIdentityType::Skipped || type == AssetIdentityType::Sidecar )
                     return true;
                 const optional<AssetGUID> guid = rules.readIdentity( item._absPath, assetID, &AssetIO::readTextFile );
                 if ( guid.has_value() == false )
@@ -1264,7 +1264,7 @@ namespace sw
                         return unexpected( reference.error() );
                     const shared_ptr<Material> material = Material::create();
                     if ( material->loadFromFile( item._absPath ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a packed material could not be read", assetID } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "a packed material could not be read", assetID } );
                     index._listEntry.push_back( MaterialTagIndex::makeEntry( std::move( *reference ), *material ) );
                 }
                 return index.makeText();
@@ -1450,7 +1450,7 @@ namespace sw
                 if ( bInside )
                     return target;
                 SW_LOG_ERROR_ID( "PackCooker.PackSweepRefused", "팩 쿠킹: '%#' 는 열 수 없거나 팩 폴더 '%#' 밖이라 지우지 않는다", path.str(), packRoot._path.str() );
-                return unexpected( Error{ ErrorKind::AccessDenied, "the removal target is not inside the pack folder", path.str() } );
+                return unexpected( Error{ ErrorType::AccessDenied, "the removal target is not inside the pack folder", path.str() } );
             }
 
             /** @brief 팩 경로 @p packPath 의 도메인 이름 줄기(소문자)입니다 — 파일 이름의 첫 `.` 앞이다(`<줄기>.pack` · `<줄기>.<청크>.<번호>.pack`, `PackCooker::makePackFileName`). */
@@ -1925,7 +1925,7 @@ namespace sw
                 for ( const PackChunkRule& rule : split._listChunkRule )
                 {
                     if ( StringUtil::equals( rule._name, chunk, TextCase::IgnoreCase ) )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a scene chunk has the name of a pack chunk rule", chunk } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "a scene chunk has the name of a pack chunk rule", chunk } );
                 }
                 listChunkName.push_back( chunk );
             }

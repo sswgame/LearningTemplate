@@ -81,7 +81,7 @@ namespace sw
             }
 
             /** @brief 이름 표가 있으면 목록의 이름이 표에 있는지 봅니다. */
-            static void warnUnknownNames( const vector<hashed_string>& listName, const vector<hashed_string>& listKnown, const utf8* pKind, const utf8* pID, ValidationContext& context,
+            static void warnUnknownNames( const vector<hashed_string>& listName, const vector<hashed_string>& listKnown, const utf8* pType, const utf8* pID, ValidationContext& context,
                                           string_view ownerName )
             {
                 if ( listKnown.empty() )
@@ -89,7 +89,7 @@ namespace sw
                 for ( const hashed_string& name : listName )
                 {
                     if ( VectorUtil::contains( listKnown, name ) == false )
-                        SW_LOG_WRITE( sw::LogLevel::Warning, pID, "%#: '%#' has an unknown %# '%#'", context.getSourceLabel(), ownerName, pKind, name.c_str() );
+                        SW_LOG_WRITE( sw::LogLevel::Warning, pID, "%#: '%#' has an unknown %# '%#'", context.getSourceLabel(), ownerName, pType, name.c_str() );
                 }
             }
 

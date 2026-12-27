@@ -7,8 +7,8 @@
 
 namespace sw::editor
 {
-    /** @brief 픽셀 값으로 본 이미지 내용의 종류입니다(`RawImageData::classifyContent`). 선언한 쓰임(`TextureKind`)과 대조한다. */
-    enum class ImageContentKind : uint8
+    /** @brief 픽셀 값으로 본 이미지 내용의 종류입니다(`RawImageData::classifyContent`). 선언한 쓰임(`TextureType`)과 대조한다. */
+    enum class ImageContentType : uint8
     {
         Unknown,   ///< 볼 텍셀이 모자라 가르지 못했다(대부분 투명하거나 검다)
         NormalMap, ///< 탄젠트 공간 노멀 맵 — 텍셀 벡터가 +Z 쪽 단위 길이 둘레에 모인다
@@ -61,7 +61,7 @@ namespace sw::editor
          *          -Z 를 보거나 짧은 벡터가 받은 표본의 3 분의 1 을 넘으면 노멀 맵이 아니고, 아니면 받은 표본의 평균 벡터가 +Z 쪽 단위 길이 둘레일 때 노멀 맵이다.
          *          픽셀 값만 보는 휴리스틱이라 연보라 단색 그림도 노멀 맵으로 본다. 부른 쪽은 결과를 오류가 아니라 알림에 쓴다(`TextureImportRule::isMismatchedContent`).
          */
-        [[nodiscard]] ImageContentKind classifyContent() const;
+        [[nodiscard]] ImageContentType classifyContent() const;
 
         /**
          * @brief 이미지 머리만 읽어 크기를 봅니다(디코드하지 않는다). 아래 디코드 셋이 먼저 부른다.

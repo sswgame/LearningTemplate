@@ -24,7 +24,7 @@ namespace sw
 
     /** @brief 쓸 수 있는 자리의 종류입니다. */
     ENUM()
-    enum class SurvivalHorrorInteractionPointKind : uint8
+    enum class SurvivalHorrorInteractionPointType : uint8
     {
         Pickup = 0,   ///< 아이템 `_item` 을 `_count` 개 줍는다
         Document,     ///< 문서 `_id` 를 읽는다
@@ -58,7 +58,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _count{ 1 };
         PROPERTY()
-        SurvivalHorrorInteractionPointKind _kind{ SurvivalHorrorInteractionPointKind::Pickup };
+        SurvivalHorrorInteractionPointType _type{ SurvivalHorrorInteractionPointType::Pickup };
     };
 
     /** @brief 집 한 채입니다. */

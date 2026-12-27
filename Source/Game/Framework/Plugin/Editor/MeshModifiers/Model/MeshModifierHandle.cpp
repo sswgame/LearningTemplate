@@ -104,7 +104,7 @@ namespace sw::editor
                 float3              center{ 0.0f, 0.0f, 0.0f };
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    if ( modifier.getParamDefs()[index]._rangeKind == ModifierRangeKind::Center )
+                    if ( modifier.getParamDefs()[index]._rangeType == ModifierRangeType::Center )
                     {
                         center = modifier.getVector3( index );
                         break;
@@ -115,9 +115,9 @@ namespace sw::editor
                 for ( uint32 index = 0; index < count; ++index )
                 {
                     const MeshModifierParamDef& def = modifier.getParamDefs()[index];
-                    switch ( def._rangeKind )
+                    switch ( def._rangeType )
                     {
-                        case ModifierRangeKind::Radius:
+                        case ModifierRangeType::Radius:
                         {
                             const float32 radius = modifier.getFloat( index );
                             if ( radius <= MathUtil::kEpsilon )
@@ -131,43 +131,43 @@ namespace sw::editor
                                 for ( uint32 segment = 1; segment <= MeshModifierHandle::kRingSegmentCount; ++segment )
                                 {
                                     const float3 next = toWorld( MeshModifierHandle::computeRingPoint( center, axisU, axisV, radius, segment ) );
-                                    outListRange.push_back( MeshModifierRangeShape{ MeshModifierRangeShapeKind::Segment, previous, next, 1.0f } );
+                                    outListRange.push_back( MeshModifierRangeShape{ MeshModifierRangeShapeType::Segment, previous, next, 1.0f } );
                                     previous = next;
                                 }
                             }
                             break;
                         }
-                        case ModifierRangeKind::LowerLimit:
-                        case ModifierRangeKind::UpperLimit:
+                        case ModifierRangeType::LowerLimit:
+                        case ModifierRangeType::UpperLimit:
                         {
                             if ( ModifierGizmoMath::tryMakeLimitQuad( _modifierBox, _axisIndex, modifier.getFloat( index ), listCorner ) == false )
                                 break;
                             for ( size_t corner = 0; corner < listCorner.size(); ++corner )
                             {
-                                outListRange.push_back( MeshModifierRangeShape{ MeshModifierRangeShapeKind::Segment, toWorld( listCorner[corner] ),
+                                outListRange.push_back( MeshModifierRangeShape{ MeshModifierRangeShapeType::Segment, toWorld( listCorner[corner] ),
                                                                                 toWorld( listCorner[( corner + 1 ) % listCorner.size()] ), Internal::kLimitThickness } );
                             }
                             break;
                         }
-                        case ModifierRangeKind::Center:
+                        case ModifierRangeType::Center:
                         {
                             const float3 point = toWorld( modifier.getVector3( index ) );
-                            outListRange.push_back( MeshModifierRangeShape{ MeshModifierRangeShapeKind::Marker, point, point, 2.0f } );
+                            outListRange.push_back( MeshModifierRangeShape{ MeshModifierRangeShapeType::Marker, point, point, 2.0f } );
                             break;
                         }
-                        case ModifierRangeKind::Direction:
+                        case ModifierRangeType::Direction:
                         {
-                            const float3 modifierDirection = def._kind == MeshModifierParamKind::Vector3
+                            const float3 modifierDirection = def._type == MeshModifierParamType::Vector3
                                                                ? modifier.getVector3( index ).normalizedOr( float3{ 0.0f, 0.0f, 0.0f }, MathUtil::kEpsilon )
                                                                : ModifierGizmoMath::computeDirectionVector( _axisIndex, modifier.getFloat( index ) );
                             const float3 worldFrom         = toWorld( center );
                             const float3 worldStep         = float3::transformVector( modifierDirection, _modifierToWorld );
                             if ( worldStep.getLengthSquared() <= MathUtil::kEpsilonSquared )
                                 break;
-                            outListRange.push_back( MeshModifierRangeShape{ MeshModifierRangeShapeKind::Arrow, worldFrom, worldFrom + worldStep.normalized() * arrowLength, 2.0f } );
+                            outListRange.push_back( MeshModifierRangeShape{ MeshModifierRangeShapeType::Arrow, worldFrom, worldFrom + worldStep.normalized() * arrowLength, 2.0f } );
                             break;
                         }
-                        case ModifierRangeKind::None:
+                        case ModifierRangeType::None:
                         {
                             break;
                         }
@@ -185,8 +185,8 @@ namespace sw::editor
                     if ( axisWorld.getLengthSquared() <= MathUtil::kEpsilonSquared )
                         continue;
                     const float3 unit = axisWorld.normalized();
-                    outListHandle.push_back( MeshModifierHandle{ MeshModifierHandleKind::GizmoMove, axis, _centerWorld, unit * length, 0.0f } );
-                    outListHandle.push_back( MeshModifierHandle{ MeshModifierHandleKind::GizmoRotate, axis, _centerWorld, unit, length * MeshModifierHandleInternal::kRingRadiusRatio } );
+                    outListHandle.push_back( MeshModifierHandle{ MeshModifierHandleType::GizmoMove, axis, _centerWorld, unit * length, 0.0f } );
+                    outListHandle.push_back( MeshModifierHandle{ MeshModifierHandleType::GizmoRotate, axis, _centerWorld, unit, length * MeshModifierHandleInternal::kRingRadiusRatio } );
                 }
             }
         };
@@ -253,7 +253,7 @@ namespace sw::editor
                     if ( axisWorld.getLengthSquared() <= MathUtil::kEpsilonSquared )
                         continue;
                     outListHandle.push_back(
-                        MeshModifierHandle{ MeshModifierHandleKind::PointAxis, axis, _listWorld[static_cast<size_t>( selectedPoint )], axisWorld.normalized() * length, 0.0f } );
+                        MeshModifierHandle{ MeshModifierHandleType::PointAxis, axis, _listWorld[static_cast<size_t>( selectedPoint )], axisWorld.normalized() * length, 0.0f } );
                 }
             }
 
@@ -301,9 +301,9 @@ namespace sw::editor
             {
                 MeshModifierGizmo&        gizmo  = frame._pModifier->getGizmo();
                 const MeshModifierHandle& handle = _handle;
-                switch ( handle._kind )
+                switch ( handle._type )
                 {
-                    case MeshModifierHandleKind::GizmoMove:
+                    case MeshModifierHandleType::GizmoMove:
                     {
                         // 손잡이 방향은 기준 공간 길이 1 의 월드 벡터라 매개변수 차이가 곧 기준 공간 이동량이다
                         const float3  baseAxis  = frame.computeBaseAxisWorld( handle._axis );
@@ -317,7 +317,7 @@ namespace sw::editor
                         { gizmo._center = center; } );
                         break;
                     }
-                    case MeshModifierHandleKind::GizmoRotate:
+                    case MeshModifierHandleType::GizmoRotate:
                     {
                         float3 hit{ 0.0f, 0.0f, 0.0f };
                         if ( ModifierGizmoMath::tryIntersectRayPlane( ray._origin, ray._direction, handle._origin, handle._direction, hit ) == false )
@@ -331,13 +331,13 @@ namespace sw::editor
                         { gizmo._rotationDegree = rotation; } );
                         break;
                     }
-                    case MeshModifierHandleKind::PointAxis:
-                    case MeshModifierHandleKind::PointFree:
+                    case MeshModifierHandleType::PointAxis:
+                    case MeshModifierHandleType::PointFree:
                     {
                         if ( _pointIndex < 0 || static_cast<size_t>( _pointIndex ) >= set.getWorldPoints().size() )
                             return;
                         float3 worldDelta{ 0.0f, 0.0f, 0.0f };
-                        if ( handle._kind == MeshModifierHandleKind::PointAxis )
+                        if ( handle._type == MeshModifierHandleType::PointAxis )
                             worldDelta = handle._direction.normalized() * ( computeAxisParameter( handle, frame, ray ) - _startParameter );
                         else if ( ModifierGizmoMath::tryComputePlaneDragDelta( _startRay._origin, _startRay._direction, ray._origin, ray._direction, handle._origin,
                                                                                _startRay._direction, worldDelta ) == false )
@@ -351,7 +351,7 @@ namespace sw::editor
                         _appliedDelta = total;
                         break;
                     }
-                    case MeshModifierHandleKind::None:
+                    case MeshModifierHandleType::None:
                     {
                         return;
                     }
@@ -371,11 +371,11 @@ namespace sw::editor
                 _pointIndex    = pointIndex;
                 _startCenter   = frame._pModifier->getGizmo()._center;
                 _startRotation = frame._pModifier->getGizmo()._rotationDegree;
-                if ( handle._kind == MeshModifierHandleKind::GizmoMove || handle._kind == MeshModifierHandleKind::PointAxis )
+                if ( handle._type == MeshModifierHandleType::GizmoMove || handle._type == MeshModifierHandleType::PointAxis )
                 {
                     _startParameter = computeAxisParameter( handle, frame, ray );
                 }
-                else if ( handle._kind == MeshModifierHandleKind::GizmoRotate )
+                else if ( handle._type == MeshModifierHandleType::GizmoRotate )
                 {
                     float3 hit{ 0.0f, 0.0f, 0.0f };
                     if ( ModifierGizmoMath::tryIntersectRayPlane( ray._origin, ray._direction, handle._origin, handle._direction, hit ) )
@@ -390,7 +390,7 @@ namespace sw::editor
              */
             static float32 computeAxisParameter( const MeshModifierHandle& handle, const ModifierViewFrame& frame, const Ray& ray )
             {
-                const float3 axisWorld = handle._kind == MeshModifierHandleKind::GizmoMove
+                const float3 axisWorld = handle._type == MeshModifierHandleType::GizmoMove
                                            ? handle._direction / MathUtil::max( frame._worldSize * MeshModifierHandleInternal::kGizmoSizeRatio, MathUtil::kEpsilon )
                                            : handle._direction.normalized();
                 return ModifierGizmoMath::computeClosestLineParameter( ray._origin, ray._direction, handle._origin, axisWorld );
@@ -524,14 +524,14 @@ namespace sw::editor
                 for ( const MeshModifierHandleCommand& command : listCommand )
                 {
                     const bool bCannotApply = _bFrameValid == SW_FALSE || pSession == nullptr;
-                    if ( command._kind == MeshModifierHandleCommandKind::End || bCannotApply )
+                    if ( command._type == MeshModifierHandleCommandType::End || bCannotApply )
                     {
                         _drag.end( mouseCapture );
                         if ( pSession != nullptr )
                             pSession->flushEdit(); // 끌기 동안 쥔 구간을 한 단계로 올린다(패널이 닫혀 있어도)
                         continue;
                     }
-                    if ( command._kind == MeshModifierHandleCommandKind::Drag )
+                    if ( command._type == MeshModifierHandleCommandType::Drag )
                     {
                         _drag.acquireClaim( mouseCapture );
                         if ( command._bHasRay )
@@ -556,7 +556,7 @@ namespace sw::editor
 
     float32 MeshModifierHandle::computeDistance( const Ray& ray ) const
     {
-        if ( _kind == MeshModifierHandleKind::GizmoRotate )
+        if ( _type == MeshModifierHandleType::GizmoRotate )
         {
             float3 hit{ 0.0f, 0.0f, 0.0f };
             if ( ModifierGizmoMath::tryIntersectRayPlane( ray._origin, ray._direction, _origin, _direction, hit ) == false )
@@ -574,7 +574,7 @@ namespace sw::editor
         for ( size_t index = 0; index < _listHandle.size(); ++index )
         {
             const MeshModifierHandle& handle   = _listHandle[index];
-            const float32             length   = handle._kind == MeshModifierHandleKind::GizmoRotate ? handle._radius : handle._direction.getLength();
+            const float32             length   = handle._type == MeshModifierHandleType::GizmoRotate ? handle._radius : handle._direction.getLength();
             const float32             distance = handle.computeDistance( ray );
             if ( distance <= length * MeshModifierHandleInternal::kPickWidthRatio && distance < bestDistance )
             {
@@ -598,7 +598,7 @@ namespace sw::editor
         // 대상이 없어졌거나 끄는 중에 다른 모디파이어로 바뀌었거나 단추를 놓았다
         const bool                bEnd = state._bAvailable == false || state._dragModifierIndex != state._modifierIndex || bMouseDown == false;
         MeshModifierHandleCommand command{};
-        command._kind = bEnd ? MeshModifierHandleCommandKind::End : MeshModifierHandleCommandKind::Drag;
+        command._type = bEnd ? MeshModifierHandleCommandType::End : MeshModifierHandleCommandType::Drag;
         if ( bEnd == false && pRay != nullptr )
         {
             command._ray     = *pRay;
@@ -612,7 +612,7 @@ namespace sw::editor
                                            vector<MeshModifierHandleCommand>& outListCommand )
     {
         MeshModifierHandleCommand command{};
-        command._kind          = MeshModifierHandleCommandKind::Begin;
+        command._type          = MeshModifierHandleCommandType::Begin;
         command._ray           = ray;
         command._bHasRay       = true;
         command._modifierIndex = state._modifierIndex;
@@ -627,7 +627,7 @@ namespace sw::editor
             return;
         // 점을 누르면 고르고, 그대로 끌면 카메라를 마주 보는 평면에서 옮긴다
         command._handle = MeshModifierHandle{
-            MeshModifierHandleKind::PointFree, 0, state._listPoint[static_cast<size_t>( *hoveredPoint )], float3{ 0.0f, 0.0f, 0.0f },
+            MeshModifierHandleType::PointFree, 0, state._listPoint[static_cast<size_t>( *hoveredPoint )], float3{ 0.0f, 0.0f, 0.0f },
             0.0f
         };
         command._pointIndex   = *hoveredPoint;

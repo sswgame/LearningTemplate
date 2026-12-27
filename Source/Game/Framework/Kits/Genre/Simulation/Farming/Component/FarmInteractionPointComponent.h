@@ -16,7 +16,7 @@ namespace sw
 {
     /** @brief 지점의 종류입니다. */
     ENUM()
-    enum class FarmInteractionPointKind : uint8
+    enum class FarmInteractionPointType : uint8
     {
         Forage,  ///< 채집
         Fishing, ///< 낚시터
@@ -44,13 +44,13 @@ namespace sw
         explicit FarmInteractionPointComponent( GameObject& owner );
         ~FarmInteractionPointComponent() override;
 
-        FarmInteractionPointKind getKind() const { return _kind; }
+        FarmInteractionPointType getType() const { return _type; }
         const hashed_string&     getSpotID() const { return _spotID; }
         const FlagName&          getRequiredFlag() const { return _requiredFlag; }
 
     private:
         PROPERTY( Category = "Spot", DisplayName = "Kind" )
-        FarmInteractionPointKind _kind{ FarmInteractionPointKind::Forage };
+        FarmInteractionPointType _type{ FarmInteractionPointType::Forage };
         PROPERTY( Required, Category = "Spot", DisplayName = "Spot Id", Tooltip = "Id the rules key on (machine station, animal, project or stall item)" )
         hashed_string _spotID{};
         PROPERTY( Category = "Spot", DisplayName = "Required Flag", Tooltip = "Game flag that opens the spot; empty means always open" )

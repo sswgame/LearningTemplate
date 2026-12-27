@@ -38,11 +38,11 @@ namespace sw
         return optional<CardRun>{ std::move( run ) };
     }
 
-    CardRunPhase CardRun::getNodePhase( const CardRunDef& def, const hashed_string& kind )
+    CardRunPhase CardRun::getNodePhase( const CardRunDef& def, const hashed_string& type )
     {
-        if ( def.isBattleKind( kind ) )
+        if ( def.isBattleType( type ) )
             return CardRunPhase::Battle;
-        return kind == def._restKind ? CardRunPhase::Rest : CardRunPhase::Altar;
+        return type == def._restType ? CardRunPhase::Rest : CardRunPhase::Altar;
     }
 
     bool CardRun::chooseNode( const CardBattleCatalog& catalog, int32 nodeIndex )
@@ -52,14 +52,14 @@ namespace sw
         const CardRunDef* pDef = catalog.findRun( CatalogKey<CardRunDef>{ _runID } );
         if ( pDef == nullptr || _map.moveTo( nodeIndex ) == false )
             return false;
-        const hashed_string& kind = _map.findNode( nodeIndex )->_kind;
-        _step                     = getNodePhase( *pDef, kind );
+        const hashed_string& type = _map.findNode( nodeIndex )->_type;
+        _step                     = getNodePhase( *pDef, type );
         if ( _step != CardRunPhase::Battle )
             return true;
         vector<hashed_string> listEnemy;
         for ( const CardRunEncounterDef& encounter : pDef->_listEncounter )
         {
-            if ( encounter._kind == kind )
+            if ( encounter._type == type )
                 listEnemy.push_back( encounter._enemy );
         }
         // 카탈로그가 상대 없는 종류를 읽을 때 거절하고, 지도의 종류는 그 카탈로그의 규칙에서 나온다.

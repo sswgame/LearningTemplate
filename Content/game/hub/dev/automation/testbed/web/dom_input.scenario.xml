@@ -7,51 +7,51 @@
 -->
 <Scenario name="game.testbed.dom_input" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="1800" input="mixed">
 	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
-	<DispatchDOMEvent kind="PointerMove" x="0.25" y="0.25"/>
+	<DispatchDOMEvent type="PointerMove" x="0.25" y="0.25"/>
 	<WaitUntil watch="Input.MouseX" atLeast="1" timeoutFrames="60"/>
-	<DispatchDOMEvent kind="PointerMove" x="0" y="0.25"/>
+	<DispatchDOMEvent type="PointerMove" x="0" y="0.25"/>
 	<WaitUntil watch="Input.MouseX" atMost="0" timeoutFrames="60"/>
 
 	<Variable name="gv_uiDemo" value="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Start" timeoutFrames="60"/>
-	<DispatchDOMEvent kind="KeyDown" value="Tab"/>
+	<DispatchDOMEvent type="KeyDown" value="Tab"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Continue" timeoutFrames="60"/>
-	<DispatchDOMEvent kind="KeyUp" value="Tab"/>
-	<DispatchDOMEvent kind="KeyDown" value="Tab"/>
+	<DispatchDOMEvent type="KeyUp" value="Tab"/>
+	<DispatchDOMEvent type="KeyDown" value="Tab"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Options" timeoutFrames="60"/>
-	<DispatchDOMEvent kind="KeyUp" value="Tab"/>
-	<DispatchDOMEvent kind="KeyDown" value="Tab"/>
+	<DispatchDOMEvent type="KeyUp" value="Tab"/>
+	<DispatchDOMEvent type="KeyDown" value="Tab"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Credits" timeoutFrames="60"/>
-	<DispatchDOMEvent kind="KeyUp" value="Tab"/>
-	<DispatchDOMEvent kind="KeyDown" value="Tab"/>
+	<DispatchDOMEvent type="KeyUp" value="Tab"/>
+	<DispatchDOMEvent type="KeyDown" value="Tab"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Quit" timeoutFrames="60"/>
-	<DispatchDOMEvent kind="KeyUp" value="Tab"/>
-	<DispatchDOMEvent kind="KeyDown" value="Tab"/>
+	<DispatchDOMEvent type="KeyUp" value="Tab"/>
+	<DispatchDOMEvent type="KeyDown" value="Tab"/>
 	<WaitUntil watch="UI.FocusedWidget" is="VolumeSlider" timeoutFrames="60"/>
-	<DispatchDOMEvent kind="KeyUp" value="Tab"/>
-	<DispatchDOMEvent kind="KeyDown" value="Tab"/>
+	<DispatchDOMEvent type="KeyUp" value="Tab"/>
+	<DispatchDOMEvent type="KeyDown" value="Tab"/>
 	<WaitUntil watch="UI.FocusedWidget" is="VSyncCheck" timeoutFrames="60"/>
-	<DispatchDOMEvent kind="KeyUp" value="Tab"/>
-	<DispatchDOMEvent kind="KeyDown" value="Tab"/>
+	<DispatchDOMEvent type="KeyUp" value="Tab"/>
+	<DispatchDOMEvent type="KeyDown" value="Tab"/>
 	<WaitUntil watch="UI.FocusedWidget" is="QualityCombo" timeoutFrames="60"/>
-	<DispatchDOMEvent kind="KeyUp" value="Tab"/>
-	<DispatchDOMEvent kind="KeyDown" value="Tab"/>
+	<DispatchDOMEvent type="KeyUp" value="Tab"/>
+	<DispatchDOMEvent type="KeyDown" value="Tab"/>
 	<WaitUntil watch="UI.FocusedWidget" is="NameInput" timeoutFrames="60"/>
-	<DispatchDOMEvent kind="KeyUp" value="Tab"/>
+	<DispatchDOMEvent type="KeyUp" value="Tab"/>
 
-	<DispatchDOMEvent kind="Text" value="Ann"/>
+	<DispatchDOMEvent type="Text" value="Ann"/>
 	<WaitUntil watch="UI.FocusedText" is="Ann" timeoutFrames="60"/>
-	<DispatchDOMEvent kind="Composition" value="ㅎ"/>
+	<DispatchDOMEvent type="Composition" value="ㅎ"/>
 	<WaitUntil watch="UI.FocusedComposition" is="ㅎ" timeoutFrames="60"/>
-	<DispatchDOMEvent kind="Composition" value="한"/>
+	<DispatchDOMEvent type="Composition" value="한"/>
 	<WaitUntil watch="UI.FocusedComposition" is="한" timeoutFrames="60"/>
 	<Expect watch="UI.FocusedText" is="Ann"/> <!-- 조합은 확정 전이라 글에 들지 않는다 -->
-	<DispatchDOMEvent kind="CompositionEnd" value="한"/>
+	<DispatchDOMEvent type="CompositionEnd" value="한"/>
 	<WaitUntil watch="UI.FocusedText" is="Ann한" timeoutFrames="60"/>
 	<Expect watch="UI.FocusedComposition" is=""/>
-	<DispatchDOMEvent kind="KeyDown" value="Backspace"/>
+	<DispatchDOMEvent type="KeyDown" value="Backspace"/>
 	<WaitUntil watch="UI.FocusedText" is="Ann" timeoutFrames="60"/>
-	<DispatchDOMEvent kind="KeyUp" value="Backspace"/>
+	<DispatchDOMEvent type="KeyUp" value="Backspace"/>
 	<Variable name="gv_uiDemo" value="0"/>
 	<Pass/>
 </Scenario>

@@ -86,16 +86,16 @@ namespace sw::editor
         {
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _viewState._bPending == false );
-                if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
                     _viewModel.applyPending();
                 EditorAutomationTags::record( "userSettings.apply" );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
                     _viewModel.revertPending();
                 EditorAutomationTags::record( "userSettings.revert" );
             }
 
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory.isActiveInRange( _viewState._listCategory.size() ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory.isActiveInRange( _viewState._listCategory.size() ) )
                 _viewModel.resetCategory( _viewState._listCategory[static_cast<size_t>( _selectedCategory.get() )]._id );
             EditorAutomationTags::record( "userSettings.resetTab" );
 
@@ -115,9 +115,9 @@ namespace sw::editor
         if ( _viewState._bAwaitingConfirm )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "KeepDisplaySettings", TextArgumentList().addInteger( "seconds", MathUtil::roundToInt<int64>( _viewState._confirmSecondsLeft ) ) ).c_str() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Keep" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Keep" ) } ) )
                 _viewModel.confirmDisplayChange();
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RevertNow" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RevertNow" ) } ) )
                 _viewModel.revertDisplayChangeNow();
         }
     }
@@ -139,18 +139,18 @@ namespace sw::editor
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( row._bEnabled == false );
             EditorWidth::fill().applyToNextItem();
-            switch ( row._kind )
+            switch ( row._type )
             {
-                case UserSettingKind::Bool:
+                case UserSettingType::Bool:
                 {
                     if ( row._bTypedValue == false )
                         break;
                     bool bValue = row._bBoolValue;
-                    if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##value", &bValue } ) )
+                    if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##value", &bValue } ) )
                         _viewModel.setPendingBool( row._id, bValue );
                     break;
                 }
-                case UserSettingKind::Int:
+                case UserSettingType::Int:
                 {
                     if ( row._bTypedValue == false )
                         break;
@@ -159,7 +159,7 @@ namespace sw::editor
                         _viewModel.setPendingInt( row._id, number );
                     break;
                 }
-                case UserSettingKind::Float:
+                case UserSettingType::Float:
                 {
                     if ( row._bTypedValue == false )
                         break;
@@ -168,7 +168,7 @@ namespace sw::editor
                         _viewModel.setPendingFloat( row._id, number );
                     break;
                 }
-                case UserSettingKind::Enum:
+                case UserSettingType::Enum:
                 {
                     if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##value", row._valueLabel.c_str() ) )
                     {
@@ -183,7 +183,7 @@ namespace sw::editor
                     }
                     break;
                 }
-                case UserSettingKind::KeyBinding:
+                case UserSettingType::KeyBinding:
                 {
                     // 키를 눌러 받는 창은 게임 메뉴의 일이다. 여기서는 슬롯 글(`Key.Space`)을 적고 겹치면 맞바꾼다.
                     ImGui::TextUnformatted( row._glyph.c_str() );
@@ -193,14 +193,14 @@ namespace sw::editor
                         _viewModel.setPendingBinding( row._id, text );
                     break;
                 }
-                case UserSettingKind::String:
+                case UserSettingType::String:
                 {
                     string text = row._value;
                     if ( EditorWidgets::drawTextField( "##value", text ) )
                         _viewModel.setPendingText( row._id, text );
                     break;
                 }
-                case UserSettingKind::Count:
+                case UserSettingType::Count:
                 {
                     break;
                 }

@@ -26,7 +26,7 @@ namespace sw::editor
             {
                 EditorNotificationSubsystem* const pNotification = editor::findSubsystem<EditorNotificationSubsystem>();
                 if ( pNotification != nullptr )
-                    pNotification->push( { pTitle, message, NotificationKind::Warning } );
+                    pNotification->push( { pTitle, message, NotificationType::Warning } );
             }
 
             /** @brief @p path 의 지금 디스크 내용 해시입니다. 없거나 읽지 못하면 0(기준 없음)입니다. */
@@ -73,22 +73,22 @@ namespace sw::editor
         return nullopt;
     }
 
-    bool AssetWriter::warnIfReadOnly( const DiskPath& path, const AssetWriteKind kind )
+    bool AssetWriter::warnIfReadOnly( const DiskPath& path, const AssetWriteType type )
     {
         const optional<string> readOnlyPath = findReadOnlyAtOrUnder( path );
         if ( readOnlyPath.has_value() == false )
             return false;
         SW_LOG_WARNING_ID( "AssetWriter.ReadOnly", "Not changed - '%#' is read-only (not checked out), lock it first", *readOnlyPath );
         const utf8* pTitle = nullptr;
-        switch ( kind )
+        switch ( type )
         {
-            case AssetWriteKind::Save:
+            case AssetWriteType::Save:
                 pTitle = SW_LOCKEY( "EdCommon", "SaveRefusedTitle" );
                 break;
-            case AssetWriteKind::Move:
+            case AssetWriteType::Move:
                 pTitle = SW_LOCKEY( "EdCommon", "MoveRefusedTitle" );
                 break;
-            case AssetWriteKind::Delete:
+            case AssetWriteType::Delete:
                 pTitle = SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" );
                 break;
         }
@@ -239,7 +239,7 @@ namespace sw::editor
     {
         for ( const DiskPath& path : listPath )
         {
-            if ( warnIfReadOnly( path, AssetWriteKind::Save ) )
+            if ( warnIfReadOnly( path, AssetWriteType::Save ) )
                 return false;
         }
         bool bAllowed = true;

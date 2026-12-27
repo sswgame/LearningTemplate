@@ -69,7 +69,7 @@ namespace sw
                                      position._y <= part._height + MathUtil::kCoarseEpsilon;
             if ( bInside == false )
             {
-                context.addError( "HousingPartCatalog.PartInvalid", "part '%#' has socket '%#' at %#,%#,%# outside its %#x%# footprint and %# m height", part._id.c_str(), socket._kind.c_str(),
+                context.addError( "HousingPartCatalog.PartInvalid", "part '%#' has socket '%#' at %#,%#,%# outside its %#x%# footprint and %# m height", part._id.c_str(), socket._type.c_str(),
                                   position._x, position._y, position._z, part._sizeX, part._sizeZ, part._height );
                 bValid = false;
             }
@@ -84,13 +84,13 @@ namespace sw
             context.addError( "HousingPartCatalog.PartInvalid", "part '%#' lacks the field its function needs (Light: prefabOn, Workbench: station, Storage: storageSlots)", part._id.c_str() );
             bValid = false;
         }
-        if ( part._snapKind.empty() == false )
+        if ( part._snapType.empty() == false )
         {
-            const bool bKnownKind = ContainerUtil::containsIf( getParts(), [&part]( const HousingPartDef& other )
-            { return VectorUtil::containsBy<&HousingSocketDef::_kind>( other._listSocket, part._snapKind ); } );
-            if ( bKnownKind == false )
+            const bool bKnownType = ContainerUtil::containsIf( getParts(), [&part]( const HousingPartDef& other )
+            { return VectorUtil::containsBy<&HousingSocketDef::_type>( other._listSocket, part._snapType ); } );
+            if ( bKnownType == false )
             {
-                context.addError( "HousingPartCatalog.PartInvalid", "part '%#' snaps to socket kind '%#', which no part of this catalog has", part._id.c_str(), part._snapKind.c_str() );
+                context.addError( "HousingPartCatalog.PartInvalid", "part '%#' snaps to socket kind '%#', which no part of this catalog has", part._id.c_str(), part._snapType.c_str() );
                 bValid = false;
             }
         }

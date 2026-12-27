@@ -43,7 +43,7 @@ namespace sw
         return nullopt;
     }
 
-    DialogueAssetNode DialogueCursor::makeNode( DialogueAssetNodeKind type, uint32 nodeID )
+    DialogueAssetNode DialogueCursor::makeNode( DialogueAssetNodeType type, uint32 nodeID )
     {
         DialogueAssetNode node{};
         node._id   = nodeID;

@@ -67,7 +67,7 @@ namespace sw
         for ( const ServiceWrite& write : listWrite )
         {
             ServiceWrite           copy  = write;
-            const bool             bKey  = write._kind != ServiceWrite::Kind::RequireRange;
+            const bool             bKey  = write._type != ServiceWrite::Type::RequireRange;
             const ReadEntry* const pRead = bKey && write._expectedVersion == ServiceRecord::kAnyVersion ? findRead( write._table, write._key ) : nullptr;
             if ( pRead != nullptr )
                 copy._expectedVersion = pRead->_version; // 읽고 덮어쓰는 쓰기 — 그사이 남이 바꿨으면 다시 읽는다
@@ -78,7 +78,7 @@ namespace sw
             bool bWritten = false;
             for ( const ServiceWrite& write : listWrite )
             {
-                bWritten = bWritten || ( write._kind != ServiceWrite::Kind::RequireRange && write._table == entry._table && write._key == entry._key );
+                bWritten = bWritten || ( write._type != ServiceWrite::Type::RequireRange && write._table == entry._table && write._key == entry._key );
             }
             if ( bWritten == false )
                 conditioned.requireVersion( entry._table, entry._key, entry._version );
@@ -89,7 +89,7 @@ namespace sw
             bool bConditioned = false;
             for ( const ServiceWrite& write : listWrite )
             {
-                bConditioned = bConditioned || ( write._kind == ServiceWrite::Kind::RequireRange && entry.isSameQuery( write._table, write._key, write._range ) );
+                bConditioned = bConditioned || ( write._type == ServiceWrite::Type::RequireRange && entry.isSameQuery( write._table, write._key, write._range ) );
             }
             if ( bConditioned == false )
                 conditioned.requireRange( entry._table, ServiceListQuery{ entry._keyPrefix, entry._range._cursorKey, entry._range._maxCount, entry._range._order }, entry._range._digest );

@@ -67,7 +67,7 @@ namespace
         {
             ScheduleReserveRequest request;
             request._npc         = hashed_string( pNPC );
-            request._objectKind  = hashed_string( "Bench" );
+            request._objectType  = hashed_string( "Bench" );
             request._near        = nearPosition;
             request._startMinute = startMinute;
             request._endMinute   = endMinute;

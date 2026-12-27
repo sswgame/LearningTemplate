@@ -73,24 +73,24 @@ namespace sw::test
             _listSent.clear();
             _listTraffic.clear();
         }
-        /** @brief 가장 최근에 보낸 @p kind 패킷입니다. 없으면 빈 바이트입니다. */
-        vector<uint8> findLastSent( NetEndpoint::PacketKind kind ) const
+        /** @brief 가장 최근에 보낸 @p type 패킷입니다. 없으면 빈 바이트입니다. */
+        vector<uint8> findLastSent( NetEndpoint::PacketType type ) const
         {
             vector<uint8> found;
             for ( const SentDatagram& sent : _listSent )
             {
-                if ( NetEndpoint::peekPacketKind( sent._bytes.data(), static_cast<int32>( sent._bytes.size() ) ) == kind )
+                if ( NetEndpoint::peekPacketType( sent._bytes.data(), static_cast<int32>( sent._bytes.size() ) ) == type )
                     found = sent._bytes;
             }
             return found;
         }
-        /** @brief @p kind 로 보낸 패킷 수와 바이트 합입니다. */
-        Traffic sumSent( NetEndpoint::PacketKind kind ) const
+        /** @brief @p type 로 보낸 패킷 수와 바이트 합입니다. */
+        Traffic sumSent( NetEndpoint::PacketType type ) const
         {
             Traffic sum;
             for ( const SentDatagram& sent : _listSent )
             {
-                if ( NetEndpoint::peekPacketKind( sent._bytes.data(), static_cast<int32>( sent._bytes.size() ) ) != kind )
+                if ( NetEndpoint::peekPacketType( sent._bytes.data(), static_cast<int32>( sent._bytes.size() ) ) != type )
                     continue;
                 sum._sentBytes += static_cast<int32>( sent._bytes.size() );
                 ++sum._sentCount;
@@ -110,10 +110,10 @@ namespace sw::test
         static constexpr int32 kPacketHeaderSize = 8; ///< 헤더 값 4 바이트와 체크섬 4 바이트
 
         /** @brief 제어 패킷(종류 3 비트 + 64 비트 값 둘)을 손으로 만듭니다 — 위조 패킷 테스트용. */
-        static vector<uint8> makeControlPacket( uint32 headerID, NetEndpoint::PacketKind kind, uint64 valueA, uint64 valueB )
+        static vector<uint8> makeControlPacket( uint32 headerID, NetEndpoint::PacketType type, uint64 valueA, uint64 valueB )
         {
             BitWriter writer;
-            writer.writeBits( static_cast<uint32>( kind ), 3 );
+            writer.writeBits( static_cast<uint32>( type ), 3 );
             writer.writeBits( static_cast<uint32>( valueA ), 32 );
             writer.writeBits( static_cast<uint32>( valueA >> 32 ), 32 );
             writer.writeBits( static_cast<uint32>( valueB ), 32 );
@@ -192,7 +192,7 @@ namespace sw::test
         static void pollServerMessages( LoopbackCluster& cluster, vector<vector<uint8>>& outListMessage )
         {
             int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
+            NetChannelType channel      = NetChannelType::Unreliable;
             SecretBuffer   buffer;
             while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
             {

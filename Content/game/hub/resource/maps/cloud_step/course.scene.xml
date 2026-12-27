@@ -331,22 +331,22 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<GimmickComponent _localID="12667660158642495557">
 						<_listNode>
-							<GimmickNodeDesc _id="near1" _kind="Proximity" _params="radius=1.2; tag=Player" />
-							<GimmickNodeDesc _id="got1" _kind="Latch" _params="" />
-							<GimmickNodeDesc _id="left1" _kind="Not" _params="" />
-							<GimmickNodeDesc _id="show1" _kind="Enable" _params="" />
-							<GimmickNodeDesc _id="near2" _kind="Proximity" _params="radius=1.2; tag=Player" />
-							<GimmickNodeDesc _id="got2" _kind="Latch" _params="" />
-							<GimmickNodeDesc _id="left2" _kind="Not" _params="" />
-							<GimmickNodeDesc _id="show2" _kind="Enable" _params="" />
-							<GimmickNodeDesc _id="near3" _kind="Proximity" _params="radius=1.2; tag=Player" />
-							<GimmickNodeDesc _id="got3" _kind="Latch" _params="" />
-							<GimmickNodeDesc _id="left3" _kind="Not" _params="" />
-							<GimmickNodeDesc _id="show3" _kind="Enable" _params="" />
-							<GimmickNodeDesc _id="starGate" _kind="And" _params="" />
-							<GimmickNodeDesc _id="cloudPipe" _kind="Enable" _params="" />
-							<GimmickNodeDesc _id="allStars" _kind="And" _params="" />
-							<GimmickNodeDesc _id="crown" _kind="Door" _params="openTime=1; openOffset=0 3 0" />
+							<GimmickNodeDesc _id="near1" _type="Proximity" _params="radius=1.2; tag=Player" />
+							<GimmickNodeDesc _id="got1" _type="Latch" _params="" />
+							<GimmickNodeDesc _id="left1" _type="Not" _params="" />
+							<GimmickNodeDesc _id="show1" _type="Enable" _params="" />
+							<GimmickNodeDesc _id="near2" _type="Proximity" _params="radius=1.2; tag=Player" />
+							<GimmickNodeDesc _id="got2" _type="Latch" _params="" />
+							<GimmickNodeDesc _id="left2" _type="Not" _params="" />
+							<GimmickNodeDesc _id="show2" _type="Enable" _params="" />
+							<GimmickNodeDesc _id="near3" _type="Proximity" _params="radius=1.2; tag=Player" />
+							<GimmickNodeDesc _id="got3" _type="Latch" _params="" />
+							<GimmickNodeDesc _id="left3" _type="Not" _params="" />
+							<GimmickNodeDesc _id="show3" _type="Enable" _params="" />
+							<GimmickNodeDesc _id="starGate" _type="And" _params="" />
+							<GimmickNodeDesc _id="cloudPipe" _type="Enable" _params="" />
+							<GimmickNodeDesc _id="allStars" _type="And" _params="" />
+							<GimmickNodeDesc _id="crown" _type="Door" _params="openTime=1; openOffset=0 3 0" />
 						</_listNode>
 						<_listNodeTarget>
 							<item>18</item>

@@ -382,7 +382,7 @@ def extract_manifest(path: str, text: str) -> list | None:
     커밋 훅은 스테이지 밖 파일을 열지 못해 `read_module_manifests` 대신 색인(`repo_index`)의 요약으로 읽는다."""
     try:
         data = json.loads(text)
-        return [data["_name"], data["_kind"], [entry["_name"] for entry in data.get("_listDependency", [])], data.get("_listTarget", []), data.get(GAME_DEPENDENCY_KEY, True)]
+        return [data["_name"], data["_type"], [entry["_name"] for entry in data.get("_listDependency", [])], data.get("_listTarget", []), data.get(GAME_DEPENDENCY_KEY, True)]
     except (ValueError, KeyError, TypeError):
         return None
 

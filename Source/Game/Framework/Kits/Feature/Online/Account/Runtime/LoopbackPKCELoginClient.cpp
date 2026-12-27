@@ -226,7 +226,7 @@ namespace sw
         if ( token.isString() == false || token.asString().empty() )
         {
             document.secureZero(); // 응답 DOM 의 토큰(갱신 토큰 포함) 사본을 지운다
-            finish( login, false, false, response.getKind() == HTTPResponseKind::TransportFailed ? response.getFailureText() : string( "token endpoint refused the code" ), SecretBuffer{} );
+            finish( login, false, false, response.getType() == HTTPResponseType::TransportFailed ? response.getFailureText() : string( "token endpoint refused the code" ), SecretBuffer{} );
             return;
         }
         SecretBuffer ticket; // 토큰을 지우는 버퍼에 바로 쓴다(스택 글 사본을 두지 않는다)

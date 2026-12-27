@@ -34,7 +34,7 @@ namespace sw
 
     /** @brief 죽음과 휴식 알림의 종류입니다. */
     ENUM()
-    enum class MetroidvaniaDeathRestEventKind : uint8
+    enum class MetroidvaniaDeathRestEventType : uint8
     {
         Rested = 0,      ///< `_id` 는 지점
         Died,            ///< `_id` 는 되살아날 지점
@@ -52,7 +52,7 @@ namespace sw
     {
         hashed_string                  _id{};
         int32                          _amount{ 0 };
-        MetroidvaniaDeathRestEventKind _type{ MetroidvaniaDeathRestEventKind::Rested };
+        MetroidvaniaDeathRestEventType _type{ MetroidvaniaDeathRestEventType::Rested };
     };
 
     /** @brief 떨어뜨린 시체(그림자, 혈흔)입니다. */
@@ -152,7 +152,7 @@ namespace sw
         MetroidvaniaRespawnState( const MetroidvaniaCatalog& catalog, Wallet& wallet, const LootCatalog* pLoot );
 
         void          refreshWorld( HealthStateMachine& healthMachine );
-        void          pushEvent( MetroidvaniaDeathRestEventKind type, const hashed_string& id, int32 amount );
+        void          pushEvent( MetroidvaniaDeathRestEventType type, const hashed_string& id, int32 amount );
         hashed_string getCurrencyName() const;
 
     private:

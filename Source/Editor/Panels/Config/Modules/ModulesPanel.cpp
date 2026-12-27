@@ -55,7 +55,7 @@ namespace sw::editor
         if ( _model.hasChangedSinceStart() )
         {
             EditorThemeUtil::textWarning( SW_LOCKEY( "EditorSettings", "ModuleSetChanged" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Build" ), SW_LOCKEY( "EditorSettings", "BuildModules" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Build" ), SW_LOCKEY( "EditorSettings", "BuildModules" ) ) ) )
                 (void)ModulesViewModel::requestBuildAll(); // 막혀 있으면 빌드 상태 표시가 알린다
         }
         EditorWidgets::drawSearchField( "##ModuleFilter", _filter, SW_LOCKEY( "EditorSettings", "SearchModulesHint" ), EditorWidth::fill(), false, "modules.search" );
@@ -67,15 +67,15 @@ namespace sw::editor
         {
             const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ModuleList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( listHeight ) } );
             uint32                  shownCount{ 0 };
-            for ( uint32 kindIndex = 0; kindIndex < SW_COUNT_OF( ModulesViewModel::kArrKindOrder ); ++kindIndex )
+            for ( uint32 typeIndex = 0; typeIndex < SW_COUNT_OF( ModulesViewModel::kArrTypeOrder ); ++typeIndex )
             {
-                const ModuleKind kind = ModulesViewModel::kArrKindOrder[kindIndex];
-                if ( _model.isKindVisible( kind ) == false )
+                const ModuleType type = ModulesViewModel::kArrTypeOrder[typeIndex];
+                if ( _model.isTypeVisible( type ) == false )
                     continue;
-                const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, LocalizedText::findEnum( kind ), EditorTreeNodeFlags::DefaultOpen } );
+                const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, LocalizedText::findEnum( type ), EditorTreeNodeFlags::DefaultOpen } );
                 if ( section.isOpen() == false )
                     continue;
-                const ScopedEditorTable table = EditorWidgets::beginTable( LocalizedText::findEnum( kind ),
+                const ScopedEditorTable table = EditorWidgets::beginTable( LocalizedText::findEnum( type ),
                                                                            { EditorTableColumn::fixed( "On", EditorWidth::px( EditorPx{ 32.0f } ) ),
                                                                              { "Module" },
                                                                              EditorTableColumn::fixed( "Version", EditorWidth::px( EditorPx{ 64.0f } ) ),
@@ -84,7 +84,7 @@ namespace sw::editor
                 if ( table.isOpen() == false )
                     continue;
                 // 거른 줄은 ViewModel 이 검색 글 · 필터 · 카탈로그가 바뀐 때에만 다시 짓는다. 버전 글 · 켜짐 · 꺼진 까닭은 카탈로그를 받을 때 한 번 만든 줄(`ModuleRow`)에서 읽는다.
-                const vector<const ModuleRow*>& listShown = _model.syncShownRows( kindIndex, _filter.c_str() );
+                const vector<const ModuleRow*>& listShown = _model.syncShownRows( typeIndex, _filter.c_str() );
                 shownCount += static_cast<uint32>( listShown.size() );
                 EditorVirtualList virtualList( static_cast<int32>( listShown.size() ) ); // 줄 수가 모듈 수만큼 늘어도 보이는 줄만 그린다
                 while ( virtualList.step() )
@@ -97,10 +97,10 @@ namespace sw::editor
                         ImGui::TableNextRow();
                         ImGui::TableSetColumnIndex( 0 );
                         bool       bOn     = row._bActive;
-                        const bool bLocked = ModulesViewModel::isLocked( kind );
+                        const bool bLocked = ModulesViewModel::isLocked( type );
                         {
                             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bLocked );
-                            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##On", &bOn } ) )
+                            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##On", &bOn } ) )
                                 requestToggle( manifest._name, bOn );
                             EditorAutomationTags::recordFormat( "modules.toggle.%#", manifest._name.c_str() );
                         }
@@ -170,19 +170,19 @@ namespace sw::editor
         constexpr float32 kComboColumns = 20.0f; ///< 글자 칸 수
         const float32     comboWidth    = EditorChrome::measureColumns( kComboColumns );
         EditorWidth::measured( comboWidth ).applyToNextItem();
-        const int32 kindFilter   = _model.getKindFilter();
-        const utf8* pKindPreview = kindFilter < 0 ? SW_LOCKEY( "EditorSettings", "ModuleKindAll" ) : LocalizedText::findEnum( static_cast<ModuleKind>( kindFilter ) );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##ModuleKindFilter", pKindPreview ) )
+        const int32 typeFilter   = _model.getTypeFilter();
+        const utf8* pTypePreview = typeFilter < 0 ? SW_LOCKEY( "EditorSettings", "ModuleTypeAll" ) : LocalizedText::findEnum( static_cast<ModuleType>( typeFilter ) );
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##ModuleTypeFilter", pTypePreview ) )
         {
-            if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorSettings", "ModuleKindAll" ), kindFilter < 0 } ) )
-                _model.setKindFilter( constant::invalid_index::kInt32 );
-            for ( const ModuleKind kind : ModulesViewModel::kArrKindOrder )
+            if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EditorSettings", "ModuleTypeAll" ), typeFilter < 0 } ) )
+                _model.setTypeFilter( constant::invalid_index::kInt32 );
+            for ( const ModuleType type : ModulesViewModel::kArrTypeOrder )
             {
-                if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( kind ), kindFilter == static_cast<int32>( kind ) } ) )
-                    _model.setKindFilter( static_cast<int32>( kind ) );
+                if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( type ), typeFilter == static_cast<int32>( type ) } ) )
+                    _model.setTypeFilter( static_cast<int32>( type ) );
             }
         }
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ModuleKindFilter" ) );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ModuleTypeFilter" ) );
         ImGui::SameLine();
         const utf8* arrStateName[] = { SW_LOCKEY( "EditorSettings", "ModuleStateAll" ), SW_LOCKEY( "EditorSettings", "ModuleStateOn" ),
                                        SW_LOCKEY( "EditorSettings", "ModuleStateOff" ) };
@@ -211,10 +211,10 @@ namespace sw::editor
             ImGui::Text( "%s: %s", SW_LOCKEY( "EditorSettings", "ModuleOverride" ), SW_LOCKEY( "EditorSettings", "ModuleOverrideNone" ) );
 
         const ModuleManifest* pManifest = _model.getCatalog().findManifest( detail._name );
-        const bool            bLocked   = pManifest == nullptr || ModulesViewModel::isLocked( pManifest->_kind );
+        const bool            bLocked   = pManifest == nullptr || ModulesViewModel::isLocked( pManifest->_type );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( detail._bHasOverride == false || bLocked );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorSettings", "ModuleResetOverride" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorSettings", "ModuleResetOverride" ) } ) )
                 requestToggle( detail._name, detail._bEnabledByDefault ); // 기본과 같아지면 setOverride 가 줄을 지운다
             EditorAutomationTags::record( "modules.reset" );
         }
@@ -232,7 +232,7 @@ namespace sw::editor
     {
         fixed_string<constant::buffer::kMax128> treeLabel;
         formatTruncated( treeLabel, "%# (%#)", pTitle, static_cast<int32>( listName.size() ) );
-        const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, treeLabel.c_str(), EditorTreeNodeFlags::DefaultOpen, pTreeID } );
+        const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, treeLabel.c_str(), EditorTreeNodeFlags::DefaultOpen, pTreeID } );
         if ( node.isOpen() == false )
             return;
         for ( const string& name : listName )

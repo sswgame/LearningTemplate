@@ -173,7 +173,7 @@ namespace sw
             /**
              * @brief 항목 파일 @p path 를 씁니다 — 머리 + 서술 뒤에 @p appendPayload( writer ) 가 본문을 붙인다. 같은 서술 · 같은 본문이 이미 있으면 쓰지 않고 true 입니다.
              * @details 쓰기는 임시 파일 + 원자 교체(`AtomicFileWriter`)다(반쯤 쓴 항목을 읽는 쪽이 보지 않는다). 교체에 졌으면(다른 프로세스 · 스레드가 같은 자리를 막 바꿨다) 그 자리가 같은 항목인지 본다.
-             *          로그 없는 커밋(`FileFailureLog::Quiet`)을 쓴다 — 교체에 진 것(`ErrorKind::Conflict`)은 경쟁의 정상 결과라 오류 로그를 남기면 그 실행의 테스트가 "예상하지 않은 Error" 로 진다.
+             *          로그 없는 커밋(`FileFailureLog::Quiet`)을 쓴다 — 교체에 진 것(`ErrorType::Conflict`)은 경쟁의 정상 결과라 오류 로그를 남기면 그 실행의 테스트가 "예상하지 않은 Error" 로 진다.
              *          같은 항목인지는 본문까지 본다 — 결정적이지 않은 생산자의 새 바이트는 덮어써야 기록과 맞는다.
              */
             template <typename AppendPayloadFn>
@@ -193,8 +193,8 @@ namespace sw
                 const bool           bStaged         = writer.open( path ).has_value() &&
                                                        writer.append( reinterpret_cast<const uint8*>( head.data() ), head.size() ).has_value() && appendPayload( writer );
                 const expected<void> committed       = bStaged ? writer.commit( FileFailureLog::Quiet )
-                                                               : expected<void>{ unexpected( Error{ ErrorKind::ExternalFailure, "DDC entry was not staged", path.str() } ) };
-                const bool           bLostRace       = committed.has_value() == false && committed.error().kind() == ErrorKind::Conflict;
+                                                               : expected<void>{ unexpected( Error{ ErrorType::ExternalFailure, "DDC entry was not staged", path.str() } ) };
+                const bool           bLostRace       = committed.has_value() == false && committed.error().type() == ErrorType::Conflict;
                 const bool           bOtherWroteSame = bLostRace && isSameEntry();
                 if ( committed.has_value() || bOtherWroteSame )
                     return true;
@@ -247,8 +247,8 @@ namespace sw
         for ( const CookInput& input : _listInput )
         {
             const string hashColumn = input._contentHash.has_value() ? HexUtil::encodeUint64( *input._contentHash ) : string( CookRecordInternal::kMissingHashText );
-            text.append( "\n" ).append( getEnumName( input._kind ) ).append( " " ).append( hashColumn ).append( " " );
-            if ( input._kind == CookInputKind::Listing )
+            text.append( "\n" ).append( getEnumName( input._type ) ).append( " " ).append( hashColumn ).append( " " );
+            if ( input._type == CookInputType::Listing )
                 text.append( input._extension ).append( " " );
             text.append( input._source );
         }
@@ -297,8 +297,8 @@ namespace sw
             const string_view             afterHash    = bHashed ? rest.substr( kHashWidth + 1 ) : string_view{};
             const size_t                  extensionEnd = afterHash.find( ' ' ); // 목록: 확장자, 빈칸, 폴더 id
             const bool                    bHasFolder   = extensionEnd != string_view::npos && extensionEnd + 1 < afterHash.size();
-            const optional<CookInputKind> kind         = tryParseEnum<CookInputKind>( field ); // 입력 줄의 머리는 종류의 열거자 이름이다(옛 소문자 철자는 모르는 줄 — 다시 굽는다)
-            const bool                    bHashedInput = kind.has_value() && *kind != CookInputKind::Listing && bHashed;
+            const optional<CookInputType> type         = tryParseEnum<CookInputType>( field ); // 입력 줄의 머리는 종류의 열거자 이름이다(옛 소문자 철자는 모르는 줄 — 다시 굽는다)
+            const bool                    bHashedInput = type.has_value() && *type != CookInputType::Listing && bHashed;
             if ( field == "key" )
             {
                 bParsed = bHasKey = Hash::tryParseText( rest, outRecord._key );
@@ -310,15 +310,15 @@ namespace sw
             else if ( bHashedInput )
             {
                 CookInput input;
-                input._kind   = *kind;
+                input._type   = *type;
                 input._source = string( afterHash );
                 bParsed       = CookRecordInternal::parseInputHash( rest.substr( 0, kHashWidth ), input._contentHash );
                 outRecord._listInput.push_back( std::move( input ) );
             }
-            else if ( kind == CookInputKind::Listing && bHasFolder )
+            else if ( type == CookInputType::Listing && bHasFolder )
             {
                 CookInput input;
-                input._kind      = CookInputKind::Listing;
+                input._type      = CookInputType::Listing;
                 input._extension = string( afterHash.substr( 0, extensionEnd ) );
                 input._source    = string( afterHash.substr( extensionEnd + 1 ) );
                 bParsed          = CookRecordInternal::parseInputHash( rest.substr( 0, kHashWidth ), input._contentHash );

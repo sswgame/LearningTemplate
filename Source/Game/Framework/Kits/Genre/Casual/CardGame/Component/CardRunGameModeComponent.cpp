@@ -117,7 +117,7 @@ namespace sw
         return VectorUtil::contains( _listTribute, slot );
     }
 
-    hashed_string CardRunGameModeComponent::findSlotKind( int32 slot ) const
+    hashed_string CardRunGameModeComponent::findSlotType( int32 slot ) const
     {
         if ( _run.has_value() == false || _run->getStep() != CardRunPhase::Map )
             return hashed_string{};
@@ -126,14 +126,14 @@ namespace sw
         const bool bInRow = 0 <= slot && slot < static_cast<int32>( listChoice.size() );
         if ( bInRow == false )
             return hashed_string{};
-        return _run->getMap().findNode( listChoice[static_cast<size_t>( slot )] )->_kind;
+        return _run->getMap().findNode( listChoice[static_cast<size_t>( slot )] )->_type;
     }
 
     optional<CardRunPhase> CardRunGameModeComponent::findSlotPhase( int32 slot ) const
     {
-        const hashed_string     kind = findSlotKind( slot );
-        const CardRunDef* const pDef = kind.empty() ? nullptr : _pCatalog->findRun( _runID );
-        return pDef != nullptr ? optional<CardRunPhase>{ CardRun::getNodePhase( *pDef, kind ) } : nullopt;
+        const hashed_string     type = findSlotType( slot );
+        const CardRunDef* const pDef = type.empty() ? nullptr : _pCatalog->findRun( _runID );
+        return pDef != nullptr ? optional<CardRunPhase>{ CardRun::getNodePhase( *pDef, type ) } : nullopt;
     }
 
     string CardRunGameModeComponent::findSlotLabel( int32 slot ) const
@@ -146,7 +146,7 @@ namespace sw
         {
             case CardRunPhase::Map:
             {
-                return string( findSlotKind( slot ).c_str() );
+                return string( findSlotType( slot ).c_str() );
             }
             case CardRunPhase::Battle:
             {

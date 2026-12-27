@@ -19,7 +19,7 @@ namespace sw
             struct SourceToken
             {
                 string      _spelling;
-                CXTokenKind _kind;
+                CXTokenKind _type;
             };
 
             /** @brief 위치를 매크로를 쓴 자리로 옮깁니다. 매크로 정의 안(명령줄 `-D` 버퍼)의 위치로는 소스 토큰을 읽을 수 없습니다. */
@@ -78,11 +78,11 @@ namespace sw
                 for ( size_t tokenIndex = begin; tokenIndex < end; ++tokenIndex )
                 {
                     const SourceToken& token     = listToken[tokenIndex];
-                    const bool         bWordLike = token._kind == CXToken_Identifier || token._kind == CXToken_Keyword || token._kind == CXToken_Literal;
+                    const bool         bWordLike = token._type == CXToken_Identifier || token._type == CXToken_Keyword || token._type == CXToken_Literal;
                     if ( bWordLike && tokenIndex > begin )
                     {
-                        const CXTokenKind previousKind = listToken[tokenIndex - 1]._kind;
-                        const bool        bNeedsSpace  = previousKind == CXToken_Identifier || previousKind == CXToken_Keyword || previousKind == CXToken_Literal;
+                        const CXTokenKind previousType = listToken[tokenIndex - 1]._type;
+                        const bool        bNeedsSpace  = previousType == CXToken_Identifier || previousType == CXToken_Keyword || previousType == CXToken_Literal;
                         if ( bNeedsSpace )
                             text.push_back( ' ' );
                     }
@@ -98,7 +98,7 @@ namespace sw
                 for ( size_t tokenIndex = 0; tokenIndex < listToken.size(); ++tokenIndex )
                 {
                     const SourceToken& token  = listToken[tokenIndex];
-                    const bool         bNamed = token._kind == CXToken_Identifier && token._spelling == name;
+                    const bool         bNamed = token._type == CXToken_Identifier && token._spelling == name;
                     if ( depth == 0 && bNamed )
                         return tokenIndex;
                     depth += getBracketDelta( token._spelling );
@@ -109,9 +109,9 @@ namespace sw
             /** @brief 타입 이름을 이루는 낱말(이름 · `int` 같은 키워드)인지 봅니다. 한정자(`const` · `struct` …)는 아닙니다. */
             static bool isTypeWord( const SourceToken& token ) noexcept
             {
-                if ( token._kind == CXToken_Identifier )
+                if ( token._type == CXToken_Identifier )
                     return true;
-                if ( token._kind != CXToken_Keyword )
+                if ( token._type != CXToken_Keyword )
                     return false;
                 const string_view spelling = token._spelling;
                 return spelling != "const" && spelling != "volatile" && spelling != "struct" && spelling != "class" && spelling != "enum" &&
@@ -127,7 +127,7 @@ namespace sw
                 if ( end <= begin + 1 )
                     return {};
                 const SourceToken& last = listToken[end - 1];
-                if ( last._kind != CXToken_Identifier || listToken[end - 2]._spelling == "::" )
+                if ( last._type != CXToken_Identifier || listToken[end - 2]._spelling == "::" )
                     return {};
                 for ( size_t tokenIndex = begin; tokenIndex + 1 < end; ++tokenIndex )
                 {
@@ -217,8 +217,8 @@ namespace sw
 
             static CXChildVisitResult attributeSearchVisitor( CXCursor cursor, CXCursor, CXClientData data )
             {
-                const CXCursorKind kind = clang_getCursorKind( cursor );
-                if ( kind != CXCursor_AnnotateAttr && kind != CXCursor_UnexposedAttr )
+                const CXCursorKind cursorKind = clang_getCursorKind( cursor );
+                if ( cursorKind != CXCursor_AnnotateAttr && cursorKind != CXCursor_UnexposedAttr )
                     return CXChildVisit_Continue;
 
                 AttributeSearch* pSearch  = static_cast<AttributeSearch*>( data );
@@ -376,14 +376,14 @@ namespace sw
                 return {};
             }
 
-            /** @brief `clang_Cursor_Evaluate` 결과를 해제 전에 옮긴 값입니다. `_kind` 가 정한 칸만 뜻이 있다(상수가 아니면 `CXEval_UnExposed`). */
+            /** @brief `clang_Cursor_Evaluate` 결과를 해제 전에 옮긴 값입니다. `_type` 가 정한 칸만 뜻이 있다(상수가 아니면 `CXEval_UnExposed`). */
             struct EvaluatedConstant
             {
                 string           _text;
                 uint64           _unsigned{ 0 };
                 int64            _signed{ 0 };
                 float64          _float{ 0.0 };
-                CXEvalResultKind _kind{ CXEval_UnExposed };
+                CXEvalResultKind _type{ CXEval_UnExposed };
                 bool             _bUnsigned{ false };
             };
 
@@ -394,24 +394,24 @@ namespace sw
                 const CXEvalResult result = clang_Cursor_Evaluate( expression );
                 if ( result == nullptr )
                     return evaluated;
-                evaluated._kind = clang_EvalResult_getKind( result );
-                if ( evaluated._kind == CXEval_Int )
+                evaluated._type = clang_EvalResult_getKind( result );
+                if ( evaluated._type == CXEval_Int )
                 {
                     evaluated._bUnsigned = clang_EvalResult_isUnsignedInt( result ) != 0;
                     evaluated._unsigned  = static_cast<uint64>( clang_EvalResult_getAsUnsigned( result ) );
                     evaluated._signed    = static_cast<int64>( clang_EvalResult_getAsLongLong( result ) );
                 }
-                else if ( evaluated._kind == CXEval_Float )
+                else if ( evaluated._type == CXEval_Float )
                 {
                     evaluated._float = clang_EvalResult_getAsDouble( result );
                 }
-                else if ( evaluated._kind == CXEval_StrLiteral && clang_EvalResult_getAsStr( result ) != nullptr )
+                else if ( evaluated._type == CXEval_StrLiteral && clang_EvalResult_getAsStr( result ) != nullptr )
                 {
                     evaluated._text = string( clang_EvalResult_getAsStr( result ) );
                 }
                 else
                 {
-                    evaluated._kind = CXEval_UnExposed;
+                    evaluated._type = CXEval_UnExposed;
                 }
                 clang_EvalResult_dispose( result );
                 return evaluated;
@@ -424,11 +424,11 @@ namespace sw
             static optional<string> evaluateConstant( const CXCursor expression, const bool bTextOnly )
             {
                 const EvaluatedConstant evaluated = evaluate( expression );
-                const bool              bNumber   = bTextOnly == false && ( evaluated._kind == CXEval_Int || evaluated._kind == CXEval_Float );
+                const bool              bNumber   = bTextOnly == false && ( evaluated._type == CXEval_Int || evaluated._type == CXEval_Float );
                 if ( bNumber == false )
-                    return evaluated._kind == CXEval_StrLiteral ? evaluated._text : optional<string>{};
+                    return evaluated._type == CXEval_StrLiteral ? evaluated._text : optional<string>{};
                 StringBuilder<constant::buffer::kMax64> number;
-                if ( evaluated._kind == CXEval_Float )
+                if ( evaluated._type == CXEval_Float )
                     number.appendFormat( "%.17g", evaluated._float );
                 else if ( evaluated._bUnsigned )
                     number.appendFormat( "%#", evaluated._unsigned );
@@ -453,10 +453,10 @@ namespace sw
                 CXCursor current = expression;
                 while ( true )
                 {
-                    const CXCursorKind       kind      = clang_getCursorKind( current );
-                    const bool               bWrapper  = kind == CXCursor_UnexposedExpr || kind == CXCursor_CXXFunctionalCastExpr;
-                    const ExpressionChildren children  = findExpressionChildren( current );
-                    const bool               bOneChild = children._count == 1;
+                    const CXCursorKind       cursorKind = clang_getCursorKind( current );
+                    const bool               bWrapper   = cursorKind == CXCursor_UnexposedExpr || cursorKind == CXCursor_CXXFunctionalCastExpr;
+                    const ExpressionChildren children   = findExpressionChildren( current );
+                    const bool               bOneChild  = children._count == 1;
                     if ( bWrapper == false || bOneChild == false )
                         return current;
                     current = children._last;
@@ -466,20 +466,20 @@ namespace sw
             /** @brief 템플릿 형식 @p canonical 의 첫 인자가 `char` 면 true 입니다(넓은 문자 글은 아니다). */
             static bool hasCharArgument( const CXType canonical )
             {
-                const CXTypeKind characterKind = clang_getCanonicalType( clang_Type_getTemplateArgumentAsType( canonical, 0 ) ).kind;
-                return characterKind == CXType_Char_S || characterKind == CXType_Char_U;
+                const CXTypeKind characterType = clang_getCanonicalType( clang_Type_getTemplateArgumentAsType( canonical, 0 ) ).kind;
+                return characterType == CXType_Char_S || characterType == CXType_Char_U;
             }
 
             /** @brief @p expression 이 @p canonicalTypeName 형식의 인자 없는 생성(`{}` · `T{}` · `T()`)인지 봅니다. 함수 호출(`makeDefault()`)은 아니다. */
             static bool isDefaultConstruction( const CXCursor expression, const string_view canonicalTypeName )
             {
-                const CXCursor     inner = skipImplicitWrapper( expression );
-                const CXCursorKind kind  = clang_getCursorKind( inner );
+                const CXCursor     inner      = skipImplicitWrapper( expression );
+                const CXCursorKind cursorKind = clang_getCursorKind( inner );
                 if ( CursorReader::makeCanonicalTypeName( clang_getCursorType( inner ) ) != canonicalTypeName )
                     return false;
-                if ( kind == CXCursor_InitListExpr )
+                if ( cursorKind == CXCursor_InitListExpr )
                     return findExpressionChildren( inner )._count == 0;
-                const bool bConstructorCall = kind == CXCursor_CallExpr && clang_getCursorKind( clang_getCursorReferenced( inner ) ) == CXCursor_Constructor;
+                const bool bConstructorCall = cursorKind == CXCursor_CallExpr && clang_getCursorKind( clang_getCursorReferenced( inner ) ) == CXCursor_Constructor;
                 return bConstructorCall && clang_Cursor_getNumArguments( inner ) == 0;
             }
 
@@ -525,7 +525,7 @@ namespace sw
     {
         for ( const CursorReaderInternal::SourceToken& token : CursorReaderInternal::tokenizeCursor( cursor ) )
         {
-            if ( token._kind == CXToken_Identifier && token._spelling == name )
+            if ( token._type == CXToken_Identifier && token._spelling == name )
                 return true;
         }
         return false;
@@ -548,7 +548,7 @@ namespace sw
             return value;
         // 글 리터럴 하나를 받아 인자 형식으로 바꾸는 식(`const string& prefix = "hp"`)은 바깥이 상수가 아니다 — 식이 리터럴 토큰 하나일 때만 안쪽 글을 읽는다.
         const vector<CursorReaderInternal::SourceToken> listToken       = CursorReaderInternal::findDefaultArgumentTokens( parameterCursor );
-        const bool                                      bOneTextLiteral = listToken.size() == 1 && listToken[0]._kind == CXToken_Literal && listToken[0]._spelling.find( '"' ) != string::npos;
+        const bool                                      bOneTextLiteral = listToken.size() == 1 && listToken[0]._type == CXToken_Literal && listToken[0]._spelling.find( '"' ) != string::npos;
         if ( bOneTextLiteral )
         {
             clang_visitChildren( expression, CursorReaderInternal::stringValueVisitor, &value );
@@ -562,9 +562,9 @@ namespace sw
     optional<float64> CursorReader::evaluateNumber( const CXCursor expression, const bool bIntegerOnly )
     {
         const CursorReaderInternal::EvaluatedConstant evaluated = CursorReaderInternal::evaluate( expression );
-        if ( evaluated._kind == CXEval_Int )
+        if ( evaluated._type == CXEval_Int )
             return evaluated._bUnsigned ? static_cast<float64>( evaluated._unsigned ) : static_cast<float64>( evaluated._signed );
-        if ( evaluated._kind == CXEval_Float && bIntegerOnly == false )
+        if ( evaluated._type == CXEval_Float && bIntegerOnly == false )
             return evaluated._float;
         return {};
     }
@@ -581,7 +581,7 @@ namespace sw
         for ( size_t tokenIndex = nameIndex + 2; tokenIndex < listToken.size(); ++tokenIndex )
         {
             const CursorReaderInternal::SourceToken& token = listToken[tokenIndex];
-            if ( token._kind != CXToken_Literal )
+            if ( token._type != CXToken_Literal )
                 continue;
             // 접두사(`u8`)가 붙어도 따옴표부터 본다. `""` 은 비어 있어 데이터를 가리키지 않는다.
             const size_t quote = token._spelling.find( '"' );
@@ -598,7 +598,7 @@ namespace sw
         for ( size_t tokenIndex = CursorReaderInternal::findTopLevelName( listToken, name ) + 2; tokenIndex < listToken.size(); ++tokenIndex )
         {
             const CursorReaderInternal::SourceToken& token       = listToken[tokenIndex];
-            const bool                               bEnumerator = token._kind == CXToken_Identifier && token._spelling == enumerator;
+            const bool                               bEnumerator = token._type == CXToken_Identifier && token._spelling == enumerator;
             if ( bEnumerator && listToken[tokenIndex - 1]._spelling == "::" )
                 return true;
         }
@@ -704,8 +704,8 @@ namespace sw
         if ( canonical.kind == CXType_Enum )
         {
             const CXCursor     declaration = clang_getTypeDeclaration( canonical );
-            const CXCursorKind ownerKind   = clang_getCursorKind( clang_getCursorSemanticParent( declaration ) );
-            const bool         bNested     = ownerKind == CXCursor_ClassDecl || ownerKind == CXCursor_StructDecl || ownerKind == CXCursor_UnionDecl;
+            const CXCursorKind ownerType   = clang_getCursorKind( clang_getCursorSemanticParent( declaration ) );
+            const bool         bNested     = ownerType == CXCursor_ClassDecl || ownerType == CXCursor_StructDecl || ownerType == CXCursor_UnionDecl;
             if ( bNested )
                 return makeNestedTypeName( declaration );
         }

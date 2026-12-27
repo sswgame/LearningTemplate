@@ -21,27 +21,27 @@ namespace sw
             static void writeElement( const void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& plan, const ContainerSlot slot,
                                       IContainerWriter& writer, const SerializeContext& context )
             {
-                switch ( plan._kind )
+                switch ( plan._category )
                 {
-                    case ContainerElementKind::NestedContainer:
+                    case ContainerElementCategory::NestedContainer:
                     {
                         writer.beginNestedContainer( slot );
                         ContainerVisitor::write( ValueAddress{ pElement }, *nested._pElementNested, writer, context );
                         writer.endNestedContainer( slot );
                         break;
                     }
-                    case ContainerElementKind::OwnedPointer:
+                    case ContainerElementCategory::OwnedPointer:
                     {
                         const void* const* ppObject = static_cast<const void* const*>( pElement );
                         writer.writeOwnedPointer( ObjectAddress{ ppObject != nullptr ? *ppObject : nullptr } );
                         break;
                     }
-                    case ContainerElementKind::ValueObject:
+                    case ContainerElementCategory::ValueObject:
                     {
                         writer.writeValueObject( ValueAddress{ pElement }, nested._elementTypeName, *plan._pElementType, slot );
                         break;
                     }
-                    case ContainerElementKind::Scalar:
+                    case ContainerElementCategory::Scalar:
                     {
                         writer.writeScalar( ValueAddress{ pElement }, nested._elementTypeName, slot );
                         break;
@@ -52,15 +52,15 @@ namespace sw
             [[nodiscard]] static ContainerReadResult readElementValue( void* pElement, const NestedContainerInfo& nested, const ContainerElementPlan& plan,
                                                                        const ContainerSlot slot, IContainerReader& reader, const SerializeContext& context )
             {
-                switch ( plan._kind )
+                switch ( plan._category )
                 {
-                    case ContainerElementKind::NestedContainer:
+                    case ContainerElementCategory::NestedContainer:
                         return ContainerVisitor::read( MutableValueAddress{ pElement }, *nested._pElementNested, reader, context );
-                    case ContainerElementKind::OwnedPointer:
+                    case ContainerElementCategory::OwnedPointer:
                         return ContainerReadResult::StreamBroken; // 시퀀스만 — readSequence 가 먼저 가른다(맵 값 계획은 이 모양을 만들지 않는다)
-                    case ContainerElementKind::ValueObject:
+                    case ContainerElementCategory::ValueObject:
                         return reader.readValueObject( MutableValueAddress{ pElement }, nested._elementTypeName, *plan._pElementType, slot );
-                    case ContainerElementKind::Scalar:
+                    case ContainerElementCategory::Scalar:
                         return reader.readScalar( MutableValueAddress{ pElement }, nested._elementTypeName, slot );
                 }
                 return ContainerReadResult::StreamBroken;
@@ -75,7 +75,7 @@ namespace sw
                     return opened;
 
                 const ContainerElementPlan plan = ContainerElementPlan::make( nested, ContainerSlot::SequenceElement, context );
-                if ( plan._kind == ContainerElementKind::OwnedPointer )
+                if ( plan._category == ContainerElementCategory::OwnedPointer )
                 {
                     return reader.forEachElement( SW_DELEGATE_LAMBDA( ContainerElementVisitDelegate, [&reader]( size_t ) -> ContainerReadResult
                     {
@@ -177,16 +177,16 @@ namespace sw
         ContainerElementPlan plan{};
         if ( nested._pElementNested != nullptr )
         {
-            plan._kind = ContainerElementKind::NestedContainer;
+            plan._category = ContainerElementCategory::NestedContainer;
         }
         else if ( slot == ContainerSlot::SequenceElement && ValueSerializer::isOwnedPointerElementType( nested._elementTypeName ) )
         {
-            plan._kind = ContainerElementKind::OwnedPointer;
+            plan._category = ContainerElementCategory::OwnedPointer;
         }
         else
         {
             plan._pElementType = ValueSerializer::findNestedObjectType( nested._elementTypeName, nested.findBinding( nested._elementTypeName ), context );
-            plan._kind         = ( plan._pElementType != nullptr ) ? ContainerElementKind::ValueObject : ContainerElementKind::Scalar;
+            plan._category     = ( plan._pElementType != nullptr ) ? ContainerElementCategory::ValueObject : ContainerElementCategory::Scalar;
         }
         return plan;
     }

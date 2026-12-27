@@ -30,12 +30,12 @@ namespace sw::editor
              * @brief 베이크하는 동안 진행 글과 Cancel 단추입니다. 라이트 프로브는 "Baking probes 2/3 (41 / 100)", 반사 프로브는 "Baking reflection probes 1/3" 이다.
              * @details 시나리오 light_probe_bake_cancel 이 라이트 프로브의 단추 표지를 누른다.
              */
-            static void drawProbeBake( EditorProbeBakeKind kind )
+            static void drawProbeBake( EditorProbeBakeType type )
             {
                 EditorProbeBakeStatus status;
-                if ( EditorStatusViewModel::gatherProbeBake( kind, status ) == false )
+                if ( EditorStatusViewModel::gatherProbeBake( type, status ) == false )
                     return;
-                const bool                              bLight = kind == EditorProbeBakeKind::Light;
+                const bool                              bLight = type == EditorProbeBakeType::Light;
                 fixed_string<constant::buffer::kMax128> label;
                 if ( bLight )
                     formatstring( label, "Baking probes %#/%# (%# / 100)", status._done, status._total, static_cast<uint32>( status._itemProgress * constant::ratio::kPercent<float32> ) );
@@ -44,13 +44,13 @@ namespace sw::editor
                 ImGui::TextUnformatted( label.c_str() );
                 ImGui::SameLine();
                 const utf8* pStableID = bLight ? "Cancel##lightProbeBake" : "Cancel##reflectionProbeBake";
-                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), pStableID ) } ) )
-                    EditorStatusViewModel::cancelProbeBake( kind );
+                if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), pStableID ) } ) )
+                    EditorStatusViewModel::cancelProbeBake( type );
                 EditorAutomationTags::record( bLight ? "statusBar.lightProbeBakeCancel" : "statusBar.reflectionProbeBakeCancel" );
             }
 
-            static void drawLightProbeBake() { drawProbeBake( EditorProbeBakeKind::Light ); }
-            static void drawReflectionProbeBake() { drawProbeBake( EditorProbeBakeKind::Reflection ); }
+            static void drawLightProbeBake() { drawProbeBake( EditorProbeBakeType::Light ); }
+            static void drawReflectionProbeBake() { drawProbeBake( EditorProbeBakeType::Reflection ); }
 
             /** @brief 바뀐 원본(모델 · 텍스처 · 높이장)을 워커에서 임포트하는 동안 "Importing assets: 1 running, 2 queued" 입니다. 임포트가 남긴 덮어쓰기 질문도 이 항목이 띄운다. */
             static void drawAssetImport()
@@ -82,10 +82,10 @@ namespace sw::editor
                     ImGui::Text( "%s -> %s", row._sourcePath.c_str(), row._targetPath.c_str() );
                 }
                 ImGui::Separator();
-                const bool bReplace = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Replace" ) } );
+                const bool bReplace = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Replace" ) } );
                 EditorAutomationTags::record( "assetOverwrite.replace" );
                 ImGui::SameLine();
-                const bool bKeep = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Keep" ) } ) || EditorInputGUI::wasCancelPressed();
+                const bool bKeep = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Keep" ) } ) || EditorInputGUI::wasCancelPressed();
                 EditorAutomationTags::record( "assetOverwrite.keep" );
                 if ( bReplace == false && bKeep == false )
                     return;

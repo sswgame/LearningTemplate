@@ -6,7 +6,7 @@
 <ZoneProfile>
 	<_listModule>
 		<ZoneBehaviorDef _name="poison" _modulePath="guid:703df9c6665064002a337488cb604a41" />
-		<ZoneBehaviorDef _name="cough" _kind="Blackboard">
+		<ZoneBehaviorDef _name="cough" _type="Blackboard">
 			<_listParam>
 				<ZoneParamDef _name="key" _value="Coughing" />
 			</_listParam>

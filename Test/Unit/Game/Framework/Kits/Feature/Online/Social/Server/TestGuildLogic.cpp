@@ -309,7 +309,7 @@ SW_TEST_CASE( GuildLogicTest, CreateRegistersUniqueNames )
     SW_EXPECT_EQUAL( uint64( 1 ), created._info._guildID );
     SW_EXPECT_EQUAL( string( "Dragons" ), created._info._name );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._sink._listEvent.size() );
-    SW_EXPECT_TRUE( rig._sink._listEvent[0]._kind == GuildEvent::Kind::Joined );
+    SW_EXPECT_TRUE( rig._sink._listEvent[0]._type == GuildEvent::Type::Joined );
 
     const GuildCompletion got = rig.run( GuildOperation::Get, kMaster );
     SW_EXPECT_EQUAL( kMaster, got._info._masterID );
@@ -418,7 +418,7 @@ SW_TEST_CASE( GuildLogicTest, InviteAndAccept )
     vector<SocialNotification> listNotification;
     rig._service.pollNotifications( listNotification );
     SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
-    SW_EXPECT_TRUE( listNotification[0]._kind == SocialNotificationKind::GuildInvited );
+    SW_EXPECT_TRUE( listNotification[0]._type == SocialNotificationType::GuildInvited );
     SW_EXPECT_EQUAL( kOutside, listNotification[0]._recipientID );
     SW_EXPECT_EQUAL( guildID, listNotification[0]._guildID );
 
@@ -426,7 +426,7 @@ SW_TEST_CASE( GuildLogicTest, InviteAndAccept )
     SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID, expired )._result == SocialResult::InviteExpired );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID, expired - Duration::fromMilliseconds( 1 ) )._result == SocialResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._sink._listEvent.size() );
-    SW_EXPECT_TRUE( rig._sink._listEvent[0]._kind == GuildEvent::Kind::Joined );
+    SW_EXPECT_TRUE( rig._sink._listEvent[0]._type == GuildEvent::Type::Joined );
     SW_EXPECT_EQUAL( kOutside, rig._sink._listEvent[0]._accountID );
 
     listNotification.clear();
@@ -567,7 +567,7 @@ SW_TEST_CASE( GuildLogicTest, LeaveAndDissolve )
     rig.clearSignals();
     SW_EXPECT_TRUE( rig.run( GuildOperation::Leave, kMember )._result == SocialResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._sink._listEvent.size() );
-    SW_EXPECT_TRUE( rig._sink._listEvent[0]._kind == GuildEvent::Kind::Left );
+    SW_EXPECT_TRUE( rig._sink._listEvent[0]._type == GuildEvent::Type::Left );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Get, kMember )._result == SocialResult::NotInGuild );
     SW_EXPECT_EQUAL( 2, rig.run( GuildOperation::Get, kMaster )._info._memberCount );
 
@@ -596,13 +596,13 @@ SW_TEST_CASE( GuildLogicTest, KickFollowsRoleOrder )
     bool bKickedNotified = false;
     for ( const SocialNotification& notification : listNotification )
     {
-        if ( notification._recipientID == kMember && notification._kind == SocialNotificationKind::GuildChanged )
+        if ( notification._recipientID == kMember && notification._type == SocialNotificationType::GuildChanged )
             bKickedNotified = true;
     }
     SW_EXPECT_TRUE( bKickedNotified );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._sink._listEvent.size() );
     SW_EXPECT_EQUAL( kMember, rig._sink._listEvent[0]._accountID );
-    SW_EXPECT_TRUE( rig._sink._listEvent[0]._kind == GuildEvent::Kind::Left );
+    SW_EXPECT_TRUE( rig._sink._listEvent[0]._type == GuildEvent::Type::Left );
     SW_EXPECT_EQUAL( 2, rig.run( GuildOperation::Get, kMaster )._info._memberCount );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Create, kMember, kInvalidAccountID, "Fresh" )._result == SocialResult::Ok );
 }
@@ -828,7 +828,7 @@ SW_TEST_CASE( GuildLogicTest, AttachRaisesEventOnly )
     {
     }
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._sink._listEvent.size() );
-    SW_EXPECT_TRUE( rig._sink._listEvent[0]._kind == GuildEvent::Kind::MemberAttached );
+    SW_EXPECT_TRUE( rig._sink._listEvent[0]._type == GuildEvent::Type::MemberAttached );
     SW_EXPECT_EQUAL( kMember, rig._sink._listEvent[0]._accountID );
     SW_EXPECT_EQUAL( guildID, rig._sink._listEvent[0]._guildID );
     vector<GuildCompletion> listCompletion;

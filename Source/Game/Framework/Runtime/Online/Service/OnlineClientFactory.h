@@ -37,7 +37,7 @@ namespace sw
         CreateFunction _pCreate{ nullptr };
         uint64         _typeHash{ 0 }; ///< `OnlineSessionSubsystem::find<T>` 가 찾는 형식 값
 
-        static constexpr const utf8* kEntryKind = "Online client";
+        static constexpr const utf8* kEntryType = "Online client";
 
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pCreate != nullptr; }

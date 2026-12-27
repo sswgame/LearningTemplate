@@ -156,7 +156,7 @@ namespace sw::editor
         const hashed_string& getPreviewPresetID() const { return _previewPresetID; }
         const hashed_string& getPreviewWipeEvent() const { return _previewWipeEvent; }
         /** @brief 엔진 기본 소켓 종류 표를 한 번 읽어 소켓 모델에 겁니다. */
-        void ensureKindTable();
+        void ensureTypeTable();
 
         // ------------------------------------------------------------------------------
         // 문서(소켓 파일)
@@ -359,7 +359,7 @@ namespace sw::editor
         hashed_string                           _previewWipeEvent; ///< 팩 데이터의 미리보기 몸 닦기 이벤트(비면 닦지 않는다)
         PackDataState                           _packDataState;
         uint8                                   _bClipNamesLoaded : 1; ///< 클립 이름을 한 번 모았다(팩 데이터가 바뀌면 다시 모은다)
-        uint8                                   _bKindTableReady  : 1;
+        uint8                                   _bTypeTableReady  : 1;
         uint8                                   _bDatabaseLoaded  : 1;
         uint8                                   _bHasFit          : 1;
         uint8                                   _bExternalChange  : 1;

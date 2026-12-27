@@ -32,14 +32,14 @@ SW_TEST_CASE( HubNetObjectStateTest, NetObjectStateRoundTrips )
 /** @brief [HubNetObjectStateTest] 허브 MMO 보기가 받는 타입 번호는 허브 복제 객체 셋뿐이다 — 같은 표의 폰 번호 · 표에 없는 번호는 MMO 새로 보임으로 받지 않는다 */
 SW_TEST_CASE( HubNetObjectStateTest, MMOViewAcceptsOnlyHubNetObjectTypes )
 {
-    static_assert( HubNetObjectType::kMMOTypes.contains( HubNetObjectType::kAvatar ) && HubNetObjectType::kMMOTypes.contains( HubNetObjectType::kHerb ) );
-    static_assert( HubNetObjectType::kMMOTypes.contains( HubNetTypes::get<HubNetObjectKind::HubPawn>() ) == false );
-    const optional<NetObjectTypeID> creature = HubNetObjectType::kMMOTypes.tryFromWire( static_cast<uint32>( HubNetObjectKind::HubCreature ) );
+    static_assert( HubNetObjectTypeID::kMMOTypes.contains( HubNetObjectTypeID::kAvatar ) && HubNetObjectTypeID::kMMOTypes.contains( HubNetObjectTypeID::kHerb ) );
+    static_assert( HubNetObjectTypeID::kMMOTypes.contains( HubNetTypes::get<HubNetObjectType::HubPawn>() ) == false );
+    const optional<NetObjectTypeID> creature = HubNetObjectTypeID::kMMOTypes.tryFromWire( static_cast<uint32>( HubNetObjectType::HubCreature ) );
     SW_REQUIRE_TRUE( creature.has_value() );
-    SW_EXPECT_TRUE( *creature == HubNetObjectType::kCreature );
-    SW_EXPECT_FALSE( HubNetObjectType::kMMOTypes.tryFromWire( static_cast<uint32>( HubNetObjectKind::ShooterPawn ) ).has_value() );
-    SW_EXPECT_FALSE( HubNetObjectType::kMMOTypes.tryFromWire( 0u ).has_value() );
-    SW_EXPECT_FALSE( HubNetObjectType::kMMOTypes.tryFromWire( 0x1000u ).has_value() );
+    SW_EXPECT_TRUE( *creature == HubNetObjectTypeID::kCreature );
+    SW_EXPECT_FALSE( HubNetObjectTypeID::kMMOTypes.tryFromWire( static_cast<uint32>( HubNetObjectType::ShooterPawn ) ).has_value() );
+    SW_EXPECT_FALSE( HubNetObjectTypeID::kMMOTypes.tryFromWire( 0u ).has_value() );
+    SW_EXPECT_FALSE( HubNetObjectTypeID::kMMOTypes.tryFromWire( 0x1000u ).has_value() );
 }
 
 SW_TEST_FILE_END()

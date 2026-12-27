@@ -23,7 +23,7 @@ namespace sw
 {
     /** @brief 읽는 메시지의 방향입니다. */
     ENUM()
-    enum class HTTPMessageKind : uint8
+    enum class HTTPMessageType : uint8
     {
         Request = 0, ///< 서버가 받는 요청(요청 줄)
         Response,    ///< 클라이언트가 받는 응답(상태 줄)
@@ -75,7 +75,7 @@ namespace sw
          */
         [[nodiscard]] static HTTPHeadScan findEnd( string_view bytes, size_t maxHeadBytes, size_t& outHeadBytes );
         /** @brief 빈 줄 앞까지의 머리 @p head 를 읽습니다. 문법 · 길이 규칙을 어기면 false 이고 `_pError` 가 이유다. */
-        [[nodiscard]] static bool parse( string_view head, HTTPMessageKind kind, HTTP1MessageHead& outValue );
+        [[nodiscard]] static bool parse( string_view head, HTTPMessageType type, HTTP1MessageHead& outValue );
         /** @brief chunked 구간 머리 줄(CRLF 앞까지)의 크기를 읽습니다. 16 진 1 ~ 15 자리 뒤에는 끝이나 `;확장` 만 온다(공백 거절 — 밀반입 기법이 흔히 쓰는 자리). */
         [[nodiscard]] static bool parseChunkSize( string_view line, uint64& outSize );
         /**

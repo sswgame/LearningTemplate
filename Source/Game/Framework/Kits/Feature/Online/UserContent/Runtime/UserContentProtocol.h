@@ -42,7 +42,7 @@ namespace sw
     enum class UserContentResult : uint8
     {
         Ok = 0,
-        UnknownKind,  ///< 서버 설정이 받지 않는 종류다
+        UnknownType,  ///< 서버 설정이 받지 않는 종류다
         TooLarge,     ///< 서버 설정의 바이트 상한을 넘었다
         QuotaReached, ///< 계정이 올려 둔 수가 상한이다 — 지운 뒤 다시 올린다
         OwnContent,   ///< 자기가 올린 것은 신고하지 않는다
@@ -74,8 +74,8 @@ namespace sw
     struct SW_KIT_API UserContentUploadRequest
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = UserContentProtocol::kMaxKindSize )
-        string _kind{}; ///< 콘텐츠 종류 `[0-9a-z_-]`(예: `voxel_island`). 서버 설정이 받는 종류만 받는다
+        PROPERTY( MaxCount = UserContentProtocol::kMaxTypeSize )
+        string _type{}; ///< 콘텐츠 종류 `[0-9a-z_-]`(예: `voxel_island`). 서버 설정이 받는 종류만 받는다
         PROPERTY( MaxCount = UserContentProtocol::kMaxContentBytes, Min = 0, Max = 255 )
         vector<uint8> _bytes{}; ///< 그 종류의 저장 바이트. 비면 `kInvalidRequest` 다
     };
@@ -96,8 +96,8 @@ namespace sw
     struct SW_KIT_API UserContentListRequest
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = UserContentProtocol::kMaxKindSize )
-        string _kind{};
+        PROPERTY( MaxCount = UserContentProtocol::kMaxTypeSize )
+        string _type{};
         PROPERTY( MaxCount = UserContentProtocol::kMaxContentKeySize )
         string _cursor{}; ///< 앞 응답의 `_nextCursor` 이며 처음에는 빈 글이다
         PROPERTY( Min = 1, Max = UserContentProtocol::kMaxListCount )
@@ -182,7 +182,7 @@ namespace sw
 
         /** @brief 콘텐츠 하나의 바이트 상한입니다. 요청 본문 · 저장소 레코드 상한 안에 들도록 머리 몫을 남긴다. 서버 설정(`_maxContentBytes`)은 이 안에서 고른다. */
         static constexpr int32 kMaxContentBytes   = 48 * 1024;
-        static constexpr int32 kMaxKindSize       = 32;
+        static constexpr int32 kMaxTypeSize       = 32;
         static constexpr int32 kMaxContentKeySize = 80; ///< `<종류>/<올린 시각 16진>/<고유 16진>` — 종류 32 + 34
         static constexpr int32 kMaxReasonSize     = 64; ///< 신고 사유 코드. 신고 레코드의 사유 상한(`ServiceReportConstant::kMaxReasonSize`)과 같다
         static constexpr int32 kMaxListCount      = 50;

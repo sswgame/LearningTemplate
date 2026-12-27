@@ -211,10 +211,10 @@ namespace sw::editor
         /** @brief 게임 스레드 쪽 — `request` · `requestSceneEdit` 가 넘긴 씬 편집을 요청한 순서대로 실행합니다(게임 단계가 부른다). */
         void runRequestedSceneCommands();
         /**
-         * @brief @p kind 맥락 메뉴에 놓인 커맨드를 `_contextMenuOrder` 순서로 @p outListItem 에 담습니다. 구분선 규칙은 메뉴바와 같습니다.
+         * @brief @p type 맥락 메뉴에 놓인 커맨드를 `_contextMenuOrder` 순서로 @p outListItem 에 담습니다. 구분선 규칙은 메뉴바와 같습니다.
          * @details 항목은 커맨드 인덱스만 가리킨다 — 라벨 · 켜짐 · 단축키 글자는 커맨드가 정한다(R4). 패널이 메뉴 글자를 적지 않는다.
          */
-        void collectContextMenuItems( EditorCommandTargetKind kind, vector<EditorMenuItem>& outListItem ) const;
+        void collectContextMenuItems( EditorCommandTargetType type, vector<EditorMenuItem>& outListItem ) const;
         /**
          * @brief Model 쪽: @p target 의 종류 맥락 메뉴 항목과 그 대상에 대한 켜짐을 @p outState 에 모읍니다(`isEnabled( desc, target )` 는 씬 · 선택 · 세션을 읽는다).
          * @details 대상은 메뉴를 여는 순간에야 정해지므로 프레임 앞 값 묶음(`publishEnabledState`)에 담을 수 없다 — 같은 스레드의 ViewModel gather 처럼 여는 순간과 열린 프레임마다 그 자리에서 모은다.
@@ -374,7 +374,7 @@ namespace sw::editor
      */
     struct EditorCommandRegistration : EditorExtensionRegistration
     {
-        SW_EDITOR_EXTENSION_KIND( "command" );
+        SW_EDITOR_EXTENSION_TYPE( "command" );
 
         EditorCommandActionFunction      _pfnAction;      ///< 대상을 받는 동작(`Scene` 이 아닌 명령 — 등록 줄이 인자 없는 함수를 `EditorCommandSubsystem::toAction` 으로 맞춘다)
         EditorSceneCommandActionFunction _pfnSceneAction; ///< `Scene` 명령의 동작(거래를 받는다 — `EditorCommandSubsystem::getSceneActionFor`)

@@ -44,37 +44,37 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PublishedOnlyAtFrameEnd )
     // UI 프레임 1 — 패널이 게임 뷰를 그리고 초점을 알린다. 넘기기 전에는 게임 쪽에 없다.
     views.beginFrameFocus();
     views.clearViewDrawnMarks();
-    views.markViewDrawn( EditorViewKind::Game, float2{ 12.4f, 30.6f } );
+    views.markViewDrawn( EditorViewType::Game, float2{ 12.4f, 30.6f } );
     views.setGameViewFocused( true );
     views.setGameViewHovered( true );
-    SW_EXPECT_TRUE( views.wasViewDrawn( EditorViewKind::Game ) ); // UI 쪽은 그리는 중인 묶음을 읽는다
-    SW_EXPECT_FALSE( views.getPublishedUIFrame().wasViewDrawn( EditorViewKind::Game ) );
-    SW_EXPECT_FALSE( views.isViewRequested( EditorViewKind::Game ) );
+    SW_EXPECT_TRUE( views.wasViewDrawn( EditorViewType::Game ) ); // UI 쪽은 그리는 중인 묶음을 읽는다
+    SW_EXPECT_FALSE( views.getPublishedUIFrame().wasViewDrawn( EditorViewType::Game ) );
+    SW_EXPECT_FALSE( views.isViewRequested( EditorViewType::Game ) );
 
     views.publishUIFrame( 0x5u );
     const EditorUIFrameOutput first = views.getPublishedUIFrame();
-    SW_EXPECT_TRUE( first.wasViewDrawn( EditorViewKind::Game ) );
-    SW_EXPECT_EQUAL( 12, first._arrView[EditorViewKind::Game]._windowX );
-    SW_EXPECT_EQUAL( 31, first._arrView[EditorViewKind::Game]._windowY );
+    SW_EXPECT_TRUE( first.wasViewDrawn( EditorViewType::Game ) );
+    SW_EXPECT_EQUAL( 12, first._arrView[EditorViewType::Game]._windowX );
+    SW_EXPECT_EQUAL( 31, first._arrView[EditorViewType::Game]._windowY );
     SW_EXPECT_TRUE( first._bGameViewFocused == SW_TRUE );
     SW_EXPECT_TRUE( first._bGameViewHovered == SW_TRUE );
     SW_EXPECT_EQUAL( 0x5u, first._redrawReasons );
-    SW_EXPECT_TRUE( views.isViewRequested( EditorViewKind::Game ) );
-    SW_EXPECT_FALSE( views.isViewRequested( EditorViewKind::Scene ) ); // 게임 뷰만 보이면 씬 뷰는 알리지 않는다
+    SW_EXPECT_TRUE( views.isViewRequested( EditorViewType::Game ) );
+    SW_EXPECT_FALSE( views.isViewRequested( EditorViewType::Scene ) ); // 게임 뷰만 보이면 씬 뷰는 알리지 않는다
 
     // UI 프레임 2 — 앞 정리가 그리는 중인 묶음을 비우고 씬 뷰만 그린다. 넘기기 전까지 게임 쪽은 프레임 1 그대로다.
     views.beginFrameFocus();
     views.clearViewDrawnMarks();
-    views.markViewDrawn( EditorViewKind::Scene, float2{ 0.0f, 0.0f } );
+    views.markViewDrawn( EditorViewType::Scene, float2{ 0.0f, 0.0f } );
     SW_EXPECT_TRUE( views.wasGameInputFocusedLastFrame() );
     SW_EXPECT_FALSE( views.isGameViewFocused() );
-    SW_EXPECT_TRUE( views.getPublishedUIFrame().wasViewDrawn( EditorViewKind::Game ) );
+    SW_EXPECT_TRUE( views.getPublishedUIFrame().wasViewDrawn( EditorViewType::Game ) );
     SW_EXPECT_TRUE( views.getPublishedUIFrame()._bGameViewFocused == SW_TRUE );
 
     views.publishUIFrame( 0u );
     const EditorUIFrameOutput second = views.getPublishedUIFrame();
-    SW_EXPECT_FALSE( second.wasViewDrawn( EditorViewKind::Game ) );
-    SW_EXPECT_TRUE( second.wasViewDrawn( EditorViewKind::Scene ) );
+    SW_EXPECT_FALSE( second.wasViewDrawn( EditorViewType::Game ) );
+    SW_EXPECT_TRUE( second.wasViewDrawn( EditorViewType::Scene ) );
     SW_EXPECT_TRUE( second._bGameViewFocused == SW_FALSE );
     SW_EXPECT_EQUAL( 0u, second._redrawReasons );
 }
@@ -85,12 +85,12 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PublishedOnlyAtFrameEnd )
 SW_TEST_CASE( EditorUIFrameOutputTest, ViewRequestRule )
 {
     EditorUIFrameOutput frame;
-    SW_EXPECT_TRUE( frame.isViewRequested( EditorViewKind::Scene ) );
-    SW_EXPECT_FALSE( frame.isViewRequested( EditorViewKind::Game ) );
-    frame._arrView[EditorViewKind::Scene]._bDrawn = SW_TRUE;
-    frame._arrView[EditorViewKind::Game]._bDrawn  = SW_TRUE;
-    SW_EXPECT_TRUE( frame.isViewRequested( EditorViewKind::Scene ) );
-    SW_EXPECT_TRUE( frame.isViewRequested( EditorViewKind::Game ) );
+    SW_EXPECT_TRUE( frame.isViewRequested( EditorViewType::Scene ) );
+    SW_EXPECT_FALSE( frame.isViewRequested( EditorViewType::Game ) );
+    frame._arrView[EditorViewType::Scene]._bDrawn = SW_TRUE;
+    frame._arrView[EditorViewType::Game]._bDrawn  = SW_TRUE;
+    SW_EXPECT_TRUE( frame.isViewRequested( EditorViewType::Scene ) );
+    SW_EXPECT_TRUE( frame.isViewRequested( EditorViewType::Game ) );
 }
 
 /**
@@ -160,18 +160,18 @@ SW_TEST_CASE( EditorUIFrameOutputTest, TargetStatesReachUIAtFrameStart )
 SW_TEST_CASE( EditorUIFrameOutputTest, ResetForgetsDrawnViews )
 {
     EditorRenderViewSubsystem views;
-    views.markViewDrawn( EditorViewKind::Game, float2{ 1.0f, 2.0f } );
+    views.markViewDrawn( EditorViewType::Game, float2{ 1.0f, 2.0f } );
     views.setGameViewFocused( true );
     views.submitPreviewView( views.allocatePreviewTarget(), SceneKey::makePreview( 1 ), float4x4{}, float3{} );
     views.publishUIFrame( 0x5u );
     views.beginFrameFocus();
-    SW_REQUIRE_TRUE( views.isViewRequested( EditorViewKind::Game ) );
+    SW_REQUIRE_TRUE( views.isViewRequested( EditorViewType::Game ) );
     SW_REQUIRE_TRUE( views.wasGameInputFocusedLastFrame() );
 
     views.resetToFreshEditor();
 
-    SW_EXPECT_FALSE( views.isViewRequested( EditorViewKind::Game ) );
-    SW_EXPECT_FALSE( views.wasViewDrawn( EditorViewKind::Game ) );
+    SW_EXPECT_FALSE( views.isViewRequested( EditorViewType::Game ) );
+    SW_EXPECT_FALSE( views.wasViewDrawn( EditorViewType::Game ) );
     SW_EXPECT_FALSE( views.wasGameInputFocusedLastFrame() );
     SW_EXPECT_FALSE( views.isAnimationRequested() );
     const EditorUIFrameOutput published = views.getPublishedUIFrame();

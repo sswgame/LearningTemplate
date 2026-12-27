@@ -1,7 +1,7 @@
 /**
  * @file MinigameCatalog.h
  * @brief 팩 하나의 미니게임 정의 목록(`*.minigames.xml`)입니다 — 한 줄이 미니게임 하나(`MinigameDef`)다.
- * @details 팩마다 파일 하나이고 매니페스트가 owner 없이 `<Data kind="minigames" asset="<guid>"/>` 한 줄로 선언한다. 게임이 싣는 팩들의 목록을 함께 보는 쪽은 `MinigameSubsystem` 다
+ * @details 팩마다 파일 하나이고 매니페스트가 owner 없이 `<Data type="minigames" asset="<guid>"/>` 한 줄로 선언한다. 게임이 싣는 팩들의 목록을 함께 보는 쪽은 `MinigameSubsystem` 다
  *          (언리얼 에셋 매니저가 플러그인마다의 Primary Asset 을 한 목록으로 보는 자리). 미니게임 하나만 쓰는 데이터는 지금처럼 매니페스트 줄의 `owner` 로 가린다.
  * @code
  *     <Minigames>
@@ -37,9 +37,9 @@ namespace sw
         friend class XMLCatalog<MinigameCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind = "minigames"; ///< 데이터 종류 이름(팩 매니페스트의 `<Data kind="minigames">`)
+        static constexpr const utf8* kDataType = "minigames"; ///< 데이터 종류 이름(팩 매니페스트의 `<Data type="minigames">`)
         /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
         MinigameCatalog();
 

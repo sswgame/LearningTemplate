@@ -12,19 +12,19 @@ namespace sw
     expected<void> NetSendThrottle::validate( const NetSendThrottleDesc& config, int32 maxBytesPerSecond )
     {
         if ( maxBytesPerSecond < kNetMaxPacketSize )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "must be at least one packet (1200 bytes) per second", "_maxBytesPerSecond" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "must be at least one packet (1200 bytes) per second", "_maxBytesPerSecond" } );
         if ( config._minBytesPerSecond < kNetMaxPacketSize || config._minBytesPerSecond > maxBytesPerSecond )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "must be between one packet (1200 bytes) and _maxBytesPerSecond", "_minBytesPerSecond" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "must be between one packet (1200 bytes) and _maxBytesPerSecond", "_minBytesPerSecond" } );
         if ( config._increaseBytesPerSecond <= 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "must be greater than 0", "_increaseBytesPerSecond" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "must be greater than 0", "_increaseBytesPerSecond" } );
         if ( ( 0.0 < config._decreaseFactor && config._decreaseFactor < 1.0 ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "must be in (0, 1)", "_decreaseFactor" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "must be in (0, 1)", "_decreaseFactor" } );
         if ( ( 0.0 < config._lossThreshold && config._lossThreshold < 1.0 ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "must be in (0, 1)", "_lossThreshold" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "must be in (0, 1)", "_lossThreshold" } );
         if ( config._maxQueueDelay <= Duration::zero() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "must be greater than 0", "_maxQueueDelay" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "must be greater than 0", "_maxQueueDelay" } );
         if ( config._adjustInterval <= Duration::zero() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "must be greater than 0", "_adjustInterval" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "must be greater than 0", "_adjustInterval" } );
         return {};
     }
 

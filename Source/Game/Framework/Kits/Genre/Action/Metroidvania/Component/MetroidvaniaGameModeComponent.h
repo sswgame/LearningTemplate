@@ -463,7 +463,7 @@ namespace sw
         /** @brief 피해가 들어간 적의 패턴에 맞았음을 알립니다. 패턴이 경직 상태로 가면 준비 동작이 끊긴다. */
         static void notifyPatternHit( MetroidvaniaEnemy& enemy );
         /** @brief 방어 결과의 연출(소리 · VFX · 카메라 흔들림 · 히트스톱)을 `<Defense>` 의 `<Cue>` 대로 냅니다. @p pSoundOverride 가 있으면 큐 소리 대신 냅니다. */
-        void presentDefense( DefenseKind kind, const float2& position, const hashed_string* pSoundOverride );
+        void presentDefense( DefenseType type, const float2& position, const hashed_string* pSoundOverride );
         /** @brief 지금 자리의 방 · 줍는 것 · 시체를 봅니다. */
         void stepMarkers();
         /** @brief 바라보는 쪽 사거리 안의 적을 모두 칩니다. */
@@ -548,8 +548,8 @@ namespace sw
         Duration _respawnDelayDuration{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Result", DisplayName = "Seed", Tooltip = "Seed of the loot rolls (not 0)", Min = 1 )
         uint32 _seed{ 7 };
-        PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDeathRestEventKind Sounds", Tooltip = "Sound event per MetroidvaniaDeathRestEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<MetroidvaniaDeathRestEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDeathRestEventType Sounds", Tooltip = "Sound event per MetroidvaniaDeathRestEventType; an empty value is silent (every key must be written)" )
+        EnumArray<MetroidvaniaDeathRestEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Swing Sound" )
         hashed_string _swingSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Enemy Hit Sound" )

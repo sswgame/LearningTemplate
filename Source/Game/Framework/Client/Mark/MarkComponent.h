@@ -41,23 +41,23 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        /** @brief 조준 자리(카메라 광선, 없으면 캐릭터 앞 `MarkRules::_reach`)에 @p kindName(`PingKind` 이름) 표식을 세웁니다. 도배 제한 · 모르는 이름이면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool markAhead( const string& kindName );
+        /** @brief 조준 자리(카메라 광선, 없으면 캐릭터 앞 `MarkRules::_reach`)에 @p typeName(`PingType` 이름) 표식을 세웁니다. 도배 제한 · 모르는 이름이면 false 입니다. */
+        [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool markAhead( const string& typeName );
         /** @brief 월드 자리에 표식을 세웁니다(같은 자리면 거둔다). @p target 이 있으면 그 대상을 따라갑니다. */
-        [[nodiscard]] bool markAt( PingKind kind, const float3& position, const GameObjectHandle& target = GameObjectHandle{} );
+        [[nodiscard]] bool markAt( PingType type, const float3& position, const GameObjectHandle& target = GameObjectHandle{} );
         /** @brief @p target 을 따라가는 표식(협동 클라이언트는 서버에 청해 둔 것)이 있으면 true 입니다(같은 대상을 다시 세우면 거두므로 먼저 묻는다). */
         bool hasTargetMark( const GameObjectHandle& target ) const;
         /** @brief 핑 휠을 엽니다. */
         [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool openMarkWheel();
-        /** @brief 핑 휠의 칸 번호(`PingKind` 차례)를 고릅니다. */
-        void selectKind( int32 index );
+        /** @brief 핑 휠의 칸 번호(`PingType` 차례)를 고릅니다. */
+        void selectType( int32 index );
 
         FUNCTION( Watch = "Mark.Spotting", Tooltip = "1 while the spot button is held (binoculars up)" )
         bool isSpotting() const { return _bSpotting == SW_TRUE; }
         FUNCTION( Watch = "Mark.Count", Tooltip = "Number of marks placed by the target" )
         int32 countMarks() const { return static_cast<int32>( _board.getMarks().size() ); }
-        FUNCTION( Watch = "Mark.Kinds", Tooltip = "Kinds of the marks of the target, oldest first" )
-        string describeKinds() const;
+        FUNCTION( Watch = "Mark.Types", Tooltip = "Types of the marks of the target, oldest first" )
+        string describeTypes() const;
         FUNCTION( Watch = "Mark.NewestX", Tooltip = "World X of the newest mark of the target (0 when none)" )
         float32 getNewestPositionX() const { return _board.getMarks().empty() ? 0.0f : _board.getMarks().back()._position._x; }
         FUNCTION( Watch = "Mark.Team", Tooltip = "Team marks of the co-op group drawn by the target" )
@@ -68,7 +68,7 @@ namespace sw
     private:
         /** @brief 이번 틱의 버튼 입력을 적용합니다(틱 뒤). */
         void               applyInput();
-        [[nodiscard]] bool placeAhead( PingKind kind );
+        [[nodiscard]] bool placeAhead( PingType type );
         /** @brief 핑 단추: 조준한 것이 아군(`CoopGroupComponent::isAlly`)이 아닌 전투원이면 적 지목, 아니면 이동 표식입니다. */
         [[nodiscard]] bool pingAhead();
         /** @brief 쌍안경을 들었거나 내렸을 때 화각을 맞추고, 든 동안 시선에 든 전투원에 적 표식을 답니다(틱 뒤). */
@@ -84,8 +84,8 @@ namespace sw
         void rebuildMarkers( GameObjectManager& manager );
         void destroyMarkers( GameObjectManager& manager );
         /** @brief 표식에 대상 @p target 이 있으면 그 메시에 가려진 부분의 윤곽(`OccludedOutline`)을 겁니다. */
-        void outlineTarget( GameObjectManager& manager, PingKind kind, const GameObjectHandle& target );
-        void createMarker( GameObjectManager& manager, PingKind kind, const float3& position );
+        void outlineTarget( GameObjectManager& manager, PingType type, const GameObjectHandle& target );
+        void createMarker( GameObjectManager& manager, PingType type, const float3& position );
         /** @brief 협동 파티의 보이는 표식이 바뀌었으면 표시를 다시 둡니다(틱 뒤). */
         void refreshTeamMarks( GameObjectManager& manager );
         /** @brief 폰이 있으면 그 버튼, 없으면 입력 맵의 같은 이름 액션이 이번 틱에 눌렸는지입니다. */

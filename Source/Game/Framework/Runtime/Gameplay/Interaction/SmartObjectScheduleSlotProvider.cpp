@@ -32,14 +32,14 @@ namespace sw
         _reservationList.clear();
     }
 
-    void SmartObjectScheduleSlotProvider::collectCandidates( const hashed_string& kind, vector<Candidate>& outListCandidate ) const
+    void SmartObjectScheduleSlotProvider::collectCandidates( const hashed_string& type, vector<Candidate>& outListCandidate ) const
     {
         outListCandidate.clear();
         // 씬을 훑지 않는다 — 스마트 오브젝트는 붙을 때 컴포넌트 레지스트리에 등록된다.
         for ( SmartObjectComponent* pSmart : _manager.getComponentRegistry().getAll<SmartObjectComponent>() )
         {
             const GameObject& owner            = pSmart->getOwner();
-            const bool        bSkipSmartObject = pSmart->isPendingDestroy() || pSmart->getDefinitionID() != kind;
+            const bool        bSkipSmartObject = pSmart->isPendingDestroy() || pSmart->getDefinitionID() != type;
             if ( bSkipSmartObject )
                 continue;
             // 열쇠는 파일 id 다 — 오브젝트가 내려갔다 새 런타임 id 로 올라와도 같은 예약에 닿는다. 0 은 씬이 저장하지 않는 오브젝트(다시 스폰되는 중첩 부품)라 런타임 id 로 가린다.
@@ -113,7 +113,7 @@ namespace sw
         }
 
         vector<Candidate> listCandidate;
-        collectCandidates( request._objectKind, listCandidate );
+        collectCandidates( request._objectType, listCandidate );
         int32   bestIndex    = constant::invalid_index::kInt32;
         float32 bestDistance = 0.0f;
         for ( int32 candidateIndex = 0; candidateIndex < static_cast<int32>( listCandidate.size() ); ++candidateIndex )
@@ -188,7 +188,7 @@ namespace sw
             state._object      = std::move( *object );
             state._position    = bLive ? position : reservation._position;
             state._npc         = reservation._npc;
-            state._kind        = reservation._kind;
+            state._type        = reservation._type;
             state._id          = reservation._id;
             state._slot        = reservation._slot._index;
             state._day         = reservation._day;

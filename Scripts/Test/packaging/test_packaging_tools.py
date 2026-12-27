@@ -335,19 +335,19 @@ class StateLayoutTest(unittest.TestCase):
 
 
 class RecordLayoutTest(unittest.TestCase):
-    BEFORE = {"sw::Mail": {"version": 0, "layout": "_title:string;_holder:LedgerHolder{_kind:LedgerHolderKind;_accountID:uint64;};"}}
+    BEFORE = {"sw::Mail": {"version": 0, "layout": "_title:string;_holder:LedgerHolder{_type:LedgerHolderType;_accountID:uint64;};"}}
 
     def test_added_removed_and_reordered_properties_pass(self) -> None:
         """레코드는 이름으로 짝지어 읽는다 — 칸 더하기 · 빼기 · 차례는 판을 요구하지 않는다."""
-        changed = {"sw::Mail": {"version": 0, "layout": "_body:string;_holder:LedgerHolder{_kind:LedgerHolderKind;_accountID:uint64;};"}}
+        changed = {"sw::Mail": {"version": 0, "layout": "_body:string;_holder:LedgerHolder{_type:LedgerHolderType;_accountID:uint64;};"}}
         self.assertEqual([], compare_records(self.BEFORE, changed))
         self.assertEqual([], compare_records(self.BEFORE, {"sw::Other": {"version": 0, "layout": "_x:int32;"}}))
 
     def test_type_change_needs_version(self) -> None:
         """같은 이름 칸의 형식(안쪽 구조체 칸 포함)이 바뀌면 판을 올려야 한다. 올리면 통과, 내리면 실패다."""
-        retyped = {"sw::Mail": {"version": 0, "layout": "_title:int32;_holder:LedgerHolder{_kind:LedgerHolderKind;_accountID:uint64;};"}}
+        retyped = {"sw::Mail": {"version": 0, "layout": "_title:int32;_holder:LedgerHolder{_type:LedgerHolderType;_accountID:uint64;};"}}
         self.assertEqual(1, len(compare_records(self.BEFORE, retyped)))
-        nested = {"sw::Mail": {"version": 0, "layout": "_title:string;_holder:LedgerHolder{_kind:LedgerHolderKind;_accountID:uint32;};"}}
+        nested = {"sw::Mail": {"version": 0, "layout": "_title:string;_holder:LedgerHolder{_type:LedgerHolderType;_accountID:uint32;};"}}
         self.assertEqual(1, len(compare_records(self.BEFORE, nested)))
         self.assertEqual([], compare_records(self.BEFORE, {"sw::Mail": {"version": 1, "layout": "_title:int32;"}}))
         self.assertEqual(1, len(compare_records({"sw::Mail": {"version": 1, "layout": ""}}, {"sw::Mail": {"version": 0, "layout": ""}})))

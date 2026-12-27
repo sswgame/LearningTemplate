@@ -105,7 +105,7 @@ namespace sw
 
     private:
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Counter = 0,
             Gauge,
@@ -127,10 +127,10 @@ namespace sw
             vector<float64>            _listUpperBound{};
             string                     _name{};
             string                     _help{};
-            Kind                       _kind{ Kind::Counter };
+            Type                       _type{ Type::Counter };
         };
 
-        Series* getOrCreateSeries( Kind kind, string_view name, string_view help, const vector<MetricLabel>& listLabel, const vector<float64>* pUpperBound );
+        Series* getOrCreateSeries( Type type, string_view name, string_view help, const vector<MetricLabel>& listLabel, const vector<float64>* pUpperBound );
 
     private:
         vector<unique_ptr<Family>> _listFamily SW_GUARDED_BY( _mutex );

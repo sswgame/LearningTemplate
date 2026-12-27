@@ -31,7 +31,7 @@ namespace
     constexpr const utf8* kHuntCatalogBody = R"(
   <Alchemy maxToxicity="100" toxicityDecay="0" alcohol="spirit"/>
   <Combat stamina="100" regen="0" delay="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1" adrenalineLoss="1" adrenalineBonus="0.1"/>
-  <Monster id="howler" category="Beast" elements="Beast" maxKnowledge="3" readLevel="3" killsPerLevel="1" killCap="2" investigateLevel="1"><Weakness kind="Oil" id="beast_oil" knowledge="1"/></Monster>
+  <Monster id="howler" category="Beast" elements="Beast" maxKnowledge="3" readLevel="3" killsPerLevel="1" killCap="2" investigateLevel="1"><Weakness type="Oil" id="beast_oil" knowledge="1"/></Monster>
   <Sign id="gust" element="Gust" cost="30" power="15" altSkill="twin" altCost="40" altPowerScale="2"/>
   <SlotGroup level="1" slots="2"/>
   <SlotGroup level="5" slots="1"/>
@@ -59,8 +59,8 @@ namespace
     constexpr const utf8* kHuntRecipeXML = R"(<RecipeCatalog><Recipe id="beast_oil"><In item="fat" count="1"/><Out item="beast_oil"/></Recipe></RecipeCatalog>)";
 
     constexpr const utf8* kHuntItemXML = R"(<ItemCatalog>
-  <Item id="beast_oil"><MonsterHuntAlchemy kind="Oil" element="BeastOil" hits="6" charges="1"/></Item>
-  <Item id="tonic"><MonsterHuntAlchemy kind="Potion" toxicity="20" duration="10" charges="1"/></Item>
+  <Item id="beast_oil"><MonsterHuntAlchemy type="Oil" element="BeastOil" hits="6" charges="1"/></Item>
+  <Item id="tonic"><MonsterHuntAlchemy type="Potion" toxicity="20" duration="10" charges="1"/></Item>
 </ItemCatalog>)";
 
     constexpr const utf8* kHuntSkillTreeXML = R"(<SkillTreeCatalog><Tree id="hunter">

@@ -22,7 +22,7 @@ using namespace sw;
 SW_TEST_CASE( RHIBufferDescTest, InvalidDescIsRejectedWithoutInventingValues )
 {
     SW_EXPECT_LOG( "RHI.BufferDescSize" );
-    SW_EXPECT_LOG( "RHI.BufferDescOtherKind" );
+    SW_EXPECT_LOG( "RHI.BufferDescOtherType" );
     SW_EXPECT_FALSE( IRHIDevice::isValidBufferDesc( RHIBufferDesc{}, "createBuffer" ) );
 
     RHIBufferDesc mismatched{};

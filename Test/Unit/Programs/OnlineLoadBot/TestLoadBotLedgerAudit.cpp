@@ -72,8 +72,8 @@ namespace
         bool                     _bInterleaved{ false }; ///< NOLINT(sw-bool-flag): 테스트 연결 하나의 한 번 깃발이다
     };
 
-    /** @brief @p kind 의 일로 끼어드는 연결 위에서 감사를 돌려 결과를 돌려줍니다(메모리 저장소는 맡길 때 돌고 `pollCompletions` 가 완료를 부른다). */
-    ServiceStoreRead<LedgerAuditReport> runInterleavedAudit( MemoryServiceStore& store, MemoryServiceDatabase& database, ServiceStoreJobKind kind, string_view journalKey )
+    /** @brief @p type 의 일로 끼어드는 연결 위에서 감사를 돌려 결과를 돌려줍니다(메모리 저장소는 맡길 때 돌고 `pollCompletions` 가 완료를 부른다). */
+    ServiceStoreRead<LedgerAuditReport> runInterleavedAudit( MemoryServiceStore& store, MemoryServiceDatabase& database, ServiceStoreJobType type, string_view journalKey )
     {
         ServiceStoreTracker tracker;
         tracker.linkStore( &store );
@@ -87,7 +87,7 @@ namespace
         };
         const auto complete = [&audit]( ServiceStoreRead<LedgerAuditReport>& read )
         { audit = std::move( read ); };
-        if ( kind == ServiceStoreJobKind::SnapshotRead )
+        if ( type == ServiceStoreJobType::SnapshotRead )
             tracker.submitSnapshotRead( run, complete );
         else
             tracker.submit( run, complete );
@@ -107,7 +107,7 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, SnapshotAuditReadsOnePointInTime )
     LedgerTransferResult  result;
     SW_REQUIRE_TRUE( LedgerStore::executeTransfer( database, makeGrant( 100, "test/grant.before" ), result ) == LedgerResult::Ok );
 
-    const ServiceStoreRead<LedgerAuditReport> snapshot = runInterleavedAudit( store, database, ServiceStoreJobKind::SnapshotRead, "test/grant.during.a" );
+    const ServiceStoreRead<LedgerAuditReport> snapshot = runInterleavedAudit( store, database, ServiceStoreJobType::SnapshotRead, "test/grant.during.a" );
     SW_REQUIRE_TRUE( snapshot.isOk() );
     SW_EXPECT_TRUE( snapshot._value.isBalanced() );
     const LedgerAssetAudit* pGold = snapshot._value.findAsset( LedgerAssetID::parseOrEmpty( kGold ) );
@@ -123,7 +123,7 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, SnapshotAuditReadsOnePointInTime )
     SW_EXPECT_EQUAL( int64( 150 ), after->findAsset( LedgerAssetID::parseOrEmpty( kGold ) )->_issued );
 
     // 스냅샷 없이 같은 틈을 읽으면: 분개는 끼기 전(150), 잔액은 낀 뒤(200) — 쪽마다 시점이 다른 읽기의 거짓 불균형
-    const ServiceStoreRead<LedgerAuditReport> mixed = runInterleavedAudit( store, database, ServiceStoreJobKind::ReadWrite, "test/grant.during.b" );
+    const ServiceStoreRead<LedgerAuditReport> mixed = runInterleavedAudit( store, database, ServiceStoreJobType::ReadWrite, "test/grant.during.b" );
     SW_REQUIRE_TRUE( mixed.isOk() );
     SW_EXPECT_FALSE( mixed._value.isBalanced() );
 }

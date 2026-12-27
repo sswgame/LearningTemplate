@@ -71,13 +71,13 @@ namespace sw
     static_assert( SW_SHADING_MODEL_ID_COUNT <= ( 1u << SW_SHADING_MODEL_ID_BITS ), "shading model IDs must fit the low bits of the albedo alpha (the high bits carry the lighting channels)" );
     static_assert( SW_SHADING_MODEL_ID_BITS + SW_LIGHTING_CHANNEL_COUNT == 8u, "shading model ID bits plus lighting channel bits fill the 8-bit albedo alpha" );
 
-    // 머티리얼 프로퍼티 종류의 목록이다. 열거자(`MaterialPropertyKind`)와 종류 표(`MaterialPacking.cpp` 의 `kArrKindRow`)가 여기서 나온다 — 종류를 더하면 여기 한 줄이다.
+    // 머티리얼 프로퍼티 종류의 목록이다. 열거자(`MaterialPropertyType`)와 종류 표(`MaterialPacking.cpp` 의 `kArrTypeRow`)가 여기서 나온다 — 종류를 더하면 여기 한 줄이다.
     // 칸은 이름(`.material` 의 type 글도 이 이름이다), 셰이더 · CB 칸으로 쓸 때의 패킹 크기(0 = CB 에 안 들어감), 기본 셰이더 타입(리플렉션 전 `MaterialPacking::getDefaultShaderTypeFor`),
-    // 셰이더 타입으로 쓸 때 성분의 수 종류(`ShaderScalarKind`), 값 글을 CB 칸에 쓰는 함수(`MaterialPacking.cpp` 의 `pack<칸>` — `Numeric` 은 글을 그대로 수로 읽고,
+    // 셰이더 타입으로 쓸 때 성분의 수 종류(`ShaderScalarType`), 값 글을 CB 칸에 쓰는 함수(`MaterialPacking.cpp` 의 `pack<칸>` — `Numeric` 은 글을 그대로 수로 읽고,
     // 불리언 · 열거 · 채널 · 텍스처 · Range 는 글을 저마다 읽으며, `None` 은 쓰지 않는다)다. 새 쓰기 방식이 필요한 종류만 `pack<칸>` 을 새로 적는다.
     // 차례는 숫자 종류가 앞이다(`MaterialXML.cpp` 가 `<= Int4` 로 본다).
     // clang-format off
-#define SW_MATERIAL_PROPERTY_KIND_LIST( X )           \
+#define SW_MATERIAL_PROPERTY_TYPE_LIST( X )           \
     X( Float,          4,  Float,    Float,   Numeric )     \
     X( Float2,         8,  Float2,   Float,   Numeric )     \
     X( Float3,         12, Float3,   Float,   Numeric )     \
@@ -105,15 +105,15 @@ namespace sw
     X( Unknown,        0,  Unknown,  Unknown, None )
     // clang-format on
 
-#define SW_MATERIAL_PROPERTY_KIND_ENUMERATOR( id, size, defaultShaderType, scalar, packKind ) id,
-    /// @brief 머티리얼 프로퍼티 타입 종류입니다(`SW_MATERIAL_PROPERTY_KIND_LIST`).
+#define SW_MATERIAL_PROPERTY_TYPE_ENUMERATOR( id, size, defaultShaderType, scalar, packType ) id,
+    /// @brief 머티리얼 프로퍼티 타입 종류입니다(`SW_MATERIAL_PROPERTY_TYPE_LIST`).
     ENUM()
-    enum class MaterialPropertyKind : uint8
+    enum class MaterialPropertyType : uint8
     {
-        SW_MATERIAL_PROPERTY_KIND_LIST( SW_MATERIAL_PROPERTY_KIND_ENUMERATOR )
+        SW_MATERIAL_PROPERTY_TYPE_LIST( SW_MATERIAL_PROPERTY_TYPE_ENUMERATOR )
         Count, ///< 종류 수(종류 표 크기). 파일에 적지 않는다
     };
-#undef SW_MATERIAL_PROPERTY_KIND_ENUMERATOR
+#undef SW_MATERIAL_PROPERTY_TYPE_ENUMERATOR
 
     /** @brief 머티리얼 enum 항목 하나(`<_enumEntries><item name value/>`)입니다. */
     REFLECT()
@@ -131,8 +131,8 @@ namespace sw
     struct SW_API MaterialProperty
     {
         string               _name;
-        MaterialPropertyKind _type;
-        MaterialPropertyKind _shaderType;
+        MaterialPropertyType _type;
+        MaterialPropertyType _shaderType;
 
         /** @brief 작성 기본값입니다. XML 의 `_defaultValue` 이며, 로드할 때 `_value` 의 기본으로 씁니다. */
         string _defaultValue;

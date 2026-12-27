@@ -31,43 +31,43 @@ namespace sw
         }
     }
 
-    void RHIShaderSlots::bind( RHIShaderSlotKind kind, uint32 slot, RHIDescriptorIndex index )
+    void RHIShaderSlots::bind( RHIShaderSlotType type, uint32 slot, RHIDescriptorIndex index )
     {
-        const uint32        kindIndex = static_cast<uint32>( kind );
-        RHIDescriptorIndex& current   = _arrIndex[kindIndex][slot];
+        const uint32        typeIndex = static_cast<uint32>( type );
+        RHIDescriptorIndex& current   = _arrIndex[typeIndex][slot];
         if ( current == index )
             return;
         current = index;
-        _arrDirtyMask[kindIndex].set( slot );
+        _arrDirtyMask[typeIndex].set( slot );
         if ( index != kInvalidDescriptorIndex )
-            _arrBoundMask[kindIndex].set( slot );
+            _arrBoundMask[typeIndex].set( slot );
         else
-            _arrBoundMask[kindIndex].reset( slot );
+            _arrBoundMask[typeIndex].reset( slot );
     }
 
     void RHIShaderSlots::clear()
     {
-        for ( uint32 kind = 0; kind < kKindCount; ++kind )
+        for ( uint32 type = 0; type < kTypeCount; ++type )
         {
-            _arrBoundMask[kind].forEachSet( [this, kind]( uint32 slot )
-            { _arrIndex[kind][slot] = kInvalidDescriptorIndex; } );
-            _arrDirtyMask[kind] |= _arrBoundMask[kind];
-            _arrBoundMask[kind] = Mask{};
+            _arrBoundMask[type].forEachSet( [this, type]( uint32 slot )
+            { _arrIndex[type][slot] = kInvalidDescriptorIndex; } );
+            _arrDirtyMask[type] |= _arrBoundMask[type];
+            _arrBoundMask[type] = Mask{};
         }
     }
 
     void RHIShaderSlots::markAllDirty()
     {
-        for ( uint32 kind = 0; kind < kKindCount; ++kind )
+        for ( uint32 type = 0; type < kTypeCount; ++type )
         {
-            _arrDirtyMask[kind] |= _arrBoundMask[kind];
+            _arrDirtyMask[type] |= _arrBoundMask[type];
         }
     }
 
-    void RHIShaderSlots::markDirty( RHIShaderSlotKind kind, uint32 slot )
+    void RHIShaderSlots::markDirty( RHIShaderSlotType type, uint32 slot )
     {
-        if ( isBound( kind, slot ) )
-            _arrDirtyMask[static_cast<uint32>( kind )].set( slot );
+        if ( isBound( type, slot ) )
+            _arrDirtyMask[static_cast<uint32>( type )].set( slot );
     }
 
     void RHIRecordingBindings::setGraphicsPipeline( RHIPipelineStateHandle pso )

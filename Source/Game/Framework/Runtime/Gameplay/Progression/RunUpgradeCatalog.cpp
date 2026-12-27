@@ -113,7 +113,7 @@ namespace sw
         for ( const RunUpgradeDef& def : getAll() )
         {
             // 판을 넘는 종류는 판의 선택(`RunBuild`)과 다른 벌에 쌓인다 — 함께 세지 않으므로 태그를 적지 못한다.
-            const bool bAcrossRuns = def._kind == RunUpgradeKind::Condition || def._kind == RunUpgradeKind::Permanent || def._kind == RunUpgradeKind::Keepsake;
+            const bool bAcrossRuns = def._type == RunUpgradeType::Condition || def._type == RunUpgradeType::Permanent || def._type == RunUpgradeType::Keepsake;
             const bool bTagged     = def._listTag.empty() == false || def._listTagBonus.empty() == false;
             if ( bAcrossRuns && bTagged )
             {
@@ -186,7 +186,7 @@ namespace sw
         return true;
     }
 
-    void RunBuild::roll( const RunUpgradeCatalog& catalog, uint32 kindMask, int32 count, DeterministicRandom32& random, vector<hashed_string>& outListID, const RunBuild* pPermanent ) const
+    void RunBuild::roll( const RunUpgradeCatalog& catalog, uint32 typeMask, int32 count, DeterministicRandom32& random, vector<hashed_string>& outListID, const RunBuild* pPermanent ) const
     {
         struct Candidate
         {
@@ -204,8 +204,8 @@ namespace sw
         vector<Candidate> listCandidate;
         for ( const RunUpgradeDef& def : catalog.getAll() )
         {
-            const bool bKindWanted = ( makeMask( def._kind ) & kindMask ) != 0;
-            if ( bKindWanted == false || isAvailable( def, pPermanent ) == false )
+            const bool bTypeWanted = ( makeMask( def._type ) & typeMask ) != 0;
+            if ( bTypeWanted == false || isAvailable( def, pPermanent ) == false )
                 continue;
             float32 weight = def._weight;
             for ( const RunTagSetDef* pTagSet : listHeldTagSet )

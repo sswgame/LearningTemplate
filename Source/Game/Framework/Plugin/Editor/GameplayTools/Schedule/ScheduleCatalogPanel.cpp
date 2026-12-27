@@ -329,7 +329,7 @@ namespace sw::editor
             const ScheduleOwnerRow& row = listOwner[static_cast<size_t>( owner )];
             const ScopedEditorID    idScope( owner );
             // 종류는 원소 이름(데이터 철자)이라 번역하지 않는다
-            ImGui::TextDisabled( "%s", getEnumName( row._kind ) );
+            ImGui::TextDisabled( "%s", getEnumName( row._type ) );
             ImGui::SameLine();
             if ( EditorWidgets::drawSelectable( { row._id.c_str(), _selectedOwner == owner } ) && _selectedOwner != owner )
             {
@@ -390,7 +390,7 @@ namespace sw::editor
         if ( row._listRoutine.empty() )
             return; // 칸을 담을 루틴이 없다 — 루틴은 카탈로그 편집기에서 더한다
         _selectedRoutine = MathUtil::min( _selectedRoutine, static_cast<uint32>( row._listRoutine.size() ) - 1 );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdScheduleCatalog", "AddBlock" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdScheduleCatalog", "AddBlock" ) } ) )
         {
             reportEdit( _model.addBlock( owner, _selectedRoutine ) );
             return;
@@ -405,7 +405,7 @@ namespace sw::editor
             return;
         }
         const ScheduleBlockRef block = *_selectedBlock;
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdScheduleCatalog", "RemoveBlock" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdScheduleCatalog", "RemoveBlock" ) } ) )
         {
             const bool bRemoved = _model.removeBlock( block );
             reportEdit( bRemoved );

@@ -103,12 +103,12 @@ namespace sw
         return 1.0f - static_cast<float32>( static_cast<float64>( largest ) / static_cast<float64>( freeBytes ) );
     }
 
-    RHIMemoryKind RHIMemoryTracker::classifyTexture( const RHITextureDesc& desc )
+    RHIMemoryType RHIMemoryTracker::classifyTexture( const RHITextureDesc& desc )
     {
         if ( desc._bIsTransient != SW_FALSE )
-            return RHIMemoryKind::TransientPool;
+            return RHIMemoryType::TransientPool;
         const bool bAttachment = desc._bIsRenderTarget != SW_FALSE || desc._bIsDepthStencil != SW_FALSE || desc._bIsUnorderedAccess != SW_FALSE;
-        return bAttachment ? RHIMemoryKind::RenderTarget : RHIMemoryKind::Texture;
+        return bAttachment ? RHIMemoryType::RenderTarget : RHIMemoryType::Texture;
     }
 
     uint64 RHIMemoryTracker::computeTextureLogicalBytes( const RHITextureDesc& desc )
@@ -143,16 +143,16 @@ namespace sw
     {
     }
 
-    void RHIMemoryTracker::recordAllocation( const RHIMemoryKey& key, RHIMemoryKind kind, uint64 bytes )
+    void RHIMemoryTracker::recordAllocation( const RHIMemoryKey& key, RHIMemoryType type, uint64 bytes )
     {
-        recordEntry( key, kind, bytes, RHITextureInfo{} );
+        recordEntry( key, type, bytes, RHITextureInfo{} );
     }
 
-    void RHIMemoryTracker::recordEntry( const RHIMemoryKey& key, RHIMemoryKind kind, uint64 bytes, const RHITextureInfo& shape )
+    void RHIMemoryTracker::recordEntry( const RHIMemoryKey& key, RHIMemoryType type, uint64 bytes, const RHITextureInfo& shape )
     {
         const uint32 spaceIndex  = static_cast<uint32>( key._space );
-        const uint32 kindIndex   = static_cast<uint32>( kind );
-        const bool   bInvalidKey = spaceIndex >= kEnumCount<RHIMemoryKeySpace> || kindIndex >= kEnumCount<RHIMemoryKind> || key._id == 0;
+        const uint32 typeIndex   = static_cast<uint32>( type );
+        const bool   bInvalidKey = spaceIndex >= kEnumCount<RHIMemoryKeySpace> || typeIndex >= kEnumCount<RHIMemoryType> || key._id == 0;
         if ( bInvalidKey )
             return;
 
@@ -170,11 +170,11 @@ namespace sw
 
         LiveEntry entry{};
         entry._bytes = bytes;
-        entry._kind  = kind;
+        entry._type  = type;
         entry._shape = shape;
         mapIDToEntry.emplace( key._id, entry );
 
-        RHIMemoryKindStats& stat = _arrStat[kindIndex];
+        RHIMemoryTypeStats& stat = _arrStat[typeIndex];
         if ( bytes == kRHIMemoryUnknownBytes )
         {
             ++stat._unknownSizeCount;
@@ -233,7 +233,7 @@ namespace sw
             {
                 RHIMemoryResourceEntry& outValue = outListEntry.emplace_back();
                 outValue._key                    = RHIMemoryKey{ id, static_cast<RHIMemoryKeySpace>( spaceIndex ) };
-                outValue._kind                   = entry._kind;
+                outValue._type                   = entry._type;
                 outValue._bytes                  = entry._bytes;
                 outValue._shape                  = entry._shape;
                 outValue._label                  = entry._label;
@@ -241,13 +241,13 @@ namespace sw
         }
     }
 
-    RHIMemoryKindStats RHIMemoryTracker::getStats( RHIMemoryKind kind ) const
+    RHIMemoryTypeStats RHIMemoryTracker::getStats( RHIMemoryType type ) const
     {
-        const uint32 kindIndex = static_cast<uint32>( kind );
-        if ( kindIndex >= kEnumCount<RHIMemoryKind> )
-            return RHIMemoryKindStats{};
+        const uint32 typeIndex = static_cast<uint32>( type );
+        if ( typeIndex >= kEnumCount<RHIMemoryType> )
+            return RHIMemoryTypeStats{};
         ScopedLock<mutex> lock{ _mutex };
-        return _arrStat[kindIndex];
+        return _arrStat[typeIndex];
     }
 
     uint64 RHIMemoryTracker::getTrackedBytes() const
@@ -255,22 +255,22 @@ namespace sw
         return makeSummary()._trackedBytes; // 합산은 `makeSummary` 한 곳
     }
 
-    array<RHIMemoryKind, kEnumCount<RHIMemoryKind>> RHIMemoryTracker::makeKindOrderByLiveBytes() const
+    array<RHIMemoryType, kEnumCount<RHIMemoryType>> RHIMemoryTracker::makeTypeOrderByLiveBytes() const
     {
         // 정렬하는 동안 다른 스레드가 값을 바꿔도 비교가 흔들리지 않게 한 번 읽어 둔다.
-        array<uint64, kEnumCount<RHIMemoryKind>>        arrLiveBytes{};
-        array<RHIMemoryKind, kEnumCount<RHIMemoryKind>> arrKind{};
+        array<uint64, kEnumCount<RHIMemoryType>>        arrLiveBytes{};
+        array<RHIMemoryType, kEnumCount<RHIMemoryType>> arrType{};
         {
             ScopedLock<mutex> lock{ _mutex };
-            for ( uint32 kindIndex = 0; kindIndex < kEnumCount<RHIMemoryKind>; ++kindIndex )
+            for ( uint32 typeIndex = 0; typeIndex < kEnumCount<RHIMemoryType>; ++typeIndex )
             {
-                arrLiveBytes[kindIndex] = _arrStat[kindIndex]._liveBytes;
-                arrKind[kindIndex]      = static_cast<RHIMemoryKind>( kindIndex );
+                arrLiveBytes[typeIndex] = _arrStat[typeIndex]._liveBytes;
+                arrType[typeIndex]      = static_cast<RHIMemoryType>( typeIndex );
             }
         }
-        VectorUtil::sort<SortStability::Stable>( arrKind, [&arrLiveBytes]( RHIMemoryKind lhs, RHIMemoryKind rhs )
+        VectorUtil::sort<SortStability::Stable>( arrType, [&arrLiveBytes]( RHIMemoryType lhs, RHIMemoryType rhs )
         { return arrLiveBytes[static_cast<uint32>( lhs )] > arrLiveBytes[static_cast<uint32>( rhs )]; } );
-        return arrKind;
+        return arrType;
     }
 
     RHIMemoryBudget RHIMemoryTracker::getDriverBudget() const
@@ -292,7 +292,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             summary._budget    = _driverBudget;
             summary._sizeBasis = _sizeBasis;
-            for ( const RHIMemoryKindStats& stat : _arrStat )
+            for ( const RHIMemoryTypeStats& stat : _arrStat )
             {
                 summary._trackedBytes += stat._liveBytes;
                 summary._liveCount += stat._liveCount;
@@ -315,16 +315,16 @@ namespace sw
         const RHIMemorySummary summary = makeSummary();
 
         const uint64 trackedX10 = RHIMemoryTrackerInternal::toMegabytesX10( summary._trackedBytes );
-        SW_LOG_INFO_ID( "RHIMemoryTracker.GPUMemoryKindLive", "[Profile] GPU memory by kind (live, %# · %# size)  %#.%# MB in %# resources  + %# of unknown size", pBackendName,
+        SW_LOG_INFO_ID( "RHIMemoryTracker.GPUMemoryTypeLive", "[Profile] GPU memory by kind (live, %# · %# size)  %#.%# MB in %# resources  + %# of unknown size", pBackendName,
                         getEnumName( summary._sizeBasis ), trackedX10 / 10, trackedX10 % 10, summary._liveCount, summary._unknownSizeCount );
-        for ( const RHIMemoryKind kind : makeKindOrderByLiveBytes() )
+        for ( const RHIMemoryType type : makeTypeOrderByLiveBytes() )
         {
-            const RHIMemoryKindStats stats = getStats( kind );
+            const RHIMemoryTypeStats stats = getStats( type );
             if ( stats._liveBytes == 0 && stats._unknownSizeCount == 0 )
                 continue;
             const uint64 megabytesX10 = RHIMemoryTrackerInternal::toMegabytesX10( stats._liveBytes );
             const uint64 sharePermill = summary._trackedBytes == 0 ? 0 : (stats._liveBytes * constant::ratio::kPermille<uint64>) / summary._trackedBytes;
-            SW_LOG_INFO_ID( "RHIMemoryTracker.MBResourcesUnknownSize", "[Profile]   %#  %#.%# MB  %#.%#%%  %# resources  + %# of unknown size", getEnumName( kind ), megabytesX10 / 10, megabytesX10 % 10,
+            SW_LOG_INFO_ID( "RHIMemoryTracker.MBResourcesUnknownSize", "[Profile]   %#  %#.%# MB  %#.%#%%  %# resources  + %# of unknown size", getEnumName( type ), megabytesX10 / 10, megabytesX10 % 10,
                             sharePermill / 10, sharePermill % 10, stats._liveCount, stats._unknownSizeCount );
         }
 
@@ -353,7 +353,7 @@ namespace sw
 
     void RHIMemoryTracker::subtractLocked( const LiveEntry& entry )
     {
-        RHIMemoryKindStats& stat = _arrStat[static_cast<uint32>( entry._kind )];
+        RHIMemoryTypeStats& stat = _arrStat[static_cast<uint32>( entry._type )];
         if ( entry._bytes == kRHIMemoryUnknownBytes )
         {
             if ( stat._unknownSizeCount > 0 )

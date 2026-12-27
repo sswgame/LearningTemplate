@@ -29,9 +29,9 @@ namespace
     {
         static constexpr const utf8* kProfileXML = R"(<AIDirector startPhase="BuildUp">
   <Intensity max="1" decayPerSecond="0.5" decayDelay="1">
-    <Signal id="hit" kind="Impulse" scale="0.1" max="0.5" combat="true"/>
-    <Signal id="near" kind="Rate" scale="0.1" max="0.2"/>
-    <Signal id="low" kind="Level" scale="0.3"/>
+    <Signal id="hit" type="Impulse" scale="0.1" max="0.5" combat="true"/>
+    <Signal id="near" type="Rate" scale="0.1" max="0.2"/>
+    <Signal id="low" type="Level" scale="0.3"/>
   </Intensity>
   <Phase id="BuildUp" spawnScale="1">
     <Exit to="Peak" intensityAbove="0.8"/>
@@ -45,7 +45,7 @@ namespace
   <Pool id="ambient" trigger="Interval" interval="10" pacing="Relax">
     <Encounter id="stranger" cooldown="100"/>
   </Pool>
-  <Pool id="supplies" kind="Reward" trigger="Budget" perMinute="60" maxBudget="4" need="low" needScale="1" pacing="Relax">
+  <Pool id="supplies" type="Reward" trigger="Budget" perMinute="60" maxBudget="4" need="low" needScale="1" pacing="Relax">
     <Encounter id="ammo" cost="3"/>
   </Pool>
 </AIDirector>)";
@@ -67,13 +67,13 @@ namespace
             _director.pollEvents( _listEvent );
         }
 
-        int32 count( AIDirectorEventKind kind, const utf8* pID ) const
+        int32 count( AIDirectorEventType type, const utf8* pID ) const
         {
             const hashed_string id( pID );
             int32               total = 0;
             for ( const AIDirectorEvent& event : _listEvent )
             {
-                total += event._kind == kind && event._id == id ? 1 : 0;
+                total += event._type == type && event._id == id ? 1 : 0;
             }
             return total;
         }
@@ -241,10 +241,10 @@ SW_TEST_CASE( AIDirectorPoolTest, PhaseEnterPicksOnEntryWithDataValues )
     DirectorFixture rig;
     SW_REQUIRE_TRUE( rig._director.forcePhase( hashed_string( "Peak" ) ) );
     rig.run( 0.1f );
-    SW_EXPECT_EQUAL( 2, rig.count( AIDirectorEventKind::Encounter, "swarm" ) ); // picks = 2
+    SW_EXPECT_EQUAL( 2, rig.count( AIDirectorEventType::Encounter, "swarm" ) ); // picks = 2
     for ( const AIDirectorEvent& event : rig._listEvent )
     {
-        if ( event._kind != AIDirectorEventKind::Encounter )
+        if ( event._type != AIDirectorEventType::Encounter )
             continue;
         SW_EXPECT_TRUE( event._source == hashed_string( "horde" ) );
         SW_EXPECT_EQUAL( 6, event._count );
@@ -256,14 +256,14 @@ SW_TEST_CASE( AIDirectorPoolTest, IntervalPoolRunsOnlyInItsPacingAndRespectsCool
 {
     DirectorFixture rig;
     rig.run( 30.0f, 1.0f ); // 쌓기 단계에는 돌지 않는다
-    SW_EXPECT_EQUAL( 0, rig.count( AIDirectorEventKind::Encounter, "stranger" ) );
+    SW_EXPECT_EQUAL( 0, rig.count( AIDirectorEventType::Encounter, "stranger" ) );
 
     SW_REQUIRE_TRUE( rig._director.forcePhase( hashed_string( "Relax" ) ) );
     (void)rig._director.getBuiltinIntensityModel().setSignal( hashed_string( "low" ), 3.0f ); // 긴장도를 잡아 쉼에 머문다
     rig.run( 11.0f, 1.0f );
-    SW_EXPECT_EQUAL( 1, rig.count( AIDirectorEventKind::Encounter, "stranger" ) );
+    SW_EXPECT_EQUAL( 1, rig.count( AIDirectorEventType::Encounter, "stranger" ) );
     rig.run( 30.0f, 1.0f ); // 항목 쿨다운 100 초 동안 다시 나오지 않는다
-    SW_EXPECT_EQUAL( 1, rig.count( AIDirectorEventKind::Encounter, "stranger" ) );
+    SW_EXPECT_EQUAL( 1, rig.count( AIDirectorEventType::Encounter, "stranger" ) );
 
     const int32  poolIndex = rig._director.findPoolIndex( hashed_string( "ambient" ) ).value();
     const uint32 mask      = rig._director.computeBlockMask( poolIndex, 0 );
@@ -283,11 +283,11 @@ SW_TEST_CASE( AIDirectorPoolTest, BudgetPoolPaysCostAndScalesWithPhaseAndNeed )
     SW_EXPECT_NEAR( 0.6f, rig._director.getPoolBudget( poolIndex ), 1.0e-3f );
 
     rig.run( 0.5f, 0.1f ); // 3.6 에 닿기 전 3 을 넘는 순간 낸다
-    SW_EXPECT_EQUAL( 1, rig.count( AIDirectorEventKind::Reward, "ammo" ) );
+    SW_EXPECT_EQUAL( 1, rig.count( AIDirectorEventType::Reward, "ammo" ) );
     SW_EXPECT_TRUE( rig._director.getPoolBudget( poolIndex ) < 3.0f );
     for ( const AIDirectorEvent& event : rig._listEvent )
     {
-        if ( event._kind == AIDirectorEventKind::Reward )
+        if ( event._type == AIDirectorEventType::Reward )
             SW_EXPECT_NEAR( 3.0f, event._cost, 0.0f );
     }
     SW_EXPECT_NEAR( 0.0f, rig._director.getPoolBudget( 99 ), 0.0f );
@@ -345,7 +345,7 @@ SW_TEST_CASE( AIDirectorPoolTest, MaxCountStopsAPoolForTheRun )
     int32 picks = 0;
     for ( const AIDirectorEvent& event : listEvent )
     {
-        picks += event._kind == AIDirectorEventKind::Encounter ? 1 : 0;
+        picks += event._type == AIDirectorEventType::Encounter ? 1 : 0;
     }
     SW_EXPECT_EQUAL( 2, picks );
 }
@@ -364,7 +364,7 @@ SW_TEST_CASE( AIDirectorPoolTest, LongFrameIsCappedPerUpdate )
     int32 picks = 0;
     for ( const AIDirectorEvent& event : listEvent )
     {
-        picks += event._kind == AIDirectorEventKind::Encounter ? 1 : 0;
+        picks += event._type == AIDirectorEventType::Encounter ? 1 : 0;
     }
     SW_EXPECT_EQUAL( AIDirector::kMaxPicksPerUpdate, picks );
 }
@@ -603,7 +603,7 @@ SW_TEST_CASE( AIDirectorPoolTest, PickCarriesTheEffectWord )
     int32 encounterCount = 0;
     for ( const AIDirectorEvent& event : rig._listEvent )
     {
-        if ( event._kind != AIDirectorEventKind::Encounter )
+        if ( event._type != AIDirectorEventType::Encounter )
             continue;
         ++encounterCount;
         SW_EXPECT_TRUE( event._effect == hashed_string( "Horde" ) );

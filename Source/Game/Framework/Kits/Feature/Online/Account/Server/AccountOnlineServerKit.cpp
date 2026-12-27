@@ -77,7 +77,7 @@ namespace sw
                 }
                 // 쓸 매개변수로 Argon2id 를 한 번 돌려 본다. 못 쓰는 OpenSSL(3.2 미만)이면 서버가 뜬 뒤 가입 · 로그인이 모두 kUnavailable 이 되니 여기서 멈춘다. 대체 해시는 두지 않는다.
                 if ( _hasher.isPasswordHashSupported( loginSettings._passwordHashParams ) == false )
-                    return unexpected( Error{ ErrorKind::Unsupported, "the network security provider cannot compute Argon2id with the configured parameters (OpenSSL 3.2 or later is required)" } );
+                    return unexpected( Error{ ErrorType::Unsupported, "the network security provider cannot compute Argon2id with the configured parameters (OpenSSL 3.2 or later is required)" } );
                 uint8          arrTicketKey[LoginTicketAuthority::kMasterKeySize];
                 expected<void> result = LoginTicketAuthority::readMasterKey( kitConfig._ticketKeySecretEnvironment, arrTicketKey );
                 if ( result.has_value() == false )
@@ -85,7 +85,7 @@ namespace sw
                 // 비밀번호 해시는 작업 풀 위의 줄에서 돈다 — 이 프로세스(전용 서버 · 프로세스 안 서버 · 부하 봇은 엔진을 세운다)에 작업 풀이 없으면 기동 오류다(감사 O-3).
                 TaskSubsystem* const pTaskManager = game::findSubsystem<TaskSubsystem>();
                 if ( pTaskManager == nullptr )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the login service needs the task manager - password hashing does not run on store workers" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the login service needs the task manager - password hashing does not run on store workers" } );
                 expected<void> loginReady = _loginLogic.initialize( *context._pStore, _crypto, _hasher, *pTaskManager, loginSettings, arrTicketKey );
                 Memory::secureZero( arrTicketKey, sizeof( arrTicketKey ) );
                 if ( loginReady.has_value() == false )
@@ -106,9 +106,9 @@ namespace sw
             {
                 // 바인딩이 첫 틱에 호스트의 캐시 · 버스를 잇는다(접속 상태 · account.revoke). 탈퇴 정리에는 모든 키트의 훅을 넘긴다(모든 키트의 initialize 뒤다).
                 if ( _loginLogic.setAccountDeletionHook( context._listAccountDeletionHook, context._pScheduler, context._pConfig->getBackfillRollout() ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the account kit refused the after-delete hooks of the kits (see the error log)" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the account kit refused the after-delete hooks of the kits (see the error log)" } );
                 if ( context._pRouter == nullptr )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the account kit needs a cache (shared login attempt window and login nonces)" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the account kit needs a cache (shared login attempt window and login nonces)" } );
                 _loginLogic.attachCache( context._pRouter );
                 return {};
             }
@@ -174,14 +174,14 @@ namespace sw
                 for ( int32 index = 0; index < _platformProviders.getProviderCount(); ++index )
                 {
                     if ( _loginLogic.registerPlatformProvider( _platformProviders.getProvider( index ) ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "platform login provider names must be unique and valid" } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "platform login provider names must be unique and valid" } );
                     bNeedsSecretVault = bNeedsSecretVault || _platformProviders.getProvider( index )->supportsRevocation();
                 }
                 if ( bNeedsSecretVault == false )
                     return {};
                 // 탈퇴 때 토큰을 철회하는 제공자가 있다 — 연동 비밀을 암호화할 키가 반드시 있어야 한다(개발용 키로 대신하지 않는다).
                 if ( kitConfig._linkSecretKeySecretEnvironment.empty() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "a login provider revokes link secrets on account deletion - set _linkSecretKeySecretEnvironment" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "a login provider revokes link secrets on account deletion - set _linkSecretKeySecretEnvironment" } );
                 uint8          arrVaultKey[LoginSecretVault::kKeySize];
                 expected<void> readMasterKeyResult = LoginTicketAuthority::readMasterKey( kitConfig._linkSecretKeySecretEnvironment, arrVaultKey );
                 if ( readMasterKeyResult.has_value() == false )

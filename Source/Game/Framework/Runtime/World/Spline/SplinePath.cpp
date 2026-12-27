@@ -34,7 +34,7 @@ namespace sw
         , _listTablePoint{}
         , _length{ 0.0f }
         , _segmentCount{ 0 }
-        , _type{ SplineKind::CatmullRom }
+        , _type{ SplineType::CatmullRom }
         , _bClosed{ SW_FALSE }
     {
     }
@@ -47,7 +47,7 @@ namespace sw
         _segmentCount = 0;
     }
 
-    bool SplinePath::initialize( const vector<float3>& listControlPoint, SplineKind type, bool bClosed, int32 samplesPerSegment )
+    bool SplinePath::initialize( const vector<float3>& listControlPoint, SplineType type, bool bClosed, int32 samplesPerSegment )
     {
         clear();
         _type             = type;
@@ -56,13 +56,13 @@ namespace sw
         int32       segmentCount{ 0 };
         switch ( type )
         {
-            case SplineKind::CatmullRom:
-            case SplineKind::Linear:
+            case SplineType::CatmullRom:
+            case SplineType::Linear:
             {
                 segmentCount = count < 2 ? 0 : ( bClosed ? count : count - 1 );
                 break;
             }
-            case SplineKind::Bezier:
+            case SplineType::Bezier:
             {
                 const bool bOpenShape   = bClosed == false && count >= 4 && ( count - 1 ) % 3 == 0;
                 const bool bClosedShape = bClosed && count >= 3 && count % 3 == 0;
@@ -133,18 +133,18 @@ namespace sw
         splitParameter( parameter, segment, t );
         switch ( _type )
         {
-            case SplineKind::CatmullRom:
+            case SplineType::CatmullRom:
             {
                 return float3::catmullRom( getControlPointWrapped( segment - 1 ), getControlPointWrapped( segment ), getControlPointWrapped( segment + 1 ),
                                            getControlPointWrapped( segment + 2 ), t );
             }
-            case SplineKind::Bezier:
+            case SplineType::Bezier:
             {
                 const int32 base = segment * 3;
                 return float3::cubicBezier( getControlPointWrapped( base ), getControlPointWrapped( base + 1 ), getControlPointWrapped( base + 2 ),
                                             getControlPointWrapped( base + 3 ), t );
             }
-            case SplineKind::Linear:
+            case SplineType::Linear:
             {
                 return float3::lerp( getControlPointWrapped( segment ), getControlPointWrapped( segment + 1 ), t );
             }
@@ -161,18 +161,18 @@ namespace sw
         splitParameter( parameter, segment, t );
         switch ( _type )
         {
-            case SplineKind::CatmullRom:
+            case SplineType::CatmullRom:
             {
                 return SplinePathInternal::evaluateCatmullRomDerivative( getControlPointWrapped( segment - 1 ), getControlPointWrapped( segment ),
                                                                          getControlPointWrapped( segment + 1 ), getControlPointWrapped( segment + 2 ), t );
             }
-            case SplineKind::Bezier:
+            case SplineType::Bezier:
             {
                 const int32 base = segment * 3;
                 return SplinePathInternal::evaluateBezierDerivative( getControlPointWrapped( base ), getControlPointWrapped( base + 1 ), getControlPointWrapped( base + 2 ),
                                                                      getControlPointWrapped( base + 3 ), t );
             }
-            case SplineKind::Linear:
+            case SplineType::Linear:
             {
                 return getControlPointWrapped( segment + 1 ) - getControlPointWrapped( segment );
             }

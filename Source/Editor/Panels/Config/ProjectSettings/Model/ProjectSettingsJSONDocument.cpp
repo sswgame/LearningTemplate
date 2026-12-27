@@ -204,7 +204,7 @@ namespace sw::editor
         if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
         {
             _listNode.clear();
-            return unexpected( Error{ ErrorKind::NotFound, "the settings file could not be read", absolutePath.str() } );
+            return unexpected( Error{ ErrorType::NotFound, "the settings file could not be read", absolutePath.str() } );
         }
         return openText( absolutePath, text );
     }
@@ -216,7 +216,7 @@ namespace sw::editor
         // 표 쪽은 적힌 키를 그대로 보이고 쓰는 편집기라 코드 이름으로 찾지 않는다. 린트 표의 키는 C++ 식별자라 대소문자만 다른 두 키(CallUno · callUno)가 따로 있다. keep-old-name
         JSONDocument document{ TextCase::Exact };
         if ( document.parse( text, absolutePath.str() ) == false ) // 틀린 자리(줄:열)는 parse 가 오류로 남긴다
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the settings file is not valid JSON", absolutePath.str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the settings file is not valid JSON", absolutePath.str() } );
         _absolutePath     = absolutePath;
         _indent           = Internal::detectIndent( text );
         _bTrailingNewLine = StringUtil::endsWith( text, "\n" ) ? 1 : 0;
@@ -380,7 +380,7 @@ namespace sw::editor
             return true;
         StringBuilder<constant::buffer::kMax512> detail;
         detail.appendFormat( "'%#' - %# keeps %#", text, path, getNode( node )._text );
-        return unexpected( Error{ ErrorKind::InvalidArgument, "the text is not a number", detail.view() } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "the text is not a number", detail.view() } );
     }
 
     optional<uint32> ProjectSettingsJSONDocument::addArrayItem( uint32 arrayNode )

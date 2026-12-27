@@ -51,8 +51,8 @@ namespace sw::editor
                 session.requestAdjust( playerID, "cur.gold", -1000, false, "selftest" );
                 context.expect( session.getLastResult().hasError( OnlineError::kInsufficientFunds ), "a revoke above the balance must be rejected" );
 
-                session.requestSanction( playerID, ServiceSanctionKind::ChatMute, 600, "gm.notice", "selftest" );
-                context.expect( session.getLastResult() == AdminResult::Ok && session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute] != UnixMilliseconds{}, "a chat mute should be set" );
+                session.requestSanction( playerID, ServiceSanctionType::ChatMute, 600, "gm.notice", "selftest" );
+                context.expect( session.getLastResult() == AdminResult::Ok && session.getLookup()._sanction._arrUntil[ServiceSanctionType::ChatMute] != UnixMilliseconds{}, "a chat mute should be set" );
 
                 session.requestAudit( "" );
                 context.expect( session.getAuditRows().size() == 2, "the grant and the sanction should be in the audit log" );

@@ -104,7 +104,7 @@ namespace sw
         const JRPGClassDef* pClass           = _pCatalog->findClass( classID );
         const bool          bCannotAddMember = pClass == nullptr || memberID.empty() || static_cast<int32>( _listMember.size() ) >= kMaxMembers || findMemberIndex( memberID ).has_value();
         if ( bCannotAddMember )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "empty or duplicate member id, unknown class, or the party is full" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "empty or duplicate member id, unknown class, or the party is full" } );
 
         JRPGMember member;
         member._id      = memberID;
@@ -169,7 +169,7 @@ namespace sw
         member._hp                                              = MathUtil::clamp( member._hp, 1, member.getStat( JRPGStat::MaxHP ) );
         member._mp                                              = MathUtil::clamp( member._mp, 0, member.getStat( JRPGStat::MaxMP ) );
         member._level.setLevel( _pCatalog->getCurve(), 1 );
-        pushEvent( JRPGPartyEvent::Kind::ClassChanged, memberIndex, 1, classID );
+        pushEvent( JRPGPartyEvent::Type::ClassChanged, memberIndex, 1, classID );
         learnSpellsAtLevel( memberIndex, *pClass, 1 );
         if ( pClass->_manualID.empty() == false )
             learnSkillBook( memberIndex, pClass->_manualID );
@@ -196,7 +196,7 @@ namespace sw
         if ( JobTree::isMet( pClass->_listRequire, listPastClass ) == false )
             return JRPGClassChangeResult::MissingRequirement;
         member._subClassID = classID;
-        pushEvent( JRPGPartyEvent::Kind::ClassChanged, memberIndex, 1, classID );
+        pushEvent( JRPGPartyEvent::Type::ClassChanged, memberIndex, 1, classID );
         return JRPGClassChangeResult::Ok;
     }
 
@@ -261,7 +261,7 @@ namespace sw
         for ( int32 step = 1; step <= gained; ++step )
         {
             growOneLevel( memberIndex, *pClass );
-            pushEvent( JRPGPartyEvent::Kind::LevelUp, memberIndex, startLevel + step );
+            pushEvent( JRPGPartyEvent::Type::LevelUp, memberIndex, startLevel + step );
             learnSpellsAtLevel( memberIndex, *pClass, startLevel + step );
         }
         return gained;
@@ -279,7 +279,7 @@ namespace sw
         {
             if ( _listMember[static_cast<size_t>( memberIndex )].isAlive() == false )
                 continue;
-            pushEvent( JRPGPartyEvent::Kind::ExpGained, memberIndex, static_cast<int32>( share ) );
+            pushEvent( JRPGPartyEvent::Type::ExpGained, memberIndex, static_cast<int32>( share ) );
             (void)addXP( memberIndex, share );
         }
         return share;
@@ -297,7 +297,7 @@ namespace sw
             member._hp = member.getStat( JRPGStat::MaxHP );
             member._mp = member.getStat( JRPGStat::MaxMP );
         }
-        pushEvent( JRPGPartyEvent::Kind::Rested, nullopt, static_cast<int32>( price ) );
+        pushEvent( JRPGPartyEvent::Type::Rested, nullopt, static_cast<int32>( price ) );
         return true;
     }
 
@@ -312,7 +312,7 @@ namespace sw
         if ( price > 0 && _pWallet->trySpend( _pCatalog->getCurrency(), price ) == false )
             return false;
         member._hp = member.getStat( JRPGStat::MaxHP );
-        pushEvent( JRPGPartyEvent::Kind::Revived, memberIndex, static_cast<int32>( price ) );
+        pushEvent( JRPGPartyEvent::Type::Revived, memberIndex, static_cast<int32>( price ) );
         return true;
     }
 
@@ -351,7 +351,7 @@ namespace sw
         for ( const JRPGSkillBookLevel& stage : manual._listStage )
         {
             if ( before < stage._proficiency && stage._proficiency <= after )
-                pushEvent( JRPGPartyEvent::Kind::TechniqueUnlocked, memberIndex, stage._proficiency, stage._techniqueID );
+                pushEvent( JRPGPartyEvent::Type::TechniqueUnlocked, memberIndex, stage._proficiency, stage._techniqueID );
         }
     }
 
@@ -487,14 +487,14 @@ namespace sw
             if ( bNewAtLevel == false || _pCatalog->findSpell( learn._spellID ) == nullptr )
                 continue;
             member._listSpell.push_back( learn._spellID );
-            pushEvent( JRPGPartyEvent::Kind::LearnedSpell, memberIndex, level, learn._spellID );
+            pushEvent( JRPGPartyEvent::Type::LearnedSpell, memberIndex, level, learn._spellID );
         }
     }
 
-    void JRPGParty::pushEvent( JRPGPartyEvent::Kind kind, optional<int32> memberIndex, int32 value, const hashed_string& id )
+    void JRPGParty::pushEvent( JRPGPartyEvent::Type type, optional<int32> memberIndex, int32 value, const hashed_string& id )
     {
         JRPGPartyEvent event;
-        event._kind        = kind;
+        event._type        = type;
         event._memberIndex = std::move( memberIndex );
         event._value       = value;
         event._id          = id;

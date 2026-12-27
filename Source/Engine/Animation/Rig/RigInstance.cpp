@@ -82,7 +82,7 @@ namespace sw
             }
             hashed_string boneName = target._bone;
             BoneTransform offset   = target._offset;
-            if ( target._kind == RigTargetKind::Socket )
+            if ( target._type == RigTargetType::Socket )
             {
                 BoneTransform         socketLocal{};
                 const RigSocketLookup lookup = ( pOwnSockets != nullptr ) ? pOwnSockets->findSocket( target._socket, boneName, socketLocal ) : RigSocketLookup::Missing;
@@ -97,10 +97,10 @@ namespace sw
                 // 데이터 오프셋은 소켓 공간에서 먼저 적용된다(행 벡터: 오프셋 × 소켓 로컬).
                 offset = BoneTransform::makeFromMatrix( target._offset.toMatrix() * socketLocal.toMatrix() );
             }
-            if ( boneName.empty() && target._kind == RigTargetKind::Socket )
+            if ( boneName.empty() && target._type == RigTargetType::Socket )
             {
                 // 부모가 빈 소켓은 유닛 루트(모델 원점) 기준이다.
-                _listTargetAnchor[targetIndex] = TargetAnchor{ TargetAnchorKind::ModelOrigin, 0 };
+                _listTargetAnchor[targetIndex] = TargetAnchor{ TargetAnchorType::ModelOrigin, 0 };
                 _listTargetOffset[targetIndex] = offset;
                 continue;
             }
@@ -111,7 +111,7 @@ namespace sw
                 bOk = false;
                 continue;
             }
-            _listTargetAnchor[targetIndex] = TargetAnchor{ TargetAnchorKind::Bone, *boneIndex };
+            _listTargetAnchor[targetIndex] = TargetAnchor{ TargetAnchorType::Bone, *boneIndex };
             _listTargetOffset[targetIndex] = offset;
             // 첫 평가 전의 광선 원점은 레퍼런스 포즈다.
             _listContact[targetIndex]._originModel = listReferenceModel[*boneIndex].getTranslation();
@@ -165,7 +165,7 @@ namespace sw
     {
         for ( const TargetAnchor& anchor : _listTargetAnchor )
         {
-            if ( anchor._kind == TargetAnchorKind::Bone )
+            if ( anchor._type == TargetAnchorType::Bone )
                 inoutListBone.push_back( anchor._bone );
         }
         for ( const vector<uint32>& listWritten : _listNodeWrittenBone )
@@ -190,9 +190,9 @@ namespace sw
         if ( targetIndex >= _listTargetDef.size() )
             return false;
         const TargetAnchor& anchor = _listTargetAnchor[targetIndex];
-        if ( anchor._kind == TargetAnchorKind::External )
+        if ( anchor._type == TargetAnchorType::External )
             return false;
-        outBone           = anchor._kind == TargetAnchorKind::Bone ? optional<uint32>( anchor._bone ) : nullopt;
+        outBone           = anchor._type == TargetAnchorType::Bone ? optional<uint32>( anchor._bone ) : nullopt;
         outCombinedOffset = _listTargetOffset[targetIndex];
         return true;
     }
@@ -202,12 +202,12 @@ namespace sw
         if ( targetIndex >= _listTargetDef.size() )
             return false;
         const TargetAnchor& anchor = _listTargetAnchor[targetIndex];
-        if ( anchor._kind == TargetAnchorKind::ModelOrigin )
+        if ( anchor._type == TargetAnchorType::ModelOrigin )
         {
             outTarget = RigidTransform{ _listTargetOffset[targetIndex]._translation, _listTargetOffset[targetIndex]._rotation };
             return true;
         }
-        if ( _listTargetDef[targetIndex]._kind == RigTargetKind::Trace )
+        if ( _listTargetDef[targetIndex]._type == RigTargetType::Trace )
         {
             const ContactState& contact = _listContact[targetIndex];
             if ( contact._weight <= 0.0f )
@@ -216,7 +216,7 @@ namespace sw
             outTarget._rotation = ( quaternion::fromToRotation( float3::UnitY, contact._normalModel ) * _listTargetOffset[targetIndex]._rotation ).normalized();
             return true;
         }
-        if ( anchor._kind == TargetAnchorKind::Bone )
+        if ( anchor._type == TargetAnchorType::Bone )
         {
             const BoneTransform& offset = _listTargetOffset[targetIndex];
             outTarget                   = composeOnBone( pose, anchor._bone, offset._translation, offset._rotation, true );
@@ -238,7 +238,7 @@ namespace sw
     {
         if ( targetIndex >= _listTargetDef.size() )
             return 1.0f;
-        if ( _listTargetDef[targetIndex]._kind == RigTargetKind::Trace )
+        if ( _listTargetDef[targetIndex]._type == RigTargetType::Trace )
             return _listContact[targetIndex]._weight;
         return _listTargetValue[targetIndex]._weight;
     }
@@ -250,7 +250,7 @@ namespace sw
         for ( size_t targetIndex = 0; targetIndex < _listTargetDef.size(); ++targetIndex )
         {
             const RigTargetDef& def = _listTargetDef[targetIndex];
-            if ( def._kind != RigTargetKind::Trace )
+            if ( def._type != RigTargetType::Trace )
                 continue;
             if ( bInverted == false )
             {
@@ -403,7 +403,7 @@ namespace sw
         // 접촉 광선은 다음 준비 단계에서 이 애니메이션 포즈(노드 앞)의 본 자리에서 쏜다.
         for ( size_t targetIndex = 0; targetIndex < _listTargetDef.size(); ++targetIndex )
         {
-            if ( _listTargetDef[targetIndex]._kind == RigTargetKind::Trace && _listTargetAnchor[targetIndex]._kind == TargetAnchorKind::Bone )
+            if ( _listTargetDef[targetIndex]._type == RigTargetType::Trace && _listTargetAnchor[targetIndex]._type == TargetAnchorType::Bone )
                 _listContact[targetIndex]._originModel = _pose.getModelPosition( _listTargetAnchor[targetIndex]._bone );
         }
 

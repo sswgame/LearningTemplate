@@ -26,12 +26,12 @@ namespace sw
             static bool isValidValue( const RemoteConfigValue& value )
             {
                 // 실수는 유한해야 한다. NaN · 무한이 설정 값으로 서버와 클라이언트의 계산에 그대로 들어간다.
-                const bool bBasicOk = value._type <= RemoteConfigValueKind::Experiment && value._text.size() <= static_cast<size_t>( RemoteConfigValue::kMaxTextSize ) &&
+                const bool bBasicOk = value._type <= RemoteConfigValueType::Experiment && value._text.size() <= static_cast<size_t>( RemoteConfigValue::kMaxTextSize ) &&
                                       0 <= value._rolloutBasisPoints && value._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints && MathUtil::isFinite( value._real );
                 if ( bBasicOk == false )
                     return false;
                 vector<RemoteConfigVariant> listVariant;
-                return value._type != RemoteConfigValueKind::Experiment || RemoteConfig::parseVariants( value._text, listVariant );
+                return value._type != RemoteConfigValueType::Experiment || RemoteConfig::parseVariants( value._text, listVariant );
             }
 
             static bool isCodeText( string_view text )
@@ -128,7 +128,7 @@ namespace sw
 
     bool RemoteConfig::tryGetInteger( string_view key, int64& outValue ) const
     {
-        const Entry* pEntry = findEntry( key, RemoteConfigValueKind::Integer );
+        const Entry* pEntry = findEntry( key, RemoteConfigValueType::Integer );
         if ( pEntry == nullptr )
             return false;
         outValue = pEntry->_value._integer;
@@ -137,7 +137,7 @@ namespace sw
 
     bool RemoteConfig::tryGetReal( string_view key, float64& outValue ) const
     {
-        const Entry* pEntry = findEntry( key, RemoteConfigValueKind::Real );
+        const Entry* pEntry = findEntry( key, RemoteConfigValueType::Real );
         if ( pEntry == nullptr )
             return false;
         outValue = pEntry->_value._real;
@@ -146,7 +146,7 @@ namespace sw
 
     bool RemoteConfig::tryGetText( string_view key, string& outValue ) const
     {
-        const Entry* pEntry = findEntry( key, RemoteConfigValueKind::Text );
+        const Entry* pEntry = findEntry( key, RemoteConfigValueType::Text );
         if ( pEntry == nullptr )
             return false;
         outValue = pEntry->_value._text;
@@ -159,9 +159,9 @@ namespace sw
         if ( entryIt == _mapEntry.end() || entryIt->second._value._bClientVisible == SW_FALSE )
             return nullopt;
         const RemoteConfigValue& value = entryIt->second._value;
-        if ( value._type == RemoteConfigValueKind::Text )
+        if ( value._type == RemoteConfigValueType::Text )
             return value._text;
-        if ( value._type != RemoteConfigValueKind::Integer )
+        if ( value._type != RemoteConfigValueType::Integer )
             return nullopt;
         string text;
         StringUtil::appendNumber( text, value._integer );
@@ -170,7 +170,7 @@ namespace sw
 
     bool RemoteConfig::isFeatureEnabled( string_view flag, uint64 accountID, bool bDefault ) const
     {
-        const Entry* pEntry = findEntry( flag, RemoteConfigValueKind::Flag );
+        const Entry* pEntry = findEntry( flag, RemoteConfigValueType::Flag );
         if ( pEntry == nullptr )
             return bDefault;
         if ( pEntry->_value._integer == 0 )
@@ -221,7 +221,7 @@ namespace sw
         return static_cast<int32>( RandomMix::mix64( hash ) % static_cast<uint64>( RemoteConfigValue::kFullRolloutPoints ) );
     }
 
-    const RemoteConfig::Entry* RemoteConfig::findEntry( string_view key, RemoteConfigValueKind type ) const
+    const RemoteConfig::Entry* RemoteConfig::findEntry( string_view key, RemoteConfigValueType type ) const
     {
         const auto entryIt = _mapEntry.find( key );
         if ( entryIt == _mapEntry.end() || entryIt->second._value._type != type )

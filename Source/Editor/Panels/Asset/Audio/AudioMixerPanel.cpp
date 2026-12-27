@@ -119,7 +119,7 @@ namespace sw::editor
         }
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( listEventName.empty() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PostEvent" ), "Post Event" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PostEvent" ), "Post Event" ) } ) )
                 _model.postSelectedEvent();
             EditorAutomationTags::record( "audiomixer.postEvent" );
         }
@@ -131,7 +131,7 @@ namespace sw::editor
         (void)EditorWidgets::drawAssetPathField( "##AudioMixerClip", _clipPath, "audio/sample.wav", ".wav,.ogg", "audiomixer.clipPath" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _clipPath.empty() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PlayClip" ), "Play Clip" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PlayClip" ), "Play Clip" ) } ) )
                 (void)_model.playClip( _clipPath.c_str() ); // 파일이 없으면 false 이고 엔진이 로그를 남긴다
             EditorAutomationTags::record( "audiomixer.playClip" );
         }

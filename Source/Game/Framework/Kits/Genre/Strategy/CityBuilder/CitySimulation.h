@@ -47,7 +47,7 @@ namespace sw
 
     /** @brief 일꾼의 종류입니다. */
     ENUM()
-    enum class CityWalkerKind : uint8
+    enum class CityWalkerType : uint8
     {
         Service = 0, ///< 서비스 일꾼과 세리이다. 도로를 돌아다니다 돌아간다
         Trader,      ///< 시장 상인이다. 지나는 집에 물자를 판다
@@ -92,7 +92,7 @@ namespace sw
         uint8                           _bAlive{ SW_TRUE };
 
         bool hasRoadAccess() const { return _accessTile._x >= 0; }
-        bool isHouse() const { return _pDef != nullptr && _pDef->_kind == CityBuildingKind::House; }
+        bool isHouse() const { return _pDef != nullptr && _pDef->_type == CityBuildingType::House; }
     };
 
     /** @brief 일꾼 하나입니다. 화면에 그리는 위치는 `_tile` 에서 `_nextTile` 사이의 `_progress` 지점입니다. */
@@ -109,7 +109,7 @@ namespace sw
         int32          _targetBuilding{ constant::invalid_index::kInt32 };
         int32          _stepsLeft{ 0 };
         int32          _cargoAmount{ 0 };
-        CityWalkerKind _kind{ CityWalkerKind::Service };
+        CityWalkerType _type{ CityWalkerType::Service };
         int32          _service{ constant::invalid_index::kInt32 }; ///< 서비스의 행 번호(없으면 -1)
         uint8          _bReturning{ SW_FALSE };
         uint8          _bAlive{ SW_TRUE };
@@ -119,7 +119,7 @@ namespace sw
     struct CityEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             MonthEnded = 0,
             HouseEvolved,
@@ -131,7 +131,7 @@ namespace sw
         };
         int32           _value{ 0 }; ///< 달 끝은 번 돈, 진화는 새 단계, 범람은 비옥함(%), 재난은 잃은 사람이다
         optional<int32> _building{};
-        Kind            _kind{ Kind::MonthEnded };
+        Type            _type{ Type::MonthEnded };
     };
 
     /**
@@ -272,7 +272,7 @@ namespace sw
         void  computeDesirability();
         void  refreshAccess( CityBuilding& building ) const;
 
-        void spawnRoamer( int32 buildingIndex, CityWalkerKind kind );
+        void spawnRoamer( int32 buildingIndex, CityWalkerType type );
         void spawnCart( int32 buildingIndex );
         void stepWalker( CityWalker& walker );
         void serveAround( CityWalker& walker );

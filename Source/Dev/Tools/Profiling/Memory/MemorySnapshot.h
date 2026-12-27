@@ -16,7 +16,7 @@
 namespace sw
 {
     /** @brief 스냅숏의 시트입니다. 순서가 파일 · 탭 순서입니다. */
-    enum class MemorySheetKind : uint8
+    enum class MemorySheetType : uint8
     {
         Tags,            ///< CPU 메모리 태그(지금 · 최고 · 예산 · 할당 수)
         AllocationSites, ///< 할당 사이트 상위(콜스택 — 세부 추적이 켜져 있을 때)
@@ -28,7 +28,7 @@ namespace sw
     };
 
     /** @brief 칸의 값 종류입니다. */
-    enum class MemoryColumnKind : uint8
+    enum class MemoryColumnType : uint8
     {
         Text,  ///< 글(이름 · 경로 · 포맷)
         Bytes, ///< 바이트(CSV 는 원값과 MB 칸 둘)
@@ -46,7 +46,7 @@ namespace sw
     struct MemoryColumn
     {
         const utf8*      _pName;
-        MemoryColumnKind _kind;
+        MemoryColumnType _type;
         MemoryColumnRole _role;
     };
 
@@ -62,10 +62,10 @@ namespace sw
         uint32              _sizeColumn;   ///< 합 · 비교 · 기본 정렬의 칸(바이트나 수)
         uint32              _filterColumn; ///< 형식 거르기의 칸(글). 없으면 `kMemoryNoColumn`
 
-        /** @brief 시트 @p kind 의 서술입니다. */
-        [[nodiscard]] SW_DEV_TOOLS_API static const MemorySheetSchema& find( MemorySheetKind kind );
-        /** @brief 이름이 @p name 인 시트를 @p outKind 에 담습니다(대소문자 구분). 없으면 false 입니다. */
-        [[nodiscard]] SW_DEV_TOOLS_API static bool findKind( string_view name, MemorySheetKind& outKind );
+        /** @brief 시트 @p type 의 서술입니다. */
+        [[nodiscard]] SW_DEV_TOOLS_API static const MemorySheetSchema& find( MemorySheetType type );
+        /** @brief 이름이 @p name 인 시트를 @p outType 에 담습니다(대소문자 구분). 없으면 false 입니다. */
+        [[nodiscard]] SW_DEV_TOOLS_API static bool findType( string_view name, MemorySheetType& outType );
     };
 
     /** @brief 칸 하나의 값입니다. 글 칸은 `_text`, 숫자 칸은 `_value` 만 쓴다. */
@@ -101,10 +101,10 @@ namespace sw
         string                                          _gpuDescription{};  ///< GPU 백엔드 이름과 바이트 기준(`allocation` · `logical`). GPU 가 없으면 비어 있다
         uint64                                          _cpuLiveBytes{ 0 }; ///< 태그 표의 지금 바이트 합
         uint64                                          _gpuLiveBytes{ 0 }; ///< GPU 자원 표의 바이트 합
-        array<MemorySheet, kEnumCount<MemorySheetKind>> _arrSheet{};
+        array<MemorySheet, kEnumCount<MemorySheetType>> _arrSheet{};
 
-        MemorySheet&       getSheet( MemorySheetKind kind ) { return _arrSheet[static_cast<uint32>( kind )]; }
-        const MemorySheet& getSheet( MemorySheetKind kind ) const { return _arrSheet[static_cast<uint32>( kind )]; }
+        MemorySheet&       getSheet( MemorySheetType type ) { return _arrSheet[static_cast<uint32>( type )]; }
+        const MemorySheet& getSheet( MemorySheetType type ) const { return _arrSheet[static_cast<uint32>( type )]; }
 
         /**
          * @brief 원격 전송 글로 씁니다(개발 명령 `memory.snapshot` 의 답). 줄마다 탭으로 가른 칸이고 글 칸의 탭 · 줄바꿈 · 역슬래시는 `\t` · `\n` · `\\` 로 쓴다.
@@ -137,11 +137,11 @@ namespace sw
      */
     struct SW_DEV_TOOLS_API MemorySheetDiff
     {
-        MemorySheetKind       _kind{ MemorySheetKind::Tags };
+        MemorySheetType       _type{ MemorySheetType::Tags };
         vector<MemoryDiffRow> _listRow{};
         int64                 _totalDelta{ 0 }; ///< 크기 칸 합의 차이
 
-        /** @brief 시트 @p kind 를 앞 @p before · 뒤 @p after 로 비교합니다. */
-        static MemorySheetDiff compare( const MemorySnapshot& before, const MemorySnapshot& after, MemorySheetKind kind );
+        /** @brief 시트 @p type 를 앞 @p before · 뒤 @p after 로 비교합니다. */
+        static MemorySheetDiff compare( const MemorySnapshot& before, const MemorySnapshot& after, MemorySheetType type );
     };
 } // namespace sw

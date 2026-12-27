@@ -62,9 +62,9 @@
 						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
 						<!-- 작전 지도: 세 층. 노드 종류는 나올 수 있는 층으로 가른다 -->
 						<_listNodeRule>
-							<RunNodeRule _kind="Skirmish" _weight="1" _minFloor="0" _maxFloor="0" />
-							<RunNodeRule _kind="Convoy" _weight="1" _minFloor="1" _maxFloor="1" />
-							<RunNodeRule _kind="Stronghold" _weight="1" _minFloor="2" _maxFloor="2" />
+							<RunNodeRule _type="Skirmish" _weight="1" _minFloor="0" _maxFloor="0" />
+							<RunNodeRule _type="Convoy" _weight="1" _minFloor="1" _maxFloor="1" />
+							<RunNodeRule _type="Stronghold" _weight="1" _minFloor="2" _maxFloor="2" />
 						</_listNodeRule>
 						<!-- 시작 명단: 선봉(지휘관)과 야전 정비차. 노획 · 뽑기로 는다 -->
 						<_listRosterStart>
@@ -73,16 +73,16 @@
 						</_listRosterStart>
 						<_listMission>
 							<!-- 1 작전 전초전: 지휘관(감시관)만 격파하면 남은 약탈병이 항복해 명단에 든다. 모두 격파하면 전멸 도전 조건의 자금을 받는다 -->
-							<SRPGMissionLayout _kind="Skirmish" _width="7" _height="3" _defaultTerrain="if_plain">
+							<SRPGMissionLayout _type="Skirmish" _width="7" _height="3" _defaultTerrain="if_plain">
 								<_listTerrainPatch>
 									<SRPGTerrainPatch _terrainID="if_rubble" _from="5,0" _to="5,0" />
 									<SRPGTerrainPatch _terrainID="if_rubble" _from="5,2" _to="5,2" />
 								</_listTerrainPatch>
 								<_missionRule _objective="DefeatCommander" _bLoseOnCommander="1" _bCaptureOnWin="1">
 									<_listChallenge>
-										<SRPGChallenge _kind="WithinTurns" _value="2" _reward="200" />
-										<SRPGChallenge _kind="NoUnitLost" _reward="100" />
-										<SRPGChallenge _kind="DefeatAll" _reward="300" />
+										<SRPGChallenge _type="WithinTurns" _value="2" _reward="200" />
+										<SRPGChallenge _type="NoUnitLost" _reward="100" />
+										<SRPGChallenge _type="DefeatAll" _reward="300" />
 									</_listChallenge>
 								</_missionRule>
 								<_listDeployCell>
@@ -97,10 +97,10 @@
 								</_listEnemyPlacement>
 							</SRPGMissionLayout>
 							<!-- 2 작전 호송대: 약탈병 뒤의 감시관을 격파한다 -->
-							<SRPGMissionLayout _kind="Convoy" _width="7" _height="3" _defaultTerrain="if_plain">
+							<SRPGMissionLayout _type="Convoy" _width="7" _height="3" _defaultTerrain="if_plain">
 								<_missionRule _objective="DefeatCommander" _bLoseOnCommander="1">
 									<_listChallenge>
-										<SRPGChallenge _kind="WithinTurns" _value="2" _reward="100" />
+										<SRPGChallenge _type="WithinTurns" _value="2" _reward="100" />
 									</_listChallenge>
 								</_missionRule>
 								<_listDeployCell>
@@ -114,13 +114,13 @@
 								</_listEnemyPlacement>
 							</SRPGMissionLayout>
 							<!-- 3 작전 요새: 움직이지 않는 거상. 한 번에 쓰러지지 않아 반격을 받고, 정비차가 곁에서 고쳐야 버틴다 -->
-							<SRPGMissionLayout _kind="Stronghold" _width="7" _height="3" _defaultTerrain="if_plain">
+							<SRPGMissionLayout _type="Stronghold" _width="7" _height="3" _defaultTerrain="if_plain">
 								<_listTerrainPatch>
 									<SRPGTerrainPatch _terrainID="if_rubble" _from="5,0" _to="6,2" />
 								</_listTerrainPatch>
 								<_missionRule _objective="DefeatCommander" _bLoseOnCommander="1">
 									<_listChallenge>
-										<SRPGChallenge _kind="NoUnitLost" _reward="200" />
+										<SRPGChallenge _type="NoUnitLost" _reward="200" />
 									</_listChallenge>
 								</_missionRule>
 								<_listDeployCell>

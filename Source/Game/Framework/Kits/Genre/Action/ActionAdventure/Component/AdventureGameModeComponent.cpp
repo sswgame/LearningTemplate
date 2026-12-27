@@ -498,7 +498,7 @@ namespace sw
         _dungeonState->pollEvents( _listDungeonEvent );
         for ( const AdventureDungeonEvent& event : _listDungeonEvent )
         {
-            if ( event._type == AdventureDungeonEventKind::DeviceActivated )
+            if ( event._type == AdventureDungeonEventType::DeviceActivated )
                 SW_LOG_INFO_ID( "Adventure.DeviceActivated", "[Adventure] 던전 '%#' 의 장치 회로 '%#' 가 풀렸다", event._dungeon.c_str(), event._id.c_str() );
         }
     }
@@ -750,24 +750,24 @@ namespace sw
                     continue;
                 const optional<int2> cell       = findElementCell( plate._position );
                 bool                 bSolvedNow = false;
-                switch ( plate._kind )
+                switch ( plate._type )
                 {
-                    case AdventurePuzzleKind::Weight:
+                    case AdventurePuzzleType::Weight:
                     {
                         bSolvedNow = _relicState.isPlateWeighed( plate, _playerPosition );
                         break;
                     }
-                    case AdventurePuzzleKind::Burn:
+                    case AdventurePuzzleType::Burn:
                     {
                         bSolvedNow = cell.has_value() && _elements->isBurning( *cell );
                         break;
                     }
-                    case AdventurePuzzleKind::Charge:
+                    case AdventurePuzzleType::Charge:
                     {
                         bSolvedNow = cell.has_value() && _elements->isCharged( *cell );
                         break;
                     }
-                    case AdventurePuzzleKind::Race:
+                    case AdventurePuzzleType::Race:
                     {
                         bSolvedNow = _relicState.updateRace( plate, _playerPosition );
                         break;

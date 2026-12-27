@@ -88,7 +88,7 @@ namespace sw::editor
         , _previewWipeEvent{}
         , _packDataState{ PackDataState::Unread }
         , _bClipNamesLoaded{ SW_FALSE }
-        , _bKindTableReady{ SW_FALSE }
+        , _bTypeTableReady{ SW_FALSE }
         , _bDatabaseLoaded{ SW_FALSE }
         , _bHasFit{ SW_FALSE }
         , _bExternalChange{ SW_FALSE }
@@ -140,8 +140,8 @@ namespace sw::editor
             return;
         _packRoot = packRoot;
         _packDataMessage.clear();
-        const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, CharacterEditorPackData::kDataKind, _packDataPath );
-        if ( path.has_value() == false && path.error().kind() == ErrorKind::NotFound )
+        const expected<void> path = GamePackDataUtil::tryMakeTypePath( packRoot, CharacterEditorPackData::kDataType, _packDataPath );
+        if ( path.has_value() == false && path.error().type() == ErrorType::NotFound )
         {
             _packDataState = PackDataState::Missing; // 이 팩 매니페스트가 캐릭터 편집 데이터를 적지 않았다
             return;
@@ -185,17 +185,17 @@ namespace sw::editor
         _packDataState = PackDataState::Ready;
     }
 
-    void CharacterEditorViewModel::ensureKindTable()
+    void CharacterEditorViewModel::ensureTypeTable()
     {
-        if ( _bKindTableReady )
+        if ( _bTypeTableReady )
             return;
-        _bKindTableReady = SW_TRUE;
+        _bTypeTableReady = SW_TRUE;
         _pReloadWatch->markSeen();
-        SocketKindTable kinds;
-        if ( kinds.loadDefault() == false )
-            SW_LOG_WARNING_ID( "CharacterEditorViewModel.DefaultSocketKindTable", "Default socket kind table could not be loaded - kinds are not validated" );
+        SocketTypeTable types;
+        if ( types.loadDefault() == false )
+            SW_LOG_WARNING_ID( "CharacterEditorViewModel.DefaultSocketTypeTable", "Default socket kind table could not be loaded - kinds are not validated" );
         else
-            _sockets.setKindTable( kinds );
+            _sockets.setTypeTable( types );
     }
 
     ToolAssetLoadResult CharacterEditorViewModel::readDocument( string_view path, CharacterSocketDocument& outStaged, string& outStatus ) const
@@ -226,7 +226,7 @@ namespace sw::editor
 
     bool CharacterEditorViewModel::reloadSocketFile( string_view openPath )
     {
-        ensureKindTable(); // 종류 표 없이 읽으면 모든 kind 가 모르는 종류다
+        ensureTypeTable(); // 종류 표 없이 읽으면 모든 type 가 모르는 종류다
         if ( openPath.empty() || editor::getSubsystem<AssetPaths>().findLooseFile( openPath ).has_value() == false )
         {
             _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdSocketFileMissing", TextArgumentList().addText( "path", openPath ) );

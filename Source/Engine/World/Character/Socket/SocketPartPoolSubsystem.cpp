@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( SocketPartPoolSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{} ) )
+    SW_SCENE_SUBSYSTEM( SocketPartPoolSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::Structure }, SceneDataTypeSet{}, SceneDataTypeSet{} ) )
 
     SocketPartPoolSubsystem::SocketPartPoolSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }

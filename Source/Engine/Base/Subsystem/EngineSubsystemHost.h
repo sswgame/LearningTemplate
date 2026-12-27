@@ -64,7 +64,7 @@ namespace sw
      * @details 전용 서버는 늘 Runtime 이다. 유니티의 Runtime · Editor 구분, 언리얼 `GIsEditor` 자리다. 엔진 서비스는 이 값을 인자로 받지 않는다 — 호스트가 값을 보고 어느 연결을 부를지 정한다(`UIPlatformBinding::installGameWindow`).
      */
     ENUM()
-    enum class HostKind : uint8
+    enum class HostType : uint8
     {
         Runtime, ///< 에디터 없이 게임 · 서버만 돈다
         Editor,  ///< 에디터 인스턴스를 든다(`EditorHostModule`)

@@ -363,10 +363,10 @@ namespace sw
         const ShaderBindingLayout* pLayout = findLayout( pso );
         if ( pLayout == nullptr )
             return nullptr;
-        const ShaderBindingKind kind = bUAV ? ShaderBindingKind::RwStructuredBuffer : ShaderBindingKind::StructuredBuffer;
+        const ShaderBindingType type = bUAV ? ShaderBindingType::RwStructuredBuffer : ShaderBindingType::StructuredBuffer;
         for ( const ShaderBindingSlot& candidate : pLayout->getSlots() )
         {
-            if ( candidate._kind == kind && candidate._registerIndex == slot )
+            if ( candidate._type == type && candidate._registerIndex == slot )
                 return &candidate;
         }
         return nullptr;

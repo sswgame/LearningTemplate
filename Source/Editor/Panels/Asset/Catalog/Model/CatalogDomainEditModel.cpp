@@ -33,7 +33,7 @@ namespace sw::editor
         /** @brief 편집 명령이 가리킨 원소가 문서에 없을 때의 오류입니다(낡은 번호 — 되돌린 뒤의 행). */
         Error makeNoElementError()
         {
-            return Error{ ErrorKind::InvalidArgument, "the document has no such element" };
+            return Error{ ErrorType::InvalidArgument, "the document has no such element" };
         }
 
         /** @brief 저장 꼴이 GUID 참조인 칸 형식이면 true 입니다. */
@@ -45,9 +45,9 @@ namespace sw::editor
         }
     } // namespace
 
-    CatalogDomainEditModel::CatalogDomainEditModel( CommandStack& stack, const AssetTypeDesc& kind, CatalogDocument::InteractionDelegate readInteraction, CatalogFieldNaming naming )
+    CatalogDomainEditModel::CatalogDomainEditModel( CommandStack& stack, const AssetTypeDesc& type, CatalogDocument::InteractionDelegate readInteraction, CatalogFieldNaming naming )
         : _session{ stack, nullptr, std::move( readInteraction ) }
-        , _kind{ kind }
+        , _type{ type }
         , _loaderWarningCount{ 0 }
         , _fieldNaming{ naming }
         , _bRuntimeLoaded{ SW_FALSE }
@@ -65,14 +65,14 @@ namespace sw::editor
         if ( result == ToolAssetLoadResult::Malformed )
             return result;
         // 세션은 종류를 경로로 가린다(경로 규칙 · 팩 선언). 이 모델의 종류는 정해져 있어 그것으로 적는다 — 경로로 가릴 수 없는 사본도 같은 로더로 검증한다.
-        _session.setKindLabel( _kind._name );
+        _session.setTypeLabel( _type._name );
         rebuild();
         return result;
     }
 
     bool CatalogDomainEditModel::load( string_view text )
     {
-        _session.open( string( _kind._name ), string( text ) );
+        _session.open( string( _type._name ), string( text ) );
         rebuild();
         return isRuntimeLoaded();
     }
@@ -311,20 +311,20 @@ namespace sw::editor
 
             if ( isAssetReferenceType( prop._typeName ) )
             {
-                row._kind                                      = CatalogFieldKind::Asset;
+                row._type                                      = CatalogFieldType::Asset;
                 const expected<AssetReferenceTarget> reference = AssetIndex::readReferenceText( row._text );
                 if ( reference.has_value() )
                     row._text = reference->_path;
             }
             else if ( valueType._pEnum != nullptr )
             {
-                row._kind  = CatalogFieldKind::Enum;
+                row._type  = CatalogFieldType::Enum;
                 row._pEnum = valueType._pEnum;
                 row._value = valueType._pEnum->readValueFromMemory( prop.getRawPointer( pValue ) );
             }
             else if ( valueType._builtinIndex == ReflectBuiltinIndex::kbool )
             {
-                row._kind  = CatalogFieldKind::Flag;
+                row._type  = CatalogFieldType::Flag;
                 row._value = prop.getValue<bool>( pValue ) ? 1 : 0;
             }
             outListRow.push_back( std::move( row ) );
@@ -333,7 +333,7 @@ namespace sw::editor
 
     bool CatalogDomainEditModel::commitField( int32 element, const CatalogFieldRow& row, string_view entered )
     {
-        if ( row._kind == CatalogFieldKind::Asset && entered.empty() == false )
+        if ( row._type == CatalogFieldType::Asset && entered.empty() == false )
             return setField( element, row._name, AssetIndex::makeIndexedReferenceText( entered ) );
         return setField( element, row._name, entered );
     }

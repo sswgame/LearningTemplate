@@ -24,9 +24,9 @@
 
 namespace sw
 {
-    /** @enum HotReloadKind @brief 결과를 적은 리로드 길입니다. 이름(표 · 감시 값 `Reload.Count.<길>`)은 열거자 이름이다(`getEnumName`). */
+    /** @enum HotReloadType @brief 결과를 적은 리로드 길입니다. 이름(표 · 감시 값 `Reload.Count.<길>`)은 열거자 이름이다(`getEnumName`). */
     ENUM()
-    enum class HotReloadKind : uint8
+    enum class HotReloadType : uint8
     {
         Config, ///< `ConfigHotReloadSubsystem`(호스트 설정 · 등록된 설정 처리기)
         Asset,  ///< 에디터 `AssetHotReloadSubsystem`(에셋 캐시 · 원본 임포트)
@@ -47,7 +47,7 @@ namespace sw
         uint64        _appliedSequence{ 0 };     ///< 마지막으로 성공한 차례(0 이면 이 실행에서 한 번도 성공하지 않았다 — 처음 읽은 값으로 돈다)
         uint32        _attemptCount{ 0 };        ///< 적은 횟수
         uint32        _failureCount{ 0 };        ///< 실패 횟수
-        HotReloadKind _source{};                 ///< 0 은 `Config` 다 — 적을 때 늘 채운다
+        HotReloadType _source{};                 ///< 0 은 `Config` 다 — 적을 때 늘 채운다
         ReloadResult  _lastResult{ ReloadResult::NotTracked };
 
         /** @brief 마지막 시도가 실패해 이전 값으로 돌고 있으면 true 입니다. */
@@ -55,7 +55,7 @@ namespace sw
     };
 
     /** @brief 묶음 리로드에서 결과 하나(파일 하나의 변형 하나)의 결과입니다. 경로마다 가장 나쁜 것이 그 파일의 결과다(`Failed` > `Reloaded` > `Unchanged`). */
-    enum class ReloadBatchResultKind : uint8
+    enum class ReloadBatchResultType : uint8
     {
         Unchanged, ///< 다시 읽었지만 쓰는 값이 같다(셰이더 바이트가 같다) — 갱신으로 세지 않되, 파일 전체가 이것이면 앞의 낡음을 푼다
         Reloaded,  ///< 다시 읽어 바뀐 값을 입혔다
@@ -67,7 +67,7 @@ namespace sw
     {
         string                _path;   ///< 그 결과를 낸 파일(셰이더는 소스 경로 — 한 파일에 변형이 여럿이다)
         string                _reason; ///< 실패의 까닭(성공이면 빈 값)
-        ReloadBatchResultKind _kind{ ReloadBatchResultKind::Unchanged };
+        ReloadBatchResultType _type{ ReloadBatchResultType::Unchanged };
     };
 
     /**
@@ -104,7 +104,7 @@ namespace sw
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 에셋 리로드가 결과를 적는다(`AssetHotReloadSubsystem`)
         /** @brief 기억하는 경로 수의 상한입니다(고정 용량 — 체크아웃 한 번에 수천 파일이 바뀌어도 이 이상 쌓지 않는다). */
         static constexpr uint32 kMaxPathCount = 256;
-        static constexpr uint32 kKindCount    = static_cast<uint32>( HotReloadKind::Count ); ///< 길마다 세는 배열의 크기
+        static constexpr uint32 kTypeCount    = static_cast<uint32>( HotReloadType::Count ); ///< 길마다 세는 배열의 크기
 
         HotReloadTrackerSubsystem();
         ~HotReloadTrackerSubsystem() override                                    = default;
@@ -115,32 +115,32 @@ namespace sw
          * @brief 리로드 하나의 결과를 적습니다. `NotTracked` 는 맡은 곳이 없다는 정상 결과라 적지 않습니다.
          * @param reason 실패의 까닭(첫 줄만 남긴다). 성공이면 비워 둔다.
          */
-        void record( HotReloadKind source, string_view path, ReloadResult result, string_view reason = {} );
+        void record( HotReloadType source, string_view path, ReloadResult result, string_view reason = {} );
 
         /**
          * @brief 묶음 리로드 한 번(셰이더 재컴파일 묶음)의 결과를 경로마다 한 번씩 적습니다. 실패 수와 낡음을 같은 판정이 매긴다.
          * @details 한 파일의 변형이 여럿이라 결과를 하나씩 적으면 뒤의 성공(바이트가 같은 정점 셰이더)이 앞의 실패(픽셀 셰이더)가 만든 낡음을 지웠다.
          *          경로마다 가장 나쁜 결과 하나를 적는다: 하나라도 실패면 `Failed`(첫 까닭), 바뀐 것이 있으면 `Reloaded`, 모두 같으면 낡은 경로만 `Reloaded` 로 낡음을 푼다.
          */
-        void recordBatch( HotReloadKind source, const vector<ReloadBatchResult>& listResult );
+        void recordBatch( HotReloadType source, const vector<ReloadBatchResult>& listResult );
 
         /** @brief 경로마다 마지막 상태의 복사본입니다(마지막 차례가 늦은 것부터). */
         [[nodiscard]] vector<HotReloadTrackerEntry> copyEntries() const;
         /** @brief 지금 이전 값으로 돌고 있는(마지막 시도가 실패한) 경로 수입니다. */
         [[nodiscard]] uint32 countStale() const;
         /** @brief 그 길에서 결과를 적어 둔 경로 수입니다(복사 · 정렬 없이 잠금 안에서 센다 — 감시 값이 기다리는 동안 매 프레임 읽는다). */
-        [[nodiscard]] uint32 countPaths( HotReloadKind source ) const;
+        [[nodiscard]] uint32 countPaths( HotReloadType source ) const;
         /** @brief 그 길의 그 경로가 지금 이전 값으로 돌고 있으면 true 입니다. */
-        [[nodiscard]] bool isStale( HotReloadKind source, string_view path ) const;
+        [[nodiscard]] bool isStale( HotReloadType source, string_view path ) const;
 
         /** @brief 리로드 한 번(설정 파일 하나 · 에셋 하나 · 셰이더 묶음 하나 · 모듈 연쇄 하나)에 걸린 시간을 적습니다. 감시 값 `Reload.LastMs.<길>` 이 읽는다. */
-        void recordElapsed( HotReloadKind source, Duration elapsed );
+        void recordElapsed( HotReloadType source, Duration elapsed );
         /** @brief 그 길에서 적은 결과 수입니다(Reloaded · Failed — 밀어낸 경로도 센다). */
-        [[nodiscard]] uint32 getAttemptCount( HotReloadKind source ) const;
+        [[nodiscard]] uint32 getAttemptCount( HotReloadType source ) const;
         /** @brief 모든 길의 실패 수입니다(밀어낸 경로도 센다). */
         [[nodiscard]] uint32 getFailedCount() const;
         /** @brief 그 길의 마지막 리로드 시간(ms)입니다. 적은 적이 없으면 0 입니다. */
-        [[nodiscard]] float64 getLastElapsedMs( HotReloadKind source ) const;
+        [[nodiscard]] float64 getLastElapsedMs( HotReloadType source ) const;
         /** @brief 마지막 모듈 연쇄 리로드의 단계별 시간을 적습니다(`ModuleHotReloadManager`). 감시 값 `Reload.Last<단계>Ms.Module` 이 읽는다. */
         void recordModulePhases( const ModuleReloadPhases& phases );
         /** @brief 마지막 모듈 연쇄 리로드의 단계별 시간입니다. 적은 적이 없으면 모두 0 입니다. */
@@ -159,8 +159,8 @@ namespace sw
         mutable mutex                            _mutex;
         vector<HotReloadTrackerEntry> _listEntry SW_GUARDED_BY( _mutex );
         IDAllocator<uint64> _sequenceAllocator   SW_GUARDED_BY( _mutex );
-        uint32                                   _arrAttemptCount[kKindCount] SW_GUARDED_BY( _mutex );
-        Duration                                 _arrLastElapsed[kKindCount] SW_GUARDED_BY( _mutex );
+        uint32                                   _arrAttemptCount[kTypeCount] SW_GUARDED_BY( _mutex );
+        Duration                                 _arrLastElapsed[kTypeCount] SW_GUARDED_BY( _mutex );
         ModuleReloadPhases _lastModulePhases     SW_GUARDED_BY( _mutex );
         uint32 _failedCount                      SW_GUARDED_BY( _mutex );
     };

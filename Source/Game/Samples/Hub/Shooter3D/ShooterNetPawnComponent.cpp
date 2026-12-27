@@ -138,7 +138,7 @@ namespace sw
                 state._position       = view._position._value;
                 state._yaw            = MathUtil::wrapAngle( view._yaw ); // 회전은 같고 범위([-π, π])에 든다
                 state._phase          = static_cast<uint8>( view._phase );
-                state._kindIndex      = view._kindIndex;
+                state._typeIndex      = view._typeIndex;
                 state._appearanceSeed = view._appearanceSeed;
                 state._teleportCount  = view._teleportCount;
                 state._health         = MathUtil::max( health._health, kEnemyHealthStep );
@@ -1221,7 +1221,7 @@ namespace sw
             enemy._velocity                   = sample->_ratio.computeVelocity( from._position, to._position, _net._netTickInterval );
             enemy._yaw                        = sample->_ratio.interpolateAngle( from._yaw, to._yaw );
             enemy._phase                      = static_cast<ShooterEnemyPhase>( sample->_ratio.choose( from._phase, to._phase ) );
-            enemy._kindIndex                  = sample->_ratio.choose( from._kindIndex, to._kindIndex );
+            enemy._typeIndex                  = sample->_ratio.choose( from._typeIndex, to._typeIndex );
             enemy._appearanceSeed             = sample->_ratio.choose( from._appearanceSeed, to._appearanceSeed );
             enemy._health                     = sample->_ratio.choose( from._health, to._health );
             enemy._maxHealth                  = sample->_ratio.choose( from._maxHealth, to._maxHealth );

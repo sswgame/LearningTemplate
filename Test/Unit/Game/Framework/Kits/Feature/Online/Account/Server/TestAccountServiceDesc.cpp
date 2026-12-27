@@ -83,37 +83,37 @@ SW_TEST_CASE( LoginTicketMasterKeyTest, ParseHex )
 }
 
 /** @brief [PlatformLoginProviderConfigTest] 방식마다 필수 키를 읽고, 주체 경로의 기본값은 OIDC 가 `sub` · 프로필이 `id` 다 */
-SW_TEST_CASE( PlatformLoginProviderConfigTest, ReadsEachKind )
+SW_TEST_CASE( PlatformLoginProviderConfigTest, ReadsEachType )
 {
     {
         PlatformLoginProviderConfig settings;
-        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"google","kind":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a","b"],"requireNonce":true})", settings ) );
-        SW_EXPECT_TRUE( settings._kind == PlatformLoginProviderKind::OIDC );
+        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"google","type":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a","b"],"requireNonce":true})", settings ) );
+        SW_EXPECT_TRUE( settings._type == PlatformLoginProviderType::OIDC );
         SW_EXPECT_EQUAL( string( "sub" ), settings._subjectPath );
         SW_EXPECT_EQUAL( size_t( 2 ), settings._listClientID.size() );
         SW_EXPECT_TRUE( settings._bRequireNonce == SW_TRUE );
     }
     {
         PlatformLoginProviderConfig settings;
-        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"kakao","kind":"AccessTokenProfile","profileUrl":"https://p","subjectPath":"response.id","audiencePath":"app_id","clientIds":["1234"]})", settings ) );
-        SW_EXPECT_TRUE( settings._kind == PlatformLoginProviderKind::AccessTokenProfile );
+        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"kakao","type":"AccessTokenProfile","profileUrl":"https://p","subjectPath":"response.id","audiencePath":"app_id","clientIds":["1234"]})", settings ) );
+        SW_EXPECT_TRUE( settings._type == PlatformLoginProviderType::AccessTokenProfile );
         SW_EXPECT_EQUAL( string( "response.id" ), settings._subjectPath );
         SW_EXPECT_EQUAL( string( "app_id" ), settings._audiencePath );
     }
     {
         PlatformLoginProviderConfig settings;
-        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"plain","kind":"AccessTokenProfile","profileUrl":"https://p","audiencePath":"app_id","clientIds":["1"]})", settings ) );
+        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"plain","type":"AccessTokenProfile","profileUrl":"https://p","audiencePath":"app_id","clientIds":["1"]})", settings ) );
         SW_EXPECT_EQUAL( string( "id" ), settings._subjectPath );
     }
     {
         PlatformLoginProviderConfig settings;
-        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"steam","kind":"TicketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"K","identityParam":"identity","identity":"swlogin","resultPath":"response.params.result","resultValue":"OK"})", settings ) );
-        SW_EXPECT_TRUE( settings._kind == PlatformLoginProviderKind::TicketQuery );
+        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"steam","type":"TicketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"K","identityParam":"identity","identity":"swlogin","resultPath":"response.params.result","resultValue":"OK"})", settings ) );
+        SW_EXPECT_TRUE( settings._type == PlatformLoginProviderType::TicketQuery );
     }
     {
         PlatformLoginProviderConfig settings;
-        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"apple","kind":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K"})", settings ) );
-        SW_EXPECT_TRUE( settings._kind == PlatformLoginProviderKind::AppleSignIn );
+        SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"apple","type":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K"})", settings ) );
+        SW_EXPECT_TRUE( settings._type == PlatformLoginProviderType::AppleSignIn );
         SW_EXPECT_EQUAL( string( "sub" ), settings._subjectPath );
     }
 }
@@ -126,24 +126,24 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesBrokenEntries )
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
     for ( const utf8* pText : {
-              R"({"name":"google","kind":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"typo":1})",
-              R"({"name":"google","kind":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"ticketParam":"ticket"})", // TicketQuery 의 키다
-              R"({"name":"google","kind":"saml"})",
-              R"({"name":"google","kind":"oidc","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"]})", // 열거자 이름은 철자 그대로다
-              R"({"name":"google","kind":"OIDC","issuer":"https://i","jwksUrl":"https://j"})",
-              R"({"name":"google","kind":"OIDC","jwksUrl":"https://j","clientIds":["a"]})",
-              R"({"name":"Google","kind":"AccessTokenProfile","profileUrl":"https://p"})",
-              R"({"name":"","kind":"AccessTokenProfile","profileUrl":"https://p"})",
-              R"({"name":"averyveryverylongname","kind":"AccessTokenProfile","profileUrl":"https://p"})",
-              R"({"name":"naver","kind":"AccessTokenProfile"})",
-              R"({"name":"naver","kind":"AccessTokenProfile","profileUrl":"https://p"})",                         // 받은 앱을 확인할 길이 없다 — 토큰 치환
-              R"({"name":"naver","kind":"AccessTokenProfile","profileUrl":"https://p","audiencePath":"app_id"})", // 받아들일 앱 id 가 없다
-              R"({"name":"naver","kind":"AccessTokenProfile","profileUrl":"https://p","clientIds":["1"]})",       // 앱 id 경로가 없다
-              R"({"name":"steam","kind":"TicketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","identityParam":"identity","identity":"swlogin","resultPath":"r","resultValue":"OK"})",
-              R"({"name":"steam","kind":"TicketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"K","resultPath":"r","resultValue":"OK"})",
-              R"({"name":"steam","kind":"TicketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"K","identityParam":"identity","identity":"a&b","resultPath":"r","resultValue":"OK"})",
-              R"({"name":"apple","kind":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","keySecretEnvironment":"K"})",
-              R"({"name":"google","kind":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"requireNonce":"maybe"})",
+              R"({"name":"google","type":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"typo":1})",
+              R"({"name":"google","type":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"ticketParam":"ticket"})", // TicketQuery 의 키다
+              R"({"name":"google","type":"saml"})",
+              R"({"name":"google","type":"oidc","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"]})", // 열거자 이름은 철자 그대로다
+              R"({"name":"google","type":"OIDC","issuer":"https://i","jwksUrl":"https://j"})",
+              R"({"name":"google","type":"OIDC","jwksUrl":"https://j","clientIds":["a"]})",
+              R"({"name":"Google","type":"AccessTokenProfile","profileUrl":"https://p"})",
+              R"({"name":"","type":"AccessTokenProfile","profileUrl":"https://p"})",
+              R"({"name":"averyveryverylongname","type":"AccessTokenProfile","profileUrl":"https://p"})",
+              R"({"name":"naver","type":"AccessTokenProfile"})",
+              R"({"name":"naver","type":"AccessTokenProfile","profileUrl":"https://p"})",                         // 받은 앱을 확인할 길이 없다 — 토큰 치환
+              R"({"name":"naver","type":"AccessTokenProfile","profileUrl":"https://p","audiencePath":"app_id"})", // 받아들일 앱 id 가 없다
+              R"({"name":"naver","type":"AccessTokenProfile","profileUrl":"https://p","clientIds":["1"]})",       // 앱 id 경로가 없다
+              R"({"name":"steam","type":"TicketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","identityParam":"identity","identity":"swlogin","resultPath":"r","resultValue":"OK"})",
+              R"({"name":"steam","type":"TicketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"K","resultPath":"r","resultValue":"OK"})",
+              R"({"name":"steam","type":"TicketQuery","profileUrl":"https://q","ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"K","identityParam":"identity","identity":"a&b","resultPath":"r","resultValue":"OK"})",
+              R"({"name":"apple","type":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","keySecretEnvironment":"K"})",
+              R"({"name":"google","type":"OIDC","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"requireNonce":"maybe"})",
           } )
     {
         PlatformLoginProviderConfig settings;
@@ -158,10 +158,10 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesBrokenEntries )
 SW_TEST_CASE( PlatformLoginProviderConfigTest, URLsAreCheckedWhenRead )
 {
     for ( const utf8* pText : {
-              R"({"name":"google","kind":"OIDC","issuer":"https://i","jwksUrl":"http://j","clientIds":["a"]})",
-              R"({"name":"kakao","kind":"AccessTokenProfile","profileUrl":"http://p","audiencePath":"app_id","clientIds":["1"]})",
-              R"({"name":"apple","kind":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K","tokenUrl":"http://t"})",
-              R"({"name":"apple","kind":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K","revokeUrl":"ftp://r"})",
+              R"({"name":"google","type":"OIDC","issuer":"https://i","jwksUrl":"http://j","clientIds":["a"]})",
+              R"({"name":"kakao","type":"AccessTokenProfile","profileUrl":"http://p","audiencePath":"app_id","clientIds":["1"]})",
+              R"({"name":"apple","type":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K","tokenUrl":"http://t"})",
+              R"({"name":"apple","type":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K","revokeUrl":"ftp://r"})",
           } )
     {
         PlatformLoginProviderConfig settings;
@@ -169,7 +169,7 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, URLsAreCheckedWhenRead )
     }
     PlatformLoginProviderConfig settings;
     SW_REQUIRE_TRUE( AccountConfigTestUtil::readProvider(
-        R"({"name":"apple","kind":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j/keys","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K","tokenUrl":"https://t/token"})", settings ) );
+        R"({"name":"apple","type":"AppleSignIn","issuer":"https://i","jwksUrl":"https://j/keys","clientIds":["a"],"teamId":"T","signingKeyId":"S","keySecretEnvironment":"K","tokenUrl":"https://t/token"})", settings ) );
     SW_EXPECT_EQUAL( string( "j" ), settings._jwksURL.getAddress()._host );
     SW_EXPECT_EQUAL( string( "https://t/token" ), AppleLoginProvider::resolveTokenURL( settings ).str() );
     SW_EXPECT_EQUAL( string( AppleLoginProvider::kDefaultRevokeURL ), AppleLoginProvider::resolveRevokeURL( settings ).str() ); // 비우면 공식 주소
@@ -180,7 +180,7 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, FactoryRefusesWhatItCannotBuild )
 {
     PlatformLoginProviderConfig settings;
     settings._name       = "naver";
-    settings._kind       = PlatformLoginProviderKind::AccessTokenProfile;
+    settings._type       = PlatformLoginProviderType::AccessTokenProfile;
     settings._profileURL = SecureURL::parse( "https://p" ).value();
     SW_EXPECT_FALSE( PlatformLoginProviderConfig::isValidSettings( settings ) ); // 받은 앱 확인이 없다
     settings._audiencePath = "app_id";
@@ -199,15 +199,15 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, FactoryRefusesWhatItCannotBuild )
 SW_TEST_CASE( PlatformLoginProviderConfigTest, RefusesProfileHostsWithoutAppCheck )
 {
     for ( const utf8* pText : {
-              R"({"name":"naver","kind":"AccessTokenProfile","profileUrl":"https://openapi.naver.com/v1/nid/me","subjectPath":"response.id","audiencePath":"client_id","clientIds":["1"]})",
-              R"({"name":"naver","kind":"AccessTokenProfile","profileUrl":"https://OpenAPI.Naver.com/v1/nid/me","subjectPath":"response.id","audiencePath":"client_id","clientIds":["1"]})",
+              R"({"name":"naver","type":"AccessTokenProfile","profileUrl":"https://openapi.naver.com/v1/nid/me","subjectPath":"response.id","audiencePath":"client_id","clientIds":["1"]})",
+              R"({"name":"naver","type":"AccessTokenProfile","profileUrl":"https://OpenAPI.Naver.com/v1/nid/me","subjectPath":"response.id","audiencePath":"client_id","clientIds":["1"]})",
           } )
     {
         PlatformLoginProviderConfig settings;
         SW_EXPECT_FALSE_MSG( AccountConfigTestUtil::readProvider( pText, settings ), pText );
     }
     PlatformLoginProviderConfig verified; // 앱 칸(`app_id`)을 문서로 확인한 프로필 API
-    SW_EXPECT_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"kakao","kind":"AccessTokenProfile","profileUrl":"https://kapi.kakao.com/v1/user/access_token_info","audiencePath":"app_id","clientIds":["1"]})", verified ) );
+    SW_EXPECT_TRUE( AccountConfigTestUtil::readProvider( R"({"name":"kakao","type":"AccessTokenProfile","profileUrl":"https://kapi.kakao.com/v1/user/access_token_info","audiencePath":"app_id","clientIds":["1"]})", verified ) );
 }
 
 SW_TEST_FILE_END()

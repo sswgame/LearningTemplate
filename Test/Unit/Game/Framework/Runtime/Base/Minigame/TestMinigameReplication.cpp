@@ -24,7 +24,7 @@ namespace
         template <typename TMessage>
         static vector<uint8> makeMessage( const typename TMessage::Body& body )
         {
-            vector<uint8>       bytes{ MinigameNetMessage::Table::getKindOf<TMessage>(), uint8{ 0 } };
+            vector<uint8>       bytes{ MinigameNetMessage::Table::getTypeOf<TMessage>(), uint8{ 0 } };
             const vector<uint8> bodyBytes = test::NetBodyTestUtil::write<TMessage>( body );
             bytes.insert( bytes.end(), bodyBytes.begin(), bodyBytes.end() );
             return bytes;

@@ -8,7 +8,7 @@
 <Scenario name="game.shooter_3d.shooter_3d_replay_killcam" fixedDelta="0.0166667" timeoutFrames="10800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="Shooter.PlayerControllerKind" is="AI" timeoutFrames="30"/>
+	<WaitUntil watch="Shooter.PlayerControllerType" is="AI" timeoutFrames="30"/>
 	<ReplayStartRecording keyIntervalTicks="60"/>
 	<WaitUntil watch="Killcam.ShotCount" atLeast="1" timeout="30"/>
 	<DevCommand line="killcam.play"/>

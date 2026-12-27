@@ -39,18 +39,18 @@ namespace sw::editor
             static constexpr uint32  kHeldFrameCount = 2;
             static constexpr float32 kHeldFrameRate  = 0.0001f;
 
-            static string_view getListName( FacialPoseKind kind )
+            static string_view getListName( FacialPoseType type )
             {
-                return kind == FacialPoseKind::Expression ? kExpressionList : kVisemeList;
+                return type == FacialPoseType::Expression ? kExpressionList : kVisemeList;
             }
 
             /** @brief 편집 사본 @p pRig 의 포즈 목록입니다(비공개 PROPERTY 를 도구가 읽고 쓰는 길 — `TypeInfo::requireCodeProperty`). */
-            static vector<FacialPose>* editPoseList( void* pRig, FacialPoseKind kind )
+            static vector<FacialPose>* editPoseList( void* pRig, FacialPoseType type )
             {
-                return FacialRig::StaticType()->requireCodeProperty( hashed_string( getListName( kind ) ) ).getValuePointer<vector<FacialPose>>( pRig );
+                return FacialRig::StaticType()->requireCodeProperty( hashed_string( getListName( type ) ) ).getValuePointer<vector<FacialPose>>( pRig );
             }
 
-            static void appendRows( const vector<FacialPose>& listPose, FacialPoseKind kind, vector<FacialPoseRow>& inoutListRow )
+            static void appendRows( const vector<FacialPose>& listPose, FacialPoseType type, vector<FacialPoseRow>& inoutListRow )
             {
                 for ( size_t poseIndex = 0; poseIndex < listPose.size(); ++poseIndex )
                 {
@@ -58,7 +58,7 @@ namespace sw::editor
                     row._name          = listPose[poseIndex]._name.c_str();
                     row._targetCount   = static_cast<uint32>( listPose[poseIndex]._listTarget.size() );
                     row._listIndex     = static_cast<uint32>( poseIndex );
-                    row._kind          = kind;
+                    row._type          = type;
                 }
             }
         };
@@ -180,7 +180,7 @@ namespace sw::editor
         if ( _selectedPose.isActiveInRange( _listPoseRow.size() ) == false )
             return {};
         const FacialPoseRow& row = _listPoseRow[static_cast<size_t>( _selectedPose.get() )];
-        return _pDocument->isInheritedItem( FacialEditModelInternal::getListName( row._kind ), row._listIndex ) ? hashed_string( FacialEditModelInternal::kPoseKey ) : hashed_string{};
+        return _pDocument->isInheritedItem( FacialEditModelInternal::getListName( row._type ), row._listIndex ) ? hashed_string( FacialEditModelInternal::kPoseKey ) : hashed_string{};
     }
 
     const FacialRig* FacialEditModel::findRig() const
@@ -195,8 +195,8 @@ namespace sw::editor
         const FacialRig* const pRig = findRig();
         if ( pRig != nullptr )
         {
-            FacialEditModelInternal::appendRows( pRig->getExpressions(), FacialPoseKind::Expression, _listPoseRow );
-            FacialEditModelInternal::appendRows( pRig->getVisemes(), FacialPoseKind::Viseme, _listPoseRow );
+            FacialEditModelInternal::appendRows( pRig->getExpressions(), FacialPoseType::Expression, _listPoseRow );
+            FacialEditModelInternal::appendRows( pRig->getVisemes(), FacialPoseType::Viseme, _listPoseRow );
         }
         if ( _selectedPose.isActiveInRange( _listPoseRow.size() ) == false )
             _selectedPose.clear();
@@ -235,7 +235,7 @@ namespace sw::editor
         if ( pRig == nullptr || _selectedPose.isActiveInRange( _listPoseRow.size() ) == false )
             return nullptr;
         const FacialPoseRow&      row   = _listPoseRow[static_cast<size_t>( _selectedPose.get() )];
-        vector<FacialPose>* const pList = FacialEditModelInternal::editPoseList( pRig, row._kind );
+        vector<FacialPose>* const pList = FacialEditModelInternal::editPoseList( pRig, row._type );
         return row._listIndex < pList->size() ? &( *pList )[row._listIndex] : nullptr;
     }
 
@@ -250,7 +250,7 @@ namespace sw::editor
         if ( pPose == nullptr )
             return;
         const FacialPoseRow row = _listPoseRow[static_cast<size_t>( _selectedPose.get() )]; // 값으로 든다 — 아래에서 표를 다시 채운다
-        if ( _pDocument->commitItemProperty( FacialEditModelInternal::getListName( row._kind ), row._listIndex, pPose, *getPoseType(), property ) )
+        if ( _pDocument->commitItemProperty( FacialEditModelInternal::getListName( row._type ), row._listIndex, pPose, *getPoseType(), property ) )
             refreshAfterTextChange(); // 같은 글이면 바뀐 것이 없다
     }
 
@@ -259,7 +259,7 @@ namespace sw::editor
         if ( editSelectedPose() == nullptr )
             return;
         const FacialPoseRow row = _listPoseRow[static_cast<size_t>( _selectedPose.get() )];
-        if ( _pDocument->duplicateItem( FacialEditModelInternal::getListName( row._kind ), row._listIndex, FacialEditModelInternal::kPoseKey ) == false )
+        if ( _pDocument->duplicateItem( FacialEditModelInternal::getListName( row._type ), row._listIndex, FacialEditModelInternal::kPoseKey ) == false )
             return;
         refreshAfterTextChange();
         _selectedPose.select( _selectedPose.get() + 1 ); // 복사본은 같은 목록의 바로 뒤라 표에서도 다음 줄이다
@@ -270,14 +270,14 @@ namespace sw::editor
     {
         if ( _selectedPose.isActiveInRange( _listPoseRow.size() ) == false )
             return false;
-        const FacialPoseKind kind          = _listPoseRow[static_cast<size_t>( _selectedPose.get() )]._kind;
-        uint32               sameKindCount = 0;
+        const FacialPoseType type          = _listPoseRow[static_cast<size_t>( _selectedPose.get() )]._type;
+        uint32               sameTypeCount = 0;
         for ( const FacialPoseRow& row : _listPoseRow )
         {
-            if ( row._kind == kind )
-                ++sameKindCount;
+            if ( row._type == type )
+                ++sameTypeCount;
         }
-        return sameKindCount >= 2;
+        return sameTypeCount >= 2;
     }
 
     void FacialEditModel::removeSelectedPose()
@@ -285,7 +285,7 @@ namespace sw::editor
         if ( canRemoveSelectedPose() == false )
             return;
         const FacialPoseRow row = _listPoseRow[static_cast<size_t>( _selectedPose.get() )];
-        if ( _pDocument->removeItem( FacialEditModelInternal::getListName( row._kind ), row._listIndex ) == false )
+        if ( _pDocument->removeItem( FacialEditModelInternal::getListName( row._type ), row._listIndex ) == false )
             return;
         _selectedPose.clear();
         refreshAfterTextChange();
@@ -419,7 +419,7 @@ namespace sw::editor
         if ( bPoseChosen )
         {
             const FacialPoseRow& row = _listPoseRow[static_cast<size_t>( _selectedPose.get() )];
-            if ( row._kind == FacialPoseKind::Expression )
+            if ( row._type == FacialPoseType::Expression )
             {
                 expression       = hashed_string( string_view{ row._name } );
                 expressionWeight = _previewWeight;
@@ -491,7 +491,7 @@ namespace sw::editor
         if ( _source == FacialPreviewSource::Pose && _selectedPose.isActiveInRange( _listPoseRow.size() ) )
         {
             const FacialPoseRow&      row      = _listPoseRow[static_cast<size_t>( _selectedPose.get() )];
-            const vector<FacialPose>& listPose = row._kind == FacialPoseKind::Expression ? pRig->getExpressions() : pRig->getVisemes();
+            const vector<FacialPose>& listPose = row._type == FacialPoseType::Expression ? pRig->getExpressions() : pRig->getVisemes();
             return row._listIndex < listPose.size() ? &listPose[row._listIndex] : nullptr;
         }
         const bool bTrackViseme = _source == FacialPreviewSource::Track && 0 < _trackViseme && _trackViseme < _track.getVisemeCount();

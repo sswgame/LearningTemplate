@@ -21,12 +21,12 @@ namespace sw::editor
         BulgeModifier()
             : MeshModifier()
             , _amountParam{
-                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamKind::Float, kGrowthRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamType::Float, kGrowthRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Shape", "Extra cross-section scale at the middle of the range (0 = no change, negative pinches)" ) )
         },
-            _curvatureParam{ addParam( MeshModifierParamDef{ "Curvature", MeshModifierParamKind::Float, kExponentRange, float3{ 2.0f, 0.0f, 0.0f } }.withLayout( "Shape", "Sharpness of the bulge profile (higher = flatter top)" ) ) },
-            _lowerParam{ addParam( makeLimitParam( ModifierRangeKind::LowerLimit, "Start of the bulged range along the main axis (0 = bottom)" ) ) },
-            _upperParam{ addParam( makeLimitParam( ModifierRangeKind::UpperLimit, "End of the bulged range along the main axis (1 = top)" ) ) }
+            _curvatureParam{ addParam( MeshModifierParamDef{ "Curvature", MeshModifierParamType::Float, kExponentRange, float3{ 2.0f, 0.0f, 0.0f } }.withLayout( "Shape", "Sharpness of the bulge profile (higher = flatter top)" ) ) },
+            _lowerParam{ addParam( makeLimitParam( ModifierRangeType::LowerLimit, "Start of the bulged range along the main axis (0 = bottom)" ) ) },
+            _upperParam{ addParam( makeLimitParam( ModifierRangeType::UpperLimit, "End of the bulged range along the main axis (1 = top)" ) ) }
         {
         }
 
@@ -57,11 +57,11 @@ namespace sw::editor
         BubbleModifier()
             : MeshModifier()
             , _strengthParam{
-                  addParam( MeshModifierParamDef{ "Strength", MeshModifierParamKind::Float, kSignedFactorRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Strength", MeshModifierParamType::Float, kSignedFactorRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Bubble", "Push along the normal; negative pulls in", "m" ) )
         },
-            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Radius ).withLayout( "Bubble", "Radius of the affected sphere", "m" ) ) },
-            _centerParam{ addParam( MeshModifierParamDef{ "Center", MeshModifierParamKind::Vector3, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Center ).withLayout( "Bubble", "Center of the bubble in modifier space", "m" ) ) }
+            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamType::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Radius ).withLayout( "Bubble", "Radius of the affected sphere", "m" ) ) },
+            _centerParam{ addParam( MeshModifierParamDef{ "Center", MeshModifierParamType::Vector3, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Center ).withLayout( "Bubble", "Center of the bubble in modifier space", "m" ) ) }
         {
         }
 
@@ -90,11 +90,11 @@ namespace sw::editor
         HumpModifier()
             : MeshModifier()
             , _heightParam{
-                  addParam( MeshModifierParamDef{ "Height", MeshModifierParamKind::Float, kSignedFactorRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Height", MeshModifierParamType::Float, kSignedFactorRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Hump", "Hump height; negative makes a dent", "m" ) )
         },
-            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Radius ).withLayout( "Hump", "Radius of the hump", "m" ) ) },
-            _centerParam{ addParam( MeshModifierParamDef{ "Center", MeshModifierParamKind::Vector3, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Center ).withLayout( "Hump", "Center of the hump in modifier space", "m" ) ) }
+            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamType::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Radius ).withLayout( "Hump", "Radius of the hump", "m" ) ) },
+            _centerParam{ addParam( MeshModifierParamDef{ "Center", MeshModifierParamType::Vector3, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Center ).withLayout( "Hump", "Center of the hump in modifier space", "m" ) ) }
         {
         }
 

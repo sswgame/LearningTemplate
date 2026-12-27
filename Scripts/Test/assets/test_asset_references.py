@@ -52,7 +52,7 @@ class AssetIdentityCasesTest(unittest.TestCase):
                 map_text = {entry["_assetID"]: entry["_text"] for entry in case["_listFile"]}
                 list_issue, map_guid = evaluate_identities(map_text, rules)
                 actual = sorted((issue.kind, issue.asset_id, issue.other) for issue in list_issue)
-                expected = sorted((entry["_kind"], entry["_assetID"], entry["_otherAssetID"]) for entry in case["_listIssue"])
+                expected = sorted((entry["_type"], entry["_assetID"], entry["_otherAssetID"]) for entry in case["_listIssue"])
                 self.assertEqual(actual, expected)
                 self.assertEqual({guid: path.lower() for guid, path in map_guid.items()}, {guid: path.lower() for guid, path in case["_mapGUID"].items()})
 

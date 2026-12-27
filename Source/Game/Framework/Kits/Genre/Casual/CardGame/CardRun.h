@@ -61,8 +61,8 @@ namespace sw
 
         /** @brief 지금 갈 수 있는 노드입니다(지도 단계). */
         void collectChoices( vector<int32>& outListNode ) const { _map.collectChoices( outListNode ); }
-        /** @brief 판 정의 @p def 의 노드 종류 @p kind 로 가면 열리는 단계입니다(쉼터 · 제단 · 전투). */
-        static CardRunPhase getNodePhase( const CardRunDef& def, const hashed_string& kind );
+        /** @brief 판 정의 @p def 의 노드 종류 @p type 로 가면 열리는 단계입니다(쉼터 · 제단 · 전투). */
+        static CardRunPhase getNodePhase( const CardRunDef& def, const hashed_string& type );
         /** @brief 노드로 가서 그 종류의 단계를 엽니다. */
         [[nodiscard]] bool chooseNode( const CardBattleCatalog& catalog, int32 nodeIndex );
         /** @brief 이번 노드의 전투를 지금 덱 · 각인 · 체력으로 만듭니다(전투 단계). */

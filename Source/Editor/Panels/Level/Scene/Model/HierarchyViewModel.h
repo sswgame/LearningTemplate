@@ -60,7 +60,7 @@ namespace sw::editor
         uint32                                  _skippedObjectRows{ 0 };    ///< 묶음: 세부 없이 넘긴 오브젝트 행 수
         uint32                                  _skippedComponentRows{ 0 }; ///< 묶음: 세부 없이 넘긴 컴포넌트 행 수
         uint16                                  _depth{ 0 };
-        HierarchyRowKind                        _kind{ HierarchyRowKind::Object };
+        HierarchyRowType                        _type{ HierarchyRowType::Object };
         uint8                                   _bExpanded{ SW_FALSE };       ///< 펼쳐져 있다(창이 `SetNextItemOpen` 으로 넘긴다)
         uint8                                   _bLeaf{ SW_FALSE };           ///< 펼칠 것이 없다
         uint8                                   _bSelected{ SW_FALSE };       ///< 선택한 행
@@ -176,7 +176,7 @@ namespace sw::editor
         // 보기만 바꾸는 명령 — 되돌리기 · 씬 dirty 에 남지 않는다
         // ------------------------------------------------------------------------------
         /** @brief 행을 펼치거나 접습니다(트리 노드의 결과). */
-        void setExpanded( HierarchyRowKind kind, uint64 id, bool bExpanded ) { _rowModel.setExpanded( kind, id, bExpanded ); }
+        void setExpanded( HierarchyRowType type, uint64 id, bool bExpanded ) { _rowModel.setExpanded( type, id, bExpanded ); }
         /** @brief 이름 바꾸기를 요청합니다(맥락 메뉴 · F2). 다음 gather 가 그 행의 입력 칸을 엽니다. */
         static void requestRename( uint64 objectID );
         /** @brief 이름 바꾸기를 끝냅니다(확정 · 취소 뒤, 편집이 막힐 때). 아직 열지 않은 요청도 버린다. */

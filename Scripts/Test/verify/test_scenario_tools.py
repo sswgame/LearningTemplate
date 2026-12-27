@@ -206,9 +206,9 @@ class ScenarioRunsTest(unittest.TestCase):
         assert stage_failed_in_reports([{'name': 'a', 'result': 'Failed'}], 'a') is True
         assert stage_failed_in_reports([{'name': 'b', 'result': 'Passed'}], 'a') is True, '보고 없는 단계는 짐'
         # 판정 한 줄 — 실행기의 판정 값(종류 · 까닭)을 그대로 잇는다. 끝 단계 이름(`<Pass/>`)이 까닭이 되는 일이 없다.
-        failed_report = {'name': 'a', 'result': 'Failed', 'reason': 'frame 5 <Expect> #3: got 2', 'failureKind': 'Assertion', 'step': ''}
+        failed_report = {'name': 'a', 'result': 'Failed', 'reason': 'frame 5 <Expect> #3: got 2', 'failureType': 'Assertion', 'step': ''}
         assert describe_result(failed_report) == 'Assertion - frame 5 <Expect> #3: got 2', describe_result(failed_report)
-        assert describe_result({'name': 'a', 'result': 'TimedOut', 'reason': 'hang', 'failureKind': 'Hang', 'step': 's'}) == 'Hang - hang'
+        assert describe_result({'name': 'a', 'result': 'TimedOut', 'reason': 'hang', 'failureType': 'Hang', 'step': 's'}) == 'Hang - hang'
         assert describe_result({'name': 'a', 'result': 'Failed', 'reason': 'old'}) == 'Failed - old', '판정 칸이 없는 옛 보고'
         assert describe_stage_failures([failed_report, dict(failed_report)], 'a') == 'Assertion - frame 5 <Expect> #3: got 2', '같은 판정은 한 번'
         assert describe_stage_failures([{'name': 'b', 'result': 'Passed'}], 'a').startswith('보고 없음')

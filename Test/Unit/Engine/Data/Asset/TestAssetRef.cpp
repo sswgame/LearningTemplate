@@ -47,7 +47,7 @@ namespace
 } // namespace
 
 /** @brief [AssetRefTest] 대상 종류의 접미사면 넣고(대소문자 무시 · 앞뒤 공백 제거), 빈 글은 칸을 비운다 */
-SW_TEST_CASE( AssetRefTest, AcceptsItsKindAndEmptyText )
+SW_TEST_CASE( AssetRefTest, AcceptsItsTypeAndEmptyText )
 {
     AssetRef<AssetRefSampleTarget> reference;
     SW_EXPECT_TRUE( reference.empty() );
@@ -60,7 +60,7 @@ SW_TEST_CASE( AssetRefTest, AcceptsItsKindAndEmptyText )
 }
 
 /** @brief [AssetRefTest] 잘못된 종류를 가리키면 종류 이름과 함께 오류를 남기고 값을 넣지 않는다 — 값 하나든 코드의 대입이든 같다 */
-SW_TEST_CASE( AssetRefTest, WrongKindIsALoadError )
+SW_TEST_CASE( AssetRefTest, WrongTypeIsALoadError )
 {
     AssetRef<AssetRefSampleTarget> reference;
     reference = "common/data/kept.reftarget.xml";
@@ -76,7 +76,7 @@ SW_TEST_CASE( AssetRefTest, WrongKindIsALoadError )
 }
 
 /** @brief [AssetRefTest] 칸을 읽는 공통 길(JSON)도 잘못된 종류를 넣지 않는다 */
-SW_TEST_CASE( AssetRefTest, WrongKindInADocumentDoesNotLoad )
+SW_TEST_CASE( AssetRefTest, WrongTypeInADocumentDoesNotLoad )
 {
     AssetRefSample sample;
     SW_EXPECT_LOG( "AssetRef.WrongType" );
@@ -130,7 +130,7 @@ SW_TEST_CASE( AssetRefTest, RuntimePathIsAccepted )
 }
 
 /** @brief [AssetRefTest] 접미사가 없는 카탈로그는 종류의 경로 규칙으로 가른다 — 규칙 밖의 파일은 오류다 */
-SW_TEST_CASE( AssetRefTest, CatalogPathRuleDecidesTheKind )
+SW_TEST_CASE( AssetRefTest, CatalogPathRuleDecidesTheType )
 {
     AssetRef<AssetRefSampleCatalog> catalog;
     catalog = "game/farm/data/refsample.xml";
@@ -272,7 +272,7 @@ SW_TEST_CASE( AssetRefTest, UnknownOrMalformedGUIDIsALoadError )
 }
 
 /** @brief [AssetRefTest] GUID 가 가리키는 에셋도 대상 종류가 아니면 로드 오류다 */
-SW_TEST_CASE( AssetRefTest, GUIDOfAnotherKindIsALoadError )
+SW_TEST_CASE( AssetRefTest, GUIDOfAnotherTypeIsALoadError )
 {
     const AssetGUID                guid = *AssetGUID::tryParse( "0000000000000000000000000000a5e3" );
     const test::ScopedAssetIndex   scope{ XTestUtil::makeOne( guid, "common/materials/m.material" ) };
@@ -321,7 +321,7 @@ SW_TEST_CASE( AssetRefTest, EmptyRequiredReferenceIsMissing )
  * @brief [AssetRefTest] 합 종류(소리 참조)는 자기 접미사 없이 구성 종류(소리 파일 · 소리 그래프)의 경로를 받는다
  * @details 음성 대조: 합 종류가 구성 종류를 보지 않으면 `.ogg` · `.audiograph.xml` 기대가 지고, 아무 경로나 받으면 `.music.xml` 기대가 진다.
  */
-SW_TEST_CASE( AssetRefTest, UnionKindAcceptsItsMemberKindsPaths )
+SW_TEST_CASE( AssetRefTest, UnionTypeAcceptsItsMemberTypesPaths )
 {
     static_assert( AudioPlayableAsset::kAssetType._suffixCount == 0 && AudioPlayableAsset::kAssetType.canIdentifyPath(), "the sound reference owns no suffix of its own" );
     SW_EXPECT_TRUE( AssetRefBase::isPathOfTarget( "game/sfx/step.OGG", AudioPlayableAsset::kAssetType ) );

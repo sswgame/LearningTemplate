@@ -36,7 +36,7 @@ namespace sw
         _listEngravingLevel.assign( catalog.getEngravings().size(), 0 );
         _listGem.clear();
         if ( catalog.getClasses().empty() == false )
-            _listGem.assign( catalog.getClasses().front()._listSkill.size(), BossRaidGemKind::None );
+            _listGem.assign( catalog.getClasses().front()._listSkill.size(), BossRaidGemType::None );
     }
 
     void BossRaidBuild::cycleClass( const BossRaidCatalog& catalog, int32 step )
@@ -46,7 +46,7 @@ namespace sw
             return;
         _classIndex = MathUtil::wrapIndex( _classIndex + step, count );
         _listTripod.clear();
-        _listGem.assign( catalog.getClasses()[static_cast<size_t>( _classIndex )]._listSkill.size(), BossRaidGemKind::None );
+        _listGem.assign( catalog.getClasses()[static_cast<size_t>( _classIndex )]._listSkill.size(), BossRaidGemType::None );
     }
 
     void BossRaidBuild::collectTripodGroups( const BossRaidSkillDef& skill, const SkillTreeDef& tree, vector<hashed_string>& outListGroup )
@@ -133,16 +133,16 @@ namespace sw
     {
         if ( skillIndex < 0 || skillIndex >= static_cast<int32>( _listGem.size() ) )
             return;
-        BossRaidGemKind& gem  = _listGem[static_cast<size_t>( skillIndex )];
+        BossRaidGemType& gem  = _listGem[static_cast<size_t>( skillIndex )];
         int32            used = 0;
-        for ( const BossRaidGemKind kind : _listGem )
+        for ( const BossRaidGemType type : _listGem )
         {
-            used += kind == BossRaidGemKind::None ? 0 : 1;
+            used += type == BossRaidGemType::None ? 0 : 1;
         }
-        if ( gem == BossRaidGemKind::None )
-            gem = used < catalog.getRules()._gemCount ? BossRaidGemKind::Damage : BossRaidGemKind::None;
+        if ( gem == BossRaidGemType::None )
+            gem = used < catalog.getRules()._gemCount ? BossRaidGemType::Damage : BossRaidGemType::None;
         else
-            gem = gem == BossRaidGemKind::Damage ? BossRaidGemKind::Cooldown : BossRaidGemKind::None;
+            gem = gem == BossRaidGemType::Damage ? BossRaidGemType::Cooldown : BossRaidGemType::None;
     }
 
     int32 BossRaidBuild::getEngravingLevel( int32 index ) const
@@ -150,8 +150,8 @@ namespace sw
         return 0 <= index && index < static_cast<int32>( _listEngravingLevel.size() ) ? _listEngravingLevel[static_cast<size_t>( index )] : 0;
     }
 
-    BossRaidGemKind BossRaidBuild::getGem( int32 skillIndex ) const
+    BossRaidGemType BossRaidBuild::getGem( int32 skillIndex ) const
     {
-        return 0 <= skillIndex && skillIndex < static_cast<int32>( _listGem.size() ) ? _listGem[static_cast<size_t>( skillIndex )] : BossRaidGemKind::None;
+        return 0 <= skillIndex && skillIndex < static_cast<int32>( _listGem.size() ) ? _listGem[static_cast<size_t>( skillIndex )] : BossRaidGemType::None;
     }
 } // namespace sw

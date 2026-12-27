@@ -25,7 +25,7 @@ namespace sw
     struct MonsterHuntBestiaryEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             KnowledgeRaised = 0, ///< _value 는 새 단계
             WeaknessRevealed,    ///< _weaknessID 가 공개되었다
@@ -33,7 +33,7 @@ namespace sw
         hashed_string _monsterID{};
         hashed_string _weaknessID{};
         int32         _value{ 0 };
-        Kind          _kind{ Kind::KnowledgeRaised };
+        Type          _type{ Type::KnowledgeRaised };
     };
 
     /**

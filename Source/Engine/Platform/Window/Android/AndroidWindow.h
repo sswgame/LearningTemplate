@@ -1,6 +1,6 @@
 /**
  * @file AndroidWindow.h
- * @brief Android NativeActivity 의 창입니다. 표면은 `ANativeWindow` 이고(`NativeSurfaceKind::AndroidWindow`), 입력 · 표면 · 수명은 `android_app` 명령으로 옵니다.
+ * @brief Android NativeActivity 의 창입니다. 표면은 `ANativeWindow` 이고(`NativeSurfaceType::AndroidWindow`), 입력 · 표면 · 수명은 `android_app` 명령으로 옵니다.
  * @details 메시지는 `processMessages` 가 ALooper 를 비우며 받는다(`android_native_app_glue` — NDK 소스). 표면이 사라지는 `APP_CMD_TERM_WINDOW` 는 돌아오기 전에
  *          스왑체인을 놓아야 하므로 수명 통보(`SurfaceLost`)를 그 자리에서 낸다. 회전 · 크기 변경은 `APP_CMD_WINDOW_RESIZED` · `CONFIG_CHANGED` 가 다시 읽는다.
  *          안전 여백(노치 · 시스템 바)은 NDK 에 API 가 없어 JNI 로 `View.getRootWindowInsets()` 를 읽는다.
@@ -60,7 +60,7 @@ namespace sw
          * @details 콜백 창의 기본(바로 돌아옴)을 쓰면 멈춘 앱(표면 없음 · onPause)이 잠과 깨기를 되풀이하며 명령을 늦게 받는다. 여기서는 명령이 오면 곧 깬다.
          */
         void              waitForMessages( uint32 timeoutMilliseconds ) override;
-        NativeSurfaceKind getSurfaceKind() const override { return NativeSurfaceKind::AndroidWindow; }
+        NativeSurfaceType getSurfaceType() const override { return NativeSurfaceType::AndroidWindow; }
         /** @brief 묶지 않는다 — 손가락 입력에는 묶을 포인터가 없다(마우스 캡처 `View.requestPointerCapture` 는 아직 잇지 않았다). 풀기는 늘 된다. */
         [[nodiscard]] bool supportsPointerLock() const override { return false; }
         [[nodiscard]] bool setPointerLock( WindowPointerLock lock ) override { return lock == WindowPointerLock::Released; }

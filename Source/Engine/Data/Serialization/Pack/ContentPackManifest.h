@@ -1,11 +1,11 @@
 /**
  * @file ContentPackManifest.h
- * @brief 콘텐츠 팩 하나의 선언 파일(`<팩 루트>/<팩 이름>.pack.xml`)입니다. 팩이 가진 데이터를 종류(kind)마다 에셋 GUID 로 적고, 읽어도 되는 다른 팩을 의존으로 적는다.
+ * @brief 콘텐츠 팩 하나의 선언 파일(`<팩 루트>/<팩 이름>.pack.xml`)입니다. 팩이 가진 데이터를 종류(type)마다 에셋 GUID 로 적고, 읽어도 되는 다른 팩을 의존으로 적는다.
  * @details 런타임이 "이 팩의 아이템 카탈로그" 를 찾을 때 경로 규칙(`<팩>/definitions/<이름>.xml`)으로 자리를 짓지 않고 이 선언을 푼다. 파일을 옮겨도 GUID 는 그대로라 찾기가 바뀌지 않는다.
  *          언리얼 Game Feature 플러그인의 `.uplugin` 과 Primary Asset 규칙, 유니티 Addressables 그룹과 같은 자리다(기억에 의존한 비교). 선언이 없으면 오류이고 경로로 대신 찾지 않는다.
- *          - 항목 `<Data kind owner? asset|folder/>`: `owner` 는 팩 안 묶음 하나(미니게임)만 쓰는 데이터다. 팩 공용 줄이 있는 종류를 묶음 전용으로도 적으면 그 묶음에서만 전용 줄이 대신한다. `asset` 은 그 팩 안의 에셋만 된다(`makeEntryID`).
+ *          - 항목 `<Data type owner? asset|folder/>`: `owner` 는 팩 안 묶음 하나(미니게임)만 쓰는 데이터다. 팩 공용 줄이 있는 종류를 묶음 전용으로도 적으면 그 묶음에서만 전용 줄이 대신한다. `asset` 은 그 팩 안의 에셋만 된다(`makeEntryID`).
  *          - 폴더 종류(외형 `appearance`)는 파일 묶음이라 GUID 가 없어 팩 루트 기준 폴더(`folder`)를 적는다.
- *          - 의존 `<Depends pack/>`: 게임이 싣는 팩은 게임 팩과 의존을 따라 닿는 팩이다(`ContentPackList`). 다른 팩의 데이터를 읽는 쪽(게임 설정 `<RequiredData kind pack>`)은 그 팩이 목록에 있어야 한다.
+ *          - 의존 `<Depends pack/>`: 게임이 싣는 팩은 게임 팩과 의존을 따라 닿는 팩이다(`ContentPackList`). 다른 팩의 데이터를 읽는 쪽(게임 설정 `<RequiredData type pack>`)은 그 팩이 목록에 있어야 한다.
  *          - 머리 `<ContentPack automationOnly="true">`: 자동화 · 편집기만 읽는 팩이다. 자동화 실행기가 없는 쿠킹(배포 · 전용 서버)과 배포 패키징이 그 팩을 뺀다.
  *          - 머리 `<ContentPack dlcAppID="…">`: 스토어가 파는 DLC 의 AppID 다. DLC 팩(`dlc/<이름>`)은 꼭 적고 다른 팩은 적지 못한다(`validateForPack`). 쿠커가 팩 헤더에 옮겨 적고 마운트가 소유를 묻는다(`PackManager`).
  *            DLC 팩은 아무도 의존으로 적지 않는다 — 사지 않은 플레이어에게는 그 팩이 붙지 않아 의존한 쪽이 뜨지 못한다. 게임의 팩 목록에는 붙은 DLC 가 뒤에 더해진다(`ContentPackList::load`).
@@ -36,14 +36,14 @@ namespace sw
         uint32 _dlcAppID{ 0 }; ///< 스토어의 DLC AppID. 0 이면 DLC 가 아니다
     };
 
-    /** @brief 매니페스트의 데이터 한 줄(`<Data kind owner asset folder/>`)입니다. `asset` 과 `folder` 가운데 하나만 적는다. */
+    /** @brief 매니페스트의 데이터 한 줄(`<Data type owner asset folder/>`)입니다. `asset` 과 `folder` 가운데 하나만 적는다. */
     REFLECT()
     struct SW_API ContentPackDataParams
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
-        string _kind{};
+        string _type{};
         PROPERTY()
         string _owner{};
         PROPERTY()
@@ -67,7 +67,7 @@ namespace sw
     /** @brief 읽은 데이터 한 줄입니다. GUID 와 폴더 가운데 하나만 있다. */
     struct ContentPackEntry
     {
-        string              _kind;
+        string              _type;
         string              _owner;  ///< 비면 팩 공용
         optional<AssetGUID> _guid;   ///< 파일 종류의 에셋
         string              _folder; ///< 폴더 종류의 팩 루트 기준 폴더
@@ -99,11 +99,11 @@ namespace sw
          */
         [[nodiscard]] expected<void> validateForPack( string_view packRoot ) const;
         /**
-         * @brief 팩 @p packRoot 가 싣는 팩 목록(`ContentPackList::load`)에서 종류 @p kind 를 풀어 에셋 id(폴더 종류면 폴더 id)를 돌려줍니다.
-         * @details 규칙은 `ContentPackList::findKind` 다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. 여러 종류를 풀 쪽은 목록을 한 번 읽어 `ContentPackList::resolveType` 를 부른다.
+         * @brief 팩 @p packRoot 가 싣는 팩 목록(`ContentPackList::load`)에서 종류 @p type 를 풀어 에셋 id(폴더 종류면 폴더 id)를 돌려줍니다.
+         * @details 규칙은 `ContentPackList::findType` 다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. 여러 종류를 풀 쪽은 목록을 한 번 읽어 `ContentPackList::resolveType` 를 부른다.
          * @return 목록의 매니페스트가 없거나, 그 종류의 줄이 없거나 두 팩이 적었거나, GUID 가 색인에 없으면 그 이유입니다.
          */
-        [[nodiscard]] static expected<string> resolveType( string_view packRoot, string_view kind, string_view owner );
+        [[nodiscard]] static expected<string> resolveType( string_view packRoot, string_view type, string_view owner );
 
         /**
          * @brief 줄 @p entry 의 에셋 id 입니다. 폴더 줄은 팩 루트에 폴더를 붙이고, GUID 줄은 부르는 쪽이 푼 @p guidAssetID 다(없으면 색인에 없다는 오류).
@@ -113,7 +113,7 @@ namespace sw
         /** @brief 에셋 @p assetID 가 팩 @p packRoot 안(루트 자체는 아님)이면 true 입니다. */
         [[nodiscard]] static bool isInPack( string_view packRoot, string_view assetID );
         /** @brief (종류, 소유)가 정확히 같은 줄입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] const ContentPackEntry* findEntry( string_view kind, string_view owner ) const;
+        [[nodiscard]] const ContentPackEntry* findEntry( string_view type, string_view owner ) const;
         /** @brief @p packRoot 를 의존으로 적었으면 true 입니다. */
         [[nodiscard]] bool hasDependency( string_view packRoot ) const;
         /** @brief 두 팩 루트가 같은 팩인지 봅니다(끝 `/` 를 떼고 대소문자를 가리지 않는다). 팩 루트 비교는 모두 이 판정 하나를 쓴다. */
@@ -141,7 +141,7 @@ namespace sw
     };
 
     /** @brief 팩 목록에서 고른 줄 하나와 그 줄을 적은 팩입니다. 목록보다 오래 쓰지 않는다. */
-    struct ContentPackKindMatch
+    struct ContentPackTypeMatch
     {
         const string*           _pPackRoot;
         const ContentPackEntry* _pEntry;
@@ -182,19 +182,19 @@ namespace sw
         [[nodiscard]] static vector<string> selectDLCPackRoots( const vector<string>& listPackRoot );
 
         /**
-         * @brief 목록 전체에서 종류 @p kind 의 줄을 고릅니다.
+         * @brief 목록 전체에서 종류 @p type 의 줄을 고릅니다.
          * @details @p owner 가 비지 않았으면 그 묶음 전용 줄을 먼저 보고, 없으면 팩 공용 줄이다.
          *          같은 (종류, 소유) 줄을 두 팩이 적어도 오류다(어느 팩 것인지 정할 수 없다). GUID 를 다른 색인으로 푸는 쪽(쿠커)은 이 줄을 받아 `ContentPackManifest::makeEntryID` 를 부른다.
          */
-        [[nodiscard]] expected<ContentPackKindMatch> findKind( string_view kind, string_view owner ) const;
-        /** @brief `findKind` 로 고른 줄의 에셋 id 입니다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. */
-        [[nodiscard]] expected<string> resolveType( string_view kind, string_view owner ) const;
+        [[nodiscard]] expected<ContentPackTypeMatch> findType( string_view type, string_view owner ) const;
+        /** @brief `findType` 로 고른 줄의 에셋 id 입니다. GUID 는 에셋 색인(`AssetIndex::resolve`)으로 푼다. */
+        [[nodiscard]] expected<string> resolveType( string_view type, string_view owner ) const;
         /**
-         * @brief 종류 @p kind 의 팩 공용 줄을 팩마다 풀어 에셋 id 를 목록 차례로 돌려줍니다. 줄이 없는 팩은 건너뜁니다.
+         * @brief 종류 @p type 의 팩 공용 줄을 팩마다 풀어 에셋 id 를 목록 차례로 돌려줍니다. 줄이 없는 팩은 건너뜁니다.
          * @details 팩마다 파일 하나를 두고 모두 합쳐 보는 종류(미니게임 정의)가 쓴다. `resolveType` 은 게임에 하나뿐인 종류라 두 팩이 적으면 오류다.
          * @return 묶음 전용(`owner`) 줄이 있거나 풀지 못한 줄이 있으면 그 이유입니다.
          */
-        [[nodiscard]] expected<vector<string>> resolveTypeInEveryPack( string_view kind ) const;
+        [[nodiscard]] expected<vector<string>> resolveTypeInEveryPack( string_view type ) const;
         /** @brief 팩 @p packRoot 가 목록에 있으면 true 입니다. */
         [[nodiscard]] bool contains( string_view packRoot ) const;
         /** @brief 목록의 팩 루트를 목록 차례(게임 팩이 먼저)로 돌려줍니다. */
@@ -237,7 +237,7 @@ namespace sw
         ContentPackList       list;
         vector<PackLoadState> listState;
         if ( list.appendUnlisted( gamePackRoot, false, listState ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the game has no pack root - its pack list is unknown", gamePackRoot } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the game has no pack root - its pack list is unknown", gamePackRoot } );
         size_t dlcIndex = 0;
         for ( size_t packIndex = 0; packIndex < list._listPack.size() || dlcIndex < listDLCPackRoot.size(); )
         {
@@ -251,7 +251,7 @@ namespace sw
             if ( manifest.has_value() == false )
             {
                 // 자동화 전용 의존은 그 팩을 굽지 않은 구성(배포)에 매니페스트가 없다. 다른 까닭(틀린 글)이거나 자동화 전용이 아니면 오류다.
-                if ( listState[currentIndex]._bAutomationOnly == false || manifest.error().kind() != ErrorKind::NotFound )
+                if ( listState[currentIndex]._bAutomationOnly == false || manifest.error().type() != ErrorType::NotFound )
                     return unexpected( manifest.error() );
                 listState[currentIndex]._bMissing = true;
                 continue;

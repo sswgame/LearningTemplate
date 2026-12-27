@@ -91,7 +91,7 @@ namespace sw
         int32 count = 0;
         for ( const LaneCommand& command : getMatch().getCommandLog() )
         {
-            count += command._champion != 0 && command._kind != LaneCommandKind::SetBot ? 1 : 0;
+            count += command._champion != 0 && command._type != LaneCommandType::SetBot ? 1 : 0;
         }
         return count;
     }

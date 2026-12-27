@@ -298,7 +298,7 @@ namespace sw
 
         /** @brief 명령 종류입니다. */
         ENUM()
-        enum class CommandKind : uint8
+        enum class CommandType : uint8
         {
             PlayClip,
             PostEvent,
@@ -353,11 +353,11 @@ namespace sw
             float32                             _value{ 0.0f }; ///< 볼륨, 파라미터, 세기 값이다.
             Duration                            _fade{};        ///< Stop · StopEmitter · StartMusic · StopMusic 의 페이드 길이다(음수면 이벤트의 값).
             uint32                              _index{ 0 };    ///< 리스너 번호다.
-            CommandKind                         _type{ CommandKind::PlayClip };
+            CommandType                         _type{ CommandType::PlayClip };
             bool                                _bFlag{ false }; ///< 음소거, 솔로, 일시정지 플래그다.
 
             /** @brief 종류 @p type 의 빈 명령입니다. 쓰는 칸은 부르는 쪽이 채웁니다. */
-            static Command make( CommandKind type )
+            static Command make( CommandType type )
             {
                 Command command;
                 command._type = type;

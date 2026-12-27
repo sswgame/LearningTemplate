@@ -148,8 +148,8 @@ namespace sw
         DataPath _autosaveSettings; ///< 자동 저장 정책(`*.autosave.xml`). 적으면 `GameInstance` 가 `AutosaveController` 를 세워 게임 범위에 건다. 적었는데 못 읽으면 게임 초기화가 실패한다. 적지 않으면 자동 저장 없음
 
         /**
-         * 필수 데이터를 이 게임 팩 밖에서 읽는 종류와 그 팩입니다 — `<RequiredData kind="items" pack="common"/>`, 종류 이름 → 팩 루트.
-         * 자리는 그 팩의 매니페스트가 적은 줄이고(`GamePackDataUtil::tryMakeKindPath`), 그 팩은 이 게임이 싣는 팩 목록(`ContentPackList`)에 있어야 한다. 적지 않은 종류는 이 게임의 팩 목록에서 찾는다.
+         * 필수 데이터를 이 게임 팩 밖에서 읽는 종류와 그 팩입니다 — `<RequiredData type="items" pack="common"/>`, 종류 이름 → 팩 루트.
+         * 자리는 그 팩의 매니페스트가 적은 줄이고(`GamePackDataUtil::tryMakeTypePath`), 그 팩은 이 게임이 싣는 팩 목록(`ContentPackList`)에 있어야 한다. 적지 않은 종류는 이 게임의 팩 목록에서 찾는다.
          * 여러 게임이 함께 쓰는 캐릭터 키트 데이터(아이템 · 외형)가 공용 팩에 있어서다.
          */
         map<string, string> _mapRequiredDataPack{};
@@ -165,7 +165,7 @@ namespace sw
          * @details 다른 읽는 쪽의 원소(`<Engine>` · `<inputMap>`) 밖의 모르는 원소 · 속성, 빠진 `PROPERTY( Required )` 칸은 로드 오류다.
          */
         [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& issues );
-        /** @brief `<RequiredData kind pack/>` 한 줄을 `_mapRequiredDataPack` 에 더합니다. 같은 종류를 두 번 적으면 오류입니다. */
+        /** @brief `<RequiredData type pack/>` 한 줄을 `_mapRequiredDataPack` 에 더합니다. 같은 종류를 두 번 적으면 오류입니다. */
         [[nodiscard]] bool readRequiredData( const XMLNode& node, ValidationContext& issues );
     };
 
@@ -186,13 +186,13 @@ namespace sw
         GameSettings _data{}; ///< 팩 매니페스트가 `gamesettings` 로 적은 테이블
 
         /**
-         * @brief 필수 데이터 종류 @p kindLabel 의 에셋 id 를 @p outPath 에 만듭니다. 팩은 gamesettings 의 `<RequiredData kind pack>` 이 적은 팩(공용 `common` 등), 없으면 이 게임이 싣는 팩 목록입니다.
+         * @brief 필수 데이터 종류 @p typeLabel 의 에셋 id 를 @p outPath 에 만듭니다. 팩은 gamesettings 의 `<RequiredData type pack>` 이 적은 팩(공용 `common` 등), 없으면 이 게임이 싣는 팩 목록입니다.
          * @details 게임 인스턴스의 필수 데이터(`GameInstance::loadRequiredData`)와 게임 기능의 카탈로그(`ScopedGameFeature::registerCatalog`)가 같은 규칙을 쓴다. 다른 팩은 이 게임의 팩 목록(`ContentPackList`)에 있어야 한다.
          * @return 종류가 등록되지 않았거나, 매니페스트가 그 종류를 적지 않았거나, 다른 팩이 팩 목록에 없으면 그 이유입니다.
          */
-        [[nodiscard]] expected<void> makeRequiredDataPath( string_view kindLabel, string& outPath ) const;
-        /** @brief `makeRequiredDataPath` 와 같되, 이 게임의 팩 목록에서는 소유 @p owner(미니게임) 전용 줄을 먼저 봅니다(`GamePackDataUtil::tryMakeOwnedKindPath`). */
-        [[nodiscard]] expected<void> makeOwnedDataPath( string_view owner, string_view kindLabel, string& outPath ) const;
+        [[nodiscard]] expected<void> makeRequiredDataPath( string_view typeLabel, string& outPath ) const;
+        /** @brief `makeRequiredDataPath` 와 같되, 이 게임의 팩 목록에서는 소유 @p owner(미니게임) 전용 줄을 먼저 봅니다(`GamePackDataUtil::tryMakeOwnedTypePath`). */
+        [[nodiscard]] expected<void> makeOwnedDataPath( string_view owner, string_view typeLabel, string& outPath ) const;
         /** @brief 이 팩 매니페스트가 적은 gamesettings 의 에셋 id 를 @p outPath 에 만듭니다. */
         [[nodiscard]] expected<void> makeSettingsPath( string& outPath ) const;
 

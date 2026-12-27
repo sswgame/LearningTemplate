@@ -291,6 +291,6 @@ namespace sw
     {
         if ( protection == TransportProtection::VerifiedTLS || isLocalHost( host ) )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, pMessage, host } );
+        return unexpected( Error{ ErrorType::InvalidArgument, pMessage, host } );
     }
 } // namespace sw

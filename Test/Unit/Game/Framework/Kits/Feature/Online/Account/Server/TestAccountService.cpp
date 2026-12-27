@@ -200,7 +200,7 @@ namespace
         {
             ServiceSanctionState state;
             SW_EXPECT_TRUE( ServiceSanctionStore::readState( database, accountID, state ) == ServiceStoreResult::Ok );
-            state._arrUntil[ServiceSanctionKind::Suspend] = until;
+            state._arrUntil[ServiceSanctionType::Suspend] = until;
             ServiceTransaction transaction;
             ServiceSanctionStore::stageWrite( transaction, accountID, state );
             SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
@@ -610,7 +610,7 @@ SW_TEST_CASE( AccountServiceTest, UpdateRequiredCarriesTheStoreURL )
     const auto            setText = [&]( string_view key, string_view text, int64 version )
     {
         RemoteConfigValue value;
-        value._type = RemoteConfigValueKind::Text;
+        value._type = RemoteConfigValueType::Text;
         value._text = string( text );
         ServiceAuditEntry audit;
         audit._instigator = "gm.0000000000000001";
@@ -715,11 +715,11 @@ SW_TEST_CASE( AccountServiceTest, SuspendedAccountCanOnlyAppeal )
     const AccountClientReply read = rig.take( client );
     SW_REQUIRE_TRUE( read._result == LoginResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), read._listSanction.size() );
-    SW_EXPECT_TRUE( read._listSanction[0]._kind == ServiceSanctionKind::Suspend );
+    SW_EXPECT_TRUE( read._listSanction[0]._type == ServiceSanctionType::Suspend );
     SW_EXPECT_EQUAL( 0, read._listSanction[0]._appealCount );
     SW_EXPECT_EQUAL( 2, read._maxAppealCount );
 
-    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionKind::Suspend, "please review" );
+    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionType::Suspend, "please review" );
     const AccountClientReply submitted = rig.take( client );
     SW_REQUIRE_TRUE( submitted._result == LoginResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), submitted._listSanction.size() );
@@ -744,20 +744,20 @@ SW_TEST_CASE( AccountServiceTest, AppealCountIsCapped )
     (void)rig.getAccount( client ).login( "alice_01", kPassword );
     SW_REQUIRE_TRUE( rig.take( client )._result == LoginResult::AccountSuspended );
 
-    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionKind::ChatMute, "not muted" );
+    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionType::ChatMute, "not muted" );
     SW_EXPECT_TRUE( rig.take( client )._result == LoginResult::NotSanctioned );
     for ( int32 index = 0; index < 2; ++index )
     {
-        (void)rig.getAccount( client ).submitAppeal( ServiceSanctionKind::Suspend, "please review" );
+        (void)rig.getAccount( client ).submitAppeal( ServiceSanctionType::Suspend, "please review" );
         SW_EXPECT_TRUE( rig.take( client )._result == LoginResult::Ok );
     }
-    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionKind::Suspend, "again" );
+    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionType::Suspend, "again" );
     SW_EXPECT_TRUE( rig.take( client )._result == LoginResult::AppealLimitReached );
 
     const int32 second = rig.addClient();
     (void)rig.getAccount( second ).login( "alice_01", kPassword );
     SW_REQUIRE_TRUE( rig.take( second )._result == LoginResult::AccountSuspended );
-    (void)rig.getAccount( second ).submitAppeal( ServiceSanctionKind::Suspend, "again" );
+    (void)rig.getAccount( second ).submitAppeal( ServiceSanctionType::Suspend, "again" );
     SW_EXPECT_TRUE( rig.take( second )._result == LoginResult::AppealLimitReached );
 }
 
@@ -773,13 +773,13 @@ SW_TEST_CASE( AccountServiceTest, AppealNeedsAVerifiedCredential )
     SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, rig.take( client )._errorCode );
     (void)rig.getAccount( client ).login( "alice_01", "wrong-password" );
     SW_EXPECT_TRUE( rig.take( client )._result == LoginResult::WrongCredentials );
-    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionKind::Suspend, "not mine" );
+    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionType::Suspend, "not mine" );
     SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, rig.take( client )._errorCode );
 
     (void)rig.getAccount( client ).login( "alice_01", kPassword );
     SW_REQUIRE_TRUE( rig.take( client )._result == LoginResult::AccountSuspended );
     AccountServiceTestUtil::suspend( rig._pRig->_database, accountID, UnixMilliseconds{} );
-    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionKind::Suspend, "late" );
+    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionType::Suspend, "late" );
     SW_EXPECT_TRUE( rig.take( client )._result == LoginResult::NotSanctioned );
 }
 

@@ -479,7 +479,7 @@ namespace sw
             if ( pThis->_customHandler.isBound() )
             {
                 NativeWindowEvent event{};
-                event.setNativeWindow( NativeSurfaceKind::Win32, hWnd );
+                event.setNativeWindow( NativeSurfaceType::Win32, hWnd );
                 event._message = windowMessage;
                 event._wParam  = wParam;
                 event._lParam  = lParam;

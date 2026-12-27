@@ -334,8 +334,8 @@ namespace sw
     bool MaterialGraphCooker::cookAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, uint32* pOutChangedCount )
     {
         // 팩의 노드 종류는 그래프보다 먼저 읽어 이 갱신 동안 올려 둔다. 틀린 선언은 오류로 남고, 그 종류를 쓰는 그래프는 모르는 종류로 진다.
-        MaterialGraphNodeLibrary      packKinds;
-        bool                          bAllRefreshed = packKinds.loadAll( contentRoot );
+        MaterialGraphNodeLibrary      packTypes;
+        bool                          bAllRefreshed = packTypes.loadAll( contentRoot );
         vector<string>                listGraphID;
         unordered_map<string, string> mapStemOwner;
         bAllRefreshed = AssetPaths::collectContentAssetIDs( contentRoot, MaterialGraphDef::kExtension, listGraphID ) && bAllRefreshed;

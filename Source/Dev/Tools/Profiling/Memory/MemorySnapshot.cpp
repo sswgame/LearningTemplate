@@ -18,62 +18,62 @@ namespace sw
         struct MemorySnapshotInternal
         {
             static constexpr MemoryColumn kArrTagColumn[] = {
-                {       "Tag",  MemoryColumnKind::Text,   MemoryColumnRole::Key},
-                {      "Live", MemoryColumnKind::Bytes, MemoryColumnRole::Value},
-                {      "Peak", MemoryColumnKind::Bytes, MemoryColumnRole::Value},
-                {    "Budget", MemoryColumnKind::Bytes, MemoryColumnRole::Value},
-                { "LiveCount", MemoryColumnKind::Count, MemoryColumnRole::Value},
-                {"TotalCount", MemoryColumnKind::Count, MemoryColumnRole::Value},
+                {       "Tag",  MemoryColumnType::Text,   MemoryColumnRole::Key},
+                {      "Live", MemoryColumnType::Bytes, MemoryColumnRole::Value},
+                {      "Peak", MemoryColumnType::Bytes, MemoryColumnRole::Value},
+                {    "Budget", MemoryColumnType::Bytes, MemoryColumnRole::Value},
+                { "LiveCount", MemoryColumnType::Count, MemoryColumnRole::Value},
+                {"TotalCount", MemoryColumnType::Count, MemoryColumnRole::Value},
             };
             static constexpr MemoryColumn kArrSiteColumn[] = {
-                {       "Tag",  MemoryColumnKind::Text,   MemoryColumnRole::Key},
-                {  "Location",  MemoryColumnKind::Text,   MemoryColumnRole::Key},
-                {      "Live", MemoryColumnKind::Bytes, MemoryColumnRole::Value},
-                { "LiveCount", MemoryColumnKind::Count, MemoryColumnRole::Value},
-                {"TotalBytes", MemoryColumnKind::Bytes, MemoryColumnRole::Value},
-                {"TotalCount", MemoryColumnKind::Count, MemoryColumnRole::Value},
+                {       "Tag",  MemoryColumnType::Text,   MemoryColumnRole::Key},
+                {  "Location",  MemoryColumnType::Text,   MemoryColumnRole::Key},
+                {      "Live", MemoryColumnType::Bytes, MemoryColumnRole::Value},
+                { "LiveCount", MemoryColumnType::Count, MemoryColumnRole::Value},
+                {"TotalBytes", MemoryColumnType::Bytes, MemoryColumnRole::Value},
+                {"TotalCount", MemoryColumnType::Count, MemoryColumnRole::Value},
             };
             static constexpr MemoryColumn kArrAssetColumn[] = {
-                {      "Kind",  MemoryColumnKind::Text,   MemoryColumnRole::Key},
-                {      "Path",  MemoryColumnKind::Text,   MemoryColumnRole::Key},
-                {     "Total", MemoryColumnKind::Bytes, MemoryColumnRole::Value},
-                {       "CPU", MemoryColumnKind::Bytes, MemoryColumnRole::Value},
-                {       "GPU", MemoryColumnKind::Bytes, MemoryColumnRole::Value},
-                {"References", MemoryColumnKind::Count, MemoryColumnRole::Value},
+                {      "Kind",  MemoryColumnType::Text,   MemoryColumnRole::Key},
+                {      "Path",  MemoryColumnType::Text,   MemoryColumnRole::Key},
+                {     "Total", MemoryColumnType::Bytes, MemoryColumnRole::Value},
+                {       "CPU", MemoryColumnType::Bytes, MemoryColumnRole::Value},
+                {       "GPU", MemoryColumnType::Bytes, MemoryColumnRole::Value},
+                {"References", MemoryColumnType::Count, MemoryColumnRole::Value},
             };
             static constexpr MemoryColumn kArrGPUColumn[] = {
-                {"Resource",  MemoryColumnKind::Text,   MemoryColumnRole::Key},
-                {    "Name",  MemoryColumnKind::Text, MemoryColumnRole::Value},
-                {    "Kind",  MemoryColumnKind::Text, MemoryColumnRole::Value},
-                {  "Format",  MemoryColumnKind::Text, MemoryColumnRole::Value},
-                {   "Width", MemoryColumnKind::Count, MemoryColumnRole::Value},
-                {  "Height", MemoryColumnKind::Count, MemoryColumnRole::Value},
-                {  "Layers", MemoryColumnKind::Count, MemoryColumnRole::Value},
-                {    "Mips", MemoryColumnKind::Count, MemoryColumnRole::Value},
-                {   "Bytes", MemoryColumnKind::Bytes, MemoryColumnRole::Value},
+                {"Resource",  MemoryColumnType::Text,   MemoryColumnRole::Key},
+                {    "Name",  MemoryColumnType::Text, MemoryColumnRole::Value},
+                {    "Kind",  MemoryColumnType::Text, MemoryColumnRole::Value},
+                {  "Format",  MemoryColumnType::Text, MemoryColumnRole::Value},
+                {   "Width", MemoryColumnType::Count, MemoryColumnRole::Value},
+                {  "Height", MemoryColumnType::Count, MemoryColumnRole::Value},
+                {  "Layers", MemoryColumnType::Count, MemoryColumnRole::Value},
+                {    "Mips", MemoryColumnType::Count, MemoryColumnRole::Value},
+                {   "Bytes", MemoryColumnType::Bytes, MemoryColumnRole::Value},
             };
             static constexpr MemoryColumn kArrTypeColumn[] = {
-                {"Category",  MemoryColumnKind::Text,   MemoryColumnRole::Key},
-                {    "Type",  MemoryColumnKind::Text,   MemoryColumnRole::Key},
-                {   "Count", MemoryColumnKind::Count, MemoryColumnRole::Value},
-                {   "Bytes", MemoryColumnKind::Bytes, MemoryColumnRole::Value},
+                {"Category",  MemoryColumnType::Text,   MemoryColumnRole::Key},
+                {    "Type",  MemoryColumnType::Text,   MemoryColumnRole::Key},
+                {   "Count", MemoryColumnType::Count, MemoryColumnRole::Value},
+                {   "Bytes", MemoryColumnType::Bytes, MemoryColumnRole::Value},
             };
             static constexpr MemoryColumn kArrCacheColumn[] = {
-                { "Cache",  MemoryColumnKind::Text,   MemoryColumnRole::Key},
-                { "Items", MemoryColumnKind::Count, MemoryColumnRole::Value},
-                {  "Hits", MemoryColumnKind::Count, MemoryColumnRole::Value},
-                {"Misses", MemoryColumnKind::Count, MemoryColumnRole::Value},
-                {"Clears", MemoryColumnKind::Count, MemoryColumnRole::Value},
+                { "Cache",  MemoryColumnType::Text,   MemoryColumnRole::Key},
+                { "Items", MemoryColumnType::Count, MemoryColumnRole::Value},
+                {  "Hits", MemoryColumnType::Count, MemoryColumnRole::Value},
+                {"Misses", MemoryColumnType::Count, MemoryColumnRole::Value},
+                {"Clears", MemoryColumnType::Count, MemoryColumnRole::Value},
             };
 
             /** @brief 시트 종류마다의 서술입니다. */
-            static constexpr EnumArray<MemorySheetKind, MemorySheetSchema> kArrSchema = EnumArray<MemorySheetKind, MemorySheetSchema>::makeKeyed( {
-                {           MemorySheetKind::Tags,       { "Tags", kArrTagColumn, static_cast<uint32>( SW_COUNT_OF( kArrTagColumn ) ), 1, kMemoryNoColumn }},
-                {MemorySheetKind::AllocationSites,        { "AllocationSites", kArrSiteColumn, static_cast<uint32>( SW_COUNT_OF( kArrSiteColumn ) ), 2, 0 }},
-                {         MemorySheetKind::Assets,               { "Assets", kArrAssetColumn, static_cast<uint32>( SW_COUNT_OF( kArrAssetColumn ) ), 2, 0 }},
-                {   MemorySheetKind::GPUResources,             { "GPUResources", kArrGPUColumn, static_cast<uint32>( SW_COUNT_OF( kArrGPUColumn ) ), 8, 2 }},
-                {          MemorySheetKind::Types,                  { "Types", kArrTypeColumn, static_cast<uint32>( SW_COUNT_OF( kArrTypeColumn ) ), 3, 0 }},
-                {         MemorySheetKind::Caches, { "Caches", kArrCacheColumn, static_cast<uint32>( SW_COUNT_OF( kArrCacheColumn ) ), 1, kMemoryNoColumn }},
+            static constexpr EnumArray<MemorySheetType, MemorySheetSchema> kArrSchema = EnumArray<MemorySheetType, MemorySheetSchema>::makeKeyed( {
+                {           MemorySheetType::Tags,       { "Tags", kArrTagColumn, static_cast<uint32>( SW_COUNT_OF( kArrTagColumn ) ), 1, kMemoryNoColumn }},
+                {MemorySheetType::AllocationSites,        { "AllocationSites", kArrSiteColumn, static_cast<uint32>( SW_COUNT_OF( kArrSiteColumn ) ), 2, 0 }},
+                {         MemorySheetType::Assets,               { "Assets", kArrAssetColumn, static_cast<uint32>( SW_COUNT_OF( kArrAssetColumn ) ), 2, 0 }},
+                {   MemorySheetType::GPUResources,             { "GPUResources", kArrGPUColumn, static_cast<uint32>( SW_COUNT_OF( kArrGPUColumn ) ), 8, 2 }},
+                {          MemorySheetType::Types,                  { "Types", kArrTypeColumn, static_cast<uint32>( SW_COUNT_OF( kArrTypeColumn ) ), 3, 0 }},
+                {         MemorySheetType::Caches, { "Caches", kArrCacheColumn, static_cast<uint32>( SW_COUNT_OF( kArrCacheColumn ) ), 1, kMemoryNoColumn }},
             } );
 
             /** @brief 전송 글의 첫 줄입니다(판이 바뀌면 숫자를 올린다). */
@@ -159,15 +159,15 @@ namespace sw
         };
     } // namespace
 
-    const MemorySheetSchema& MemorySheetSchema::find( MemorySheetKind kind )
+    const MemorySheetSchema& MemorySheetSchema::find( MemorySheetType type )
     {
-        return MemorySnapshotInternal::kArrSchema[kind];
+        return MemorySnapshotInternal::kArrSchema[type];
     }
 
-    bool MemorySheetSchema::findKind( string_view name, MemorySheetKind& outKind )
+    bool MemorySheetSchema::findType( string_view name, MemorySheetType& outType )
     {
-        return EnumTableUtil::tryGetEnumIf( [name]( MemorySheetKind kind )
-        { return name == MemorySnapshotInternal::kArrSchema[kind]._pName; }, outKind );
+        return EnumTableUtil::tryGetEnumIf( [name]( MemorySheetType type )
+        { return name == MemorySnapshotInternal::kArrSchema[type]._pName; }, outType );
     }
 
     string MemorySnapshot::writeText() const
@@ -180,9 +180,9 @@ namespace sw
         text.append( "\ngpu\t" );
         MemorySnapshotInternal::appendEscaped( text, _gpuDescription );
         text.appendFormat( "\ncpu\t%#\ngpubytes\t%#\n", _cpuLiveBytes, _gpuLiveBytes );
-        for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetKind>; ++sheetIndex )
+        for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetType>; ++sheetIndex )
         {
-            const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[static_cast<MemorySheetKind>( sheetIndex )];
+            const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[static_cast<MemorySheetType>( sheetIndex )];
             const MemorySheet&       sheet  = _arrSheet[sheetIndex];
             text.appendFormat( "sheet\t%#\t%#\n", schema._pName, static_cast<uint64>( sheet._listRow.size() ) );
             for ( const MemoryRow& row : sheet._listRow )
@@ -192,7 +192,7 @@ namespace sw
                     if ( column > 0 )
                         text.append( '\t' );
                     const MemoryCell* pCell = column < row._listCell.size() ? &row._listCell[column] : nullptr;
-                    if ( schema._pColumn[column]._kind == MemoryColumnKind::Text )
+                    if ( schema._pColumn[column]._type == MemoryColumnType::Text )
                         MemorySnapshotInternal::appendEscaped( text, pCell != nullptr ? string_view{ pCell->_text } : string_view{} );
                     else
                         text.appendFormat( "%#", pCell != nullptr ? pCell->_value : 0ull );
@@ -222,9 +222,9 @@ namespace sw
             return false;
 
         vector<string_view> listField;
-        for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetKind>; ++sheetIndex )
+        for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetType>; ++sheetIndex )
         {
-            const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[static_cast<MemorySheetKind>( sheetIndex )];
+            const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[static_cast<MemorySheetType>( sheetIndex )];
             if ( StringUtil::takeLine( text, offset, line ) == false )
                 return false;
             listField = StringUtil::split( line, "\t" );
@@ -248,7 +248,7 @@ namespace sw
                 for ( uint32 column = 0; column < schema._columnCount; ++column )
                 {
                     MemoryCell& cell   = row._listCell[column];
-                    const bool  bValid = schema._pColumn[column]._kind == MemoryColumnKind::Text ? MemorySnapshotInternal::readEscaped( listField[column], cell._text )
+                    const bool  bValid = schema._pColumn[column]._type == MemoryColumnType::Text ? MemorySnapshotInternal::readEscaped( listField[column], cell._text )
                                                                                                  : StringUtil::parseUint64( listField[column], cell._value );
                     if ( bValid == false )
                         return false;
@@ -275,16 +275,16 @@ namespace sw
         return string{ arrFileName };
     }
 
-    MemorySheetDiff MemorySheetDiff::compare( const MemorySnapshot& before, const MemorySnapshot& after, MemorySheetKind kind )
+    MemorySheetDiff MemorySheetDiff::compare( const MemorySnapshot& before, const MemorySnapshot& after, MemorySheetType type )
     {
-        const MemorySheetSchema&                                  schema = MemorySheetSchema::find( kind );
+        const MemorySheetSchema&                                  schema = MemorySheetSchema::find( type );
         unordered_map<string, MemorySnapshotInternal::KeyedValue> mapBefore;
         unordered_map<string, MemorySnapshotInternal::KeyedValue> mapAfter;
-        MemorySnapshotInternal::accumulate( schema, before.getSheet( kind ), mapBefore );
-        MemorySnapshotInternal::accumulate( schema, after.getSheet( kind ), mapAfter );
+        MemorySnapshotInternal::accumulate( schema, before.getSheet( type ), mapBefore );
+        MemorySnapshotInternal::accumulate( schema, after.getSheet( type ), mapAfter );
 
         MemorySheetDiff diff{};
-        diff._kind = kind;
+        diff._type = type;
         diff._listRow.reserve( mapBefore.size() + mapAfter.size() );
         const auto addRow = [&diff]( const vector<string>& listKeyText, uint64 beforeValue, uint64 afterValue, MemoryDiffStatus status )
         {

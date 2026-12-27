@@ -5,7 +5,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -24,7 +24,7 @@ namespace sw
         };
     } // namespace
 
-    bool GroundSurfaceComponent::sampleUnder( GameObject& object, float32 probeLength, const SurfaceKindCatalog& table, SurfaceSample& outSample )
+    bool GroundSurfaceComponent::sampleUnder( GameObject& object, float32 probeLength, const SurfaceTypeCatalog& table, SurfaceSample& outSample )
     {
         GameObjectManager*    pManager = object.getMutableManager();
         const SceneComponent* pScene   = object.getPrimarySceneComponent();
@@ -38,8 +38,8 @@ namespace sw
     GroundSurfaceComponent::GroundSurfaceComponent( GameObject& owner )
         : Component{ owner }
         , _lastSample{}
-        , _surfaceKinds{}
-        , _groundKind{}
+        , _surfaceTypes{}
+        , _groundType{}
         , _bSampledThisFrame{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -63,15 +63,15 @@ namespace sw
     void GroundSurfaceComponent::sampleGround()
     {
         GameObject& owner = getOwner();
-        if ( _surfaceKinds == nullptr )
-            _surfaceKinds = SurfaceKindCatalog::findDefault(); // 읽지 못한 까닭은 findDefault 가 남겼다 — 다음 프레임에 다시 받는다
+        if ( _surfaceTypes == nullptr )
+            _surfaceTypes = SurfaceTypeCatalog::findDefault(); // 읽지 못한 까닭은 findDefault 가 남겼다 — 다음 프레임에 다시 받는다
         _lastSample = SurfaceSample{};
-        _groundKind = hashed_string{};
-        if ( _surfaceKinds == nullptr || sampleUnder( owner, _probeLength, *_surfaceKinds, _lastSample ) == false )
+        _groundType = hashed_string{};
+        if ( _surfaceTypes == nullptr || sampleUnder( owner, _probeLength, *_surfaceTypes, _lastSample ) == false )
             return;
-        _groundKind                               = _lastSample._pKind->_name;
+        _groundType                               = _lastSample._pType->_name;
         CharacterControllerComponent* pController = owner.getComponent<CharacterControllerComponent>();
         if ( pController != nullptr )
-            pController->applyMoveScale( _lastSample._pKind->_moveScale );
+            pController->applyMoveScale( _lastSample._pType->_moveScale );
     }
 } // namespace sw

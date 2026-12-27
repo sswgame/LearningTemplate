@@ -77,7 +77,7 @@ namespace
         <Health maxHealth="900" poiseMax="60" poiseBreakDuration="2"/>
         <Strike counterWindow="0.6"><Part name="horn" zone="High" breakHealth="40"/></Strike>
         <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="10" counterable="true"/>
-        <Gimmick id="shelter" kind="Position" healthBelow="0.5" duration="8" radius="1.8"/>
+        <Gimmick id="shelter" type="Position" healthBelow="0.5" duration="8" radius="1.8"/>
     </Gate>)";
 } // namespace
 
@@ -123,8 +123,8 @@ SW_TEST_CASE( BossRaidEncounterTest, BuildKeepsPointAndGemBudgets )
 
     raid._build.cycleGem( raid._catalog, 0 );
     raid._build.cycleGem( raid._catalog, 1 );
-    SW_EXPECT_TRUE( raid._build.getGem( 0 ) == BossRaidGemKind::Damage );
-    SW_EXPECT_TRUE( raid._build.getGem( 1 ) == BossRaidGemKind::None );
+    SW_EXPECT_TRUE( raid._build.getGem( 0 ) == BossRaidGemType::Damage );
+    SW_EXPECT_TRUE( raid._build.getGem( 1 ) == BossRaidGemType::None );
 }
 
 SW_TEST_CASE( BossRaidEncounterTest, AutoPlayClearsTheGateTheSameWayTwice )
@@ -167,7 +167,7 @@ SW_TEST_CASE( BossRaidEncounterTest, StandingStillFailsTheGimmickAndWipes )
         <Health maxHealth="200"/>
         <Strike/>
         <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="0"/>
-        <Gimmick id="shelter" kind="Position" healthBelow="0.99" duration="8" radius="1.5"/>
+        <Gimmick id="shelter" type="Position" healthBelow="0.99" duration="8" radius="1.5"/>
     </Gate>)";
     Raid raid;
     SW_REQUIRE_TRUE( raid.open( kGimmickGate ) );
@@ -185,7 +185,7 @@ SW_TEST_CASE( BossRaidEncounterTest, ColorGimmickPassesOnOwnColorAndWipesElsewhe
         <Health maxHealth="200"/>
         <Strike/>
         <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="0"/>
-        <Gimmick id="hues" kind="Color" healthBelow="0.99" duration="9" radius="1.8"/>
+        <Gimmick id="hues" type="Color" healthBelow="0.99" duration="9" radius="1.8"/>
     </Gate>)";
     Raid moving;
     SW_REQUIRE_TRUE( moving.open( kColorGate ) );

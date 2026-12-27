@@ -18,7 +18,7 @@
 namespace sw::editor
 {
     /** @brief 값 행이 그리는 모양입니다. 그리기 확장(`IPropertyDrawer`)이 걸린 타입은 확장이 먼저 그리고, 확장이 맡지 않으면 이 종류대로 그립니다. */
-    enum class PropertyRowKind : uint8
+    enum class PropertyRowType : uint8
     {
         Category,      ///< 카테고리 머리(접고 펴는 머리 하나 — 아래 행은 그 표에 든다)
         Skipped,       ///< 화면 밖이라 값을 채우지 않은 행 — 높이(`_height`)만 차지한다
@@ -81,7 +81,7 @@ namespace sw::editor
         uint32                   _ordinal{ 0 };           ///< 자식 행의 자리(시퀀스 원소 번호 · 맵 항목 순번)
         uint32                   _elementCount{ 0 };      ///< 컨테이너의 원소 수
         uint16                   _depth{ 0 };             ///< 0 은 표의 한 줄, 1 이상은 부모 칸 안의 자식
-        PropertyRowKind          _kind{ PropertyRowKind::Builtin };
+        PropertyRowType          _type{ PropertyRowType::Builtin };
         PropertyRowChild         _child{ PropertyRowChild::None };
         PropertyGridValueWidget  _widget{ PropertyGridValueWidget::None }; ///< `Builtin` 의 위젯 종류
         PropertyGridHandleState  _handleState{};                           ///< 타입 핸들 선택기의 지금 값 상태

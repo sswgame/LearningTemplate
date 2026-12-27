@@ -1,8 +1,8 @@
 /**
  * @file CharacterEditorPackData.h
  * @brief 캐릭터 편집 창이 여는 게임 데이터(소켓 · 스켈레톤 · 아이템 · 외형 폴더)의 경로 표입니다. 게임 팩의 `*.charactereditor.xml` 이 기준입니다.
- * @details 프레임워크의 에디터 확장은 게임 이름을 모른다. 활성 게임의 팩 루트(`editor::getSubsystem<const GameConfig>()._packRoot.get()`)와 데이터 종류 `kDataKind` 로
- *          파일을 찾고(`GamePackDataUtil::tryMakeKindPath`), 파일이 없는 게임은 창이 "캐릭터 편집 데이터 없음" 을 보인다(다른 게임의 경로로 대체하지 않는다).
+ * @details 프레임워크의 에디터 확장은 게임 이름을 모른다. 활성 게임의 팩 루트(`editor::getSubsystem<const GameConfig>()._packRoot.get()`)와 데이터 종류 `kDataType` 로
+ *          파일을 찾고(`GamePackDataUtil::tryMakeTypePath`), 파일이 없는 게임은 창이 "캐릭터 편집 데이터 없음" 을 보인다(다른 게임의 경로로 대체하지 않는다).
  *          일곱 칸은 모두 필수다 — 하나라도 빠지면 읽기가 실패한다.
  */
 #pragma once
@@ -39,7 +39,7 @@ namespace sw::editor
         REFLECT_BODY();
 
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로가 이것을 쓴다). */
-        static constexpr const utf8* kDataKind = "charactereditor";
+        static constexpr const utf8* kDataType = "charactereditor";
 
         PROPERTY( Name = "sockets", Required )
         AssetRef<SocketSet> _socketPath; ///< 소켓 파일(`*.sockets.xml`)

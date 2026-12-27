@@ -72,7 +72,7 @@ namespace sw
         using AcceptAttributeFunction = bool ( * )( const utf8* pName );
         /**
          * @brief @p name 이 어느 형식의 칸도 아니지만 모든 원소 · 객체가 적을 수 있는 공용 머리 이름이면 true 입니다. 칸 읽기(`readProperties` · `JSONFields`)가 모르는 이름으로 보지 않는다.
-         * @details 판(`formatVersion`, AssetXMLFormat), 부모(`_base`, DataInheritance), 항목 열쇠(`id`), 판별(`kind`, 설정 항목의 형식 고르기)은
+         * @details 판(`formatVersion`, AssetXMLFormat), 부모(`_base`, DataInheritance), 항목 열쇠(`id`), 판별(`type`, 설정 항목의 형식 고르기)은
          *          형식을 고르거나 펼치는 쪽이 칸 읽기 앞에서 읽는다. 형식마다 칸을 더하면 같은 이름을 형식 수만큼 적게 된다. 칸이 같은 이름이면 칸이 먼저다.
          */
         [[nodiscard]] static bool isCommonHeaderName( string_view name );

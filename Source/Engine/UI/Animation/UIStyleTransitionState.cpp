@@ -60,12 +60,12 @@ namespace sw
                 const vector<string_view> listToken  = StringUtil::split( item, " \t", StringUtil::kSplitDropEmpty );
                 const uint32              tokenCount = static_cast<uint32>( listToken.size() );
                 if ( tokenCount > 4 )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has more than four words", item } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "a transition item has more than four words", item } );
                 if ( tokenCount < 2 )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item must be 'field seconds [curve] [delay]'", item } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "a transition item must be 'field seconds [curve] [delay]'", item } );
                 UIStyleTransition::Entry entry{};
                 if ( parseSeconds( listToken[1], entry._duration ) == false || entry._duration < Duration::zero() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has an unreadable duration", item } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "a transition item has an unreadable duration", item } );
                 // 길이 다음 단어: 숫자면 지연(곡선 없음), 아니면 곡선이다. 곡선 다음 숫자는 지연이다.
                 uint32   nextToken = 2;
                 Duration delay{};
@@ -78,26 +78,26 @@ namespace sw
                 {
                     const optional<BlendCurve> curve = tryParseEnum<BlendCurve>( listToken[nextToken] );
                     if ( curve.has_value() == false )
-                        return unexpected( Error{ ErrorKind::NotFound, "a transition item has an unknown curve", item } );
+                        return unexpected( Error{ ErrorType::NotFound, "a transition item has an unknown curve", item } );
                     entry._curve = *curve;
                     ++nextToken;
                     if ( nextToken < tokenCount )
                     {
                         if ( parseSeconds( listToken[nextToken], delay ) == false )
-                            return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has an unreadable delay", item } );
+                            return unexpected( Error{ ErrorType::InvalidArgument, "a transition item has an unreadable delay", item } );
                         entry._delay = delay;
                         ++nextToken;
                     }
                 }
                 if ( nextToken < tokenCount || entry._delay < Duration::zero() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item must be 'field seconds [curve] [delay]' with a delay of zero or more", item } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "a transition item must be 'field seconds [curve] [delay]' with a delay of zero or more", item } );
                 const bool bAll = StringUtil::equals( listToken[0], string_view( kAllName ) );
                 if ( bAll == false )
                 {
                     if ( UIStyleFieldTable::tryGetField( listToken[0], entry._field ) == false )
-                        return unexpected( Error{ ErrorKind::NotFound, "a transition names an unknown style property", listToken[0] } );
+                        return unexpected( Error{ ErrorType::NotFound, "a transition names an unknown style property", listToken[0] } );
                     if ( UIStyleTransition::isInterpolable( entry._field ) == false )
-                        return unexpected( Error{ ErrorKind::Unsupported, "the style property cannot transition (not a number, size or color)", listToken[0] } );
+                        return unexpected( Error{ ErrorType::Unsupported, "the style property cannot transition (not a number, size or color)", listToken[0] } );
                 }
                 for ( const UIStyleField field : EnumRange<UIStyleField>{} )
                 {
@@ -149,7 +149,7 @@ namespace sw
         for ( const string_view item : listItem )
         {
             if ( item.empty() )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a transition has an empty item", text } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "a transition has an empty item", text } );
             expected<void> parsed = UIStyleTransitionStateInternal::parseEntry( item, outTransition );
             if ( parsed.has_value() == false )
                 return parsed;

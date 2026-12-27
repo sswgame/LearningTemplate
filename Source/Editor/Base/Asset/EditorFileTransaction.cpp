@@ -15,7 +15,7 @@
 #include "Editor/Base/Asset/EditorAssetWriteKey.h"
 #include "Editor/Base/Asset/EditorContentScan.h"
 
-#include "Engine/Base/PathRemovalKind.h"
+#include "Engine/Base/PathRemovalType.h"
 
 namespace sw::editor
 {
@@ -31,18 +31,18 @@ namespace sw::editor
             static constexpr size_t      kPartCount            = 4; ///< 줄의 칸 수(종류 · 경로 · 대상 · 백업)
             static constexpr utf8        kFieldSeparator       = '\t';
 
-            /** @brief 단계 종류의 저널 글자입니다. `StepKind` 의 차례(Move · Overwrite · Remove · Fill)로 한 글자씩. */
+            /** @brief 단계 종류의 저널 글자입니다. `StepType` 의 차례(Move · Overwrite · Remove · Fill)로 한 글자씩. */
             static constexpr string_view kStepCodes = "MWDF";
-            static_assert( static_cast<size_t>( EditorFileTransaction::StepKind::Fill ) + 1 == kStepCodes.size(), "StepKind 마다 저널 글자 하나" );
+            static_assert( static_cast<size_t>( EditorFileTransaction::StepType::Fill ) + 1 == kStepCodes.size(), "StepType 마다 저널 글자 하나" );
 
-            static utf8 toCode( EditorFileTransaction::StepKind kind ) { return kStepCodes[static_cast<size_t>( kind )]; }
+            static utf8 toCode( EditorFileTransaction::StepType type ) { return kStepCodes[static_cast<size_t>( type )]; }
 
-            static bool fromCode( utf8 code, EditorFileTransaction::StepKind& outKind )
+            static bool fromCode( utf8 code, EditorFileTransaction::StepType& outType )
             {
                 const size_t index = kStepCodes.find( code );
                 if ( index == string_view::npos )
                     return false;
-                outKind = static_cast<EditorFileTransaction::StepKind>( index );
+                outType = static_cast<EditorFileTransaction::StepType>( index );
                 return true;
             }
 
@@ -73,9 +73,9 @@ namespace sw::editor
             /** @brief 단계 하나를 되돌립니다. 디스크 상태만 보고 판정한다 — 단계가 반쯤 됐거나 안 됐어도, 이미 되돌렸어도 맞다. */
             [[nodiscard]] static bool undoStep( const EditorFileTransaction::Step& step )
             {
-                switch ( step._kind )
+                switch ( step._type )
                 {
-                    case EditorFileTransaction::StepKind::Move:
+                    case EditorFileTransaction::StepType::Move:
                     {
                         const bool bSource = FileUtil::exists( step._path );
                         const bool bTarget = FileUtil::exists( step._target );
@@ -85,22 +85,22 @@ namespace sw::editor
                             return relocate( step._target, step._path );
                         return true;
                     }
-                    case EditorFileTransaction::StepKind::Overwrite:
+                    case EditorFileTransaction::StepType::Overwrite:
                     {
                         if ( step._backup.empty() )
                             return FileUtil::removeFile( step._path ).has_value(); // 없던 파일을 만들었다
                         return restoreBackup( step._backup, step._path );
                     }
-                    case EditorFileTransaction::StepKind::Remove:
+                    case EditorFileTransaction::StepType::Remove:
                     {
                         return restoreBackup( step._backup, step._path );
                     }
-                    case EditorFileTransaction::StepKind::Fill:
+                    case EditorFileTransaction::StepType::Fill:
                     {
                         // 임포트 한 번이 만든 파일이 여럿일 수 있어 한꺼번에 병렬로 지운다
                         const vector<AbsolutePath> listCreated = collectFilled( step );
                         vector<uint8>              listRemoved;
-                        return engine::PathRemovalUtil::removePaths( listCreated, engine::PathRemovalKind::File, listRemoved ) == listCreated.size();
+                        return engine::PathRemovalUtil::removePaths( listCreated, engine::PathRemovalType::File, listRemoved ) == listCreated.size();
                     }
                 }
                 return false;
@@ -146,9 +146,9 @@ namespace sw::editor
                     addFolder( step._path );
                     addFolder( step._target );
                     addFolder( step._backup );
-                    if ( step._kind == EditorFileTransaction::StepKind::Overwrite )
+                    if ( step._type == EditorFileTransaction::StepType::Overwrite )
                         bFlushed = FileUtil::flushToStorage( step._path ).has_value() && bFlushed;
-                    if ( step._kind != EditorFileTransaction::StepKind::Fill )
+                    if ( step._type != EditorFileTransaction::StepType::Fill )
                         continue;
                     for ( const AbsolutePath& created : collectFilled( step ) )
                     {
@@ -191,7 +191,7 @@ namespace sw::editor
             static string makeLine( const EditorFileTransaction::Step& step )
             {
                 string line;
-                line.append( 1, toCode( step._kind ) );
+                line.append( 1, toCode( step._type ) );
                 line.append( 1, kFieldSeparator );
                 line.append( step._path.str() );
                 line.append( 1, kFieldSeparator );
@@ -238,8 +238,8 @@ namespace sw::editor
                 {
                     const vector<string_view>   listPart = StringUtil::split( line, string_view( &kFieldSeparator, 1 ) );
                     EditorFileTransaction::Step step;
-                    const bool                  bRead = listPart.size() >= kPartCount && listPart[0].size() == 1 && fromCode( listPart[0][0], step._kind ) &&
-                                                        ( listPart.size() == kPartCount || step._kind == EditorFileTransaction::StepKind::Fill ) && parsePathField( listPart[1], step._path ) &&
+                    const bool                  bRead = listPart.size() >= kPartCount && listPart[0].size() == 1 && fromCode( listPart[0][0], step._type ) &&
+                                                        ( listPart.size() == kPartCount || step._type == EditorFileTransaction::StepType::Fill ) && parsePathField( listPart[1], step._path ) &&
                                                         parsePathField( listPart[2], step._target ) && parsePathField( listPart[3], step._backup ) && step._path.empty() == false;
                     if ( bRead == false )
                         return false;
@@ -367,7 +367,7 @@ namespace sw::editor
         {
             for ( ;; )
             {
-                _backupFolder = FileUtil::reserveUniquePath( _journalRoot.join( Internal::kBackupFolderBaseName ), {}, FileEntryKind::Folder, Internal::kMaxUniqueName, "_" );
+                _backupFolder = FileUtil::reserveUniquePath( _journalRoot.join( Internal::kBackupFolderBaseName ), {}, FileEntryType::Folder, Internal::kMaxUniqueName, "_" );
                 if ( _backupFolder.empty() || FileUtil::exists( _backupFolder.appendSuffix( Internal::kExtension ) ) == false )
                     break;
                 // 백업 폴더 없이 남은 같은 이름의 저널에는 덧붙여 섞지 않는다. 그 저널 몫으로 두고 다음 번호를 잡는다.
@@ -428,7 +428,7 @@ namespace sw::editor
         if ( FileUtil::exists( to ) )
             return false; // 되돌리기가 대상을 지우므로 있던 파일 위로는 옮기지 않는다
         Step step;
-        step._kind   = StepKind::Move;
+        step._type   = StepType::Move;
         step._path   = from;
         step._target = to;
         if ( record( std::move( step ) ) == false || FileUtil::ensureParentFolderExists( to ).has_value() == false )
@@ -443,7 +443,7 @@ namespace sw::editor
         if ( ContainerUtil::contains( _uniqueTouched, touched.view() ) )
             return true; // 이 트랜잭션이 이미 백업했다 — 다시 백업하면 원본이 아니라 바꾼 글이 백업된다
         Step step;
-        step._kind = StepKind::Overwrite;
+        step._type = StepType::Overwrite;
         step._path = path;
         if ( FileUtil::isRegularFile( path ) )
             step._backup = makeBackupPath();
@@ -485,7 +485,7 @@ namespace sw::editor
         if ( FileUtil::exists( path ) == false )
             return true;
         Step step;
-        step._kind   = StepKind::Remove;
+        step._type   = StepType::Remove;
         step._path   = path;
         step._backup = makeBackupPath();
         if ( record( std::move( step ) ) == false || FileUtil::ensureFolderExists( _backupFolder ).has_value() == false )
@@ -497,7 +497,7 @@ namespace sw::editor
     bool EditorFileTransaction::recordFill( const AbsolutePath& folder, vector<string> listKeep )
     {
         Step step;
-        step._kind     = StepKind::Fill;
+        step._type     = StepType::Fill;
         step._path     = folder;
         step._listKeep = std::move( listKeep );
         return record( std::move( step ) );

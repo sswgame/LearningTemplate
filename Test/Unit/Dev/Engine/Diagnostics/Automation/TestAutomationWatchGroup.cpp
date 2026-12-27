@@ -105,10 +105,10 @@ SW_TEST_CASE( AutomationWatchGroupTest, NonFiniteNumberIsNoValue )
 SW_TEST_CASE( AutomationWatchGroupTest, EnumValueIsEnumeratorName )
 {
     AutomationWatchValue value;
-    value.setEnum( CompressionCodecKind::Zlib );
+    value.setEnum( CompressionCodecType::Zlib );
     SW_EXPECT_TRUE( value._bText );
     SW_EXPECT_EQUAL( string( "Zlib" ), value._text );
-    value.setEnum( static_cast<CompressionCodecKind>( 7 ) );
+    value.setEnum( static_cast<CompressionCodecType>( 7 ) );
     SW_EXPECT_TRUE( value._bText );
     SW_EXPECT_TRUE( value._text.find( "no ENUM() name" ) != string::npos );
 }

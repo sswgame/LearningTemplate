@@ -48,7 +48,7 @@ namespace sw::editor
         struct AnimationGraphPanelInternal
         {
             /** @brief 노드 더하기 메뉴에서 클립 상태의 번호입니다. 포즈 노드 종류는 이 뒤에 등록 순서로 붙는다. */
-            static constexpr uint32 kClipStateKindID = 0;
+            static constexpr uint32 kClipStateTypeID = 0;
             /** @brief 몽타주 섹션 시작 칸의 끌기 속도(초 / 픽셀)와 상한(초)입니다. */
             static constexpr float32 kSectionStartDragSpeed = 0.01f;
             static constexpr float32 kSectionStartMax       = 600.0f;
@@ -181,39 +181,39 @@ namespace sw::editor
         if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
         {
             // 상태 종류마다 단추 하나씩이던 줄을 메뉴 하나로(언리얼 AnimBP 상태 기계 · 유니티 Animator 의 "상태 만들기" 메뉴).
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAddNode" ), "AddNode" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAddNode" ), "AddNode" ) } ) )
                 EditorInputGUI::openPopup( "##animationAddNode" );
             EditorAutomationTags::record( "animationGraph.addMenu" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphAddNodeTip" ) );
             if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##animationAddNode" ) )
             {
-                // 클립 상태 뒤에 등록된 포즈 노드 종류 — 캔버스의 더하기 메뉴와 같은 목록(`collectAddKinds`)이다.
-                vector<EditorGraphNodeKind> listKind;
-                collectAddKinds( listKind );
-                for ( const EditorGraphNodeKind& kind : listKind )
+                // 클립 상태 뒤에 등록된 포즈 노드 종류 — 캔버스의 더하기 메뉴와 같은 목록(`collectAddTypes`)이다.
+                vector<EditorGraphNodeType> listType;
+                collectAddTypes( listType );
+                for ( const EditorGraphNodeType& type : listType )
                 {
-                    const bool bClipState = kind._kindID == AnimationGraphPanelInternal::kClipStateKindID;
-                    if ( kind._kindID == AnimationGraphPanelInternal::kClipStateKindID + 1 )
+                    const bool bClipState = type._typeID == AnimationGraphPanelInternal::kClipStateTypeID;
+                    if ( type._typeID == AnimationGraphPanelInternal::kClipStateTypeID + 1 )
                         ImGui::SeparatorText( SW_LOCKEY( "EditorAnimationGraph", "AddPoseNodeSection" ) );
-                    if ( EditorWidgets::drawMenuItem( { kind._pName } ) && addNodeOfKind( kind._kindID ) != 0 )
+                    if ( EditorWidgets::drawMenuItem( { type._pName } ) && addNodeOfType( type._typeID ) != 0 )
                         AnimationGraphEditModel::commitNodeAdded( getDocumentEditRecorder() );
-                    EditorAutomationTags::recordFormat( "animationGraph.add.%#", kind._pName );
+                    EditorAutomationTags::recordFormat( "animationGraph.add.%#", type._pName );
                     EditorWidgets::drawTooltip( bClipState ? SW_LOCKEY( "EditorAnimationGraph", "AddStateTip" ) : SW_LOCKEY( "EditorAnimationGraph", "AddPoseNodeTip" ) );
                 }
             }
             // 고른 노드 둘(고른 순서)을 잇는다 — 캔버스에서 노드를 누르고 Ctrl 로 둘째를 고른다.
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "LinkSelected" ), SW_LOCKEY( "EditorAnimationGraph", "LinkSelectedTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "LinkSelected" ), SW_LOCKEY( "EditorAnimationGraph", "LinkSelectedTip" ) ) ) )
                 linkSelectedNodes();
             EditorAutomationTags::record( "animationGraph.linkSelected" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Load" ), SW_LOCKEY( "EditorAnimationGraph", "LoadTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Load" ), SW_LOCKEY( "EditorAnimationGraph", "LoadTip" ) ) ) )
                 reloadDocument();
             EditorAutomationTags::record( "animationGraph.load" );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "animationGraph", SW_LOCKEY( "EditorAnimationGraph", "SaveTip" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EditorAnimationGraph", "PlayTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EditorAnimationGraph", "PlayTip" ) ) ) )
                 _preview.play( _graph, getLoadedAssetPath() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "Advance" ), SW_LOCKEY( "EditorAnimationGraph", "AdvanceTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Advance" ), SW_LOCKEY( "EditorAnimationGraph", "AdvanceTip" ) ) ) )
                 _preview.advance( _graph, getLoadedAssetPath() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EditorAnimationGraph", "StopTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EditorAnimationGraph", "StopTip" ) ) ) )
                 _preview.stop();
 
             ImGui::SameLine();
@@ -273,13 +273,13 @@ namespace sw::editor
                 const ImVec2 nameMax = ed::CanvasToScreen( ImGui::GetItemRectMax() );
                 EditorAutomationTags::recordRectFormat( float2{ nameMin.x, nameMin.y }, float2{ nameMax.x, nameMax.y }, "animationGraph.node.%#", node._name );
             }
-            _nodeGraph.beginPin( AnimationGraphPanelInternal::pinIn( node._id ), EditorPinKind::Input );
+            _nodeGraph.beginPin( AnimationGraphPanelInternal::pinIn( node._id ), EditorPinType::Input );
             _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedIn, node._id ) );
             ImGui::SameLine();
             ImGui::TextUnformatted( "In" );
             _nodeGraph.endPin();
             ImGui::SameLine();
-            _nodeGraph.beginPin( AnimationGraphPanelInternal::pinOut( node._id ), EditorPinKind::Output );
+            _nodeGraph.beginPin( AnimationGraphPanelInternal::pinOut( node._id ), EditorPinType::Output );
             ImGui::TextUnformatted( "Out" );
             ImGui::SameLine();
             _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedOut, node._id ) );
@@ -297,7 +297,7 @@ namespace sw::editor
         for ( const GraphLink& link : _graph._listLink )
         {
             // 조건이 있는 전이는 굵게 · 다른 색으로(조건 없는 "끝나면 다음" 과 구별).
-            const bool   bConditioned = link._condition != AnimationConditionKind::None;
+            const bool   bConditioned = link._condition != AnimationConditionType::None;
             const ImVec4 color        = EditorColorUtil::toImVec4( bConditioned ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "Text" ) );
             ed::Link( EditorNodeGraphID::toLinkID( link._id ), EditorNodeGraphID::toPinID( AnimationGraphPanelInternal::pinOut( link._fromNode ) ), EditorNodeGraphID::toPinID( AnimationGraphPanelInternal::pinIn( link._toNode ) ), color,
                       bConditioned ? 2.5f : 1.5f );
@@ -383,11 +383,11 @@ namespace sw::editor
         }
 
         // 종류 표(포즈 노드 등록부)는 검색 팝업이 열린 프레임에만 읽는다.
-        uint32 kindID{ 0 };
+        uint32 typeID{ 0 };
         float2 canvasPosition{};
-        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_METHOD( EditorNodeGraph::CollectNodeKindsDelegate, &AnimationGraphPanel::collectAddKinds, this ), kindID, canvasPosition ) )
+        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_METHOD( EditorNodeGraph::CollectNodeTypesDelegate, &AnimationGraphPanel::collectAddTypes, this ), typeID, canvasPosition ) )
         {
-            const uint32 nodeID = addNodeOfKind( kindID );
+            const uint32 nodeID = addNodeOfType( typeID );
             if ( nodeID != 0 )
             {
                 placeNewNode( nodeID, canvasPosition );
@@ -462,34 +462,34 @@ namespace sw::editor
         if ( AnimationGraphEditModel::makeDefaultPoseNode( typeName, def ) == false )
             return 0; // 오류는 표가 남겼다
         // 종류의 첫 값이 쓰는 파라미터를 선언에 더한다 — 저장 · 되돌리기 글이 로드의 선언 대조를 지난다.
-        _graph.declareParameter( def._weightParameter, AnimationParameterKind::Float );
+        _graph.declareParameter( def._weightParameter, AnimationParameterType::Float );
         for ( const AnimationMontageSection& section : def._listSection )
         {
-            _graph.declareParameter( section._branchParameter, AnimationParameterKind::Bool );
+            _graph.declareParameter( section._branchParameter, AnimationParameterType::Bool );
         }
         const uint32 nodeID               = addNamedNode( typeName.c_str() );
         _graph._listNode.back()._poseNode = std::move( def );
         return nodeID;
     }
 
-    void AnimationGraphPanel::collectAddKinds( vector<EditorGraphNodeKind>& outListKind )
+    void AnimationGraphPanel::collectAddTypes( vector<EditorGraphNodeType>& outListType )
     {
         // 표는 게임 · 플러그인이 종류를 더할 수 있어 메뉴를 열 때마다 다시 읽는다. 이름 포인터는 이 목록(`_listPoseTypeName`)이 다음 호출까지 든다.
         _listPoseTypeName = AnimationGraphEditModel::getPoseNodeTypeNames();
-        outListKind.clear();
-        uint32 kindID = AnimationGraphPanelInternal::kClipStateKindID;
-        outListKind.push_back( EditorGraphNodeKind{ AnimationGraphEditModel::kNewStateName, "State", kindID++ } );
+        outListType.clear();
+        uint32 typeID = AnimationGraphPanelInternal::kClipStateTypeID;
+        outListType.push_back( EditorGraphNodeType{ AnimationGraphEditModel::kNewStateName, "State", typeID++ } );
         for ( const hashed_string& typeName : _listPoseTypeName )
         {
-            outListKind.push_back( EditorGraphNodeKind{ typeName.c_str(), "Pose", kindID++ } );
+            outListType.push_back( EditorGraphNodeType{ typeName.c_str(), "Pose", typeID++ } );
         }
     }
 
-    uint32 AnimationGraphPanel::addNodeOfKind( uint32 kindID )
+    uint32 AnimationGraphPanel::addNodeOfType( uint32 typeID )
     {
-        if ( kindID == AnimationGraphPanelInternal::kClipStateKindID )
+        if ( typeID == AnimationGraphPanelInternal::kClipStateTypeID )
             return addNamedNode( AnimationGraphEditModel::kNewStateName );
-        const uint32 poseIndex = kindID - AnimationGraphPanelInternal::kClipStateKindID - 1;
+        const uint32 poseIndex = typeID - AnimationGraphPanelInternal::kClipStateTypeID - 1;
         return poseIndex < _listPoseTypeName.size() ? addPoseNode( _listPoseTypeName[poseIndex] ) : 0;
     }
 
@@ -575,7 +575,7 @@ namespace sw::editor
         uint32 count{ 0 };
         for ( const GraphLink& link : _graph._listLink )
         {
-            count += link._condition != AnimationConditionKind::None ? 1u : 0u;
+            count += link._condition != AnimationConditionType::None ? 1u : 0u;
         }
         return count;
     }
@@ -675,7 +675,7 @@ namespace sw::editor
             // 진입 노드는 플레이가 시작하는 상태다. 지금 진입이면 단추를 끈다(누를 일이 없다).
             const bool               bEntry        = pNode->_name == _graph._entryNode;
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bEntry );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, bEntry ? SW_LOCKEY( "EditorAnimationGraph", "StateIsEntry" ) : SW_LOCKEY( "EditorAnimationGraph", "StateSetEntry" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, bEntry ? SW_LOCKEY( "EditorAnimationGraph", "StateIsEntry" ) : SW_LOCKEY( "EditorAnimationGraph", "StateSetEntry" ) } ) )
                 (void)AnimationGraphEditModel::setEntryNode( _graph, getDocumentEditRecorder(), pNode->_name );
             EditorAutomationTags::record( "animationGraph.state.setEntry" );
         }
@@ -730,7 +730,7 @@ namespace sw::editor
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeWeight" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeWeightTip" ) );
             hashed_string weight = shown._weightParameter;
-            if ( AnimationGraphParameterEditor::drawPicker( "##poseWeight", "animationGraph.pose.weight", _graph, weight, AnimationParameterKind::Float, AnimationParameterKind::Float, false ) )
+            if ( AnimationGraphParameterEditor::drawPicker( "##poseWeight", "animationGraph.pose.weight", _graph, weight, AnimationParameterType::Float, AnimationParameterType::Float, false ) )
             {
                 edit()._weightParameter = weight;
                 bEdited                 = true;
@@ -793,7 +793,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax64> branchParamMark;
                 formatstring( branchParamMark, "animationGraph.pose.sectionBranchParam.%#", static_cast<uint64>( sectionIndex ) );
                 hashed_string branchParameter = section._branchParameter;
-                if ( AnimationGraphParameterEditor::drawPicker( "##sectionBranchParam", branchParamMark.c_str(), _graph, branchParameter, AnimationParameterKind::Bool, AnimationParameterKind::Bool, true ) )
+                if ( AnimationGraphParameterEditor::drawPicker( "##sectionBranchParam", branchParamMark.c_str(), _graph, branchParameter, AnimationParameterType::Bool, AnimationParameterType::Bool, true ) )
                 {
                     edit()._listSection[sectionIndex]._branchParameter = branchParameter;
                     bEdited                                            = true;
@@ -806,7 +806,7 @@ namespace sw::editor
                     bEdited                                   = true;
                 }
                 EditorAutomationTags::recordFormat( "animationGraph.pose.sectionBranch.%#", static_cast<uint64>( sectionIndex ) );
-                if ( shown._listSection.size() > 1u && EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
+                if ( shown._listSection.size() > 1u && EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
                     removeIndex = sectionIndex;
             }
             if ( removeIndex < shown._listSection.size() )
@@ -814,7 +814,7 @@ namespace sw::editor
                 VectorUtil::removeAt( edit()._listSection, removeIndex );
                 bEdited = true;
             }
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorAnimationGraph", "PoseNodeAddSection" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorAnimationGraph", "PoseNodeAddSection" ) } ) )
             {
                 // 새 섹션은 마지막 섹션 뒤 시작이다(차례 계약). 이름은 번호로 유일하게.
                 AnimationGraphPoseNodeDef& target = edit();
@@ -860,7 +860,7 @@ namespace sw::editor
                 const GraphNode* const                  pTo   = VectorUtil::findBy<&GraphNode::_id>( _graph._listNode, link._toNode );
                 fixed_string<constant::buffer::kMax128> label;
                 formatTruncated( label, "%# -> %#%#", pFrom != nullptr ? pFrom->_name.c_str() : "?", pTo != nullptr ? pTo->_name.c_str() : "?",
-                                 link._condition != AnimationConditionKind::None ? "  [if]" : "" );
+                                 link._condition != AnimationConditionType::None ? "  [if]" : "" );
                 const ScopedEditorID idScope( static_cast<int32>( link._id ) );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _selectedLinkID } ) )
                 {
@@ -885,15 +885,15 @@ namespace sw::editor
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Condition" ) );
         bool bEdited = false;
         // 파라미터는 선언에서 고른다. 트리거 조건은 트리거만, 비교는 실수 · 불을 보인다. 조건 없는 전이에서 고르면 비교 조건이 된다(유니티 전이에 조건을 더하는 자리).
-        const bool                   bTrigger  = pLink->_condition == AnimationConditionKind::Trigger;
-        const AnimationParameterKind kind      = bTrigger ? AnimationParameterKind::Trigger : AnimationParameterKind::Float;
-        const AnimationParameterKind otherKind = bTrigger ? AnimationParameterKind::Trigger : AnimationParameterKind::Bool;
+        const bool                   bTrigger  = pLink->_condition == AnimationConditionType::Trigger;
+        const AnimationParameterType type      = bTrigger ? AnimationParameterType::Trigger : AnimationParameterType::Float;
+        const AnimationParameterType otherType = bTrigger ? AnimationParameterType::Trigger : AnimationParameterType::Bool;
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Param" ) );
         ImGui::SameLine();
-        if ( AnimationGraphParameterEditor::drawPicker( "##conditionParam", "animationGraph.condition.param", _graph, pLink->_parameter, kind, otherKind, false ) )
+        if ( AnimationGraphParameterEditor::drawPicker( "##conditionParam", "animationGraph.condition.param", _graph, pLink->_parameter, type, otherType, false ) )
         {
-            if ( pLink->_condition == AnimationConditionKind::None )
-                pLink->_condition = AnimationConditionKind::Compare;
+            if ( pLink->_condition == AnimationConditionType::None )
+                pLink->_condition = AnimationConditionType::Compare;
             bEdited = true;
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionParamTip" ) );
@@ -907,8 +907,8 @@ namespace sw::editor
                 return "Trigger";
             return getEnumName( static_cast<CompareOp>( choice - 1 ) );
         };
-        const int32 choiceIndex = pLink->_condition == AnimationConditionKind::None    ? 0
-                                : pLink->_condition == AnimationConditionKind::Trigger ? kTriggerChoice
+        const int32 choiceIndex = pLink->_condition == AnimationConditionType::None    ? 0
+                                : pLink->_condition == AnimationConditionType::Trigger ? kTriggerChoice
                                                                                        : static_cast<int32>( pLink->_compare ) + 1;
         ImGui::TextUnformatted( "Op" );
         ImGui::SameLine();
@@ -923,16 +923,16 @@ namespace sw::editor
                 {
                     if ( EditorWidgets::drawSelectable( { getChoiceName( choice ), choice == choiceIndex } ) )
                     {
-                        pLink->_condition = choice == 0 ? AnimationConditionKind::None : choice == kTriggerChoice ? AnimationConditionKind::Trigger
-                                                                                                                  : AnimationConditionKind::Compare;
-                        if ( pLink->_condition == AnimationConditionKind::Compare )
+                        pLink->_condition = choice == 0 ? AnimationConditionType::None : choice == kTriggerChoice ? AnimationConditionType::Trigger
+                                                                                                                  : AnimationConditionType::Compare;
+                        if ( pLink->_condition == AnimationConditionType::Compare )
                         {
                             pLink->_compare = static_cast<CompareOp>( choice - 1 );
-                            AnimationGraphEditModel::fitParameter( _graph, pLink->_parameter, AnimationParameterKind::Float, AnimationParameterKind::Bool );
+                            AnimationGraphEditModel::fitParameter( _graph, pLink->_parameter, AnimationParameterType::Float, AnimationParameterType::Bool );
                         }
-                        else if ( pLink->_condition == AnimationConditionKind::Trigger )
+                        else if ( pLink->_condition == AnimationConditionType::Trigger )
                         {
-                            AnimationGraphEditModel::fitParameter( _graph, pLink->_parameter, AnimationParameterKind::Trigger, AnimationParameterKind::Trigger );
+                            AnimationGraphEditModel::fitParameter( _graph, pLink->_parameter, AnimationParameterType::Trigger, AnimationParameterType::Trigger );
                         }
                         bEdited = true;
                     }

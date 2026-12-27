@@ -117,9 +117,9 @@ namespace sw::test
     public:
         const OnlineProtocolEntry& getProtocol() const override { return OnlineTestProtocolUtil::getLoginProtocol(); }
         void                       onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
-        void                       onServicePush( uint16 kind, BitReader& body ) override
+        void                       onServicePush( uint16 type, BitReader& body ) override
         {
-            (void)kind;
+            (void)type;
             (void)body;
         }
     };
@@ -271,13 +271,13 @@ namespace sw::test
                 SW_EXPECT_TRUE( getClient( *clientIndex ).initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientDesc{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );
         }
 
-        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override
+        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) override
         {
-            if ( _requestClient.handleFrame( handle, kind, pBody, bodySize ) )
+            if ( _requestClient.handleFrame( handle, type, pBody, bodySize ) )
                 return;
             const optional<int32> clientIndex = findClient( handle );
             if ( clientIndex.has_value() )
-                getClient( *clientIndex ).handleFrame( kind, pBody, bodySize );
+                getClient( *clientIndex ).handleFrame( type, pBody, bodySize );
         }
 
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
@@ -384,9 +384,9 @@ namespace sw::test
     public:
         const OnlineProtocolEntry& getProtocol() const override { return TProtocol::kOnlineEntry; }
         void                       onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
-        void                       onServicePush( uint16 kind, BitReader& body ) override
+        void                       onServicePush( uint16 type, BitReader& body ) override
         {
-            (void)kind;
+            (void)type;
             (void)body;
         }
     };

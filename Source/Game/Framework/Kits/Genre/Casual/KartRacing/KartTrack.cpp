@@ -61,7 +61,7 @@ namespace sw
             return rebuildFromSpline();
         }
         // 조절점 i 와 i+1 사이를 i-1, i+2 를 이웃으로 보간하는 닫힌 곡선이다. 표를 못 만들면 빈 곡선으로 아래에서 거절된다.
-        if ( _spline.initialize( def._listControlPoint, SplineKind::CatmullRom, true, MathUtil::max( 1, def._samplesPerSegment ) ) == false )
+        if ( _spline.initialize( def._listControlPoint, SplineType::CatmullRom, true, MathUtil::max( 1, def._samplesPerSegment ) ) == false )
             _spline.clear();
         return rebuildFromSpline();
     }
@@ -288,14 +288,14 @@ namespace sw
         return bAlong && zone._minOffset <= projection._offset && projection._offset <= zone._maxOffset;
     }
 
-    const KartSurfaceZoneDef* KartTrack::findZoneAt( const float3& position, KartZoneKind kind ) const
+    const KartSurfaceZoneDef* KartTrack::findZoneAt( const float3& position, KartZoneType type ) const
     {
         if ( isValid() == false )
             return nullptr;
         const KartTrackProjection projection = project( position );
         for ( const KartSurfaceZoneDef& zone : _def._listSurfaceZone )
         {
-            if ( zone._kind == kind && isInZone( zone, projection ) )
+            if ( zone._type == type && isInZone( zone, projection ) )
                 return &zone;
         }
         return nullptr;

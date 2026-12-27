@@ -26,7 +26,7 @@ namespace sw
 
     /** @brief 규칙 표의 줄 종류입니다. */
     ENUM()
-    enum class DataInheritanceRuleKind : uint8
+    enum class DataInheritanceRuleType : uint8
     {
         Catalog,  ///< `<Catalog root>`: 한 파일에 항목이 여럿인 카탈로그
         Document, ///< `<Document root>`: 문서 하나가 항목 하나인 게임 · 키트 형식
@@ -65,7 +65,7 @@ namespace sw
         static constexpr const utf8* kOpClear       = "Clear";                                        ///< 열쇠 없는 되풀이 원소: `<Requires _op="Clear" />` 는 물려받은 목록을 비운다
 
         /**
-         * @brief 규칙 표 글에서 루트 @p rootName 의 @p kind 줄을 찾아 규칙으로 읽습니다.
+         * @brief 규칙 표 글에서 루트 @p rootName 의 @p type 줄을 찾아 규칙으로 읽습니다.
          * @details 카탈로그 줄(`<Catalog root>`)은 맨 위 노드가 루트이고 `_listField` 한 칸이 항목 종류 하나입니다(`_keyAttribute` 가 항목의 id 칸).
          *          줄 바로 아래의 `<Field>` 는 항목이 아닌 루트 칸입니다(`key` 가 없어도 되고 `_base` 를 받지 않는다 — 입력 맵의 `<layers>` 래퍼).
          *          문서 줄(`<Document root>`)은 게임 · 키트 형식이다. 쿠킹이 코드를 보지 못해 여기 적고 `<Field>` 들이 @p outSchema 가 됩니다
@@ -73,10 +73,10 @@ namespace sw
          * @param outbListed 표에 있으면 true 입니다. 없으면 @p outSchema 는 그대로입니다.
          * @return 표가 깨졌으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool parseRule( DataInheritanceRuleKind kind, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed );
+        [[nodiscard]] static bool parseRule( DataInheritanceRuleType type, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed );
 
         /** @brief `kTableAssetID` 를 읽어 `parseRule` 합니다. 쿠킹 작업 안이면 표도 그 작업의 입력이 됩니다. 읽지 못하면 오류입니다. */
-        [[nodiscard]] static bool loadRule( DataInheritanceRuleKind kind, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed );
+        [[nodiscard]] static bool loadRule( DataInheritanceRuleType type, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed );
 
         /**
          * @brief 파일 상속과 항목 상속을 차례로 펼쳐 `_base` 가 없는 문서를 만듭니다.

@@ -115,7 +115,7 @@ namespace sw
     expected<unique_ptr<ILocalStoreBackend>> SQLLocalStoreBackend::createForLocation( const LocalStoreLocation& location, string_view gameName )
     {
         // 메모리 자리는 SQLite 의 메모리 데이터베이스다 - 그 약속(`:memory:`)은 이 바닥만 안다(예전에는 경로 글로 모든 바닥에 통했다).
-        const bool                       bMemory      = location.getKind() == LocalStoreLocation::Kind::Memory;
+        const bool                       bMemory      = location.getType() == LocalStoreLocation::Type::Memory;
         const string                     databasePath = bMemory ? string( kMemoryDatabasePath ) : location.resolveDiskPath( gameName ).join( kDatabaseFileName ).str();
         unique_ptr<SQLLocalStoreBackend> storage      = sw::make_unique<SQLLocalStoreBackend>();
         expected<void>                   initialized  = storage->initialize( databasePath );

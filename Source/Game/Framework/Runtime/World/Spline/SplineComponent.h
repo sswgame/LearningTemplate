@@ -48,7 +48,7 @@ namespace sw
         void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 조절점, 방식, 닫힘을 한 번에 바꾸고 곡선을 다시 만듭니다. */
-        void setControlPoints( const vector<float3>& listControlPoint, SplineKind type, bool bClosed );
+        void setControlPoints( const vector<float3>& listControlPoint, SplineType type, bool bClosed );
         /** @brief 월드 곡선을 옮긴 자리에서 다시 굽습니다(레일 · 강이 읽는다). */
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 지금 소유자의 월드 변환으로 월드 곡선을 다시 굳힙니다. */
@@ -77,7 +77,7 @@ namespace sw
         PROPERTY( Category = "Spline", DisplayName = "Samples Per Segment", Min = 1, Tooltip = "Arc-length table density" )
         int32 _samplesPerSegment{ 16 };
         PROPERTY( Category = "Spline", DisplayName = "Type" )
-        SplineKind _type{ SplineKind::CatmullRom };
+        SplineType _type{ SplineType::CatmullRom };
         PROPERTY( Category = "Spline", DisplayName = "Closed", Tooltip = "Loop back from the last point to the first" )
         uint8 _bClosed : 1;
         /** @brief 마지막으로 굳힌 월드 조절점입니다. 되살린 곡선(스냅숏 · 리플레이 키)은 지금 변환으로 다시 굳히지 않고 이 점으로 세운다 — 곡선을 단 오브젝트가 곡선을 따라 움직였으면 지금 자리에서 굳힌 길이 그만큼 어긋났다. */

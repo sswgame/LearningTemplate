@@ -59,10 +59,10 @@ namespace sw
             /** @brief CONTAINER 줄 하나입니다. */
             struct ContainerRow
             {
-                const utf8*   _pMatch;
-                const utf8*   _pWrapperStem;
-                uint32        _roles;
-                ContainerKind _kind;
+                const utf8*       _pMatch;
+                const utf8*       _pWrapperStem;
+                uint32            _roles;
+                ContainerCategory _category;
             };
 
             static constexpr TypeRow kArrTypeRow[] = {
@@ -74,7 +74,7 @@ namespace sw
 
             static constexpr ContainerRow kArrContainerRow[] = {
 #define SW_REFLECT_BUILTIN_TYPE( ... )
-#define SW_REFLECT_BUILTIN_CONTAINER( Match, Kind, WrapperStem, Roles ) { #Match, #WrapperStem, Roles, ContainerKind::Kind },
+#define SW_REFLECT_BUILTIN_CONTAINER( Match, Type, WrapperStem, Roles ) { #Match, #WrapperStem, Roles, ContainerCategory::Type },
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
             };
@@ -100,10 +100,10 @@ namespace sw
             /** @brief CONTAINER 줄의 칸이 서로 맞는지입니다. 종류는 Sequence · Map, State 는 시퀀스에만(상태 직렬화 · 해시가 원소 차례대로 싣는다). */
             static constexpr bool isValidContainerRow( const ContainerRow& row )
             {
-                const bool bKnownKind  = row._kind == ContainerKind::Sequence || row._kind == ContainerKind::Map;
+                const bool bKnownType  = row._category == ContainerCategory::Sequence || row._category == ContainerCategory::Map;
                 const bool bKnownRoles = ( row._roles & ~kContainerRoleMask ) == 0;
-                const bool bStateOk    = ( row._roles & State ) == 0 || row._kind == ContainerKind::Sequence;
-                return bKnownKind && bKnownRoles && bStateOk;
+                const bool bStateOk    = ( row._roles & State ) == 0 || row._category == ContainerCategory::Sequence;
+                return bKnownType && bKnownRoles && bStateOk;
             }
 
             /** @brief 같은 래퍼 줄기의 줄은 종류 · 역할이 같은지입니다 — 래퍼 하나가 두 모양을 가질 수 없다. */
@@ -115,7 +115,7 @@ namespace sw
                     for ( size_t second = first + 1; second < N; ++second )
                     {
                         const bool bSameStem  = isSame( arrRow[first]._pWrapperStem, arrRow[second]._pWrapperStem );
-                        const bool bSameShape = arrRow[first]._kind == arrRow[second]._kind && arrRow[first]._roles == arrRow[second]._roles;
+                        const bool bSameShape = arrRow[first]._category == arrRow[second]._category && arrRow[first]._roles == arrRow[second]._roles;
                         if ( bSameStem && bSameShape == false )
                             return false;
                     }
@@ -130,7 +130,7 @@ namespace sw
                 for ( const ContainerRow& row : arrRow )
                 {
                     if ( isSame( row._pMatch, annotation::kFixedArrayTypeName ) )
-                        return row._kind == ContainerKind::Sequence && ( row._roles & Fixed ) != 0;
+                        return row._category == ContainerCategory::Sequence && ( row._roles & Fixed ) != 0;
                 }
                 return false;
             }
@@ -190,10 +190,10 @@ namespace sw
                        "Interp needs num, f32 or angle" );
         static_assert( Builtins::isValidTypeRow( { "TagID", "sw::TagID", "none", "sw", "Packed", "", "_", Builtins::State, ReflectBuiltinLayout::None } ) == false,
                        "the Packed widget needs the packed text converter" );
-        static_assert( Builtins::isValidContainerRow( { "map", "Map", Builtins::State, ContainerKind::Map } ) == false, "State needs a Sequence" );
+        static_assert( Builtins::isValidContainerRow( { "map", "Map", Builtins::State, ContainerCategory::Map } ) == false, "State needs a Sequence" );
         constexpr Builtins::ContainerRow kArrSplitWrapperRow[] = {
-            {"vector", "Vector", Builtins::State, ContainerKind::Sequence},
-            {"TArray", "Vector",  Builtins::None, ContainerKind::Sequence},
+            {"vector", "Vector", Builtins::State, ContainerCategory::Sequence},
+            {"TArray", "Vector",  Builtins::None, ContainerCategory::Sequence},
         };
         static_assert( Builtins::isOneShapePerWrapper( kArrSplitWrapperRow ) == false, "one wrapper has one shape" );
     } // namespace
@@ -217,11 +217,11 @@ namespace sw
         for ( const Builtins::ContainerRow& row : Builtins::kArrContainerRow )
         {
             ContainerTypeRule rule;
-            rule._match  = row._pMatch;
-            rule._type   = row._pWrapperStem;
-            rule._kind   = row._kind;
-            rule._bState = ( row._roles & Builtins::State ) != 0 ? SW_TRUE : SW_FALSE;
-            rule._bFixed = ( row._roles & Builtins::Fixed ) != 0 ? SW_TRUE : SW_FALSE;
+            rule._match    = row._pMatch;
+            rule._type     = row._pWrapperStem;
+            rule._category = row._category;
+            rule._bState   = ( row._roles & Builtins::State ) != 0 ? SW_TRUE : SW_FALSE;
+            rule._bFixed   = ( row._roles & Builtins::Fixed ) != 0 ? SW_TRUE : SW_FALSE;
             containerTypeMap.registerRule( rule );
         }
 

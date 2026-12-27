@@ -373,8 +373,8 @@ namespace sw
         AssetRef<AdventureDungeonCatalog> _dungeonPath;
         PROPERTY( Required, Category = "World", DisplayName = "Villager Schedule", Tooltip = "Daily schedule of the villagers (*.schedules.xml), driven by the relic clock" )
         AssetRef<ScheduleCatalog> _villagerSchedulePath;
-        PROPERTY( Required, Category = "Sound", DisplayName = "HealthEventKind Sounds", Tooltip = "Sound event per HealthEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<HealthEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "HealthEventType Sounds", Tooltip = "Sound event per HealthEventType; an empty value is silent (every key must be written)" )
+        EnumArray<HealthEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Coin Sound" )
         hashed_string _coinSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Quest Sound" )

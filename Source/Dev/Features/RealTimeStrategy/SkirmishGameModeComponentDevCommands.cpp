@@ -59,7 +59,7 @@ namespace sw
                     return DevCommandFailure::make( "skirmish: the match is not open" );
                 const int32 player = pDirector->getLocalPlayer();
                 RTSCommand  command;
-                command._kind        = RTSCommandKind::GroupMove;
+                command._type        = RTSCommandType::GroupMove;
                 command._target      = point;
                 command._bAttackMove = SW_TRUE;
                 pDirector->getWorld().forEachUnit( [player, &command]( const RTSUnit& unit )
@@ -142,7 +142,7 @@ namespace sw
                     return DevCommandFailure::make( director.error() );
                 const int32 player = ( *director )->getLocalPlayer();
                 RTSCommand  command;
-                command._kind   = RTSCommandKind::Launch;
+                command._type   = RTSCommandType::Launch;
                 command._target = point;
                 ( *director )->getWorld().forEachUnit( [player, &command]( const RTSUnit& unit )
                 {
@@ -173,8 +173,8 @@ namespace sw
                 const bool bSmart     = listArgument[0] == "smart";
                 const bool bUnload    = listArgument[0] == "unload";
                 const bool bTrade     = listArgument[0] == "trade";
-                const bool bKindKnown = bSmart || bUnload || bTrade || listArgument[0] == "gate";
-                if ( bPointRead == false || bKindKnown == false )
+                const bool bTypeKnown = bSmart || bUnload || bTrade || listArgument[0] == "gate";
+                if ( bPointRead == false || bTypeKnown == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<SkirmishGameModeComponent*, DevCommandFailure> director = findOpenDirector();
                 if ( director.has_value() == false )
@@ -183,10 +183,10 @@ namespace sw
                 const int32         player      = kSide == SkirmishSpawnSide::Own ? localPlayer : ( localPlayer == 0 ? 1 : 0 );
                 const hashed_string defID( listArgument[1].c_str() );
                 RTSCommand          command;
-                command._kind = bSmart ? RTSCommandKind::Smart : ( bUnload ? RTSCommandKind::Unload : RTSCommandKind::Gate );
+                command._type = bSmart ? RTSCommandType::Smart : ( bUnload ? RTSCommandType::Unload : RTSCommandType::Gate );
                 if ( bTrade )
                 {
-                    command._kind = RTSCommandKind::Trade;
+                    command._type = RTSCommandType::Trade;
                     if ( ( *director )->getWorld().tryGetTradeOffer( player, command._defID, command._boughtResource ) == false )
                         return DevCommandFailure::make( "skirmish: nothing to trade" );
                 }

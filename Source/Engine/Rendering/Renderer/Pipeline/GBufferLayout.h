@@ -28,7 +28,7 @@ namespace sw
 {
     /** @brief G버퍼 채널 하나의 인코딩입니다. 디버그 표시가 이것으로 값을 풉니다. */
     ENUM()
-    enum class GBufferChannelKind : uint8
+    enum class GBufferChannelType : uint8
     {
         Unused,       ///< 쓰지 않는다(0)
         Unorm,        ///< 0 .. 1 값 그대로(알베도 · 금속도 · 거칠기)
@@ -44,7 +44,7 @@ namespace sw
     struct GBufferChannelDesc
     {
         const utf8*        _pMeaning;
-        GBufferChannelKind _kind;
+        GBufferChannelType _type;
     };
 
     /** @brief G버퍼 첨부 하나입니다. 순서는 MRT 슬롯(SV_TARGET0 ..) 순서입니다. */
@@ -92,17 +92,17 @@ namespace sw
         // clang-format off
         static constexpr GBufferAttachmentDesc kArrAttachment[kAttachmentCount] = {
             { kAlbedoName,       EngineTextureRole::GBufferAlbedo,   RHIFormat::R8G8B8A8_UNORM, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
-              { { "Albedo R", GBufferChannelKind::Unorm }, { "Albedo G", GBufferChannelKind::Unorm }, { "Albedo B", GBufferChannelKind::Unorm }, { "Shading model", GBufferChannelKind::ShadingModel } }, 4, SW_FALSE },
+              { { "Albedo R", GBufferChannelType::Unorm }, { "Albedo G", GBufferChannelType::Unorm }, { "Albedo B", GBufferChannelType::Unorm }, { "Shading model", GBufferChannelType::ShadingModel } }, 4, SW_FALSE },
             { "GBufferNormal",   EngineTextureRole::GBufferNormal,   RHIFormat::R16G16_SNORM,   float4{ 0.0f, 0.0f, 0.0f, 0.0f },
-              { { "Normal u", GBufferChannelKind::OctahedralU }, { "Normal v", GBufferChannelKind::OctahedralV }, { "", GBufferChannelKind::Unused }, { "", GBufferChannelKind::Unused } }, 2, SW_FALSE },
+              { { "Normal u", GBufferChannelType::OctahedralU }, { "Normal v", GBufferChannelType::OctahedralV }, { "", GBufferChannelType::Unused }, { "", GBufferChannelType::Unused } }, 2, SW_FALSE },
             { "GBufferMaterial", EngineTextureRole::GBufferMaterial, RHIFormat::R8G8B8A8_UNORM, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
-              { { "Metallic", GBufferChannelKind::Unorm }, { "Roughness", GBufferChannelKind::Unorm }, { "Specular", GBufferChannelKind::Unorm }, { "Material AO", GBufferChannelKind::Unorm } }, 4, SW_FALSE },
+              { { "Metallic", GBufferChannelType::Unorm }, { "Roughness", GBufferChannelType::Unorm }, { "Specular", GBufferChannelType::Unorm }, { "Material AO", GBufferChannelType::Unorm } }, 4, SW_FALSE },
             { "SceneVelocity",   EngineTextureRole::Velocity,        RHIFormat::R16G16_FLOAT,   float4{ 0.0f, 0.0f, 0.0f, 0.0f },
-              { { "Velocity u", GBufferChannelKind::VelocityU }, { "Velocity v", GBufferChannelKind::VelocityV }, { "", GBufferChannelKind::Unused }, { "", GBufferChannelKind::Unused } }, 2, SW_FALSE },
+              { { "Velocity u", GBufferChannelType::VelocityU }, { "Velocity v", GBufferChannelType::VelocityV }, { "", GBufferChannelType::Unused }, { "", GBufferChannelType::Unused } }, 2, SW_FALSE },
             { "GBufferCustomData", EngineTextureRole::GBufferCustomData, RHIFormat::R8G8B8A8_UNORM, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
-              { { "Custom r (per shading model)", GBufferChannelKind::Unorm }, { "Custom g", GBufferChannelKind::Unorm }, { "Custom b", GBufferChannelKind::Unorm }, { "Custom a", GBufferChannelKind::Unorm } }, 4, SW_FALSE },
+              { { "Custom r (per shading model)", GBufferChannelType::Unorm }, { "Custom g", GBufferChannelType::Unorm }, { "Custom b", GBufferChannelType::Unorm }, { "Custom a", GBufferChannelType::Unorm } }, 4, SW_FALSE },
             { kLitColorName,     EngineTextureRole::SourceColor,     RHIFormat::R16G16B16A16_FLOAT, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
-              { { "Scene R (emissive + lit)", GBufferChannelKind::Float }, { "Scene G", GBufferChannelKind::Float }, { "Scene B", GBufferChannelKind::Float }, { "", GBufferChannelKind::Unused } }, 3, SW_TRUE },
+              { { "Scene R (emissive + lit)", GBufferChannelType::Float }, { "Scene G", GBufferChannelType::Float }, { "Scene B", GBufferChannelType::Float }, { "", GBufferChannelType::Unused } }, 3, SW_TRUE },
         };
         // clang-format on
 

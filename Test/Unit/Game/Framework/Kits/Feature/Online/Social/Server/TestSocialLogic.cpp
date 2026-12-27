@@ -224,7 +224,7 @@ SW_TEST_CASE( SocialLogicTest, RequestAndAcceptNotifyBothSides )
     SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Request, kAlice, kBob ) == SocialResult::Ok );
     vector<SocialNotification> listNotification = rig.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
-    SW_EXPECT_TRUE( listNotification[0]._kind == SocialNotificationKind::FriendRequested );
+    SW_EXPECT_TRUE( listNotification[0]._type == SocialNotificationType::FriendRequested );
     SW_EXPECT_EQUAL( kBob, listNotification[0]._recipientID );
     SW_EXPECT_EQUAL( kAlice, listNotification[0]._otherID );
 
@@ -239,14 +239,14 @@ SW_TEST_CASE( SocialLogicTest, RequestAndAcceptNotifyBothSides )
     SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Accept, kBob, kAlice ) == SocialResult::Ok );
     listNotification = rig.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 2 ), listNotification.size() );
-    SW_EXPECT_TRUE( listNotification[0]._kind == SocialNotificationKind::FriendAdded );
-    SW_EXPECT_TRUE( listNotification[1]._kind == SocialNotificationKind::FriendAdded );
+    SW_EXPECT_TRUE( listNotification[0]._type == SocialNotificationType::FriendAdded );
+    SW_EXPECT_TRUE( listNotification[1]._type == SocialNotificationType::FriendAdded );
     SW_EXPECT_TRUE( rig.links( kAlice )[0]._state == SocialLinkState::Friend );
 
     SW_EXPECT_TRUE( rig.change( SocialLinkOperation::Remove, kAlice, kBob ) == SocialResult::Ok );
     listNotification = rig.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
-    SW_EXPECT_TRUE( listNotification[0]._kind == SocialNotificationKind::FriendRemoved );
+    SW_EXPECT_TRUE( listNotification[0]._type == SocialNotificationType::FriendRemoved );
     SW_EXPECT_TRUE( rig.links( kBob ).empty() );
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
 }
@@ -470,7 +470,7 @@ SW_TEST_CASE( SocialLogicTest, PresenceReachesFriends )
     const vector<SocialNotification> listB = rigB.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), listB.size() ); // 다른 서버의 친구에게 버스로 간다
     SW_EXPECT_EQUAL( kBob, listB[0]._recipientID );
-    SW_EXPECT_TRUE( listB[0]._kind == SocialNotificationKind::PresenceChanged );
+    SW_EXPECT_TRUE( listB[0]._type == SocialNotificationType::PresenceChanged );
     SW_EXPECT_EQUAL( string( "dungeon" ), listB[0]._presence._activity );
 
     const vector<SocialPresence> listFromCache = rigB.queryPresence( kBob );
@@ -506,7 +506,7 @@ SW_TEST_CASE( SocialLogicTest, PresenceFanoutFollowsFriendIndex )
         vector<AccountID> listRecipient;
         for ( const SocialNotification& notification : rig.takeNotifications() )
         {
-            if ( notification._kind == SocialNotificationKind::PresenceChanged && notification._otherID == kAlice )
+            if ( notification._type == SocialNotificationType::PresenceChanged && notification._otherID == kAlice )
                 listRecipient.push_back( notification._recipientID );
         }
         VectorUtil::sort( listRecipient );

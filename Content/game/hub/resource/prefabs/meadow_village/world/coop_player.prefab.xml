@@ -8,8 +8,8 @@
 			<!-- 편성 정의는 meadow.scene.xml 의 PlayerController 와 같다 -->
 			<PartyComponent _localID="7402215839506623482" _componentName="PartyComponent" _bActive="true">
 				<_listDefinition>
-					<PartyMemberDef _id="creature.sprout" _kind="Pet" _recruitQuest="meadow_request" />
-					<PartyMemberDef _id="resident.willow" _kind="Companion" _recruitWhen="reputation(resident.willow) >= 20" />
+					<PartyMemberDef _id="creature.sprout" _type="Pet" _recruitQuest="meadow_request" />
+					<PartyMemberDef _id="resident.willow" _type="Companion" _recruitWhen="reputation(resident.willow) >= 20" />
 				</_listDefinition>
 			</PartyComponent>
 		</_listComponent>

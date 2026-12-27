@@ -23,9 +23,9 @@
 
 namespace sw
 {
-    /** @brief 모듈 종류입니다(CMake 동적 모듈 레지스트리의 종류와 같은 이름 — 매니페스트 `_kind` 와 모듈 표의 낱말이 열거자 이름이다). */
+    /** @brief 모듈 종류입니다(CMake 동적 모듈 레지스트리의 종류와 같은 이름 — 매니페스트 `_type` 와 모듈 표의 낱말이 열거자 이름이다). */
     ENUM()
-    enum class ModuleKind : uint8
+    enum class ModuleType : uint8
     {
         GameFramework   ENUMERATOR( DisplayName = "GameFramework" ),     ///< 장르 공통 게임플레이 프레임워크(공유 모듈이며 리로드하지 않는다)
         Kit             ENUMERATOR( DisplayName = "Kits" ),              ///< 장르 키트(`Game_*`)
@@ -85,7 +85,7 @@ namespace sw
         string         _serverOffReason; ///< Server 실행 파일에서 꺼진 까닭. 비면 켜져 있다
         vector<string> _listDependency;  ///< 먼저 올라와야 하는 모듈(매니페스트 순서). 버전 조건은 빌드가 이미 봤다
         ModuleVersion  _version;
-        ModuleKind     _kind{ ModuleKind::Kit };
+        ModuleType     _type{ ModuleType::Kit };
         bool           _bEnabledByDefault{ true };
         bool           _bHasOverride{ false };     ///< 프로젝트 매니페스트에 이 모듈 줄이 있다
         bool           _bOverrideEnabled{ false }; ///< `_bHasOverride` 일 때 그 줄의 값
@@ -120,8 +120,8 @@ namespace sw
         bool isActive( string_view name ) const;
         /** @brief 로드 순서를 @p moduleName 과 그것이 (건너서) 의존하는 것만 남깁니다. 켜진 모듈이 아니면(엔진 · 개발 도구 이미지) 빈 순서가 됩니다. */
         void keepOnly( const ModuleCatalog& catalog, string_view moduleName );
-        /** @brief 켜진 모듈 가운데 종류가 @p kind 인 것의 매니페스트를 로드 순서대로 @p outListManifest 에 채웁니다(에디터 확장 올리기). */
-        void collectLoadOrderOfKind( const ModuleCatalog& catalog, ModuleKind kind, vector<const ModuleManifest*>& outListManifest ) const;
+        /** @brief 켜진 모듈 가운데 종류가 @p type 인 것의 매니페스트를 로드 순서대로 @p outListManifest 에 채웁니다(에디터 확장 올리기). */
+        void collectLoadOrderOfType( const ModuleCatalog& catalog, ModuleType type, vector<const ModuleManifest*>& outListManifest ) const;
     };
 
     /**

@@ -1,6 +1,6 @@
 /**
  * @file MatchSanctionSource.h
- * @brief 매칭 제한(`ServiceSanctionKind::MatchBan`)이 걸린 계정인지 묻는 창과 저장소 구현입니다. 대기열은 파티원 전원을, 바인딩은 로비에 들어오는 계정을 묻습니다.
+ * @brief 매칭 제한(`ServiceSanctionType::MatchBan`)이 걸린 계정인지 묻는 창과 저장소 구현입니다. 대기열은 파티원 전원을, 바인딩은 로비에 들어오는 계정을 묻습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

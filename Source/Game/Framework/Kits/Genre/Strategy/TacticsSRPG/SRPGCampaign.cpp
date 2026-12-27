@@ -83,14 +83,14 @@ namespace sw
 
     bool SRPGChallenge::isMet( const SRPGBattlefield& field ) const
     {
-        switch ( _kind )
+        switch ( _type )
         {
-            case SRPGChallengeKind::WithinTurns:
+            case SRPGChallengeType::WithinTurns:
                 return field.getTurn() <= _value;
-            case SRPGChallengeKind::NoUnitLost:
+            case SRPGChallengeType::NoUnitLost:
                 return ContainerUtil::containsIf( field.getUnits(), []( const SRPGUnit& unit )
                 { return unit._team == kSRPGPlayerTeam && unit._bAlive == SW_FALSE; } ) == false;
-            case SRPGChallengeKind::DefeatAll:
+            case SRPGChallengeType::DefeatAll:
                 return field.countAlive( kSRPGEnemyTeam ) == 0;
         }
         return false;
@@ -116,7 +116,7 @@ namespace sw
     expected<int32> SRPGCampaign::addRosterEntry( const SRPGCatalog& catalog, const hashed_string& unitID, const hashed_string& pilotID, int32 pilotLevel, bool bCommander )
     {
         if ( catalog.findUnit( unitID ) == nullptr || catalog.findPilot( pilotID ) == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "unknown unit or pilot id", unitID.c_str() } );
+            return unexpected( Error{ ErrorType::NotFound, "unknown unit or pilot id", unitID.c_str() } );
         SRPGRosterEntry entry;
         entry._unitID     = unitID;
         entry._pilotID    = pilotID;
@@ -191,9 +191,9 @@ namespace sw
     {
         const int32 cost = catalog.getRules()._drawCost;
         if ( cost <= 0 || _result != MatchResult::Ongoing )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the catalog has no draw or the campaign is over" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the catalog has no draw or the campaign is over" } );
         if ( _funds < cost )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "not enough funds for a draw" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "not enough funds for a draw" } );
         // 판 시드와 뽑은 횟수로만 굴린다. 전장의 난수 수열을 쓰면 뽑기 한 번이 그 뒤 전투의 명중을 바꾼다.
         DeterministicRandom32 random;
         random.setSeed( DeterministicRandom32::deriveSeed( _seed, RandomMix::mix32( ( static_cast<uint32>( _drawCount ) + 1 ) * RandomMix::kCoordMultiplierY ) ) );
@@ -201,7 +201,7 @@ namespace sw
         const optional<int32>      pick     = random.pickWeightedIndex( listUnit, []( const SRPGUnitDef& def )
         { return def._drawWeight; } );
         if ( pick.has_value() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "no unit of the catalog has a draw weight" } );
+            return unexpected( Error{ ErrorType::NotFound, "no unit of the catalog has a draw weight" } );
         const hashed_string   unitID = listUnit[static_cast<size_t>( *pick )]._id;
         const expected<int32> entry  = addRosterEntry( catalog, unitID, pilotID );
         if ( entry.has_value() == false )
@@ -236,10 +236,10 @@ namespace sw
             _result = MatchResult::Win; // 마지막 노드(보스)의 작전을 이겼다
     }
 
-    hashed_string SRPGCampaign::getMissionKind() const
+    hashed_string SRPGCampaign::getMissionType() const
     {
         const RunNode* pNode = _runMap.findNode( _runMap.getCurrent() );
-        return pNode != nullptr ? pNode->_kind : hashed_string{};
+        return pNode != nullptr ? pNode->_type : hashed_string{};
     }
 
     uint32 SRPGCampaign::getMissionSeed() const

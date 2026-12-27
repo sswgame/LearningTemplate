@@ -61,7 +61,7 @@ namespace
     {
         ServerDescriptor descriptor;
         descriptor._serverID     = serverID;
-        descriptor._kind         = "game";
+        descriptor._type         = "game";
         descriptor._region       = "kr";
         descriptor._address      = "10.0.0.1";
         descriptor._buildVersion = 7;
@@ -92,10 +92,10 @@ namespace
         return announcement;
     }
 
-    ServerAssignmentRequest makeAssignment( string_view kind = "game", string_view region = "kr" )
+    ServerAssignmentRequest makeAssignment( string_view type = "game", string_view region = "kr" )
     {
         ServerAssignmentRequest request;
-        request._kind   = string( kind );
+        request._type   = string( type );
         request._region = string( region );
         return request;
     }
@@ -126,8 +126,8 @@ namespace
             dependencies._pStore  = &_store;
             dependencies._pRouter = &_router;
             ServerDirectoryLogicDesc settings;
-            settings._listServerKind.push_back( "game" );
-            settings._connectKind           = "game";
+            settings._listServerType.push_back( "game" );
+            settings._connectType           = "game";
             settings._reloadPeriod          = Duration::fromMilliseconds( 30000 );
             settings._stale                 = Duration::fromMilliseconds( 15000 );
             settings._registryRefreshPeriod = Duration::fromMilliseconds( 1 );
@@ -238,8 +238,8 @@ SW_TEST_CASE( ServerDirectoryLogicTest, AssignPicksRegisteredServer )
 {
     DirectoryServiceFixture rig;
     SW_EXPECT_TRUE( rig.assign( kPlayer, makeAssignment() ) == ServerDirectoryResult::NoServer );
-    SW_EXPECT_TRUE( rig.assign( kPlayer, makeAssignment( "unknown" ) ).hasError( ServerDirectoryError::kUnknownKind ) );
-    SW_EXPECT_TRUE( rig.assign( kPlayer, makeAssignment( "game", "KR!" ) ).hasError( ServerDirectoryError::kUnknownKind ) );
+    SW_EXPECT_TRUE( rig.assign( kPlayer, makeAssignment( "unknown" ) ).hasError( ServerDirectoryError::kUnknownType ) );
+    SW_EXPECT_TRUE( rig.assign( kPlayer, makeAssignment( "game", "KR!" ) ).hasError( ServerDirectoryError::kUnknownType ) );
 
     rig.startServer();
     ServerAssignment assignment;
@@ -257,7 +257,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ListServersSkipsStale )
     rig.startServer( ServerState::Open, 25 );
 
     vector<ServerListEntry> listEntry;
-    SW_EXPECT_TRUE( rig._service.listServers( "unknown", kNow, listEntry ).hasError( ServerDirectoryError::kUnknownKind ) );
+    SW_EXPECT_TRUE( rig._service.listServers( "unknown", kNow, listEntry ).hasError( ServerDirectoryError::kUnknownType ) );
     SW_EXPECT_TRUE( rig._service.listServers( "game", kNow, listEntry ) == ServerDirectoryResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
     SW_EXPECT_EQUAL( uint8( 25 ), listEntry[0]._fillPercent );

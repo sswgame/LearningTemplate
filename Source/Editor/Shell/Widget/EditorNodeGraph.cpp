@@ -73,8 +73,8 @@ namespace sw::editor
         , _listPinTypeColor{}
         , _listNodeIssue{}
         , _addNodeFilter{}
-        , _listAddKind{}
-        , _listAddKindIndex{}
+        , _listAddType{}
+        , _listAddTypeIndex{}
         , _addNodePosition{}
         , _canvasOrigin{}
         , _uniqueFrameNode{}
@@ -210,9 +210,9 @@ namespace sw::editor
         return command;
     }
 
-    void EditorNodeGraph::reportUnreadableClipboard( string_view kind )
+    void EditorNodeGraph::reportUnreadableClipboard( string_view type )
     {
-        SW_LOG_WARNING_ID( "EditorNodeGraph.ClipboardUnreadable", "Copied '%#' graph nodes could not be read - nothing pasted", kind );
+        SW_LOG_WARNING_ID( "EditorNodeGraph.ClipboardUnreadable", "Copied '%#' graph nodes could not be read - nothing pasted", type );
     }
 
     void EditorNodeGraph::applyThemeStyle()
@@ -275,10 +275,10 @@ namespace sw::editor
         _currentNodeID = 0;
     }
 
-    void EditorNodeGraph::beginPin( uint32 pinID, EditorPinKind kind )
+    void EditorNodeGraph::beginPin( uint32 pinID, EditorPinType type )
     {
         _listFramePin.push_back( FramePin{ pinID, _currentNodeID } );
-        ed::BeginPin( EditorNodeGraphID::toPinID( pinID ), kind == EditorPinKind::Input ? ed::PinKind::Input : ed::PinKind::Output );
+        ed::BeginPin( EditorNodeGraphID::toPinID( pinID ), type == EditorPinType::Input ? ed::PinKind::Input : ed::PinKind::Output );
     }
 
     void EditorNodeGraph::endPin()
@@ -620,14 +620,14 @@ namespace sw::editor
         const ImGuiChildFlags childFlags = ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding;
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##graphViewBar", EditorSize::inherit(), childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphFit" ), "Fit" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphFit" ), "Fit" ) } ) )
                 _bPendingNavigate = SW_TRUE;
             EditorAutomationTags::recordFormat( "%#.view.fit", _markScope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphFitTip" ) );
             if ( _bAutoLayout == false )
             {
                 ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAlign" ), "Align" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAlign" ), "Align" ) } ) )
                     EditorInputGUI::openPopup( "##graphAlignMenu" );
                 EditorAutomationTags::recordFormat( "%#.view.align", _markScope );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphAlignTip" ) );
@@ -636,13 +636,13 @@ namespace sw::editor
             if ( _bCommentsEnabled )
             {
                 ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphComment" ), "Comment" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphComment" ), "Comment" ) } ) )
                     _bCommentRequested = SW_TRUE;
                 EditorAutomationTags::recordFormat( "%#.view.comment", _markScope );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphCommentTip" ) );
             }
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphMinimap" ), "Minimap" ), _bMinimapVisible != SW_FALSE } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphMinimap" ), "Minimap" ), _bMinimapVisible != SW_FALSE } ) )
                 _bMinimapVisible = _bMinimapVisible == false;
             EditorAutomationTags::recordFormat( "%#.view.minimap", _markScope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphMinimapTip" ) );
@@ -742,7 +742,7 @@ namespace sw::editor
         }
     }
 
-    bool EditorNodeGraph::drawAddNodePopup( const CollectNodeKindsDelegate& collectKinds, uint32& outKindID, float2& outCanvasPosition )
+    bool EditorNodeGraph::drawAddNodePopup( const CollectNodeTypesDelegate& collectTypes, uint32& outTypeID, float2& outCanvasPosition )
     {
         // 캔버스 안의 마우스 위치는 캔버스 좌표다 — 팝업을 그리려고 멈추기(Suspend) 전에 잡는다.
         const ImVec2 canvasMouse = ImGui::GetMousePos();
@@ -764,29 +764,29 @@ namespace sw::editor
         bool bPicked = false;
         if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "AddGraphNode" ) )
         {
-            collectKinds( _listAddKind );
-            const vector<EditorGraphNodeKind>& listKind = _listAddKind;
+            collectTypes( _listAddType );
+            const vector<EditorGraphNodeType>& listType = _listAddType;
             if ( ImGui::IsWindowAppearing() )
                 ImGui::SetKeyboardFocusHere();
             EditorChrome::setNextItemWidthColumns( 29.0f );
             StringBuilder<constant::buffer::kMax256> searchMark;
             searchMark.appendFormat( "%#.addNode.search", _markScope );
             const bool      bEnter    = EditorWidgets::drawHintField( "##addNodeSearch", _addNodeFilter, SW_LOCKEY( "EdCommon", "SearchNodesHint" ), searchMark.c_str(), true )._bSubmitted;
-            vector<uint32>& listIndex = _listAddKindIndex;
-            EditorNodeGraphRules::filterNodeKinds( listKind, _addNodeFilter.c_str(), listIndex );
+            vector<uint32>& listIndex = _listAddTypeIndex;
+            EditorNodeGraphRules::filterNodeTypes( listType, _addNodeFilter.c_str(), listIndex );
             const utf8* pLastCategory = nullptr;
             for ( const uint32 index : listIndex )
             {
-                const EditorGraphNodeKind& kind      = listKind[index];
-                const utf8*                pCategory = kind._pCategory != nullptr ? kind._pCategory : "General";
+                const EditorGraphNodeType& type      = listType[index];
+                const utf8*                pCategory = type._pCategory != nullptr ? type._pCategory : "General";
                 if ( pLastCategory == nullptr || string_view{ pLastCategory } != string_view{ pCategory } )
                 {
                     ImGui::SeparatorText( pCategory );
                     pLastCategory = pCategory;
                 }
-                if ( EditorWidgets::drawSelectable( { kind._pName } ) && bPicked == false )
+                if ( EditorWidgets::drawSelectable( { type._pName } ) && bPicked == false )
                 {
-                    outKindID = kind._kindID;
+                    outTypeID = type._typeID;
                     bPicked   = true;
                 }
             }
@@ -796,7 +796,7 @@ namespace sw::editor
             const bool bPickFirstNode = bEnter && bPicked == false && listIndex.empty() == false;
             if ( bPickFirstNode )
             {
-                outKindID = listKind[listIndex[0]]._kindID;
+                outTypeID = listType[listIndex[0]]._typeID;
                 bPicked   = true;
             }
             if ( bPicked )
@@ -819,17 +819,17 @@ namespace sw::editor
         return bPicked;
     }
 
-    bool EditorNodeGraph::acceptAssetNodeDrop( const vector<EditorGraphAssetNodeRule>& listRule, uint32& outKindID, string& outAssetPath, float2& outCanvasPosition )
+    bool EditorNodeGraph::acceptAssetNodeDrop( const vector<EditorGraphAssetNodeRule>& listRule, uint32& outTypeID, string& outAssetPath, float2& outCanvasPosition )
     {
         // 놓기 전에 거른다 — 표에 없는 에셋은 놓을 자리를 열지 않는다(R11).
         string draggedPath;
-        if ( EditorWidgets::peekAssetDrag( draggedPath ) == false || EditorNodeGraphRules::findAssetNodeKind( listRule, draggedPath ).has_value() == false )
+        if ( EditorWidgets::peekAssetDrag( draggedPath ) == false || EditorNodeGraphRules::findAssetNodeType( listRule, draggedPath ).has_value() == false )
             return false;
         // 캔버스 안의 마우스 위치는 캔버스 좌표다 — 화면 좌표로 놓을 자리를 열려고 멈추기(Suspend) 전에 잡는다(`drawAddNodePopup` 과 같다).
         const ImVec2 canvasMouse = ImGui::GetMousePos();
         ed::Suspend();
         const ImVec2         windowMin = ImGui::GetWindowPos();
-        EditorDropTargetDesc desc{ EditorPayloadKindSet{ EditorPayloadKind::Asset } };
+        EditorDropTargetDesc desc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } };
         desc._phase   = EditorDropPhase::Hover;
         desc._pRectID = "##graphAssetDrop";
         desc._rectMin = float2{ windowMin.x, windowMin.y };
@@ -840,10 +840,10 @@ namespace sw::editor
         if ( bOver == false || drop._bDelivered == false )
             return false;
         outAssetPath                  = drop._name;
-        const optional<uint32> kindID = EditorNodeGraphRules::findAssetNodeKind( listRule, outAssetPath );
-        if ( kindID.has_value() == false )
+        const optional<uint32> typeID = EditorNodeGraphRules::findAssetNodeType( listRule, outAssetPath );
+        if ( typeID.has_value() == false )
             return false;
-        outKindID         = *kindID;
+        outTypeID         = *typeID;
         outCanvasPosition = EditorNodeGraphInternal::toNodePosition( canvasMouse );
         return true;
     }
@@ -974,17 +974,17 @@ namespace sw::editor
     }
 
     // 복사 버퍼 — `EditorWidgetStateSubsystem` 이 든다
-    void EditorNodeGraph::storeClipboard( string_view kind, string text )
+    void EditorNodeGraph::storeClipboard( string_view type, string text )
     {
         EditorGraphClipboard& clipboard = getInEditorScope<EditorWidgetStateSubsystem>().getGraphClipboard();
-        clipboard._kind                 = string{ kind };
+        clipboard._type                 = string{ type };
         clipboard._text                 = std::move( text );
     }
 
-    bool EditorNodeGraph::tryGetClipboard( string_view kind, string& outText )
+    bool EditorNodeGraph::tryGetClipboard( string_view type, string& outText )
     {
         const EditorGraphClipboard& clipboard = getInEditorScope<EditorWidgetStateSubsystem>().getGraphClipboard();
-        if ( clipboard._text.empty() || string_view{ clipboard._kind } != kind )
+        if ( clipboard._text.empty() || string_view{ clipboard._type } != type )
             return false;
         outText = clipboard._text;
         return true;

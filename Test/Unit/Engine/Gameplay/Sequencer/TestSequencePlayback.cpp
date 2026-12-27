@@ -54,15 +54,15 @@ namespace
             asset._whenFinished      = policy;
             const uint32      heroID = asset.addBinding( "Hero" );
             SequenceTrackItem clip{};
-            clip._kind    = SequenceItemKind::Clip;
+            clip._type    = SequenceItemType::Clip;
             clip._binding = heroID;
             clip._start   = 0;
             clip._end     = 10;
             asset._listItem.push_back( clip );
             SequenceKeyTrack track{};
-            track._kind    = SequenceTrackKind::Transform;
+            track._type    = SequenceTrackType::Transform;
             track._binding = heroID;
-            track.fitChannelsToKind();
+            track.fitChannelsToType();
             (void)track.setChannelKey( 0, 0.0f, 5.0f );
             (void)track.setChannelKey( 0, 10.0f, 5.0f );
             asset._listTrack.push_back( track );
@@ -118,8 +118,8 @@ SW_TEST_CASE( SequencePlaybackTest, StopRestoresTheStateBeforePlay )
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_NEAR( 1.0f, Util::readX( *pHero ), 1e-4f );
     SW_EXPECT_FALSE( pHero->isActiveSelf() );
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countKind( SequenceHistoryKind::Stopped ) );
+    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
+    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Stopped ) );
 }
 
 /** @brief [SequencePlaybackTest] `KeepState` 는 끝 프레임의 상태를 남긴다 — 정상 완료도 같은 끝내기를 지나고 기록에 Finished 가 남는다 */
@@ -141,7 +141,7 @@ SW_TEST_CASE( SequencePlaybackTest, KeepStateLeavesTheLastFrame )
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_NEAR( 5.0f, Util::readX( *pHero ), 1e-4f );
     SW_EXPECT_TRUE( pHero->isActiveSelf() );
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countKind( SequenceHistoryKind::Finished ) );
+    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Finished ) );
 }
 
 /** @brief [SequencePlaybackTest] 정상 완료에서도 `RestoreState` 가 되돌린다 — 다시 틀면 먼저 끝내고 새 시작 상태를 잰다 */
@@ -158,7 +158,7 @@ SW_TEST_CASE( SequencePlaybackTest, FinishAndReplayRestore )
     pPlayer->play();
     Util::update( manager, *pPlayer, 0.1f );
     pPlayer->play(); // 다시 틀기 — 앞 재생을 끝내고(되돌림) 다시 시작한다
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countKind( SequenceHistoryKind::Stopped ) );
+    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Stopped ) );
     for ( int32 tickIndex = 0; tickIndex < 20 && pPlayer->isPlaying(); ++tickIndex )
     {
         Util::update( manager, *pPlayer, 0.05f );
@@ -193,7 +193,7 @@ SW_TEST_CASE( SequencePlaybackTest, TimelineOnlyPlayTouchesNothing )
     SW_EXPECT_NEAR( 5.0f, Util::readX( *pHero ), 1e-4f );
     SW_EXPECT_TRUE( pTimer->skipToEnd() );
     SW_EXPECT_FALSE( pTimer->isPlaying() );
-    SW_EXPECT_EQUAL( 1u, pTimer->getHistory().countKind( SequenceHistoryKind::Finished ) );
+    SW_EXPECT_EQUAL( 1u, pTimer->getHistory().countOfType( SequenceHistoryType::Finished ) );
     SW_EXPECT_TRUE( pPlayer->isPlaying() ); // 적용하는 재생은 그대로다
     SW_EXPECT_NEAR( 5.0f, Util::readX( *pHero ), 1e-4f );
     SW_EXPECT_TRUE( pHero->isActiveSelf() );
@@ -215,7 +215,7 @@ SW_TEST_CASE( SequencePlaybackTest, UnboundBindingDoesNotPlay )
     pPlayer->play();
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_NEAR( 1.0f, Util::readX( *pHero ), 1e-4f );
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countKind( SequenceHistoryKind::UnboundBinding ) );
+    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::UnboundBinding ) );
     SW_EXPECT_TRUE( pPlayer->findBoundObject( 1 ) == nullptr );
 
     pPlayer->setBinding( 1, pHero->getHandle() );
@@ -277,9 +277,9 @@ SW_TEST_CASE( SequencePlaybackTest, LensTrackKeysTheCameraAndRestores )
     asset._frameMax     = 10;
     asset._whenFinished = SequenceFinishPolicy::RestoreState;
     SequenceKeyTrack lens{};
-    lens._kind    = SequenceTrackKind::CameraLens;
+    lens._type    = SequenceTrackType::CameraLens;
     lens._binding = asset.addBinding( "Cut" );
-    lens.fitChannelsToKind();
+    lens.fitChannelsToType();
     (void)lens.setChannelKey( 0, 0.0f, 0.5f ); // 화각
     (void)lens.setChannelKey( 2, 0.0f, 2.8f ); // 조리개
     asset._listTrack.push_back( lens );
@@ -305,7 +305,7 @@ SW_TEST_CASE( SequencePlaybackTest, AnimationSpanNeedsAnAnimator )
     asset._frameMax     = 10;
     asset._whenFinished = SequenceFinishPolicy::RestoreState;
     SequenceTrackItem animation{};
-    animation._kind    = SequenceItemKind::Animation;
+    animation._type    = SequenceItemType::Animation;
     animation._binding = asset.addBinding( "Hero" );
     animation._clip    = "none";
     animation._start   = 2;
@@ -411,7 +411,7 @@ SW_TEST_CASE( SequencePlaybackTest, HistoryIsBounded )
     SequencePlaybackHistory history;
     for ( uint32 index = 0; index < SequencePlaybackHistory::kCapacity + 5; ++index )
     {
-        history.record( SequenceHistoryKind::Event, static_cast<int32>( index ), 0, "Beat" );
+        history.record( SequenceHistoryType::Event, static_cast<int32>( index ), 0, "Beat" );
     }
     SW_EXPECT_EQUAL( SequencePlaybackHistory::kCapacity, history.getCount() );
     SW_EXPECT_EQUAL( uint64{ SequencePlaybackHistory::kCapacity + 5 }, history.getRecordedCount() );
@@ -463,7 +463,7 @@ namespace
             for ( const int32 frame : { 0, 5, 10 } )
             {
                 SequenceTrackItem item{};
-                item._kind  = SequenceItemKind::Event;
+                item._type  = SequenceItemType::Event;
                 item._name  = frame == 0 ? "E0" : ( frame == 5 ? "E5" : "E10" );
                 item._start = frame;
                 item._end   = frame;
@@ -678,7 +678,7 @@ SW_TEST_CASE( SequencePlaybackTest, SkipToEndJumpsWithoutFiring )
     player.play();
     (void)player.update( 0.15f );
     const SequencePlaybackStep jump = player.skipToEnd();
-    SW_EXPECT_TRUE( jump._kind == SequencePlaybackStepKind::Jump );
+    SW_EXPECT_TRUE( jump._type == SequencePlaybackStepType::Jump );
     SW_EXPECT_EQUAL( 0u, jump._segmentCount );
     SW_EXPECT_EQUAL( 10, jump._frame );
     SW_EXPECT_TRUE( Util::collectFired( asset, jump ).empty() );
@@ -718,7 +718,7 @@ SW_TEST_CASE( SequencePlaybackTest, ReverseCameraCutsComeInReverseOrder )
     for ( const uint32 binding : { cutA, cutB } )
     {
         SequenceTrackItem cut{};
-        cut._kind    = SequenceItemKind::CameraCut;
+        cut._type    = SequenceItemType::CameraCut;
         cut._binding = binding;
         cut._name    = binding == cutA ? "A" : "B";
         cut._start   = binding == cutA ? 2 : 6;
@@ -740,10 +740,10 @@ SW_TEST_CASE( SequencePlaybackTest, ReverseCameraCutsComeInReverseOrder )
     uint32         endCount   = 0;
     for ( const SequenceCameraSignal& signal : listSignal )
     {
-        if ( signal._kind == SequenceCameraSignalKind::CutBegin )
+        if ( signal._type == SequenceCameraSignalType::CutBegin )
             listCut.push_back( signal._item._name );
-        beginCount += signal._kind == SequenceCameraSignalKind::CinematicBegin ? 1u : 0u;
-        endCount += signal._kind == SequenceCameraSignalKind::CinematicEnd ? 1u : 0u;
+        beginCount += signal._type == SequenceCameraSignalType::CinematicBegin ? 1u : 0u;
+        endCount += signal._type == SequenceCameraSignalType::CinematicEnd ? 1u : 0u;
     }
     SW_REQUIRE_EQUAL( size_t( 2 ), listCut.size() );
     SW_EXPECT_TRUE( listCut[0] == "B" );
@@ -764,7 +764,7 @@ SW_TEST_CASE( SequencePlaybackTest, SpansFollowTheCurrentFrame )
     SequenceAsset asset;
     asset._frameMax = 10;
     SequenceTrackItem audio{};
-    audio._kind  = SequenceItemKind::Audio;
+    audio._type  = SequenceItemType::Audio;
     audio._sound = "Beat";
     audio._start = 2;
     audio._end   = 4;
@@ -808,7 +808,7 @@ SW_TEST_CASE( SequencePlaybackTest, ComponentSkipToEndFinishesOnce )
     SW_REQUIRE_TRUE( pPlayer->skipToEnd() );
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_EQUAL( 1u, finishedCount );
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countKind( SequenceHistoryKind::Finished ) );
+    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Finished ) );
     SW_EXPECT_NEAR( 5.0f, Util::readX( *pHero ), 1e-4f );
     pPlayer->play();
     pPlayer->stop();
@@ -819,7 +819,7 @@ SW_TEST_CASE( SequencePlaybackTest, ComponentSkipToEndFinishesOnce )
 SW_TEST_CASE( SequencePlaybackTest, SectionEaseWeightRisesAndFalls )
 {
     SequenceTrackItem item{};
-    item._kind          = SequenceItemKind::Animation;
+    item._type          = SequenceItemType::Animation;
     item._start         = 0;
     item._end           = 10;
     item._easeInFrames  = 4;
@@ -863,10 +863,10 @@ SW_TEST_CASE( SequencePlaybackTest, RestoreKeepsLargeIntegerPropertiesExact )
     SequenceAsset    asset;
     const uint32     camID = asset.addBinding( "Cam" );
     SequenceKeyTrack track{};
-    track._kind         = SequenceTrackKind::Property;
+    track._type         = SequenceTrackType::Property;
     track._binding      = camID;
     track._propertyPath = "CameraComponent._priority";
-    track.fitChannelsToKind();
+    track.fitChannelsToType();
     (void)track.setChannelKey( 0, 0.0f, 3.0f );
     asset._listTrack.push_back( track );
 
@@ -916,9 +916,9 @@ SW_TEST_CASE( SequencePlaybackTest, EasedKeysGiveTheSameValueInReverse )
     asset._whenFinished     = SequenceFinishPolicy::KeepState;
     const uint32     heroID = asset.addBinding( "Hero" );
     SequenceKeyTrack track{};
-    track._kind    = SequenceTrackKind::Transform;
+    track._type    = SequenceTrackType::Transform;
     track._binding = heroID;
-    track.fitChannelsToKind();
+    track.fitChannelsToType();
     (void)track.setChannelKey( 0, 0.0f, 0.0f );
     (void)track.setChannelKey( 0, 10.0f, 10.0f );
     track._listChannel[0]._listKey[0]._interpolation = CurveInterpolation::Eased;
@@ -1016,7 +1016,7 @@ SW_TEST_CASE( SequencePlaybackTest, SavedStateMidCutsceneContinuesTheSamePlaybac
     SW_REQUIRE_TRUE( pResume->isPlaying() );
     SW_EXPECT_EQUAL( pRecord->getCurrentFrame(), pResume->getCurrentFrame() );
     SW_EXPECT_TRUE( pResume->isReversed() );
-    SW_EXPECT_EQUAL( 0u, pResume->getHistory().countKind( SequenceHistoryKind::Started ) ); // 스스로 틀지 않았다
+    SW_EXPECT_EQUAL( 0u, pResume->getHistory().countOfType( SequenceHistoryType::Started ) ); // 스스로 틀지 않았다
     SW_EXPECT_NEAR( Util::readX( *pRecordHero ), Util::readX( *pResumeHero ), 1e-5f );
     SW_EXPECT_TRUE( pResumeHero->isActiveSelf() );
 
@@ -1219,7 +1219,7 @@ SW_TEST_CASE( SequencePlaybackTest, PropertyTrackDrivesColorComponentsAndFlags )
     SequenceAsset    asset;
     const uint32     lampID = asset.addBinding( "Lamp" );
     SequenceKeyTrack color{};
-    color._kind         = SequenceTrackKind::Property;
+    color._type         = SequenceTrackType::Property;
     color._binding      = lampID;
     color._propertyPath = "PointLightComponent._color";
     color._listChannel.resize( 3 );
@@ -1228,10 +1228,10 @@ SW_TEST_CASE( SequencePlaybackTest, PropertyTrackDrivesColorComponentsAndFlags )
     (void)color.setChannelKey( 2, 0.0f, 0.5f );
     asset._listTrack.push_back( color );
     SequenceKeyTrack flag{};
-    flag._kind         = SequenceTrackKind::Property;
+    flag._type         = SequenceTrackType::Property;
     flag._binding      = lampID;
     flag._propertyPath = "PointLightComponent._bUseTemperature";
-    flag.fitChannelsToKind();
+    flag.fitChannelsToType();
     (void)flag.setChannelKey( 0, 0.0f, 0.0f );
     (void)flag.setChannelKey( 0, 8.0f, 1.0f );
     asset._listTrack.push_back( flag );

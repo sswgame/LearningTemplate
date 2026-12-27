@@ -56,9 +56,9 @@ namespace
   <Alchemy maxToxicity="100" toxicityDecay="2" alcohol="spirit,gull"/>
   <Combat stamina="100" regen="10" delay="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1" adrenalineLoss="1" adrenalineBonus="0.1" intensityStat="signIntensity"/>
   <Monster id="ghoul" category="Necrophage" maxKnowledge="3" readLevel="3" killsPerLevel="2" killCap="2" investigateLevel="1">
-    <Weakness kind="Oil" id="necro_oil" knowledge="1"/>
-    <Weakness kind="Sign" id="igni" knowledge="2"/>
-    <Weakness kind="Bomb" id="grapeshot" knowledge="3"/>
+    <Weakness type="Oil" id="necro_oil" knowledge="1"/>
+    <Weakness type="Sign" id="igni" knowledge="2"/>
+    <Weakness type="Bomb" id="grapeshot" knowledge="3"/>
   </Monster>
   <Sign id="igni" element="Fire" cost="30" altCost="80" power="20" altPowerScale="1.5" altSkill="firestream"/>
   <Sign id="quen" cost="0" altCost="0" power="5"/>
@@ -91,12 +91,12 @@ namespace
   <Item id="herb" maxStack="50"/>
   <Item id="spirit" maxStack="50"/>
   <Item id="gull" maxStack="50"/>
-  <Item id="swallow" maxStack="10"><MonsterHuntAlchemy kind="Potion" toxicity="20" duration="10" charges="2"/></Item>
-  <Item id="thunder" maxStack="10"><MonsterHuntAlchemy kind="Potion" toxicity="80" duration="10" charges="1"/></Item>
-  <Item id="decoct" maxStack="10"><MonsterHuntAlchemy kind="Decoction" toxicity="70" duration="30" charges="2"/></Item>
-  <Item id="necro_oil" maxStack="10"><MonsterHuntAlchemy kind="Oil" element="Silver" hits="2" charges="1"/></Item>
-  <Item id="beast_oil" maxStack="10"><MonsterHuntAlchemy kind="Oil" element="Beast" hits="3" charges="1"/></Item>
-  <Item id="grapeshot" maxStack="10"><MonsterHuntAlchemy kind="Bomb" element="Fire" charges="2"/></Item>
+  <Item id="swallow" maxStack="10"><MonsterHuntAlchemy type="Potion" toxicity="20" duration="10" charges="2"/></Item>
+  <Item id="thunder" maxStack="10"><MonsterHuntAlchemy type="Potion" toxicity="80" duration="10" charges="1"/></Item>
+  <Item id="decoct" maxStack="10"><MonsterHuntAlchemy type="Decoction" toxicity="70" duration="30" charges="2"/></Item>
+  <Item id="necro_oil" maxStack="10"><MonsterHuntAlchemy type="Oil" element="Silver" hits="2" charges="1"/></Item>
+  <Item id="beast_oil" maxStack="10"><MonsterHuntAlchemy type="Oil" element="Beast" hits="3" charges="1"/></Item>
+  <Item id="grapeshot" maxStack="10"><MonsterHuntAlchemy type="Bomb" element="Fire" charges="2"/></Item>
 </ItemCatalog>)";
 
     constexpr const utf8* kMonsterHuntRecipeXML = R"(<RecipeCatalog>
@@ -367,7 +367,7 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, RedrinkingPotionRestartsItsEffect )
 /**
  * @brief [MonsterHuntAlchemyTest] 쓰는 길마다 종류를 가리고, 모르는 것 · 만들지 않은 것을 거절한다. 실패한 폭탄은 속성을 남기지 않는다
  */
-SW_TEST_CASE_F( MonsterHuntAlchemyTest, UsePathsRefuseWrongKindsAndMissingItems )
+SW_TEST_CASE_F( MonsterHuntAlchemyTest, UsePathsRefuseWrongTypesAndMissingItems )
 {
     sw::hashed_string element( "stale" );
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::UnknownItem, _alchemy.drink( "nothing", _inventory ) );
@@ -376,9 +376,9 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, UsePathsRefuseWrongKindsAndMissingItems 
     SW_EXPECT_TRUE( element.empty() );
 
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::NotInInventory, _alchemy.drink( "swallow", _inventory ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::WrongKind, _alchemy.drink( "necro_oil", _inventory ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::WrongKind, _alchemy.applyOil( "swallow", _inventory ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::WrongKind, _alchemy.throwBomb( "swallow", _inventory, element ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::WrongType, _alchemy.drink( "necro_oil", _inventory ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::WrongType, _alchemy.applyOil( "swallow", _inventory ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::WrongType, _alchemy.throwBomb( "swallow", _inventory, element ) );
 
     brew( "make_grapeshot" );
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::Ok, _alchemy.throwBomb( "grapeshot", _inventory, element ) );
@@ -509,9 +509,9 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, KnowledgeRisesByKillsBookAndNeverFalls )
     sw::vector<sw::MonsterHuntBestiaryEvent> listEvent;
     bestiary.pollEvents( listEvent );
     SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
-    SW_EXPECT_EQUAL( sw::MonsterHuntBestiaryEvent::Kind::KnowledgeRaised, listEvent[0]._kind );
+    SW_EXPECT_EQUAL( sw::MonsterHuntBestiaryEvent::Type::KnowledgeRaised, listEvent[0]._type );
     SW_EXPECT_EQUAL( 1, listEvent[0]._value );
-    SW_EXPECT_EQUAL( sw::MonsterHuntBestiaryEvent::Kind::WeaknessRevealed, listEvent[1]._kind );
+    SW_EXPECT_EQUAL( sw::MonsterHuntBestiaryEvent::Type::WeaknessRevealed, listEvent[1]._type );
     SW_EXPECT_EQUAL( sw::hashed_string( "necro_oil" ), listEvent[1]._weaknessID );
 
     for ( int32 kill = 0; kill < 8; ++kill )
@@ -788,8 +788,8 @@ SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationWalksOrderDistanceAndSteps
     {
         const sw::vector<sw::MonsterHuntInvestigationEvent> listEvent = pollAll( investigation );
         SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
-        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::ClueFound, listEvent[0]._kind );
-        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::StepCompleted, listEvent[1]._kind );
+        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Type::ClueFound, listEvent[0]._type );
+        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Type::StepCompleted, listEvent[1]._type );
         SW_EXPECT_EQUAL( sw::hashed_string( "tracks" ), listEvent[1]._stepID );
     }
     SW_EXPECT_EQUAL( 1, getStepIndex( investigation ) );
@@ -800,7 +800,7 @@ SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationWalksOrderDistanceAndSteps
     {
         const sw::vector<sw::MonsterHuntInvestigationEvent> listEvent = pollAll( investigation );
         SW_REQUIRE_EQUAL( size_t( 3 ), listEvent.size() );
-        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::Solved, listEvent[2]._kind );
+        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Type::Solved, listEvent[2]._type );
     }
     SW_EXPECT_TRUE( investigation.isSolved() );
     SW_EXPECT_TRUE( investigation.getStepID().empty() );
@@ -828,7 +828,7 @@ SW_TEST_CASE_F( MonsterHuntContractTest, EmptyLeadingStepsAreSkipped )
         const sw::vector<sw::MonsterHuntInvestigationEvent> listEvent = pollAll( investigation );
         SW_REQUIRE_EQUAL( size_t( 4 ), listEvent.size() ); // 단서, search, report, 끝
         SW_EXPECT_EQUAL( sw::hashed_string( "report" ), listEvent[2]._stepID );
-        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::Solved, listEvent[3]._kind );
+        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Type::Solved, listEvent[3]._type );
     }
 
     sw::optional<sw::MonsterHuntInvestigation> madeNoSteps = sw::MonsterHuntInvestigation::make( _catalog, "no_steps", _questLog );
@@ -837,7 +837,7 @@ SW_TEST_CASE_F( MonsterHuntContractTest, EmptyLeadingStepsAreSkipped )
     {
         const sw::vector<sw::MonsterHuntInvestigationEvent> listEvent = pollAll( *madeNoSteps );
         SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
-        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Kind::Solved, listEvent[0]._kind );
+        SW_EXPECT_EQUAL( sw::MonsterHuntInvestigationEvent::Type::Solved, listEvent[0]._type );
     }
 
     SW_EXPECT_FALSE( sw::MonsterHuntInvestigation::make( _catalog, "nothing", _questLog ).has_value() ); // 없는 계약은 열리지 않는다
@@ -877,8 +877,8 @@ SW_TEST_CASE_F( MonsterHuntContractTest, InvestigationDrivesQuestLog )
 {
     sw::QuestCatalog      questCatalog;
     constexpr const utf8* kQuestXML = R"(<QuestCatalog><Quest id="griffin_quest">
-  <Stage id="find" next="track"><Objective kind="Clue" target="blood"/></Stage>
-  <Stage id="track" next="done"><Objective kind="Investigate" target="tracks"/></Stage>
+  <Stage id="find" next="track"><Objective type="Clue" target="blood"/></Stage>
+  <Stage id="track" next="done"><Objective type="Investigate" target="tracks"/></Stage>
   <Stage id="done" complete="true"/>
 </Quest></QuestCatalog>)";
     SW_REQUIRE_TRUE( questCatalog.loadFromDetachedText( kQuestXML, "MonsterHuntTest" ) );
@@ -1327,7 +1327,7 @@ SW_TEST_CASE( MonsterHuntCatalogTest, WeaknessMayNameLaterItem )
 
     sw::MonsterHuntCatalog catalog;
     constexpr const utf8*  kLaterXML = R"(<MonsterHuntCatalog>
-  <Monster id="early" readLevel="1"><Weakness kind="Oil" id="later_oil"/><Weakness kind="Sign" id="later_sign"/></Monster>
+  <Monster id="early" readLevel="1"><Weakness type="Oil" id="later_oil"/><Weakness type="Sign" id="later_sign"/></Monster>
   <Sign id="later_sign"/>
 </MonsterHuntCatalog>)";
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLaterXML, "MonsterHuntTest" ) );
@@ -1335,7 +1335,7 @@ SW_TEST_CASE( MonsterHuntCatalogTest, WeaknessMayNameLaterItem )
     SW_EXPECT_EQUAL( size_t( 2 ), catalog.findMonster( "early" )->_listWeakness.size() );
 
     sw::ItemCatalog withOil;
-    SW_REQUIRE_TRUE( withOil.loadFromDetachedText( R"(<ItemCatalog><Item id="later_oil"><MonsterHuntAlchemy kind="Oil" hits="1"/></Item></ItemCatalog>)", "MonsterHuntTest" ) );
+    SW_REQUIRE_TRUE( withOil.loadFromDetachedText( R"(<ItemCatalog><Item id="later_oil"><MonsterHuntAlchemy type="Oil" hits="1"/></Item></ItemCatalog>)", "MonsterHuntTest" ) );
     SW_EXPECT_TRUE( catalog.validateItems( withOil ) );
     // 조각이 없는 같은 id 의 아이템은 연금술 물건이 아니다
     sw::ItemCatalog plainOil;
@@ -1356,7 +1356,7 @@ SW_TEST_CASE( MonsterHuntCatalogTest, ReportsBrokenElements )
 
     sw::MonsterHuntCatalog catalog;
     constexpr const utf8*  kBrokenXML = R"(<MonsterHuntCatalog>
-  <Monster id="too_deep" readLevel="1" maxKnowledge="2"><Weakness id="good_bomb" kind="Bomb" knowledge="3"/></Monster>
+  <Monster id="too_deep" readLevel="1" maxKnowledge="2"><Weakness id="good_bomb" type="Bomb" knowledge="3"/></Monster>
   <Monster id="no_kills" readLevel="1" killsPerLevel="0"/>
   <Monster id="kept" readLevel="1"/>
   <Contract id="broken"><Step id="s"><Clue id="c" radius="-1"/></Step></Contract>
@@ -1369,7 +1369,7 @@ SW_TEST_CASE( MonsterHuntCatalogTest, ReportsBrokenElements )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterHuntCatalog><Monster id="kept" readLevel="1"/></MonsterHuntCatalog>)", "MonsterHuntTest" ) );
 
     // 없는 표식 약점(ghost_sign)은 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterHuntCatalog><Monster id="lost" readLevel="1"><Weakness kind="Sign" id="ghost_sign"/></Monster></MonsterHuntCatalog>)", "MonsterHuntTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterHuntCatalog><Monster id="lost" readLevel="1"><Weakness type="Sign" id="ghost_sign"/></Monster></MonsterHuntCatalog>)", "MonsterHuntTest" ) );
     SW_EXPECT_TRUE( catalog.findMonster( "lost" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findMonster( "kept" ) != nullptr );
 }
@@ -1384,13 +1384,13 @@ SW_TEST_CASE( MonsterHuntCatalogTest, OilFragmentNeedsHits )
 
     sw::ItemCatalog items;
     SW_EXPECT_FALSE( items.loadFromDetachedText(
-        R"(<ItemCatalog><Item id="dry_oil"><MonsterHuntAlchemy kind="Oil"/></Item><Item id="good_bomb"><MonsterHuntAlchemy kind="Bomb" element="Fire"/></Item></ItemCatalog>)", "MonsterHuntTest" ) );
+        R"(<ItemCatalog><Item id="dry_oil"><MonsterHuntAlchemy type="Oil"/></Item><Item id="good_bomb"><MonsterHuntAlchemy type="Bomb" element="Fire"/></Item></ItemCatalog>)", "MonsterHuntTest" ) );
     SW_EXPECT_TRUE( items.isEmpty() );
 
-    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="good_bomb"><MonsterHuntAlchemy kind="Bomb" element="Fire"/></Item></ItemCatalog>)", "MonsterHuntTest" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="good_bomb"><MonsterHuntAlchemy type="Bomb" element="Fire"/></Item></ItemCatalog>)", "MonsterHuntTest" ) );
     const sw::MonsterHuntAlchemyFragment* pBomb = items.findFragment<sw::MonsterHuntAlchemyFragment>( "good_bomb" );
     SW_REQUIRE_TRUE( pBomb != nullptr );
-    SW_EXPECT_EQUAL( sw::MonsterHuntAlchemyKind::Bomb, pBomb->_kind );
+    SW_EXPECT_EQUAL( sw::MonsterHuntAlchemyType::Bomb, pBomb->_type );
 }
 
 namespace

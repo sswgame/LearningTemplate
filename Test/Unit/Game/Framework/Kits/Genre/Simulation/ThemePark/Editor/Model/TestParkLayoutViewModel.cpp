@@ -192,7 +192,7 @@ SW_TEST_CASE( ParkLayoutViewModelTest, CheckFindsOverlapsOnBothRides )
     (void)Util::apply( model, Util::makeLayout( { Util::makeFlatRide( "a", "A", "0", "-10", "1" ), Util::makeFlatRide( "b", "B", "5", "-10", "1" ), Util::makeFlatRide( "c", "C", "50", "-10", "1" ) } ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, model.getRides().size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, model.getRides()[0]._listIssue.size() );
-    SW_EXPECT_TRUE( model.getRides()[0]._listIssue[0]._kind == ParkRideIssueKind::Overlap );
+    SW_EXPECT_TRUE( model.getRides()[0]._listIssue[0]._type == ParkRideIssueType::Overlap );
     SW_EXPECT_EQUAL( 1u, model.getRides()[0]._listIssue[0]._otherRide );
     SW_REQUIRE_EQUAL( size_t{ 1 }, model.getRides()[1]._listIssue.size() );
     SW_EXPECT_EQUAL( 0u, model.getRides()[1]._listIssue[0]._otherRide );
@@ -206,9 +206,9 @@ SW_TEST_CASE( ParkLayoutViewModelTest, CheckFindsEntranceInsideAndDuplicateID )
     (void)Util::apply( model, Util::makeLayout( { Util::makeFlatRide( "a", "A", "0", "1", "1" ), Util::makeFlatRide( "b", "B", "50", "-10", "1" ), Util::makeFlatRide( "b", "B2", "100", "-10", "1" ) } ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, model.getRides().size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, model.getRides()[0]._listIssue.size() );
-    SW_EXPECT_TRUE( model.getRides()[0]._listIssue[0]._kind == ParkRideIssueKind::EntranceInsideFootprint );
+    SW_EXPECT_TRUE( model.getRides()[0]._listIssue[0]._type == ParkRideIssueType::EntranceInsideFootprint );
     SW_REQUIRE_EQUAL( size_t{ 1 }, model.getRides()[1]._listIssue.size() );
-    SW_EXPECT_TRUE( model.getRides()[1]._listIssue[0]._kind == ParkRideIssueKind::DuplicateID );
+    SW_EXPECT_TRUE( model.getRides()[1]._listIssue[0]._type == ParkRideIssueType::DuplicateID );
     SW_EXPECT_EQUAL( 2u, model.getRides()[1]._listIssue[0]._otherRide );
 }
 

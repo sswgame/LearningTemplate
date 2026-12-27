@@ -67,7 +67,7 @@ SW_ROOT_CONSTANTS_BEGIN
 };
 SW_ROOT_CONSTANTS_END
 
-/// 단계(값은 binding_slots.hlsli 12 절, C++ `GPUSortStepKind` 도 같은 정의를 받는다).
+/// 단계(값은 binding_slots.hlsli 12 절, C++ `GPUSortStepType` 도 같은 정의를 받는다).
 static const uint kSortStageBlock    = SW_SORT_STAGE_BLOCK;    // 512 칸 블록을 그룹공유로 정렬한다(그룹 하나가 블록 하나)
 static const uint kSortStageFlip     = SW_SORT_STAGE_FLIP;     // 블록 `_span` 의 앞 절반과 뒤집은 뒤 절반을 견준다(스레드 하나가 쌍 하나)
 static const uint kSortStageDistance = SW_SORT_STAGE_DISTANCE; // 거리 `_span` 의 쌍을 견준다(스레드 하나가 쌍 하나, 거리 512 이상)

@@ -25,7 +25,7 @@ namespace sw::editor
     struct EditorAutomationInputState
     {
         ENUM()
-        enum class EventKind : uint8
+        enum class EventType : uint8
         {
             MousePosition,
             MouseButton,
@@ -40,7 +40,7 @@ namespace sw::editor
             string    _text;
             float2    _position{};
             int32     _code{ 0 }; ///< 버튼 번호 · ImGuiKey, 마우스 위치면 뷰포트 id(0 = 알리지 않음)
-            EventKind _kind{ EventKind::MousePosition };
+            EventType _type{ EventType::MousePosition };
             uint8     _bDown{ SW_FALSE };
             uint8     _bFreshClick{ SW_FALSE }; ///< 누름이 앞 클릭과 잇지 않는다 — 지난 클릭 시각을 지운다(끌기의 누름)
         };
@@ -123,7 +123,7 @@ namespace sw::editor
         struct EditorAutomationInputInternal
         {
             using State          = EditorAutomationInputState;
-            using EventKind      = State::EventKind;
+            using EventType      = State::EventType;
             using PendingEvent   = State::PendingEvent;
             using WindowPlace    = State::WindowPlace;
             using KeyboardTarget = State::KeyboardTarget;
@@ -366,11 +366,11 @@ namespace sw::editor
                 for ( const PendingEvent& event : listEvent )
                 {
                     ++consumedCount;
-                    if ( event._kind == EventKind::FrameBreak )
+                    if ( event._type == EventType::FrameBreak )
                         break;
-                    switch ( event._kind )
+                    switch ( event._type )
                     {
-                        case EventKind::MousePosition:
+                        case EventType::MousePosition:
                         {
                             io.AddMousePosEvent( event._position._x, event._position._y );
                             // 떠 있는 창(자기 플랫폼 창)은 플랫폼이 실제 커서로 고른 뷰포트로 호버가 갈린다 — 위젯의 뷰포트를 뒤에 넣어 이긴다.
@@ -378,7 +378,7 @@ namespace sw::editor
                                 io.AddMouseViewportEvent( static_cast<ImGuiID>( event._code ) );
                             break;
                         }
-                        case EventKind::MouseButton:
+                        case EventType::MouseButton:
                         {
                             // 끌기의 누름은 앞 클릭과 잇지 않는다 — 같은 자리를 더블클릭 시간 안에 다시 누르면 ImGui 가 더블클릭으로 보아 끌기 칸이 글 입력으로 바뀌어
                             // 단계 사이 벽시계 간격이 결과를 바꿨다(editor.inspector_undo_scale). 더블클릭은 `EditorClick count="2"` 로 적는다(Playwright clickCount).
@@ -389,22 +389,22 @@ namespace sw::editor
                             io.AddMouseButtonEvent( event._code, event._bDown != SW_FALSE );
                             break;
                         }
-                        case EventKind::Text:
+                        case EventType::Text:
                         {
                             io.AddInputCharactersUTF8( event._text.c_str() );
                             break;
                         }
-                        case EventKind::Key:
+                        case EventType::Key:
                         {
                             io.AddKeyEvent( static_cast<ImGuiKey>( event._code ), event._bDown != SW_FALSE );
                             break;
                         }
-                        case EventKind::MouseWheel:
+                        case EventType::MouseWheel:
                         {
                             io.AddMouseWheelEvent( 0.0f, event._position._y );
                             break;
                         }
-                        case EventKind::FrameBreak:
+                        case EventType::FrameBreak:
                         {
                             break;
                         }
@@ -493,7 +493,7 @@ namespace sw::editor
     void EditorAutomationInput::moveMouse( const float2& position, uint32 viewportID )
     {
         EditorAutomationInputInternal::PendingEvent event;
-        event._kind     = EditorAutomationInputInternal::EventKind::MousePosition;
+        event._type     = EditorAutomationInputInternal::EventType::MousePosition;
         event._position = position;
         event._code     = static_cast<int32>( viewportID );
         EditorAutomationInputInternal::push( std::move( event ) );
@@ -502,7 +502,7 @@ namespace sw::editor
     void EditorAutomationInput::setMouseButton( int32 button, bool bDown, bool bFreshClick )
     {
         EditorAutomationInputInternal::PendingEvent event;
-        event._kind        = EditorAutomationInputInternal::EventKind::MouseButton;
+        event._type        = EditorAutomationInputInternal::EventType::MouseButton;
         event._code        = button;
         event._bDown       = bDown ? SW_TRUE : SW_FALSE;
         event._bFreshClick = bFreshClick ? SW_TRUE : SW_FALSE;
@@ -512,7 +512,7 @@ namespace sw::editor
     void EditorAutomationInput::typeText( string_view utf8Text )
     {
         EditorAutomationInputInternal::PendingEvent event;
-        event._kind = EditorAutomationInputInternal::EventKind::Text;
+        event._type = EditorAutomationInputInternal::EventType::Text;
         event._text = string( utf8Text );
         EditorAutomationInputInternal::push( std::move( event ) );
     }
@@ -526,7 +526,7 @@ namespace sw::editor
     void EditorAutomationInput::scrollMouseWheel( float32 notches )
     {
         EditorAutomationInputInternal::PendingEvent event;
-        event._kind     = EditorAutomationInputInternal::EventKind::MouseWheel;
+        event._type     = EditorAutomationInputInternal::EventType::MouseWheel;
         event._position = float2{ 0.0f, notches };
         EditorAutomationInputInternal::push( std::move( event ) );
     }
@@ -534,14 +534,14 @@ namespace sw::editor
     void EditorAutomationInput::waitNextFrame()
     {
         EditorAutomationInputInternal::PendingEvent event;
-        event._kind = EditorAutomationInputInternal::EventKind::FrameBreak;
+        event._type = EditorAutomationInputInternal::EventType::FrameBreak;
         EditorAutomationInputInternal::push( std::move( event ) );
     }
 
     void EditorAutomationInput::setKey( int32 imguiKey, bool bDown )
     {
         EditorAutomationInputInternal::PendingEvent event;
-        event._kind  = EditorAutomationInputInternal::EventKind::Key;
+        event._type  = EditorAutomationInputInternal::EventType::Key;
         event._code  = imguiKey;
         event._bDown = bDown ? SW_TRUE : SW_FALSE;
         EditorAutomationInputInternal::push( std::move( event ) );
@@ -556,7 +556,7 @@ namespace sw::editor
         if ( modifierBit != 0 )
         {
             EditorAutomationInputInternal::PendingEvent modifierEvent;
-            modifierEvent._kind  = EditorAutomationInputInternal::EventKind::Key;
+            modifierEvent._type  = EditorAutomationInputInternal::EventType::Key;
             modifierEvent._code  = modifierBit;
             modifierEvent._bDown = bDown ? SW_TRUE : SW_FALSE;
             EditorAutomationInputInternal::push( std::move( modifierEvent ) );

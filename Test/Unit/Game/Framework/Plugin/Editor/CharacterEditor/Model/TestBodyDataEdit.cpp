@@ -210,7 +210,7 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
 
     CommandStack      visualsStack{ kTestLimit };
     BodyDataEditModel visuals{ visualsStack };
-    SW_REQUIRE_TRUE( visuals.openText( R"(<ItemVisualCatalog><ItemVisual id="suit"><Part name="Body" kind="Skinned" mesh="suit.mesh"><Section name="mi_cloth" material="cloth.material"/></Part></ItemVisual></ItemVisualCatalog>)", {} ) );
+    SW_REQUIRE_TRUE( visuals.openText( R"(<ItemVisualCatalog><ItemVisual id="suit"><Part name="Body" type="Skinned" mesh="suit.mesh"><Section name="mi_cloth" material="cloth.material"/></Part></ItemVisual></ItemVisualCatalog>)", {} ) );
     BodyCustomizationViewState::SectionRow row;
     row._visual  = hashed_string( "suit" );
     row._part    = hashed_string( "Body" );

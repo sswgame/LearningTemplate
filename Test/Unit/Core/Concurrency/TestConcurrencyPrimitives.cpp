@@ -83,7 +83,7 @@ SW_TEST_CASE( OnceInitTest, HoldsAValueUntilReset )
     SW_EXPECT_EQUAL( 9, slot.get() );
 }
 
-SW_TEST_CASE( OnceInitTest, ArrowReachesTheObjectThroughAnyPointerKind )
+SW_TEST_CASE( OnceInitTest, ArrowReachesTheObjectThroughAnyPointerType )
 {
     struct Config
     {
@@ -257,7 +257,7 @@ SW_TEST_CASE( ScopedLockTest, PairHoldsBoth )
 }
 
 // 쥔 잠금 수는 Debug 만 센다. 로거가 0 을 단언하는 잎 잠금 규칙의 근거다.
-SW_TEST_CASE( MutexTest, HeldLockDepthFollowsEveryKindOfLock )
+SW_TEST_CASE( MutexTest, HeldLockDepthFollowsEveryTypeOfLock )
 {
     mutex            plain;
     shared_mutex     shared;

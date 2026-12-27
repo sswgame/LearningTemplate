@@ -5,7 +5,7 @@ Scripts/common/module_manifest.py
 링크와 include 경로를 함께 내는 자리). 쓰는 곳: 빌드 쪽 모듈 해석(`generators/resolve_modules.py` — CMake 는 JSON 을 읽지 않고 그 결과를 include 한다),
 타깃 · 모듈 include 경계(`common/layer_rules.py`), 콘텐츠 모듈 검사(`assets/pack_files.py`).
 
-종류 · 대상 낱말은 런타임 열거형(`Source/Engine/System/Module/ModuleCatalog.h` 의 `ModuleKind` · `ModuleTarget`)의 열거자 이름이 정본이다 — 런타임이 모듈 표의
+종류 · 대상 낱말은 런타임 열거형(`Source/Engine/System/Module/ModuleCatalog.h` 의 `ModuleType` · `ModuleTarget`)의 열거자 이름이 정본이다 — 런타임이 모듈 표의
 종류 칸을 그 이름으로 읽는다. 매니페스트를 읽는 코드는 여기뿐이고 런타임은 빌드가 쓴 모듈 표만 읽는다. 형식이 틀리면 `ConfigError` 로 멈춘다.
 """
 
@@ -24,10 +24,10 @@ MANIFEST_SUFFIX = ".module.json"
 DEFAULT_VERSION = "1.0.0"   # `_version` 을 적지 않은 모듈의 판. 의존의 `_minVersion` 이 묻는 판을 올릴 때만 적는다
 CATALOG_HEADER = Path("Engine/System/Module/ModuleCatalog.h")   # `Source/` 기준
 GAME_DEPENDENCY_KEY = "_bGameDependency"   # 키트 공유 모듈(`Game_<X>`)이 게임 모듈의 의존인가(기본 true — `add_game_kit_dependencies`)
-MANIFEST_KEYS = ("_name", "_version", "_kind", "_description", "_listDependency", "_listExcludedPlatform", "_listConfiguration", "_listTarget", "_bEnabledByDefault", GAME_DEPENDENCY_KEY,
+MANIFEST_KEYS = ("_name", "_version", "_type", "_description", "_listDependency", "_listExcludedPlatform", "_listConfiguration", "_listTarget", "_bEnabledByDefault", GAME_DEPENDENCY_KEY,
                  ModuleManifestKey._listModuleOverride)
 NO_MIN_VERSION = "0.0.0"   # `_minVersion` 을 적지 않은 의존
-ENUM_NAMES = {"KINDS": "ModuleKind", "TARGETS": "ModuleTarget"}
+ENUM_NAMES = {"KINDS": "ModuleType", "TARGETS": "ModuleTarget"}
 PLATFORM_NAMES = ("Windows", "Linux", "Android", "Web")
 CONFIGURATION_NAMES = ("Dev", "Shipping")
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
@@ -143,9 +143,9 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
     version = data.get("_version", DEFAULT_VERSION)
     if not isinstance(version, str) or VERSION.fullmatch(version) is None:
         raise ConfigError(path, "_version 은 'major.minor.patch' 다")
-    kind = data.get("_kind")
+    kind = data.get("_type")
     if kind not in words["KINDS"]:
-        raise ConfigError(path, f"모르는 _kind '{kind}'({';'.join(words['KINDS'])} 중 하나)")
+        raise ConfigError(path, f"모르는 _type '{kind}'({';'.join(words['KINDS'])} 중 하나)")
     folder = path.parent.relative_to(source_dir).as_posix()
     if (folder_problem := find_folder_problem(name, kind, folder)) is not None:
         raise ConfigError(path, folder_problem)

@@ -366,15 +366,15 @@ namespace sw
         {
         public:
             ENUM()
-            enum class Kind : uint8
+            enum class Type : uint8
             {
                 Score = 0,    ///< `<보드>/<기간 16 진 16>/<계정 16 진>`
                 SeasonResult, ///< `<보드>/<시즌 16 진 8>/<계정 16 진>`
             };
 
-            LeaderboardBackfillSource( vector<LeaderboardDef> listBoard, Kind kind )
+            LeaderboardBackfillSource( vector<LeaderboardDef> listBoard, Type type )
                 : _listBoard{ std::move( listBoard ) }
-                , _kind{ kind }
+                , _type{ type }
             {
             }
 
@@ -384,17 +384,17 @@ namespace sw
                 uint64      periodID  = 0;
                 uint32      seasonID  = 0;
                 AccountID   accountID = kInvalidAccountID;
-                const bool  bParsed   = _kind == Kind::Score ? LeaderboardScoreKey::tryParse( record._key, boardID, periodID, accountID )
+                const bool  bParsed   = _type == Type::Score ? LeaderboardScoreKey::tryParse( record._key, boardID, periodID, accountID )
                                                              : LeaderboardSeasonResultKey::tryParse( record._key, boardID, seasonID, accountID );
                 if ( bParsed == false )
                     return false;
-                if ( _kind == Kind::SeasonResult )
+                if ( _type == Type::SeasonResult )
                     periodID = seasonID;
                 const LeaderboardDef* pBoard = VectorUtil::findBy<&LeaderboardDef::_boardID>( _listBoard, boardID );
                 if ( pBoard == nullptr )
                     return false;
                 optional<UnixMilliseconds> base;
-                if ( _kind == Kind::Score )
+                if ( _type == Type::Score )
                 {
                     base = LeaderboardLogicInternal::computeScoreExpiryBase( *pBoard, periodID );
                 }
@@ -412,7 +412,7 @@ namespace sw
 
         private:
             vector<LeaderboardDef> _listBoard;
-            Kind                   _kind;
+            Type                   _type;
         };
     } // namespace
 
@@ -923,7 +923,7 @@ namespace sw
         {
             ScheduleDef job;
             job._jobID       = makeSettlementJobID( board._keyID, season._seasonID );
-            job._kind        = ScheduleKind::Window;
+            job._type        = ScheduleType::Window;
             job._windowStart = season._end;
             job._windowEnd   = LeaderboardLogicInternal::computeSettlementEnd( season );
             job._lease       = LeaderboardLogicInternal::kSettlementLease;
@@ -1076,13 +1076,13 @@ namespace sw
         {
             case LeaderboardResetPeriod::Daily:
             {
-                schedule._kind                              = ScheduleKind::Daily;
+                schedule._type                              = ScheduleType::Daily;
                 const optional<UnixMilliseconds> occurrence = ServiceScheduler::computeLatestOccurrence( schedule, now );
                 return occurrence.has_value() ? static_cast<uint64>( occurrence->count() ) : uint64{ 0 }; // 기간 id 는 기간 시작 시각의 정수다
             }
             case LeaderboardResetPeriod::Weekly:
             {
-                schedule._kind                              = ScheduleKind::Weekly;
+                schedule._type                              = ScheduleType::Weekly;
                 const optional<UnixMilliseconds> occurrence = ServiceScheduler::computeLatestOccurrence( schedule, now );
                 return occurrence.has_value() ? static_cast<uint64>( occurrence->count() ) : uint64{ 0 };
             }
@@ -1150,12 +1150,12 @@ namespace sw
 
     shared_ptr<const IServiceTTLBackfillSource> LeaderboardLogic::makeScoreBackfillSource( const vector<LeaderboardDef>& listBoard )
     {
-        return shared_ptr<const IServiceTTLBackfillSource>( make_shared<LeaderboardBackfillSource>( listBoard, LeaderboardBackfillSource::Kind::Score ) );
+        return shared_ptr<const IServiceTTLBackfillSource>( make_shared<LeaderboardBackfillSource>( listBoard, LeaderboardBackfillSource::Type::Score ) );
     }
 
     shared_ptr<const IServiceTTLBackfillSource> LeaderboardLogic::makeSeasonResultBackfillSource( const vector<LeaderboardDef>& listBoard )
     {
-        return shared_ptr<const IServiceTTLBackfillSource>( make_shared<LeaderboardBackfillSource>( listBoard, LeaderboardBackfillSource::Kind::SeasonResult ) );
+        return shared_ptr<const IServiceTTLBackfillSource>( make_shared<LeaderboardBackfillSource>( listBoard, LeaderboardBackfillSource::Type::SeasonResult ) );
     }
 
     ServiceTTLRule LeaderboardLogic::makeSeasonResultTTLRule( Duration expireAfter )

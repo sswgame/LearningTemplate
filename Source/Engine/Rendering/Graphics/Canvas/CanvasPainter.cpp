@@ -135,7 +135,7 @@ namespace sw
         }
         CanvasQuad quad{};
         placeRect( position, size, quad );
-        quad._kind         = static_cast<uint32>( CanvasQuadKind::Rect );
+        quad._type         = static_cast<uint32>( CanvasQuadType::Rect );
         quad._color        = brush._color;
         quad._borderColor  = brush._borderColor;
         quad._cornerRadius = brush._cornerRadius * _uiScale;
@@ -158,7 +158,7 @@ namespace sw
         {
             CanvasQuad quad{};
             placeRect( position, size, quad );
-            quad._kind         = static_cast<uint32>( CanvasQuadKind::Image );
+            quad._type         = static_cast<uint32>( CanvasQuadType::Image );
             quad._uvRect       = brush._uvRect;
             quad._color        = brush._color;
             quad._cornerRadius = brush._cornerRadius * _uiScale;
@@ -185,7 +185,7 @@ namespace sw
                     continue;
                 CanvasQuad quad{};
                 placeRect( float2{ position._x + column._start, position._y + row._start }, float2{ column._length, row._length }, quad );
-                quad._kind   = static_cast<uint32>( CanvasQuadKind::Image );
+                quad._type   = static_cast<uint32>( CanvasQuadType::Image );
                 quad._uvRect = float4{ column._uvStart, row._uvStart, column._uvEnd, row._uvEnd };
                 quad._color  = brush._color;
                 appendQuad( quad, &texture );
@@ -214,14 +214,14 @@ namespace sw
         CanvasQuad quad{};
         placeRect( glyphPosition, glyphSize, quad );
         const float32 invPageSize = 1.0f / static_cast<float32>( glyphCache.getAtlas().getPageSize() );
-        quad._kind                = static_cast<uint32>( CanvasQuadKind::Glyph );
+        quad._type                = static_cast<uint32>( CanvasQuadType::Glyph );
         quad._uvRect              = float4{ static_cast<float32>( atlasRect._x ) * invPageSize, static_cast<float32>( atlasRect._y ) * invPageSize,
                                             static_cast<float32>( atlasRect._x + atlasRect._width ) * invPageSize,
                                             static_cast<float32>( atlasRect._y + atlasRect._height ) * invPageSize };
         quad._color               = style._color;
         quad._borderColor         = style._outlineColor;
         // 아틀라스 값 0..1 은 윤곽에서 ±spread 래스터 픽셀 — 셰이더가 (값 − 0.5) × 이 배율로 화면 픽셀 거리를 만든다.
-        if ( glyphCache.getFieldKind() == GlyphFieldKind::MSDF )
+        if ( glyphCache.getFieldType() == GlyphFieldType::MSDF )
             quad._flags |= CanvasQuadFlag::kMultiChannelGlyph;
         quad._params._x = 2.0f * static_cast<float32>( rasterParams._spreadPx ) * rasterToPixel;
         quad._params._y = style._outlineWidth * _uiScale;
@@ -248,7 +248,7 @@ namespace sw
     {
         CanvasQuad quad{};
         placeRect( float2{ position._x + offset._x, position._y + offset._y }, size, quad );
-        quad._kind         = static_cast<uint32>( CanvasQuadKind::Shadow );
+        quad._type         = static_cast<uint32>( CanvasQuadType::Shadow );
         quad._color        = color;
         quad._cornerRadius = cornerRadius * _uiScale;
         quad._params._y    = MathUtil::max( 0.0f, blur ) * _uiScale;

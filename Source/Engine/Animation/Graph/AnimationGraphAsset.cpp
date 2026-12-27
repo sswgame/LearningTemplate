@@ -80,13 +80,13 @@ namespace sw
             {
                 AnimationGraphLinkParams params;
                 static_cast<AnimationStateTransition&>( params ) = link;
-                if ( link._condition == AnimationConditionKind::Trigger )
+                if ( link._condition == AnimationConditionType::Trigger )
                 {
                     AnimationGraphTriggerParams trigger;
                     trigger._param           = link._parameter;
                     params._triggerCondition = trigger;
                 }
-                else if ( link._condition == AnimationConditionKind::Compare )
+                else if ( link._condition == AnimationConditionType::Compare )
                 {
                     AnimationGraphConditionParams condition;
                     condition._param         = link._parameter;
@@ -127,11 +127,11 @@ namespace sw
     {
         switch ( _condition )
         {
-            case AnimationConditionKind::None:
+            case AnimationConditionType::None:
                 return false;
-            case AnimationConditionKind::Compare:
+            case AnimationConditionType::Compare:
                 return CompareOpInfo::evaluate( _compare, parameterValue, _threshold );
-            case AnimationConditionKind::Trigger:
+            case AnimationConditionType::Trigger:
                 return parameterValue != 0.0f;
         }
         return false;
@@ -313,17 +313,17 @@ namespace sw
                 continue;
             }
             // 불은 0 · 1 이고 트리거는 꺼진 채 시작한다(켜진 채 시작하는 트리거는 첫 프레임에 전이를 일으키는 데이터 실수다).
-            const bool bNotBinary       = parameter._kind != AnimationParameterKind::Float && parameter._value != 0.0f && parameter._value != 1.0f;
-            const bool bTriggerStartsOn = parameter._kind == AnimationParameterKind::Trigger && parameter._value != 0.0f;
+            const bool bNotBinary       = parameter._type != AnimationParameterType::Float && parameter._value != 0.0f && parameter._value != 1.0f;
+            const bool bTriggerStartsOn = parameter._type == AnimationParameterType::Trigger && parameter._value != 0.0f;
             if ( bNotBinary || bTriggerStartsOn )
             {
-                context.addError( "AnimationGraphAsset.ParameterDefault", "parameter '%#' of kind %# cannot start at %#", parameter._name.c_str(), getEnumName( parameter._kind ), parameter._value );
+                context.addError( "AnimationGraphAsset.ParameterDefault", "parameter '%#' of kind %# cannot start at %#", parameter._name.c_str(), getEnumName( parameter._type ), parameter._value );
                 bValid = false;
                 continue;
             }
             AnimationParameterEntry entry{};
             entry._name  = parameter._name;
-            entry._kind  = parameter._kind;
+            entry._type  = parameter._type;
             entry._value = parameter._value;
             _listParameter.push_back( entry );
         }
@@ -333,18 +333,18 @@ namespace sw
     bool AnimationGraphAsset::validateParameterUses( ValidationContext& context ) const
     {
         bool bValid = true;
-        forEachParameterUse( [this, &context, &bValid]( const hashed_string& name, AnimationParameterKind kind, AnimationParameterKind otherKind, const utf8* pUse, string_view ownerName,
+        forEachParameterUse( [this, &context, &bValid]( const hashed_string& name, AnimationParameterType type, AnimationParameterType otherType, const utf8* pUse, string_view ownerName,
                                                         uint32 ownerID )
         {
             if ( name.empty() )
                 return;
             const AnimationParameterEntry* pDeclared    = findParameter( name );
-            const bool                     bKindMatches = pDeclared != nullptr && ( pDeclared->_kind == kind || pDeclared->_kind == otherKind );
-            if ( bKindMatches )
+            const bool                     bTypeMatches = pDeclared != nullptr && ( pDeclared->_type == type || pDeclared->_type == otherType );
+            if ( bTypeMatches )
                 return;
             const string owner = ownerName.empty() ? to_string( ownerID ) : string( ownerName );
             context.addError( "AnimationGraphAsset.ParameterUndeclared", "%# '%#' uses parameter '%#' as %#, but <parameters> does not declare it with that kind", pUse, owner.c_str(),
-                              name.c_str(), getEnumName( kind ) );
+                              name.c_str(), getEnumName( type ) );
             bValid = false;
         } );
         return bValid;
@@ -456,7 +456,7 @@ namespace sw
             if ( linkParams._compareCondition.has_value() )
             {
                 link._parameter = linkParams._compareCondition->_param;
-                link._condition = AnimationConditionKind::Compare;
+                link._condition = AnimationConditionType::Compare;
                 link._compare   = linkParams._compareCondition->_op;
                 link._threshold = linkParams._compareCondition->_value;
             }
@@ -468,7 +468,7 @@ namespace sw
                     bValid = false;
                 }
                 link._parameter = linkParams._triggerCondition->_param;
-                link._condition = AnimationConditionKind::Trigger;
+                link._condition = AnimationConditionType::Trigger;
             }
             _listLink.push_back( link );
         }
@@ -568,13 +568,13 @@ namespace sw
         return VectorUtil::findBy<&AnimationParameterEntry::_name>( _listParameter, name );
     }
 
-    void AnimationGraphAsset::declareParameter( const hashed_string& name, AnimationParameterKind kind )
+    void AnimationGraphAsset::declareParameter( const hashed_string& name, AnimationParameterType type )
     {
         if ( name.empty() || findParameter( name ) != nullptr )
             return;
         AnimationParameterEntry entry{};
         entry._name = name;
-        entry._kind = kind;
+        entry._type = type;
         _listParameter.push_back( entry );
     }
 
@@ -586,7 +586,7 @@ namespace sw
         {
             AnimationGraphParameterParams& parameterParams = params._listParameter.emplace_back();
             parameterParams._name                          = parameter._name;
-            parameterParams._kind                          = parameter._kind;
+            parameterParams._type                          = parameter._type;
             parameterParams._value                         = parameter._value;
         }
         for ( const AnimationGraphNode& node : _listNode )
@@ -644,7 +644,7 @@ namespace sw
     const AnimationStateTransition* AnimationGraphAsset::findFinishTransition( uint32 fromNodeID ) const
     {
         return VectorUtil::findIf( _listLink, [&]( const AnimationStateTransition& link )
-        { return link._fromNode == fromNodeID && link._condition == AnimationConditionKind::None; } );
+        { return link._fromNode == fromNodeID && link._condition == AnimationConditionType::None; } );
     }
 
     SW_ASSET_TYPE( AnimationGraphAsset, AnimationGraphAsset::kAssetType );

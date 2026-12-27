@@ -1,12 +1,12 @@
 /**
  * @file ICompressionCodec.h
- * @brief 압축 코덱 인터페이스입니다. 코덱 식별자는 `CompressionCodecKind.h` 입니다.
+ * @brief 압축 코덱 인터페이스입니다. 코덱 식별자는 `CompressionCodecType.h` 입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Foundation/Compression/CompressionCodecKind.h"
+#include "Foundation/Compression/CompressionCodecType.h"
 
 namespace sw
 {
@@ -35,7 +35,7 @@ namespace sw
         /**
          * @brief 코덱 유형을 반환합니다.
          */
-        virtual CompressionCodecKind getCodecType() const = 0;
+        virtual CompressionCodecType getCodecType() const = 0;
 
         /**
          * @brief 사람이 읽을 수 있는 코덱 이름을 반환합니다.

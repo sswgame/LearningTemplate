@@ -22,7 +22,7 @@ namespace sw
         using Internal = AircraftFlightDefInternal;
         AircraftPhysicsOutput output;
         const float3          worldUp{ 0.0f, 1.0f, 0.0f };
-        if ( _kind == AircraftKind::Spacecraft )
+        if ( _type == AircraftType::Spacecraft )
         {
             // 6DOF 는 공기가 없어 관성으로 난다. 입력이 없는 축의 속도만 비행 보조(`_hoverDamping`, 0 = 없음)가 죽인다
             const auto thrustAlong = [this, &velocity]( const float3& axis, float32 command )
@@ -42,7 +42,7 @@ namespace sw
         const float32 roll      = -( input._roll * _rollRate + axes._right._y * _autoLevel );
         float32       yaw       = input._yaw * _aero._turnRate;
         float32       authority = 1.0f; // 조종면이 공기를 받는 비율
-        if ( _kind == AircraftKind::Rotorcraft )
+        if ( _type == AircraftType::Rotorcraft )
         {
             const float32 upright   = MathUtil::max( axes._up._y, Internal::kMinUpright );
             const float32 rotorLift = ( gravity + input._lift * _climbAcceleration - _hoverDamping * velocity._y ) / upright;

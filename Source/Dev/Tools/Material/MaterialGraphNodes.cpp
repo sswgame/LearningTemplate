@@ -141,7 +141,7 @@ namespace sw
 
     // 출력 · 하위 그래프 — 역할이 컴파일을 정한다. 출력 핀 이름은 `material_graph.hlsli` 의 `MaterialGraphOutput` 칸과 같다.
     // 앞 여섯 핀은 모든 셰이딩 모델이 받고, 뒤 핀은 그 핀을 읽는 모델에서만 적는다(MaterialGraphCompileResult.cpp kArrOutputPinUse — 언리얼 출력 핀 이름을 따른다).
-    static const MaterialGraphNodeKind sw_materialGraphNode_Output{ "Output", "Output",
+    static const MaterialGraphNodeType sw_materialGraphNode_Output{ "Output", "Output",
         "BaseColor:float3!|Metallic:float=0|Roughness:float=0.5|Normal:float3=context._normal|Emissive:float3=0 0 0|Alpha:float=1"
         "|AmbientOcclusion:float=1|Specular:float=0.5|ClearCoat:float=0|ClearCoatRoughness:float=0.1"
         "|SubsurfaceColor:float3=0 0 0|TransmissionColor:float3=0 0 0|TransmissionWrap:float=0.5"
@@ -150,16 +150,16 @@ namespace sw
         "", "ShadingModel:string=DefaultLit", "", MaterialGraphNodeRole::Output };
     // 후처리 출력 — 화면 색(Color)과 덮임(Opacity, 블렌더블 무게에 곱한다). 핀 이름은 post_process_material_graph.hlsli 의 PostProcessGraphOutput 칸과 같다(언리얼 Post Process 영역의 Emissive Color).
     // 영역이 PostProcess 인 출력 노드가 그래프를 후처리 머티리얼로 만든다(`MaterialGraphCompileResult::isPostProcessGraph`).
-    static const MaterialGraphNodeKind sw_materialGraphNode_PostProcessOutput{ "PostProcessOutput", "Output", "Color:float3!|Opacity:float=1", "", "", "", MaterialGraphNodeRole::Output, "", "", MaterialGraphNodeDomain::PostProcess };
-    static const MaterialGraphNodeKind sw_materialGraphNode_Subgraph{ "Subgraph", "Subgraph", "", "", "", "", MaterialGraphNodeRole::Subgraph };
-    static const MaterialGraphNodeKind sw_materialGraphNode_GraphInput{ "GraphInput", "Subgraph", "", "Out:any=", "Name:string=In|Type:string=float", "", MaterialGraphNodeRole::GraphInput };
-    static const MaterialGraphNodeKind sw_materialGraphNode_GraphOutput{ "GraphOutput", "Subgraph", "Value:any!", "", "Name:string=Out", "", MaterialGraphNodeRole::GraphOutput };
+    static const MaterialGraphNodeType sw_materialGraphNode_PostProcessOutput{ "PostProcessOutput", "Output", "Color:float3!|Opacity:float=1", "", "", "", MaterialGraphNodeRole::Output, "", "", MaterialGraphNodeDomain::PostProcess };
+    static const MaterialGraphNodeType sw_materialGraphNode_Subgraph{ "Subgraph", "Subgraph", "", "", "", "", MaterialGraphNodeRole::Subgraph };
+    static const MaterialGraphNodeType sw_materialGraphNode_GraphInput{ "GraphInput", "Subgraph", "", "Out:any=", "Name:string=In|Type:string=float", "", MaterialGraphNodeRole::GraphInput };
+    static const MaterialGraphNodeType sw_materialGraphNode_GraphOutput{ "GraphOutput", "Subgraph", "Value:any!", "", "Name:string=Out", "", MaterialGraphNodeRole::GraphOutput };
     // 층 — 노드 차례대로 출력 위에 쌓는다. 핀 Mask 를 이으면 그 값이, 아니면 MaskChannel(None · R · G · B · A, 칸 _layerMask 의 채널)이 마스크다. Weight 는 칸 _<노드>Weight 의 기본값이다.
-    static const MaterialGraphNodeKind sw_materialGraphNode_Layer{ "Layer", "Layer", "Mask:float", "", "MaskChannel:string=None|Weight:float=1", "", MaterialGraphNodeRole::Layer };
+    static const MaterialGraphNodeType sw_materialGraphNode_Layer{ "Layer", "Layer", "Mask:float", "", "MaskChannel:string=None|Weight:float=1", "", MaterialGraphNodeRole::Layer };
     // 손으로 쓴 HLSL — 핀은 값 Inputs(입력 핀 선언 글, `|` 로 나눈다)와 Output(float · float2 · float3 · float4)이 정한다. 출력 핀은 Out 하나다.
     // Custom 은 Body 를 함수 본문으로 펼친다(언리얼 Custom 노드, 유니티 Custom Function 의 String 모드). 본문은 입력 이름과 context(PixelContext)를 읽는다.
-    static const MaterialGraphNodeKind sw_materialGraphNode_Custom{ "Custom", "Custom", "", "", "Inputs:string=|Output:string=float3|Body:string=return float3( 1.0f, 1.0f, 1.0f );", "", MaterialGraphNodeRole::Custom };
+    static const MaterialGraphNodeType sw_materialGraphNode_Custom{ "Custom", "Custom", "", "", "Inputs:string=|Output:string=float3|Body:string=return float3( 1.0f, 1.0f, 1.0f );", "", MaterialGraphNodeRole::Custom };
     // CustomFunction 은 File(shaders 폴더 아래 .hlsli)을 붙여 넣고 Function 을 입력 차례대로 부른다(유니티 Custom Function 의 File 모드).
-    static const MaterialGraphNodeKind sw_materialGraphNode_CustomFunction{ "CustomFunction", "Custom", "", "", "File:asset=|Function:string=|Inputs:string=|Output:string=float3", "", MaterialGraphNodeRole::Custom };
+    static const MaterialGraphNodeType sw_materialGraphNode_CustomFunction{ "CustomFunction", "Custom", "", "", "File:asset=|Function:string=|Inputs:string=|Output:string=float3", "", MaterialGraphNodeRole::Custom };
 } // namespace sw
 // clang-format on

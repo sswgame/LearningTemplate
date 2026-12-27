@@ -110,7 +110,7 @@ namespace sw
     struct MatchEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             PhaseChanged = 0, ///< _value = MatchPhase
             Killed,           ///< _participant 는 죽은 쪽이고, _other 는 죽인 쪽이다(없으면 환경)
@@ -125,7 +125,7 @@ namespace sw
         optional<int32> _other{};
         optional<int32> _team{};
         int32           _value{ 0 };
-        Kind            _kind{ Kind::PhaseChanged };
+        Type            _type{ Type::PhaseChanged };
     };
 
     /**
@@ -192,7 +192,7 @@ namespace sw
         void eliminateTeam( int32 team );
         void resolveEndConditions();
         void finishByScore();
-        void pushEvent( MatchEvent::Kind kind, optional<int32> participant, optional<int32> other, optional<int32> team, int32 value );
+        void pushEvent( MatchEvent::Type type, optional<int32> participant, optional<int32> other, optional<int32> team, int32 value );
         /** @brief 지금 단계에 들어온 뒤 지난 초입니다. */
         float32 computePhaseSeconds() const { return _elapsedStep.getElapsedSince( _phaseStartStep, _step ).count(); }
 

@@ -38,8 +38,8 @@ namespace
             return R"(<!-- 시험 표 -->
 <PhysicsSettings _maxBodyCount="64" _maxBodyPairCount="64" _maxContactCount="64" _tempAllocatorBytes="65536" _maxDebrisBodyCount="8" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
 	<_listChannel>
-		<CollisionChannelDef _name="Solid" _kind="Object" _defaultResponse="Block" />
-		<CollisionChannelDef _name="Look" _kind="Trace" _defaultResponse="Ignore" />
+		<CollisionChannelDef _name="Solid" _type="Object" _defaultResponse="Block" />
+		<CollisionChannelDef _name="Look" _type="Trace" _defaultResponse="Ignore" />
 	</_listChannel>
 	<_listProfile>
 		<CollisionProfileDef _name="Wall" _objectChannel="Solid" />

@@ -24,7 +24,7 @@ namespace sw
     struct SceneHandle;
     class ScreenTransitionSubsystem;
     class Widget;
-    enum class SceneLoadKind : uint8; // Engine/World/Scene/SceneSubsystem.h
+    enum class SceneLoadType : uint8; // Engine/World/Scene/SceneSubsystem.h
 
     /**
      * @class GameSceneSubsystem
@@ -158,8 +158,8 @@ namespace sw
          * @return 경로가 비었으면 조용히 false, 맡기지 못했으면 알리고 false 입니다(그때는 이벤트도 없습니다).
          */
         [[nodiscard]] bool requestLoadScene( const string& scenePath, const utf8* pWhich, uint32 sessionTravel );
-        /** @brief 씬 로드 받아들임 알림입니다. 게임 이동(`SceneLoadKind::Travel`)이면 대기 목록에 넣고 로딩 화면을 띄웁니다. */
-        void onSceneLoadRequested( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future );
+        /** @brief 씬 로드 받아들임 알림입니다. 게임 이동(`SceneLoadType::Travel`)이면 대기 목록에 넣고 로딩 화면을 띄웁니다. */
+        void onSceneLoadRequested( const string& scenePath, SceneLoadType type, const TaskFuture<SceneHandle>& future );
         /** @brief 씬이 활성이 됐다는 알림입니다 — 이 활성화가 답인 맡긴 로드(같은 경로 · 아직 답이 없다)의 내용 갈아 끼우기를 맡긴 순서로 부릅니다. */
         void onSceneActivated( Scene& scene );
         /** @brief 활성 씬 @p scenePath 가 타이틀 씬이면 세이브를 막고, 아니면 풉니다 — 타이틀은 게임 진행이 아니라 저장하면 이어 하기가 타이틀을 연다. */

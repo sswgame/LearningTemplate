@@ -48,7 +48,7 @@ namespace sw::editor
     struct SequenceDebuggerHistoryRow
     {
         string      _what;
-        const utf8* _pKindLabel{ "" }; ///< 정적 글
+        const utf8* _pTypeLabel{ "" }; ///< 정적 글
         int32       _frame{ 0 };
     };
 

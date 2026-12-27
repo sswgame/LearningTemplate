@@ -175,9 +175,9 @@ namespace sw::editor
         static const utf8* getFolderIcon( bool bOpened = false );
 
         /** @brief 종류의 에디터 아이콘을 반환합니다. 애셋 종류 등록을 따릅니다. 알 수 없음이면 일반 파일 아이콘입니다. */
-        static const utf8* getAssetTypeIcon( const EditorAssetType& kind );
+        static const utf8* getAssetTypeIcon( const EditorAssetType& type );
         /** @brief 종류의 색을 반환합니다. 애셋 종류 등록을 따르고, 액센트 종류는 테마 액센트를 씁니다. 알 수 없음이면 흐린 글자색입니다. */
-        static Color getAssetTypeColor( const EditorAssetType& kind );
+        static Color getAssetTypeColor( const EditorAssetType& type );
 
         /** @brief 이미 찾은 종류 등록의 아이콘 · 색입니다(nullptr 이면 알 수 없음). 한 경로의 아이콘 · 색 · 동작을 함께 쓰는 쪽은 등록을 한 번만 찾아 이 판을 부른다 — 찾기는 등록된 종류의 규칙을 모두 훑는다. */
         static const utf8* getAssetTypeIcon( const EditorAssetTypeRegistration* pRegistration );

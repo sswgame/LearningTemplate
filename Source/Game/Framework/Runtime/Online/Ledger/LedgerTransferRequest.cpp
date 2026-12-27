@@ -33,40 +33,40 @@ namespace sw
             static constexpr utf8  kInstanceSeparator   = '-';
 
             // 저장된 키의 글 꼴이다. Mint · Sink 는 접두가 키 전체다. 보유자 키는 원장 키(`<보유자 키>/<자산 id>`)의 앞 칸이라 '/' 를 쓰지 않는다.
-            static constexpr EnumArray<LedgerHolderKind, string_view> kArrHolderKeyPrefix = EnumArray<LedgerHolderKind, string_view>::makeKeyed( {
-                {LedgerHolderKind::Account,    "acct."},
-                { LedgerHolderKind::Escrow,     "esc."},
-                {   LedgerHolderKind::Mint, "sys.mint"},
-                {   LedgerHolderKind::Sink, "sys.sink"},
+            static constexpr EnumArray<LedgerHolderType, string_view> kArrHolderKeyPrefix = EnumArray<LedgerHolderType, string_view>::makeKeyed( {
+                {LedgerHolderType::Account,    "acct."},
+                { LedgerHolderType::Escrow,     "esc."},
+                {   LedgerHolderType::Mint, "sys.mint"},
+                {   LedgerHolderType::Sink, "sys.sink"},
             } );
 
             // 저장된 자산 id 의 글 꼴이다. 아이템과 인스턴스 아이템은 접두가 같고 이름 꼴(`<정의>-<16 진 16>`)로 가른다.
-            static constexpr EnumArray<LedgerAssetKind, string_view> kArrAssetPrefix = EnumArray<LedgerAssetKind, string_view>::makeKeyed( {
-                {    LedgerAssetKind::Currency,  "cur."},
-                {        LedgerAssetKind::Item, "item."},
-                {LedgerAssetKind::ItemInstance, "item."},
-                {      LedgerAssetKind::Custom,      ""},
+            static constexpr EnumArray<LedgerAssetType, string_view> kArrAssetPrefix = EnumArray<LedgerAssetType, string_view>::makeKeyed( {
+                {    LedgerAssetType::Currency,  "cur."},
+                {        LedgerAssetType::Item, "item."},
+                {LedgerAssetType::ItemInstance, "item."},
+                {      LedgerAssetType::Custom,      ""},
             } );
 
             /** @brief 보유자 키에서 접두 뒤 @p body 를 @p inoutHolder 의 종류가 쓰는 칸에 읽습니다. 꼴이 틀리면 false 입니다. */
             static bool tryReadHolderKeyBody( string_view body, LedgerHolder& inoutHolder )
             {
-                switch ( inoutHolder._kind )
+                switch ( inoutHolder._type )
                 {
-                    case LedgerHolderKind::Account:
+                    case LedgerHolderType::Account:
                     {
                         return ServiceKeyUtil::parseHex64( body, inoutHolder._accountID );
                     }
-                    case LedgerHolderKind::Escrow:
+                    case LedgerHolderType::Escrow:
                     {
                         return LedgerEscrowKey::tryParse( body, inoutHolder._escrowDomain, inoutHolder._escrowToken );
                     }
-                    case LedgerHolderKind::Mint:
-                    case LedgerHolderKind::Sink:
+                    case LedgerHolderType::Mint:
+                    case LedgerHolderType::Sink:
                     {
                         return body.empty();
                     }
-                    case LedgerHolderKind::Count:
+                    case LedgerHolderType::Count:
                     {
                         break;
                     }
@@ -87,23 +87,23 @@ namespace sw
                 return bInstance ? optional<size_t>{ separator } : nullopt;
             }
 
-            static bool hasKind( string_view text, LedgerAssetKind kind )
+            static bool hasType( string_view text, LedgerAssetType type )
             {
-                const string_view prefix = kArrAssetPrefix[kind];
+                const string_view prefix = kArrAssetPrefix[type];
                 if ( StringUtil::startsWith( text, prefix ) == false )
                     return false;
                 const string_view name = text.substr( prefix.size() );
-                switch ( kind )
+                switch ( type )
                 {
-                    case LedgerAssetKind::Currency:
+                    case LedgerAssetType::Currency:
                         return name.empty() == false;
-                    case LedgerAssetKind::Item:
+                    case LedgerAssetType::Item:
                         return name.empty() == false && findInstanceDefSize( name ).has_value() == false;
-                    case LedgerAssetKind::ItemInstance:
+                    case LedgerAssetType::ItemInstance:
                         return findInstanceDefSize( name ).has_value();
-                    case LedgerAssetKind::Custom:
+                    case LedgerAssetType::Custom:
                         return true;
-                    case LedgerAssetKind::Count:
+                    case LedgerAssetType::Count:
                         break;
                 }
                 return false;
@@ -114,7 +114,7 @@ namespace sw
     LedgerHolder LedgerHolder::makeAccount( uint64 accountID )
     {
         LedgerHolder holder;
-        holder._kind      = LedgerHolderKind::Account;
+        holder._type      = LedgerHolderType::Account;
         holder._accountID = accountID;
         return holder;
     }
@@ -122,7 +122,7 @@ namespace sw
     LedgerHolder LedgerHolder::makeEscrow( string_view domain, string_view token )
     {
         LedgerHolder holder;
-        holder._kind         = LedgerHolderKind::Escrow;
+        holder._type         = LedgerHolderType::Escrow;
         holder._escrowDomain = string( domain );
         holder._escrowToken  = string( token );
         return holder;
@@ -131,29 +131,29 @@ namespace sw
     LedgerHolder LedgerHolder::makeMint()
     {
         LedgerHolder holder;
-        holder._kind = LedgerHolderKind::Mint;
+        holder._type = LedgerHolderType::Mint;
         return holder;
     }
 
     LedgerHolder LedgerHolder::makeSink()
     {
         LedgerHolder holder;
-        holder._kind = LedgerHolderKind::Sink;
+        holder._type = LedgerHolderType::Sink;
         return holder;
     }
 
     bool LedgerHolder::isValid() const
     {
-        switch ( _kind )
+        switch ( _type )
         {
-            case LedgerHolderKind::Account:
+            case LedgerHolderType::Account:
                 return _accountID != 0;
-            case LedgerHolderKind::Escrow:
+            case LedgerHolderType::Escrow:
                 return isValidEscrowDomain( _escrowDomain ) && isValidEscrowToken( _escrowToken );
-            case LedgerHolderKind::Mint:
-            case LedgerHolderKind::Sink:
+            case LedgerHolderType::Mint:
+            case LedgerHolderType::Sink:
                 return true;
-            case LedgerHolderKind::Count:
+            case LedgerHolderType::Count:
                 return false;
         }
         return false;
@@ -161,27 +161,27 @@ namespace sw
 
     optional<string> LedgerHolder::tryMakeKey() const
     {
-        switch ( _kind )
+        switch ( _type )
         {
-            case LedgerHolderKind::Account:
+            case LedgerHolderType::Account:
             {
                 return makeAccountKey( _accountID );
             }
-            case LedgerHolderKind::Escrow:
+            case LedgerHolderType::Escrow:
             {
                 const optional<LedgerEscrowKey> body = LedgerEscrowKey::tryMake( _escrowDomain, _escrowToken );
                 if ( body.has_value() == false )
                     return nullopt; // 도메인이 규칙 밖(`isValid` 가 false)이다
-                string key{ LedgerTransferRequestInternal::kArrHolderKeyPrefix[_kind] };
+                string key{ LedgerTransferRequestInternal::kArrHolderKeyPrefix[_type] };
                 key.append( body->view() );
                 return key;
             }
-            case LedgerHolderKind::Mint:
-            case LedgerHolderKind::Sink:
+            case LedgerHolderType::Mint:
+            case LedgerHolderType::Sink:
             {
-                return string{ LedgerTransferRequestInternal::kArrHolderKeyPrefix[_kind] };
+                return string{ LedgerTransferRequestInternal::kArrHolderKeyPrefix[_type] };
             }
-            case LedgerHolderKind::Count:
+            case LedgerHolderType::Count:
             {
                 break;
             }
@@ -191,20 +191,20 @@ namespace sw
 
     string LedgerHolder::makeAccountKey( const uint64 accountID )
     {
-        string key{ LedgerTransferRequestInternal::kArrHolderKeyPrefix[LedgerHolderKind::Account] };
+        string key{ LedgerTransferRequestInternal::kArrHolderKeyPrefix[LedgerHolderType::Account] };
         ServiceKeyUtil::appendHex64( key, accountID );
         return key;
     }
 
     optional<LedgerHolder> LedgerHolder::tryParseKey( string_view key )
     {
-        for ( const LedgerHolderKind kind : EnumRange<LedgerHolderKind>{} )
+        for ( const LedgerHolderType type : EnumRange<LedgerHolderType>{} )
         {
-            const string_view prefix = LedgerTransferRequestInternal::kArrHolderKeyPrefix[kind];
+            const string_view prefix = LedgerTransferRequestInternal::kArrHolderKeyPrefix[type];
             if ( StringUtil::startsWith( key, prefix ) == false )
                 continue;
             LedgerHolder holder;
-            holder._kind = kind;
+            holder._type = type;
             if ( LedgerTransferRequestInternal::tryReadHolderKeyBody( key.substr( prefix.size() ), holder ) == false || holder.isValid() == false )
                 return nullopt;
             return holder;
@@ -214,17 +214,17 @@ namespace sw
 
     bool LedgerHolder::operator==( const LedgerHolder& other ) const
     {
-        if ( _kind != other._kind )
+        if ( _type != other._type )
             return false;
-        switch ( _kind )
+        switch ( _type )
         {
-            case LedgerHolderKind::Account:
+            case LedgerHolderType::Account:
                 return _accountID == other._accountID;
-            case LedgerHolderKind::Escrow:
+            case LedgerHolderType::Escrow:
                 return _escrowDomain == other._escrowDomain && _escrowToken == other._escrowToken;
-            case LedgerHolderKind::Mint:
-            case LedgerHolderKind::Sink:
-            case LedgerHolderKind::Count:
+            case LedgerHolderType::Mint:
+            case LedgerHolderType::Sink:
+            case LedgerHolderType::Count:
                 return true;
         }
         return true;
@@ -281,14 +281,14 @@ namespace sw
         return tryParse( text ).value_or( LedgerAssetID{} );
     }
 
-    optional<LedgerAssetID> LedgerAssetID::make( LedgerAssetKind kind, string_view name )
+    optional<LedgerAssetID> LedgerAssetID::make( LedgerAssetType type, string_view name )
     {
-        if ( kind == LedgerAssetKind::Count )
+        if ( type == LedgerAssetType::Count )
             return nullopt;
-        string text{ LedgerTransferRequestInternal::kArrAssetPrefix[kind] };
+        string text{ LedgerTransferRequestInternal::kArrAssetPrefix[type] };
         text.append( name );
         optional<LedgerAssetID> assetID = tryParse( text );
-        if ( assetID.has_value() == false || assetID->getKind() != kind )
+        if ( assetID.has_value() == false || assetID->getType() != type )
             return nullopt;
         return assetID;
     }
@@ -298,39 +298,39 @@ namespace sw
         string name{ defID };
         name.push_back( LedgerTransferRequestInternal::kInstanceSeparator );
         ServiceKeyUtil::appendHex64( name, instanceID );
-        return make( LedgerAssetKind::ItemInstance, name );
+        return make( LedgerAssetType::ItemInstance, name );
     }
 
-    LedgerAssetKind LedgerAssetID::getKind() const
+    LedgerAssetType LedgerAssetID::getType() const
     {
-        for ( const LedgerAssetKind kind : EnumRange<LedgerAssetKind>{} )
+        for ( const LedgerAssetType type : EnumRange<LedgerAssetType>{} )
         {
-            if ( LedgerTransferRequestInternal::hasKind( _text, kind ) )
-                return kind;
+            if ( LedgerTransferRequestInternal::hasType( _text, type ) )
+                return type;
         }
-        return LedgerAssetKind::Custom; // Custom 이 모든 글을 받으므로 닿지 않는다
+        return LedgerAssetType::Custom; // Custom 이 모든 글을 받으므로 닿지 않는다
     }
 
     string_view LedgerAssetID::getName() const
     {
-        return string_view( _text ).substr( LedgerTransferRequestInternal::kArrAssetPrefix[getKind()].size() );
+        return string_view( _text ).substr( LedgerTransferRequestInternal::kArrAssetPrefix[getType()].size() );
     }
 
     LedgerAssetID LedgerAssetID::getDefinitionID() const
     {
         const string_view      name    = getName();
-        const optional<size_t> defSize = getKind() == LedgerAssetKind::ItemInstance ? LedgerTransferRequestInternal::findInstanceDefSize( name ) : nullopt;
+        const optional<size_t> defSize = getType() == LedgerAssetType::ItemInstance ? LedgerTransferRequestInternal::findInstanceDefSize( name ) : nullopt;
         if ( defSize.has_value() == false )
             return *this;
         LedgerAssetID definition;
-        definition._text = string( LedgerTransferRequestInternal::kArrAssetPrefix[LedgerAssetKind::Item] );
+        definition._text = string( LedgerTransferRequestInternal::kArrAssetPrefix[LedgerAssetType::Item] );
         definition._text.append( name.substr( 0, *defSize ) );
         return definition;
     }
 
     optional<uint64> LedgerAssetID::getInstanceID() const
     {
-        if ( getKind() != LedgerAssetKind::ItemInstance )
+        if ( getType() != LedgerAssetType::ItemInstance )
             return nullopt;
         const string_view name       = getName();
         uint64            instanceID = 0;
@@ -342,7 +342,7 @@ namespace sw
     {
         if ( _text.empty() )
             return false;
-        if ( getKind() == LedgerAssetKind::ItemInstance )
+        if ( getType() == LedgerAssetType::ItemInstance )
             return amount == 1;
         return 1 <= amount && amount <= LedgerConstant::kMaxAmount;
     }
@@ -370,7 +370,7 @@ namespace sw
         , _memo{}
         , _time{}
         , _instigatorID{ 0 }
-        , _instigatorKind{ LedgerInstigatorKind::System }
+        , _instigatorType{ LedgerInstigatorType::System }
         , _bAllowDebt{ SW_FALSE }
         , _bOwnerStorage{ SW_FALSE }
         , _listMintItem{}
@@ -396,7 +396,7 @@ namespace sw
         uint64                issuedCount  = 0;
         for ( const LedgerPosting& posting : _listPosting )
         {
-            if ( posting._from._kind != LedgerHolderKind::Mint || policy.needsInstance( posting._assetID.getText() ) == false )
+            if ( posting._from._type != LedgerHolderType::Mint || policy.needsInstance( posting._assetID.getText() ) == false )
             {
                 listPosting.push_back( posting );
                 continue;
@@ -462,12 +462,12 @@ namespace sw
 
     void LedgerHolder::write( BitWriter& outWriter, const LedgerHolder& holder )
     {
-        outWriter.writeVarUint( static_cast<uint64>( holder._kind ) );
-        if ( holder._kind == LedgerHolderKind::Account )
+        outWriter.writeVarUint( static_cast<uint64>( holder._type ) );
+        if ( holder._type == LedgerHolderType::Account )
         {
             outWriter.writeVarUint( holder._accountID );
         }
-        else if ( holder._kind == LedgerHolderKind::Escrow )
+        else if ( holder._type == LedgerHolderType::Escrow )
         {
             ServiceKeyUtil::writeString( outWriter, holder._escrowDomain );
             ServiceKeyUtil::writeString( outWriter, holder._escrowToken );
@@ -496,7 +496,7 @@ namespace sw
             return false;
         for ( const LedgerAssetID& socketed : _listSocketed )
         {
-            if ( socketed.isEmpty() == false && socketed.getKind() != LedgerAssetKind::Item )
+            if ( socketed.isEmpty() == false && socketed.getType() != LedgerAssetType::Item )
                 return false;
         }
         for ( const LedgerItemOption& option : _listOption )
@@ -506,7 +506,7 @@ namespace sw
         }
         for ( const LedgerAssetID& pastForm : _listPastForm )
         {
-            if ( pastForm.getKind() != LedgerAssetKind::Item )
+            if ( pastForm.getType() != LedgerAssetType::Item )
                 return false;
         }
         return true;

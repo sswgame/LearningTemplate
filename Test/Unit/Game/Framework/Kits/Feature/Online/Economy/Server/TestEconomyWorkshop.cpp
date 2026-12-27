@@ -37,7 +37,7 @@ namespace
   <Item id="cap_elite" slot="Head" enhance="Sure" durability="60" transferLimit="1"/>
   <Item id="glass" slot="Head" sockets="Gem" enhance="Glass"/>
   <Item id="coin" slot="Head" enhance="Half"/>
-  <Item id="gem" socketKind="Gem"/>
+  <Item id="gem" socketType="Gem"/>
   <Item id="shard" maxStack="20"/>
   <EnhanceTable id="Sure"><Level success="1" gold="10"><Material item="shard" count="1"/></Level></EnhanceTable>
   <EnhanceTable id="Glass"><Level success="0" fail="Destroy"/></EnhanceTable>

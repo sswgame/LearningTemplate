@@ -279,11 +279,11 @@ namespace
     {
         ServerRegistration _registration;
 
-        void start( CacheStoreRouter& router, UnixMilliseconds now, string_view region = "kr", uint64 serverID = kGameID, int32 capacity = 100, string_view kind = "game" )
+        void start( CacheStoreRouter& router, UnixMilliseconds now, string_view region = "kr", uint64 serverID = kGameID, int32 capacity = 100, string_view type = "game" )
         {
             ServerDescriptor descriptor;
             descriptor._serverID  = serverID;
-            descriptor._kind      = string( kind );
+            descriptor._type      = string( type );
             descriptor._region    = string( region );
             descriptor._address   = "10.0.0.9";
             descriptor._capacity  = capacity;
@@ -668,15 +668,15 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityRunsMatchesAcrossServers )
     SW_EXPECT_EQUAL( 1, gameBus.pollMessages( listGame ) );
 }
 
-/** @brief [MatchQueueLogicTest] 전용 인스턴스 모드(serverKind raid): 서로 다른 서버에서 선 두 사람이 game 서버를 두고 raid 서버 한 곳으로 함께 배정된다 */
-SW_TEST_CASE( MatchQueueLogicTest, DedicatedKindModeGathersBothServersOnItsInstance )
+/** @brief [MatchQueueLogicTest] 전용 인스턴스 모드(serverType raid): 서로 다른 서버에서 선 두 사람이 game 서버를 두고 raid 서버 한 곳으로 함께 배정된다 */
+SW_TEST_CASE( MatchQueueLogicTest, DedicatedTypeModeGathersBothServersOnItsInstance )
 {
     constexpr uint64 kRaidID = 600;
     PairWorld        world;
     GameServerEntry  raid;
     raid.start( world._serverA._router, kNow, "kr", kRaidID, 100, "raid" );
     MatchModeDef mode = MatchQueueTestUtil::makeMode();
-    mode._serverKind  = "raid";
+    mode._serverType  = "raid";
     world.start( vector<MatchModeDef>{ mode } );
 
     SW_EXPECT_TRUE( world._serverA.join( kAlice )._result == MatchmakingResult::Ok );
@@ -960,7 +960,7 @@ SW_TEST_CASE( MatchQueueLogicTest, BackfillSenderFillsServerFromDescriptor )
 
     ServerDescriptor descriptor;
     descriptor._serverID  = kGameID;
-    descriptor._kind      = "game";
+    descriptor._type      = "game";
     descriptor._region    = "kr";
     descriptor._address   = "10.0.0.5";
     descriptor._port      = 7100;
@@ -1300,7 +1300,7 @@ SW_TEST_CASE( MatchQueueLogicTest, StoreSanctionSourceReadsActiveBan )
     MemoryServiceDatabase database;
     MemoryServiceStore    store( &database );
     ServiceSanctionState  state;
-    state._arrUntil[ServiceSanctionKind::MatchBan] = kNow + Duration::fromMilliseconds( 100 );
+    state._arrUntil[ServiceSanctionType::MatchBan] = kNow + Duration::fromMilliseconds( 100 );
     ServiceTransaction transaction;
     ServiceSanctionStore::stageWrite( transaction, kBob, state );
     SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
@@ -1613,7 +1613,7 @@ SW_TEST_CASE( MatchQueueLogicTest, SeatTakenFromTheBusStaysTakenAfterTheRecord )
     agent.startReading( &world._serverA._router );
     ServerDescriptor descriptor;
     descriptor._serverID  = kGameID;
-    descriptor._kind      = "game";
+    descriptor._type      = "game";
     descriptor._region    = "kr";
     descriptor._address   = "10.0.0.9";
     descriptor._port      = 7000;
@@ -1676,7 +1676,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LeftPlayerSeatIsBackfilledOnce )
     agent.startReading( &world._server._router );
     ServerDescriptor descriptor;
     descriptor._serverID  = kGameID;
-    descriptor._kind      = "game";
+    descriptor._type      = "game";
     descriptor._region    = "kr";
     descriptor._address   = "10.0.0.9";
     descriptor._port      = 7000;
@@ -1719,7 +1719,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyOwnerIsOwnerOnlyInItsOwnMatch )
     agent.startReading( &world._server._router );
     ServerDescriptor descriptor;
     descriptor._serverID  = kGameID;
-    descriptor._kind      = "game";
+    descriptor._type      = "game";
     descriptor._region    = "kr";
     descriptor._address   = "10.0.0.9";
     descriptor._port      = 7000;
@@ -1801,7 +1801,7 @@ SW_TEST_CASE( MatchQueueLogicTest, AcceptedPlayersNeverExceedTheSeats )
     agent.startReading( &world._server._router );
     ServerDescriptor descriptor;
     descriptor._serverID  = kGameID;
-    descriptor._kind      = "game";
+    descriptor._type      = "game";
     descriptor._region    = "kr";
     descriptor._address   = "10.0.0.9";
     descriptor._port      = 7000;

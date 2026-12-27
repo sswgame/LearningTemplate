@@ -82,9 +82,9 @@ namespace sw
         int32 computeStat( SRPGPilotStat stat ) const { return _pPilot != nullptr ? _pPilot->computeStat( stat, _pilotLevel.getLevel() ) : 0; }
     };
 
-    /** @brief `SRPGEvent` 의 종류입니다(`SRPGEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `SRPGEvent` 의 종류입니다(`SRPGEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class SRPGEventKind : uint8
+    enum class SRPGEventType : uint8
     {
         PhaseStarted = 0, ///< `_team` 이 시작한 페이즈이다. 턴은 `getTurn` 이 말한다
         UnitTurnStarted,  ///< 개별 행동 순에서 `_unit` 의 차례가 시작되었다
@@ -107,12 +107,12 @@ namespace sw
     /** @brief 전장의 이벤트입니다. */
     struct SRPGEvent
     {
-        using Kind = SRPGEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `SRPGEventKind` 이다
+        using Type = SRPGEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `SRPGEventType` 이다
 
         optional<int32> _unit{};
         optional<int32> _other{};
         int32           _value{ 0 };
-        Kind            _kind{ Kind::PhaseStarted };
+        Type            _type{ Type::PhaseStarted };
         int32           _team{ kSRPGPlayerTeam };
     };
 

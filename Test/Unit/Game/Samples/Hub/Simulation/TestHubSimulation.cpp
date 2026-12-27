@@ -41,15 +41,15 @@ namespace
             RespawnSpawnPoint{hashed_string( "hub_1" ), float3{ 1.5f, 0.0f, -1.5f }, 0.0f, -1}
         };
         HubPlacement spawn;
-        spawn._kind     = HubPlacementKind::Creature;
+        spawn._type     = HubPlacementType::Creature;
         spawn._position = float3{ 2.0f, 0.0f, 0.0f };
         rules._listPlacement.push_back( spawn );
         spawn._position = float3{ -2.0f, 0.0f, 1.0f };
         rules._listPlacement.push_back( spawn );
-        spawn._kind     = HubPlacementKind::Herb;
+        spawn._type     = HubPlacementType::Herb;
         spawn._position = float3{ 0.0f, 0.0f, 1.5f };
         rules._listPlacement.push_back( spawn );
-        spawn._kind     = HubPlacementKind::Creature;
+        spawn._type     = HubPlacementType::Creature;
         spawn._position = float3{ 20.0f, 0.0f, 18.0f };
         rules._listPlacement.push_back( spawn );
         return rules;
@@ -98,9 +98,9 @@ SW_TEST_CASE( HubSimulationTest, ServerRefusesCooldownRangeAndWrongTargets )
     SW_EXPECT_TRUE( world.attackCreature( avatarID, kNearHerbID ) == HubActionResult::UnknownTarget );
     SW_EXPECT_TRUE( world.gatherHerb( avatarID, kNearCreatureID ) == HubActionResult::UnknownTarget );
     SW_EXPECT_TRUE( world.attackCreature( avatarID, 7 ) == HubActionResult::UnknownTarget );
-    SW_EXPECT_TRUE( world.isPlacementOfKind( kNearCreatureID, HubPlacementKind::Creature ) );
-    SW_EXPECT_FALSE( world.isPlacementOfKind( kNearHerbID, HubPlacementKind::Creature ) );
-    SW_EXPECT_FALSE( world.isPlacementOfKind( HubSimulation::kPlacementIDBase + 99, HubPlacementKind::Creature ) );
+    SW_EXPECT_TRUE( world.isPlacementOfType( kNearCreatureID, HubPlacementType::Creature ) );
+    SW_EXPECT_FALSE( world.isPlacementOfType( kNearHerbID, HubPlacementType::Creature ) );
+    SW_EXPECT_FALSE( world.isPlacementOfType( HubSimulation::kPlacementIDBase + 99, HubPlacementType::Creature ) );
 }
 
 /** @brief [HubSimulationTest] 채집은 거리 안에서만, 이동은 한 걸음 상한과 경계 안에서만 된다. */

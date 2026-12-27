@@ -14,10 +14,10 @@
 
 namespace sw::editor
 {
-    EditorUICommand EditorUICommand::makeFitViewTarget( EditorViewKind view, uint32 width, uint32 height )
+    EditorUICommand EditorUICommand::makeFitViewTarget( EditorViewType view, uint32 width, uint32 height )
     {
         EditorUICommand command;
-        command._kind   = EditorUICommandKind::FitViewTarget;
+        command._type   = EditorUICommandType::FitViewTarget;
         command._view   = view;
         command._width  = width;
         command._height = height;
@@ -27,7 +27,7 @@ namespace sw::editor
     EditorUICommand EditorUICommand::makeFitPreviewTarget( uint32 targetID, uint32 width, uint32 height )
     {
         EditorUICommand command;
-        command._kind     = EditorUICommandKind::FitPreviewTarget;
+        command._type     = EditorUICommandType::FitPreviewTarget;
         command._targetID = targetID;
         command._width    = width;
         command._height   = height;
@@ -37,7 +37,7 @@ namespace sw::editor
     EditorUICommand EditorUICommand::makeFreePreviewTarget( uint32 targetID )
     {
         EditorUICommand command;
-        command._kind     = EditorUICommandKind::FreePreviewTarget;
+        command._type     = EditorUICommandType::FreePreviewTarget;
         command._targetID = targetID;
         return command;
     }
@@ -45,7 +45,7 @@ namespace sw::editor
     EditorUICommand EditorUICommand::makeStart( bool bSimulate, bool bStartAtCamera )
     {
         EditorUICommand command;
-        command._kind           = bSimulate ? EditorUICommandKind::StartSimulate : EditorUICommandKind::StartPlay;
+        command._type           = bSimulate ? EditorUICommandType::StartSimulate : EditorUICommandType::StartPlay;
         command._bStartAtCamera = bStartAtCamera ? SW_TRUE : SW_FALSE;
         return command;
     }
@@ -53,15 +53,15 @@ namespace sw::editor
     EditorUICommand EditorUICommand::makeStep( uint32 frameCount )
     {
         EditorUICommand command;
-        command._kind           = EditorUICommandKind::Step;
+        command._type           = EditorUICommandType::Step;
         command._stepFrameCount = frameCount;
         return command;
     }
 
-    EditorUICommand EditorUICommand::make( EditorUICommandKind kind )
+    EditorUICommand EditorUICommand::make( EditorUICommandType type )
     {
         EditorUICommand command;
-        command._kind = kind;
+        command._type = type;
         return command;
     }
 
@@ -97,7 +97,7 @@ namespace sw::editor
         if ( _queue.tryEnqueue( queued ) )
             return true;
         _droppedCount.fetch_add( 1, std::memory_order_relaxed );
-        SW_LOG_ERROR_ID( "EditorUICommandQueueSubsystem.Full", "The editor UI command queue is full (%# slots) - command %# dropped", kCapacity, static_cast<uint32>( command._kind ) );
+        SW_LOG_ERROR_ID( "EditorUICommandQueueSubsystem.Full", "The editor UI command queue is full (%# slots) - command %# dropped", kCapacity, static_cast<uint32>( command._type ) );
         return false;
     }
 
@@ -133,7 +133,7 @@ namespace sw::editor
                     else
                         EditorPlaySessionSubsystem::clearStartPosition( *pData );
                 }
-                if ( command._kind == EditorUICommandKind::StartSimulate )
+                if ( command._type == EditorUICommandType::StartSimulate )
                     EditorPlaySessionSubsystem::simulate( key );
                 else
                     EditorPlaySessionSubsystem::play( key );
@@ -180,7 +180,7 @@ namespace sw::editor
                 if ( keptCount > 0 )
                 {
                     editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyKeepSimulationTitle" ),
-                                                                                SW_LOCKEY( "EdCommon", "NotifyKeepSimulation" ), NotificationKind::Info } );
+                                                                                SW_LOCKEY( "EdCommon", "NotifyKeepSimulation" ), NotificationType::Info } );
                 }
             }
 
@@ -216,42 +216,42 @@ namespace sw::editor
         using Internal                          = EditorUICommandQueueSubsystemInternal;
         const EditorUICommand&          command = *this;
         const EditorPlaySessionWriteKey key{}; // 게임 스레드 입구 — 아래 적용만 세션을 바꾼다
-        switch ( _kind )
+        switch ( _type )
         {
-            case EditorUICommandKind::FitViewTarget:
+            case EditorUICommandType::FitViewTarget:
                 Internal::fitViewTarget( command );
                 break;
-            case EditorUICommandKind::FitPreviewTarget:
+            case EditorUICommandType::FitPreviewTarget:
                 editor::getSubsystem<EditorRenderViewSubsystem>().ensurePreviewTargetSize( command._targetID, command._width, command._height );
                 break;
-            case EditorUICommandKind::FreePreviewTarget:
+            case EditorUICommandType::FreePreviewTarget:
                 editor::getSubsystem<EditorRenderViewSubsystem>().freePreviewTarget( command._targetID );
                 break;
-            case EditorUICommandKind::StartPlay:
-            case EditorUICommandKind::StartSimulate:
+            case EditorUICommandType::StartPlay:
+            case EditorUICommandType::StartSimulate:
                 Internal::start( key, command );
                 break;
-            case EditorUICommandKind::Pause:
+            case EditorUICommandType::Pause:
                 EditorPlaySessionSubsystem::pause( key );
                 break;
-            case EditorUICommandKind::Resume:
+            case EditorUICommandType::Resume:
                 if ( EditorPlaySessionSubsystem::isPaused() )
                     EditorPlaySessionSubsystem::setState( key, PlaySessionState::Playing );
                 break;
-            case EditorUICommandKind::Step:
+            case EditorUICommandType::Step:
                 EditorPlaySessionSubsystem::stepFrames( key, command._stepFrameCount );
                 break;
-            case EditorUICommandKind::Stop:
+            case EditorUICommandType::Stop:
                 EditorPlaySessionSubsystem::stop( key );
                 break;
-            case EditorUICommandKind::ToggleEject:
+            case EditorUICommandType::ToggleEject:
                 Internal::toggleEject( key );
                 break;
-            case EditorUICommandKind::KeepSelectedChanges:
+            case EditorUICommandType::KeepSelectedChanges:
                 Internal::keepSelectedChanges( key );
                 break;
-            case EditorUICommandKind::None:
-            case EditorUICommandKind::Count:
+            case EditorUICommandType::None:
+            case EditorUICommandType::Count:
                 SW_LOG_ERROR_ID( "EditorUICommandQueueSubsystem.EmptyCommand", "An editor UI command without a kind reached the game thread" );
                 break;
         }

@@ -83,11 +83,11 @@ namespace sw::editor
         for ( auto it = listLog.rbegin(); it != listLog.rend(); ++it )
         {
             AbilityDebugLogRow row;
-            row._event     = getEnumName( it->_kind );
+            row._event     = getEnumName( it->_type );
             row._effect    = it->_effectID.c_str();
             row._source    = it->_sourceName.c_str();
             row._time      = it->_time;
-            row._bRejected = it->_kind == AbilityEffectLogKind::RejectedMissingTag || it->_kind == AbilityEffectLogKind::RejectedBlockedTag;
+            row._bRejected = it->_type == AbilityEffectLogType::RejectedMissingTag || it->_type == AbilityEffectLogType::RejectedBlockedTag;
             outSnapshot._listLog.push_back( std::move( row ) );
         }
     }

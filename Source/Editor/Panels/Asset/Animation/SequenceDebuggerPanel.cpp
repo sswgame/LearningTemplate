@@ -182,7 +182,7 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 ImGui::Text( "%d", row._frame );
                 ImGui::TableNextColumn();
-                ImGui::TextUnformatted( row._pKindLabel );
+                ImGui::TextUnformatted( row._pTypeLabel );
                 ImGui::TableNextColumn();
                 ImGui::TextUnformatted( row._what.c_str() );
             }

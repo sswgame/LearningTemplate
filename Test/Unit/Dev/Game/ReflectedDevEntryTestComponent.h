@@ -42,7 +42,7 @@ namespace sw
         expected<void> requireLabel() const
         {
             if ( _label.empty() )
-                return unexpected( Error{ ErrorKind::NotFound, "the label is empty" } );
+                return unexpected( Error{ ErrorType::NotFound, "the label is empty" } );
             return {};
         }
         FUNCTION( DevCommand = "test.reflected.add", Tooltip = "Add to the count of the reflected dev entry test component" )

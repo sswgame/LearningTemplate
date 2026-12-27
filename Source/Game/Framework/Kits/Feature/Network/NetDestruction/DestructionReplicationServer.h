@@ -109,7 +109,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0, Max = 2 )
-        uint8 _kind{ 0 }; ///< `DestructionDamageKind`(Point ~ Impact). 끝 값은 cpp 의 static_assert 가 열거와 맞춘다
+        uint8 _type{ 0 }; ///< `DestructionDamageType`(Point ~ Impact). 끝 값은 cpp 의 static_assert 가 열거와 맞춘다
 
         PROPERTY()
         int32 _leafHint{ DestructionDamageEvent::kNoLeafHint };
@@ -225,18 +225,18 @@ namespace sw
     /** @brief 파괴 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
     struct NetDestructionMessage
     {
-        using Event           = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableUnordered, DestructionEventBody>;  ///< 이벤트 하나. 받는 쪽이 번호로 순서를 맞춘다
-        using Snapshot        = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, DestructionSnapshotBody>; ///< 오브젝트 하나의 상태 스냅숏(64 KB 까지, 조각이 아니라 메시지 하나)
-        using Pose            = NetSenderChannelBodyDesc<2, NetMessageDirection::ToClient, NetChannelKind::Unreliable, DestructionPoseBody>;    ///< 움직이는 중에는 비신뢰, 멈추면 신뢰 순서로 보낸다
-        using Hash            = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, DestructionHashBody>;
-        using SnapshotRequest = NetLimitedMessageDesc<NetMessageBodyDesc<4, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, DestructionSnapshotRequestBody>, NetRequestLimit::kBurst>;
+        using Event           = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableUnordered, DestructionEventBody>;  ///< 이벤트 하나. 받는 쪽이 번호로 순서를 맞춘다
+        using Snapshot        = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, DestructionSnapshotBody>; ///< 오브젝트 하나의 상태 스냅숏(64 KB 까지, 조각이 아니라 메시지 하나)
+        using Pose            = NetSenderChannelBodyDesc<2, NetMessageDirection::ToClient, NetChannelType::Unreliable, DestructionPoseBody>;    ///< 움직이는 중에는 비신뢰, 멈추면 신뢰 순서로 보낸다
+        using Hash            = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, DestructionHashBody>;
+        using SnapshotRequest = NetLimitedMessageDesc<NetMessageBodyDesc<4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, DestructionSnapshotRequestBody>, NetRequestLimit::kBurst>;
         using Table           = NetWorldMessageTable<NetKitMessageRange::kDestruction, Event, Snapshot, Pose, Hash, SnapshotRequest>;
 
-        static constexpr uint8 kEvent           = Table::getKindOf<Event>();
-        static constexpr uint8 kSnapshot        = Table::getKindOf<Snapshot>();
-        static constexpr uint8 kPose            = Table::getKindOf<Pose>();
-        static constexpr uint8 kHash            = Table::getKindOf<Hash>();
-        static constexpr uint8 kSnapshotRequest = Table::getKindOf<SnapshotRequest>();
+        static constexpr uint8 kEvent           = Table::getTypeOf<Event>();
+        static constexpr uint8 kSnapshot        = Table::getTypeOf<Snapshot>();
+        static constexpr uint8 kPose            = Table::getTypeOf<Pose>();
+        static constexpr uint8 kHash            = Table::getTypeOf<Hash>();
+        static constexpr uint8 kSnapshotRequest = Table::getTypeOf<SnapshotRequest>();
     };
 
     /** @brief 파괴 복제 설정입니다. */

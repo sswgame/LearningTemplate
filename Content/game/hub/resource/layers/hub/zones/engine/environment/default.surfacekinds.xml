@@ -3,11 +3,11 @@
 	프로필은 이 게임의 이펙트(*.abilities.xml)를 부르므로 엔진 표가 아니라 게임 층에 둔다. 콜라이더 · 지형 레이어 · 액체가 이 종류를 내면 그 프로필이 돈다
 	(받는 쪽의 ZoneContactComponent — 디딤 · 부딪힘 · 잠김). 새 지형은 프로필 하나와 이 줄 하나다.
 -->
-<SurfaceKindCatalog _base="guid:7725d7f950b9d06cee55300dbd69fc98">
-	<_listKind>
-		<SurfaceKindDef _name="Ice" _zoneProfile="guid:5e632139d17aef1eac57fdc043274a65" />
-		<SurfaceKindDef _name="Sea" _zoneProfile="guid:c958c7c3337e7102d091ce5ea612a24f" />
-		<SurfaceKindDef _name="Lava" _zoneProfile="guid:c070f43a04824203ed2ac3b728a9e82b" />
-		<SurfaceKindDef _name="Thorns" _zoneProfile="guid:90fa2d79538d17803158496cc08b3464" />
-	</_listKind>
-</SurfaceKindCatalog>
+<SurfaceTypeCatalog _base="guid:7725d7f950b9d06cee55300dbd69fc98">
+	<_listType>
+		<SurfaceTypeDef _name="Ice" _zoneProfile="guid:5e632139d17aef1eac57fdc043274a65" />
+		<SurfaceTypeDef _name="Sea" _zoneProfile="guid:c958c7c3337e7102d091ce5ea612a24f" />
+		<SurfaceTypeDef _name="Lava" _zoneProfile="guid:c070f43a04824203ed2ac3b728a9e82b" />
+		<SurfaceTypeDef _name="Thorns" _zoneProfile="guid:90fa2d79538d17803158496cc08b3464" />
+	</_listType>
+</SurfaceTypeCatalog>

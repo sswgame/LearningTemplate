@@ -12,7 +12,7 @@ SW_TEST_CASE( GadgetSlotTest, JetBurnsFuelAndRefillsOnGround )
 {
     const GadgetRules rules{};
     GadgetSlot        slot;
-    slot.equip( GadgetKind::Jet, rules );
+    slot.equip( GadgetType::Jet, rules );
     SW_EXPECT_NEAR( rules._jetLiftSpeed, slot.updateJet( rules, GameSeconds{ 1.0f }, true, false ), 0.001f );
     (void)slot.updateJet( rules, GameSeconds{ 1.0f }, true, false );
     SW_EXPECT_NEAR( 0.0f, slot.updateJet( rules, GameSeconds{ 0.1f }, true, false ), 0.001f );
@@ -25,7 +25,7 @@ SW_TEST_CASE( GadgetSlotTest, ArmNeedsReachAndCooldown )
     const GadgetRules rules{};
     GadgetSlot        slot;
     SW_EXPECT_FALSE( slot.punch( rules, 1.0f ) );
-    slot.equip( GadgetKind::ExtendArm, rules );
+    slot.equip( GadgetType::ExtendArm, rules );
     SW_EXPECT_FALSE( slot.punch( rules, 7.0f ) );
     SW_EXPECT_TRUE( slot.punch( rules, 5.0f ) );
     SW_EXPECT_FALSE( slot.punch( rules, 5.0f ) );

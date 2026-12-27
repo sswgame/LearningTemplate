@@ -199,17 +199,17 @@ namespace sw
                     const int32 seasonBefore = getSeasonIndex();
                     const int32 yearBefore   = getYear();
                     ++_day;
-                    _eventBuffer.push( WorldClockEvent{ _day, WorldClockEvent::Kind::DayChanged } );
+                    _eventBuffer.push( WorldClockEvent{ _day, WorldClockEvent::Type::DayChanged } );
                     if ( getSeasonIndex() != seasonBefore )
-                        _eventBuffer.push( WorldClockEvent{ getSeasonIndex(), WorldClockEvent::Kind::SeasonChanged } );
+                        _eventBuffer.push( WorldClockEvent{ getSeasonIndex(), WorldClockEvent::Type::SeasonChanged } );
                     if ( getYear() != yearBefore )
-                        _eventBuffer.push( WorldClockEvent{ getYear(), WorldClockEvent::Kind::YearChanged } );
+                        _eventBuffer.push( WorldClockEvent{ getYear(), WorldClockEvent::Type::YearChanged } );
                 }
-                _eventBuffer.push( WorldClockEvent{ hour, WorldClockEvent::Kind::HourChanged } );
+                _eventBuffer.push( WorldClockEvent{ hour, WorldClockEvent::Type::HourChanged } );
             }
             const DayPhase phaseAfter = getDayPhase();
             if ( phaseAfter != phaseBefore )
-                _eventBuffer.push( WorldClockEvent{ static_cast<int32>( phaseAfter ), WorldClockEvent::Kind::PhaseChanged } );
+                _eventBuffer.push( WorldClockEvent{ static_cast<int32>( phaseAfter ), WorldClockEvent::Type::PhaseChanged } );
         }
     }
 

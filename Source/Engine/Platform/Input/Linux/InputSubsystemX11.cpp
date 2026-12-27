@@ -158,7 +158,7 @@ namespace sw
             // Wayland 창이 낸 입력이다(X11 은 `XEvent` 를 그대로 싣는다). X11 분기와 같은 규칙으로 장치 상태는 바꾸지 않고 큐에만 넣는다.
             // 키는 xkb keysym(= X11 KeySym)이라 X11 과 같은 키 표를 쓴다. Wayland 에는 손가락 · 패드 종류가 없다.
             if ( pInput->isKeyboard() )
-                postPlatformKey( InputKeyTable::mapX11Key( static_cast<uint64>( pInput->_keySym ), static_cast<uint32>( pInput->_keyCode ) ), pInput->_kind == PlatformInputKind::KeyDown );
+                postPlatformKey( InputKeyTable::mapX11Key( static_cast<uint64>( pInput->_keySym ), static_cast<uint32>( pInput->_keyCode ) ), pInput->_type == PlatformInputType::KeyDown );
             else
                 postPlatformPointerInput( *pInput );
             return;

@@ -51,7 +51,7 @@ namespace sw::editor
                 outRow._label       = resolveText( def._textKey, def._id );
                 outRow._description = def._descriptionKey.empty() ? "" : LocalizedText::find( def._descriptionKey, "" ); // 문구가 없으면 키 대신 id 툴팁
                 outRow._value       = userSettings.getValue( def._id );
-                outRow._kind        = def._type;
+                outRow._type        = def._type;
                 outRow._minValue    = def._minValue;
                 outRow._maxValue    = def._maxValue;
                 outRow._bPending    = userSettings.isPending( def._id );
@@ -62,7 +62,7 @@ namespace sw::editor
                 // 아래 세 칸의 핸들은 스키마에서 꺼낸 정의로 풀어 언제나 풀린다. 못 풀면 `resolveKey` 가 오류를 남기고 View 는 칸을 그리지 않는다.
                 switch ( def._type )
                 {
-                    case UserSettingKind::Bool:
+                    case UserSettingType::Bool:
                     {
                         const optional<UserSettingKey<bool>> key = userSettings.resolveKey<bool>( def._id );
                         outRow._bTypedValue                      = key.has_value();
@@ -70,7 +70,7 @@ namespace sw::editor
                             outRow._bBoolValue = userSettings.getBoolValue( *key );
                         break;
                     }
-                    case UserSettingKind::Int:
+                    case UserSettingType::Int:
                     {
                         const optional<UserSettingKey<int32>> key = userSettings.resolveKey<int32>( def._id );
                         outRow._bTypedValue                       = key.has_value();
@@ -78,7 +78,7 @@ namespace sw::editor
                             outRow._intValue = userSettings.getIntValue( *key );
                         break;
                     }
-                    case UserSettingKind::Float:
+                    case UserSettingType::Float:
                     {
                         const optional<UserSettingKey<float32>> key = userSettings.resolveKey<float32>( def._id );
                         outRow._bTypedValue                         = key.has_value();
@@ -86,7 +86,7 @@ namespace sw::editor
                             outRow._floatValue = userSettings.getFloatValue( *key );
                         break;
                     }
-                    case UserSettingKind::Enum:
+                    case UserSettingType::Enum:
                     {
                         // 선택지도 스키마의 현지화 이름(`Borderless`)으로 보인다. 저장 · 비교는 값으로 한다.
                         userSettings.collectChoices( def._id, listOption );
@@ -98,13 +98,13 @@ namespace sw::editor
                         }
                         break;
                     }
-                    case UserSettingKind::KeyBinding:
+                    case UserSettingType::KeyBinding:
                     {
                         outRow._glyph = userSettings.getBindingGlyph( def._id, InputGlyphStyle::KeyboardMouse );
                         break;
                     }
-                    case UserSettingKind::String:
-                    case UserSettingKind::Count:
+                    case UserSettingType::String:
+                    case UserSettingType::Count:
                     {
                         break;
                     }

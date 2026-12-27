@@ -418,19 +418,19 @@ SW_TEST_CASE( AdminStoreLogicTest, PermanentBanIsHeldToTheRoleCap )
     AdminReply   reply;
     AdminCommand command                    = makeAdjust( kOperator, 0, 31 );
     command._method                         = AdminMethod::SetSanction::kID;
-    command._request._sanctionKind          = ServiceSanctionKind::Ban;
+    command._request._sanctionType          = ServiceSanctionType::Ban;
     command._request._until                 = UnixMilliseconds{ 1 };
-    command._roleLimit._sanctionRole        = EnumArray<ServiceSanctionKind, AdminRole>::makeKeyed( {
-        {ServiceSanctionKind::ChatMute,  AdminRole::Support},
-        { ServiceSanctionKind::Suspend, AdminRole::Operator},
-        {     ServiceSanctionKind::Ban, AdminRole::Operator},
-        {ServiceSanctionKind::MatchBan,  AdminRole::Support},
+    command._roleLimit._sanctionRole        = EnumArray<ServiceSanctionType, AdminRole>::makeKeyed( {
+        {ServiceSanctionType::ChatMute,  AdminRole::Support},
+        { ServiceSanctionType::Suspend, AdminRole::Operator},
+        {     ServiceSanctionType::Ban, AdminRole::Operator},
+        {ServiceSanctionType::MatchBan,  AdminRole::Support},
     } );
     SW_EXPECT_TRUE( command._roleLimit.isSet() );
-    SW_EXPECT_TRUE( command._roleLimit.getMaxSanction( AdminRole::Support, ServiceSanctionKind::MatchBan ) == Duration::fromDays( 1 ) );
+    SW_EXPECT_TRUE( command._roleLimit.getMaxSanction( AdminRole::Support, ServiceSanctionType::MatchBan ) == Duration::fromDays( 1 ) );
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, command, reply ).hasError( OnlineError::kForbidden ) );
 
-    command._roleLimit._sanctionRole[ServiceSanctionKind::ChatMute] = AdminRole::Viewer;
+    command._roleLimit._sanctionRole[ServiceSanctionType::ChatMute] = AdminRole::Viewer;
     SW_EXPECT_FALSE( command._roleLimit.isSet() );
 }
 
@@ -460,7 +460,7 @@ SW_TEST_CASE( AdminStoreLogicTest, ChannelOperatorNeedsSuperAndScopedSanctionKee
     AdminCommand ban              = makeAdjust( kSuper, 0, 63 );
     ban._method                   = AdminMethod::SetSanction::kID;
     ban._request._sanctionScope   = "channel.1";
-    ban._request._scopedKind      = ServiceScopedSanctionKind::EntryBan;
+    ban._request._scopedType      = ServiceScopedSanctionType::EntryBan;
     ban._request._until           = kNow + Duration::fromDays( 3650 );
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, ban, reply ) == AdminResult::Ok );
     AdminCommand lift          = ban;
@@ -617,7 +617,7 @@ SW_TEST_CASE( AdminStoreLogicTest, EscrowAndRollbackJournalsAreNotReversible )
     LedgerJournalEntry entry;
     SW_EXPECT_TRUE( LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::None );
     LedgerPosting& posting = entry._listPosting.emplace_back();
-    posting._to._kind      = LedgerHolderKind::Escrow;
+    posting._to._type      = LedgerHolderType::Escrow;
     SW_EXPECT_TRUE( LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::Escrow );
     entry._reason = LedgerStore::kRevertReason;
     SW_EXPECT_TRUE( LedgerStore::findRevertBlock( entry ) == LedgerRevertBlockReason::Rollback );

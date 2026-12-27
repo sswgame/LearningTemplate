@@ -19,7 +19,7 @@ namespace
 SW_TEST_CASE( AircraftFlightTest, RotorcraftHoversWithoutInputAndClimbsWithCollective )
 {
     sw::AircraftFlightDef flight;
-    flight._kind = sw::AircraftKind::Rotorcraft;
+    flight._type = sw::AircraftType::Rotorcraft;
     float32                  throttle = 0.0f;
     const sw::AircraftPhysicsOutput   hover   = flight.step( sw::AircraftInput{}, sw::AircraftAxes{}, sw::float3{}, kGravity, kStep, throttle );
     SW_EXPECT_NEAR( kGravity, hover._acceleration._y, 0.001f );
@@ -85,7 +85,7 @@ SW_TEST_CASE( AircraftFlightTest, IntentMapsStickAndRudder )
 SW_TEST_CASE( AircraftFlightTest, SpacecraftTranslatesOnThreeAxesAndHoldsHeight )
 {
     sw::AircraftFlightDef flight;
-    flight._kind         = sw::AircraftKind::Spacecraft;
+    flight._type         = sw::AircraftType::Spacecraft;
     flight._thrust       = 10.0f;
     flight._hoverDamping = 2.0f;
     sw::AircraftInput input;

@@ -61,7 +61,7 @@ namespace sw::editor
             {
                 const cgltf_texture_view* ( *_pFindView )( const cgltf_material& material ); ///< 이 칸이 읽는 glTF 텍스처입니다. 값에 영향이 없는 칸이면 nullptr
                 MaterialStandardProperty _property;
-                TextureKind              _kind;
+                TextureType              _type;
                 string_view              _suffix; ///< 텍스처 파일 이름의 접미사
             };
 
@@ -211,15 +211,15 @@ namespace sw::editor
             enum class ImageWrite : uint8
             {
                 Written,     ///< 이 자리에 이 이미지가 이 쓰임으로 있다
-                KindDiffers, ///< 같은 이미지가 다른 쓰임으로 이미 있다 — 다른 이름에 쓴다
+                TypeDiffers, ///< 같은 이미지가 다른 쓰임으로 이미 있다 — 다른 이름에 쓴다
                 Failed,      ///< 이름이 겹쳤거나 쓰지 못했다(까닭은 로그)
             };
 
             /**
-             * @brief 꺼낸 이미지 @p bytes 를 원본 @p rawPath 에 쓰고 쓰임 @p kind 를 그 서술에 선언합니다. 임포트가 앞 판을 옮겨 두므로(`ModelImporter::importModel`) 자리에 있는 파일은 이번에 꺼낸 다른 이미지거나 손 텍스처다 — 바이트가 다르면 덮지 않고 진다.
+             * @brief 꺼낸 이미지 @p bytes 를 원본 @p rawPath 에 쓰고 쓰임 @p type 를 그 서술에 선언합니다. 임포트가 앞 판을 옮겨 두므로(`ModelImporter::importModel`) 자리에 있는 파일은 이번에 꺼낸 다른 이미지거나 손 텍스처다 — 바이트가 다르면 덮지 않고 진다.
              * @details 새 서술의 GUID 는 경로에서 만든다(`AssetImportPipeline::isExtractedSource` 의 표지). 있던 서술은 쓰임 칸만 맞추고 산출물 표 · 나머지 임포트 예외를 지킨다.
              */
-            [[nodiscard]] static ImageWrite writeImageSource( const AbsolutePath& contentRoot, const AbsolutePath& rawPath, const vector<uint8>& bytes, TextureKind kind )
+            [[nodiscard]] static ImageWrite writeImageSource( const AbsolutePath& contentRoot, const AbsolutePath& rawPath, const vector<uint8>& bytes, TextureType type )
             {
                 const string       sourceID = AssetPaths::toContentAssetID( contentRoot, rawPath.str() );
                 const AbsolutePath metaPath = AssetMeta::makePath( rawPath );
@@ -237,28 +237,28 @@ namespace sw::editor
                 }
 
                 // 예외 값은 JSON 값 글이라 쓰임 이름을 따옴표로 두른다(`AssetImportOverride::_value`).
-                StringBuilder<constant::buffer::kMax64> kindValue;
-                kindValue.appendFormat( "\"%#\"", getEnumName( kind ) );
-                AssetImportOverride kindOverride;
-                kindOverride._key   = string( TextureImportConfig::kKindKey );
-                kindOverride._value = kindValue.toString();
+                StringBuilder<constant::buffer::kMax64> typeValue;
+                typeValue.appendFormat( "\"%#\"", getEnumName( type ) );
+                AssetImportOverride typeOverride;
+                typeOverride._key   = string( TextureImportConfig::kTypeKey );
+                typeOverride._value = typeValue.toString();
                 if ( bHasMeta == false )
-                    return AssetMeta::saveSidecar( rawPath, AssetGUID::fromName( sourceID ), { kindOverride } ) ? ImageWrite::Written : ImageWrite::Failed;
+                    return AssetMeta::saveSidecar( rawPath, AssetGUID::fromName( sourceID ), { typeOverride } ) ? ImageWrite::Written : ImageWrite::Failed;
 
                 string    metaText;
                 AssetMeta meta;
                 if ( FileUtil::readTextFile( metaPath, metaText ).has_value() == false || meta.parseXML( metaText, metaPath.str() ).has_value() == false )
                     return ImageWrite::Failed; // 읽기가 까닭을 남겼다
                 AssetImportOverride* pDeclared = VectorUtil::findIf( meta._listImportOverride, []( const AssetImportOverride& importOverride )
-                { return string_view{ importOverride._key } == TextureImportConfig::kKindKey; } );
-                if ( pDeclared != nullptr && pDeclared->_value == kindOverride._value )
+                { return string_view{ importOverride._key } == TextureImportConfig::kTypeKey; } );
+                if ( pDeclared != nullptr && pDeclared->_value == typeOverride._value )
                     return ImageWrite::Written;
                 if ( bExists )
-                    return ImageWrite::KindDiffers;
+                    return ImageWrite::TypeDiffers;
                 if ( pDeclared != nullptr )
-                    pDeclared->_value = kindOverride._value;
+                    pDeclared->_value = typeOverride._value;
                 else
-                    meta._listImportOverride.push_back( std::move( kindOverride ) );
+                    meta._listImportOverride.push_back( std::move( typeOverride ) );
                 return FileUtil::writeFile( metaPath, meta.toXML() ).has_value() ? ImageWrite::Written : ImageWrite::Failed;
             }
 
@@ -271,7 +271,7 @@ namespace sw::editor
             {
                 const AbsolutePath rawTextureFolder = ModelImportMaterial::makeRawTextureFolder( sourcePath );
                 ChannelSource      arrMask[kPackedChannelCount]{};
-                TextureKind        maskKind{ TextureKind::Data };
+                TextureType        maskType{ TextureType::Data };
                 for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
                 {
                     const optional<uint32>&         textureIndex = toon._arrTexture[slot];
@@ -282,10 +282,10 @@ namespace sw::editor
                     if ( info.isMask() )
                     {
                         arrMask[info._maskChannel] = ChannelSource{ pTexture, toon._bMaskInRed == SW_TRUE ? 0u : info._maskChannel };
-                        maskKind                   = info._kind;
+                        maskType                   = info._type;
                         continue;
                     }
-                    if ( ModelImportMaterial::writeEmbeddedImage( *pTexture, info._kind, rawTextureFolder, outArrPath[slot] ) == false )
+                    if ( ModelImportMaterial::writeEmbeddedImage( *pTexture, info._type, rawTextureFolder, outArrPath[slot] ) == false )
                         return false;
                 }
 
@@ -297,7 +297,7 @@ namespace sw::editor
                 if ( mask._bytes.empty() )
                     return true;
                 string maskPath;
-                if ( ModelImportMaterial::writeEmbeddedImage( mask, maskKind, rawTextureFolder, maskPath ) == false )
+                if ( ModelImportMaterial::writeEmbeddedImage( mask, maskType, rawTextureFolder, maskPath ) == false )
                     return false;
                 for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
                 {
@@ -310,10 +310,10 @@ namespace sw::editor
         };
 
         constexpr EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo> kArrPBRTextureSlot = EnumArray<PBRTextureSlot, ModelImportMaterialInternal::PBRTextureSlotInfo>::makeKeyed( {
-            {  PBRTextureSlot::Albedo,       { &ModelImportMaterialInternal::findAlbedoView, MaterialStandardProperty::AlbedoMap, TextureKind::Color, "_albedo" }},
-            {  PBRTextureSlot::Normal,      { &ModelImportMaterialInternal::findNormalView, MaterialStandardProperty::NormalMap, TextureKind::Normal, "_normal" }},
-            {     PBRTextureSlot::Orm,                  { &ModelImportMaterialInternal::findORMView, MaterialStandardProperty::OrmMap, TextureKind::ORM, "_orm" }},
-            {PBRTextureSlot::Emissive, { &ModelImportMaterialInternal::findEmissiveView, MaterialStandardProperty::EmissiveMap, TextureKind::Color, "_emissive" }},
+            {  PBRTextureSlot::Albedo,       { &ModelImportMaterialInternal::findAlbedoView, MaterialStandardProperty::AlbedoMap, TextureType::Color, "_albedo" }},
+            {  PBRTextureSlot::Normal,      { &ModelImportMaterialInternal::findNormalView, MaterialStandardProperty::NormalMap, TextureType::Normal, "_normal" }},
+            {     PBRTextureSlot::Orm,                  { &ModelImportMaterialInternal::findORMView, MaterialStandardProperty::OrmMap, TextureType::ORM, "_orm" }},
+            {PBRTextureSlot::Emissive, { &ModelImportMaterialInternal::findEmissiveView, MaterialStandardProperty::EmissiveMap, TextureType::Color, "_emissive" }},
         } );
 
         const ModelImportMaterialInternal::PBRTextureSlotInfo& ModelImportMaterialInternal::getSlotInfo( PBRTextureSlot slot )
@@ -350,7 +350,7 @@ namespace sw::editor
         const JSONValue materialProperties = vrm0.isObject() ? vrm0.get( "materialProperties" ) : JSONValue{};
         for ( size_t index = 0; index < count; ++index )
         {
-            expected<ToonMaterialDef> read = unexpected( Error{ ErrorKind::NotFound, "no material read" } );
+            expected<ToonMaterialDef> read = unexpected( Error{ ErrorType::NotFound, "no material read" } );
             if ( bVrm1 )
             {
                 read = ToonMaterialDef::readMtoon1Material( materials.at( index ), &outListIgnored );
@@ -820,7 +820,7 @@ namespace sw::editor
         }
         const AbsolutePath contentRoot = AssetPaths::findContentRootOf( sourcePath ).value_or( AbsolutePath{} ); // 위 원본 폴더를 찾았으면 뿌리도 있다
         // 텍스처 원본을 꺼내 두고(바이트가 같으면 건드리지 않는다) 텍스처 임포트가 만들 DDS 경로를 머티리얼에 적는다.
-        auto writeSource = [&]( const ModelImportTexture& texture, TextureKind kind, string& outAssetPath )
+        auto writeSource = [&]( const ModelImportTexture& texture, TextureType type, string& outAssetPath )
         {
             if ( texture._bytes.empty() )
                 return true;
@@ -831,12 +831,12 @@ namespace sw::editor
                 outAssetPath = importedID;
                 return true;
             }
-            return writeEmbeddedImage( texture, kind, rawTextureFolder, outAssetPath );
+            return writeEmbeddedImage( texture, type, rawTextureFolder, outAssetPath );
         };
         EnumArray<PBRTextureSlot, string> arrTexturePath;
         for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
         {
-            if ( writeSource( pbr._arrTexture[slot], ModelImportMaterialInternal::getSlotInfo( slot )._kind, arrTexturePath[slot] ) == false )
+            if ( writeSource( pbr._arrTexture[slot], ModelImportMaterialInternal::getSlotInfo( slot )._type, arrTexturePath[slot] ) == false )
                 return false;
         }
 
@@ -890,7 +890,7 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImportMaterial::writeEmbeddedImage( const ModelImportTexture& texture, TextureKind kind, const AbsolutePath& rawTextureFolder, string& outAssetPath )
+    bool ModelImportMaterial::writeEmbeddedImage( const ModelImportTexture& texture, TextureType type, const AbsolutePath& rawTextureFolder, string& outAssetPath )
     {
         using Internal                           = ModelImportMaterialInternal;
         const optional<AbsolutePath> contentRoot = rawTextureFolder.empty() ? nullopt : AssetPaths::findContentRootOf( rawTextureFolder );
@@ -900,20 +900,20 @@ namespace sw::editor
             return false;
         }
         // 같은 이미지를 색과 노멀로 함께 쓰면 쓰임을 선언하는 원본이 둘이어야 한다 — 뒤의 쓰임이 이름에 쓰임을 붙인다.
-        string kindStem = texture._fileStem;
-        kindStem.append( "_" ).append( StringUtil::toLower( getEnumName( kind ) ) );
-        for ( const string_view stem : { string_view{ texture._fileStem }, string_view{ kindStem } } )
+        string typeStem = texture._fileStem;
+        typeStem.append( "_" ).append( StringUtil::toLower( getEnumName( type ) ) );
+        for ( const string_view stem : { string_view{ texture._fileStem }, string_view{ typeStem } } )
         {
             const AbsolutePath         rawPath = ModelImportUtil::makeSidePath( rawTextureFolder, stem, texture._extension );
-            const Internal::ImageWrite result  = Internal::writeImageSource( *contentRoot, rawPath, texture._bytes, kind );
+            const Internal::ImageWrite result  = Internal::writeImageSource( *contentRoot, rawPath, texture._bytes, type );
             if ( result == Internal::ImageWrite::Failed )
                 return false;
-            if ( result == Internal::ImageWrite::KindDiffers )
+            if ( result == Internal::ImageWrite::TypeDiffers )
                 continue;
             outAssetPath = TextureImporter::makeImportedTexturePath( AssetPaths::toContentAssetID( *contentRoot, rawPath.str() ) );
             return true;
         }
-        SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageKindTaken", "The embedded image '%#' has no free name for its kind '%#' in %#", texture._fileStem.c_str(), getEnumName( kind ), rawTextureFolder.c_str() );
+        SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageTypeTaken", "The embedded image '%#' has no free name for its kind '%#' in %#", texture._fileStem.c_str(), getEnumName( type ), rawTextureFolder.c_str() );
         return false;
     }
 

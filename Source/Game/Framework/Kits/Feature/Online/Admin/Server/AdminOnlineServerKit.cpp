@@ -77,21 +77,21 @@ namespace sw
                 for ( const AdminSeedEntry& seed : kitConfig._listSeedAdmin )
                 {
                     if ( seed._role == AdminRole::None || seed._role == AdminRole::Count )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "_listSeedAdmin needs a role of Viewer, Support, Operator or Super" } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "_listSeedAdmin needs a role of Viewer, Support, Operator or Super" } );
                 }
                 _listSeed                                  = std::move( kitConfig._listSeedAdmin );
                 _roleLimit._supportMaxSanction             = Duration::fromDays( kitConfig._supportMaxSanctionDays );
                 _roleLimit._operatorMaxSanction            = Duration::fromDays( kitConfig._operatorMaxSanctionDays );
                 _roleLimit._operatorMaxMatchBan            = Duration::fromHours( kitConfig._operatorMaxMatchBanHours );
-                _roleLimit._scopedRole                     = EnumArray<ServiceScopedSanctionKind, AdminRole>::makeKeyed( {
-                    {ServiceScopedSanctionKind::EntryBan, kitConfig._scopedEntryBanRole},
-                    {ServiceScopedSanctionKind::ChatMute, kitConfig._scopedChatMuteRole},
+                _roleLimit._scopedRole                     = EnumArray<ServiceScopedSanctionType, AdminRole>::makeKeyed( {
+                    {ServiceScopedSanctionType::EntryBan, kitConfig._scopedEntryBanRole},
+                    {ServiceScopedSanctionType::ChatMute, kitConfig._scopedChatMuteRole},
                 } );
-                _roleLimit._sanctionRole                   = EnumArray<ServiceSanctionKind, AdminRole>::makeKeyed( {
-                    {ServiceSanctionKind::ChatMute, kitConfig._chatMuteRole},
-                    { ServiceSanctionKind::Suspend,  kitConfig._suspendRole},
-                    {     ServiceSanctionKind::Ban,      kitConfig._banRole},
-                    {ServiceSanctionKind::MatchBan, kitConfig._matchBanRole},
+                _roleLimit._sanctionRole                   = EnumArray<ServiceSanctionType, AdminRole>::makeKeyed( {
+                    {ServiceSanctionType::ChatMute, kitConfig._chatMuteRole},
+                    { ServiceSanctionType::Suspend,  kitConfig._suspendRole},
+                    {     ServiceSanctionType::Ban,      kitConfig._banRole},
+                    {ServiceSanctionType::MatchBan, kitConfig._matchBanRole},
                 } );
                 _roleLimit._operatorMaxGrant               = kitConfig._operatorMaxGrantAmount;
                 _roleLimit._superMaxGrant                  = kitConfig._superMaxGrantAmount;
@@ -120,7 +120,7 @@ namespace sw
                 settings._pContentModeration   = interfaces.find<const IUserContentModeration>(); // 신고된 콘텐츠 내리기
                 settings._roleLimit            = _roleLimit;
                 if ( _service.initialize( *context._pStore, interfaces.get<const ILedgerPolicy>(), settings, context._metricRegistry ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the admin service needs the per-role limits" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the admin service needs the per-role limits" } );
                 for ( const AdminSeedEntry& seed : _listSeed )
                 {
                     _service.seedRole( static_cast<AccountID>( seed._accountID ), seed._role, context._now );

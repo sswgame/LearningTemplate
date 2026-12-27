@@ -84,15 +84,15 @@ namespace
 
             RespawnRules       rules;
             RespawnPolicyEntry choice;
-            choice._kind = RespawnPolicyKind::PlayerChoice;
+            choice._type = RespawnPolicyType::PlayerChoice;
             RespawnPolicyEntry inPlace;
-            inPlace._kind         = RespawnPolicyKind::InPlace;
+            inPlace._type         = RespawnPolicyType::InPlace;
             inPlace._costCurrency = kGold;
             inPlace._costAmount   = 50;
             inPlace._safeRadius   = 4.0f;
             inPlace._bRequestOnly = true;
             RespawnPolicyEntry town;
-            town._kind = RespawnPolicyKind::NearestSpawnPoint;
+            town._type = RespawnPolicyType::NearestSpawnPoint;
             rules._listPolicy.push_back( choice );
             rules._listPolicy.push_back( inPlace );
             rules._listPolicy.push_back( town );
@@ -122,14 +122,14 @@ namespace
 
         void pollUntilDelivered()
         {
-            _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelKind channel )
-            { (void)_server.handleMessage( connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, [this]( const SecretBuffer& buffer, NetChannelKind channel )
+            _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelType channel )
+            { (void)_server.handleMessage( connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, [this]( const SecretBuffer& buffer, NetChannelType channel )
             { (void)_client.handleMessage( 0, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, 8 );
         }
 
-        uint32 requestRespawn( RespawnPolicyKind kind, uint32 pointHash )
+        uint32 requestRespawn( RespawnPolicyType type, uint32 pointHash )
         {
-            return _client.callServer( kPlayerID, *RespawnRemoteTarget::StaticType(), "requestRespawn", { ReflectedValue::make( kind ), ReflectedValue::make( pointHash ) } );
+            return _client.callServer( kPlayerID, *RespawnRemoteTarget::StaticType(), "requestRespawn", { ReflectedValue::make( type ), ReflectedValue::make( pointHash ) } );
         }
     };
 } // namespace
@@ -148,7 +148,7 @@ SW_TEST_CASE( RespawnRemoteCallTest, ServerDecidesAndRepliesOverTheWire )
     SW_EXPECT_FALSE( rig._flow.update( GameSeconds{ 0.016f }, rig._serverTarget._context ).has_value() );
     SW_REQUIRE_TRUE( rig._flow.getPhase() == RespawnPhase::Selection );
 
-    SW_EXPECT_NOT_EQUAL( 0u, rig.requestRespawn( RespawnPolicyKind::InPlace, 0u ) );
+    SW_EXPECT_NOT_EQUAL( 0u, rig.requestRespawn( RespawnPolicyType::InPlace, 0u ) );
     rig.pollUntilDelivered();
     SW_EXPECT_TRUE( rig._serverTarget._lastResult == RespawnRequestResult::Accepted );
     SW_EXPECT_TRUE( rig._clientTarget._lastResult == RespawnRequestResult::Accepted );
@@ -162,7 +162,7 @@ SW_TEST_CASE( RespawnRemoteCallTest, ServerDecidesAndRepliesOverTheWire )
     SW_EXPECT_EQUAL( int64{ 30 }, rig._wallet.getBalance( kGold ) );
 
     // 살아 있는데 또 고르면 서버가 거절하고 그 까닭이 돌아온다(돈은 그대로).
-    SW_EXPECT_NOT_EQUAL( 0u, rig.requestRespawn( RespawnPolicyKind::PlayerChoice, hashed_string( "town" ).getHash() ) );
+    SW_EXPECT_NOT_EQUAL( 0u, rig.requestRespawn( RespawnPolicyType::PlayerChoice, hashed_string( "town" ).getHash() ) );
     rig.pollUntilDelivered();
     SW_EXPECT_TRUE( rig._clientTarget._lastResult == RespawnRequestResult::NotInSelection );
     SW_EXPECT_EQUAL( 2, rig._clientTarget._resultCount );
@@ -188,10 +188,10 @@ SW_TEST_CASE( RespawnRemoteCallTest, MalformedAndFloodedCallsNeverReachTheFlow )
     call._sequence    = 1;
     call._targetID    = kPlayerID;
     call._functionID  = hashed_string::computeHash( "requestRespawn" );
-    call._listInteger = vector<int64>{ 99, 0 }; // 99 는 등록되지 않은 `RespawnPolicyKind`
-    SW_REQUIRE_TRUE( ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( call, NetChannelKind::ReliableOrdered ) ) );
+    call._listInteger = vector<int64>{ 99, 0 }; // 99 는 등록되지 않은 `RespawnPolicyType`
+    SW_REQUIRE_TRUE( ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( call, NetChannelType::ReliableOrdered ) ) );
     const vector<uint8>& bytes = NetMessageWriterTestAccess::getBytes( messageWriter );
-    (void)rig._server.handleMessage( rig._connectionID, bytes.data(), messageWriter.getByteCount(), NetChannelKind::ReliableOrdered );
+    (void)rig._server.handleMessage( rig._connectionID, bytes.data(), messageWriter.getByteCount(), NetChannelType::ReliableOrdered );
     SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( rig._server )._invokedCount );
     SW_EXPECT_EQUAL( 0, rig._serverTarget._resultCount );
     SW_EXPECT_TRUE( rig._flow.getPhase() == RespawnPhase::Selection );
@@ -200,7 +200,7 @@ SW_TEST_CASE( RespawnRemoteCallTest, MalformedAndFloodedCallsNeverReachTheFlow )
     rig._wallet.setBalance( kGold, 10 );
     for ( int32 index = 0; index < 6; ++index )
     {
-        (void)rig.requestRespawn( RespawnPolicyKind::InPlace, 0u );
+        (void)rig.requestRespawn( RespawnPolicyType::InPlace, 0u );
     }
     rig.pollUntilDelivered();
     SW_EXPECT_EQUAL( 3, rig._serverTarget._resultCount );

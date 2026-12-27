@@ -33,17 +33,17 @@ namespace sw
 
             static float64 readClockHours( const WorldClock& clock ) { return static_cast<float64>( clock.getDay() ) * kHoursPerDay + static_cast<float64>( clock.getHour() ); }
 
-            /** @brief 종류마다 갇힌 동안에도 되는지입니다(목록 `SW_WESTERN_INTERACTION_KIND_LIST` 의 셋째 칸, 종류 번호 차례). */
+            /** @brief 종류마다 갇힌 동안에도 되는지입니다(목록 `SW_WESTERN_INTERACTION_TYPE_LIST` 의 셋째 칸, 종류 번호 차례). */
             static constexpr bool kArrAllowedInCell[] = {
 #define SW_WESTERN_INTERACTION_ALLOWED_IN_CELL( id, componentID, bAllowedInCell ) bAllowedInCell,
-                SW_WESTERN_INTERACTION_KIND_LIST( SW_WESTERN_INTERACTION_ALLOWED_IN_CELL )
+                SW_WESTERN_INTERACTION_TYPE_LIST( SW_WESTERN_INTERACTION_ALLOWED_IN_CELL )
 #undef SW_WESTERN_INTERACTION_ALLOWED_IN_CELL
             };
 
             /** @brief 갇힌 동안에도 되는 행동이면 true 입니다. 열거 밖 값은 false 입니다. */
-            static constexpr bool isAllowedInCell( WesternInteractionKind kind )
+            static constexpr bool isAllowedInCell( WesternInteractionType type )
             {
-                return static_cast<size_t>( kind ) < SW_COUNT_OF( kArrAllowedInCell ) && kArrAllowedInCell[static_cast<size_t>( kind )];
+                return static_cast<size_t>( type ) < SW_COUNT_OF( kArrAllowedInCell ) && kArrAllowedInCell[static_cast<size_t>( type )];
             }
         };
     } // namespace
@@ -187,53 +187,53 @@ namespace sw
     bool WesternOutlaw::performInteraction( const WesternInteraction& deed, const vector<LawWitness>& listCandidate, WesternStore* pStore )
     {
         const bool bJailed = _custody.findStage( kPlayerPrisoner ) != CustodyPhase::Free;
-        if ( bJailed && WesternOutlawInternal::isAllowedInCell( deed._kind ) == false )
+        if ( bJailed && WesternOutlawInternal::isAllowedInCell( deed._type ) == false )
             return false;
-        switch ( deed._kind )
+        switch ( deed._type )
         {
-            case WesternInteractionKind::Crime:
+            case WesternInteractionType::Crime:
             {
                 return commitCrime( deed, listCandidate );
             }
-            case WesternInteractionKind::HonorAction:
+            case WesternInteractionType::HonorAction:
             {
                 if ( _pCatalog->findHonorAction( deed._id ) == nullptr )
                     return false;
                 (void)_honor.applyAction( deed._id );
                 return true;
             }
-            case WesternInteractionKind::Hunt:
+            case WesternInteractionType::Hunt:
             {
                 return hunt( deed );
             }
-            case WesternInteractionKind::Skin:
+            case WesternInteractionType::Skin:
             {
                 return skinCarcasses();
             }
-            case WesternInteractionKind::SellPelts:
+            case WesternInteractionType::SellPelts:
             {
                 return sellPelts();
             }
-            case WesternInteractionKind::SellCarcasses:
+            case WesternInteractionType::SellCarcasses:
             {
                 return sellCarcasses();
             }
-            case WesternInteractionKind::PayBounty:
+            case WesternInteractionType::PayBounty:
             {
                 return _law.payBounty( _regionID, *_pWallet ) == LawPayResult::Ok;
             }
-            case WesternInteractionKind::Eat:
+            case WesternInteractionType::Eat:
             {
                 return _survival.eat( deed._id );
             }
-            case WesternInteractionKind::ChangeClothes:
+            case WesternInteractionType::ChangeClothes:
             {
                 if ( _survival.setClothing( vector<hashed_string>{ deed._id } ) == false )
                     return false;
                 _law.setDisguised( true );
                 return true;
             }
-            case WesternInteractionKind::SilenceWitness:
+            case WesternInteractionType::SilenceWitness:
             {
                 // 입막음은 지울 신고가 있을 때만 값을 치른다(신고 전의 목격자를 위협하는 것이다).
                 if ( _pCatalog->findHonorAction( deed._id ) == nullptr || _law.silenceWitness( deed._targetID ) == false )
@@ -241,43 +241,43 @@ namespace sw
                 (void)_honor.applyAction( deed._id );
                 return true;
             }
-            case WesternInteractionKind::Surrender:
+            case WesternInteractionType::Surrender:
             {
                 if ( surrender() == false )
                     return false;
                 if ( pStore != nullptr )
-                    (void)pStore->performInteraction( WesternInteractionKind::ReturnGoods, hashed_string{} ); // 갇힌 채로는 절도가 성립하지 않으므로 장바구니를 비운다
+                    (void)pStore->performInteraction( WesternInteractionType::ReturnGoods, hashed_string{} ); // 갇힌 채로는 절도가 성립하지 않으므로 장바구니를 비운다
                 return true;
             }
-            case WesternInteractionKind::ServeSentence:
+            case WesternInteractionType::ServeSentence:
             {
                 return serveSentence();
             }
-            case WesternInteractionKind::PayBail:
+            case WesternInteractionType::PayBail:
             {
                 return _custody.payBail( kPlayerPrisoner, *_pWallet ) == CustodyBailResult::Ok;
             }
-            case WesternInteractionKind::Escape:
+            case WesternInteractionType::Escape:
             {
                 if ( _custody.escape( kPlayerPrisoner, _law ) == false )
                     return false;
                 _sighting = deed._position; // 탈옥은 목격 없이 법이 바로 안다(경보와 같다)
                 return true;
             }
-            case WesternInteractionKind::CleanWeapon:
+            case WesternInteractionType::CleanWeapon:
             {
                 return cleanWeapons();
             }
-            case WesternInteractionKind::BuyProperty:
+            case WesternInteractionType::BuyProperty:
             {
                 return buyProperty( deed._id );
             }
-            case WesternInteractionKind::PickGoods:
-            case WesternInteractionKind::ReturnGoods:
-            case WesternInteractionKind::Checkout:
-            case WesternInteractionKind::Cargo:
+            case WesternInteractionType::PickGoods:
+            case WesternInteractionType::ReturnGoods:
+            case WesternInteractionType::Checkout:
+            case WesternInteractionType::Cargo:
             {
-                return pStore != nullptr && pStore->performInteraction( deed._kind, deed._id );
+                return pStore != nullptr && pStore->performInteraction( deed._type, deed._id );
             }
         }
         return false;
@@ -475,33 +475,33 @@ namespace sw
         for ( const LawEvent& lawEvent : listEvent )
         {
             _lawEventBuffer.push( lawEvent );
-            switch ( lawEvent._kind )
+            switch ( lawEvent._type )
             {
-                case LawEvent::Kind::Reported:
+                case LawEvent::Type::Reported:
                 {
                     SW_LOG_INFO_ID( "WesternOutlaw.CrimeReported", "[Western] %# was reported in %# - bounty %#", lawEvent._crimeID.c_str(), lawEvent._regionID.c_str(), lawEvent._value );
                     break;
                 }
-                case LawEvent::Kind::WantedRaised:
+                case LawEvent::Type::WantedRaised:
                 {
                     SW_LOG_INFO_ID( "WesternOutlaw.WantedRaised", "[Western] wanted level %# in %#", lawEvent._value, lawEvent._regionID.c_str() );
                     break;
                 }
-                case LawEvent::Kind::WantedLowered:
+                case LawEvent::Type::WantedLowered:
                 {
                     SW_LOG_INFO_ID( "WesternOutlaw.WantedLowered", "[Western] the law lost the trail - wanted level %# in %#", lawEvent._value, lawEvent._regionID.c_str() );
                     break;
                 }
-                case LawEvent::Kind::BountyPaid:
+                case LawEvent::Type::BountyPaid:
                 {
                     SW_LOG_INFO_ID( "WesternOutlaw.BountyPaid", "[Western] paid a bounty of %# in %#", lawEvent._value, lawEvent._regionID.c_str() );
                     break;
                 }
-                case LawEvent::Kind::Witnessed:
-                case LawEvent::Kind::Unwitnessed:
-                case LawEvent::Kind::ReportPrevented:
-                case LawEvent::Kind::PursuitChanged:
-                case LawEvent::Kind::Count:
+                case LawEvent::Type::Witnessed:
+                case LawEvent::Type::Unwitnessed:
+                case LawEvent::Type::ReportPrevented:
+                case LawEvent::Type::PursuitChanged:
+                case LawEvent::Type::Count:
                 {
                     break;
                 }

@@ -107,14 +107,14 @@ namespace sw
             }
 
             /** @brief 표본 형식 이름(f32 · i32 · u32)을 읽습니다. 모르는 이름이면 false 입니다. */
-            [[nodiscard]] static bool readSampleKind( string_view name, WebGPUShaderBinding::SampleKind& outKind )
+            [[nodiscard]] static bool readSampleType( string_view name, WebGPUShaderBinding::SampleType& outType )
             {
                 if ( name == "f32" )
-                    outKind = WebGPUShaderBinding::SampleKind::Float;
+                    outType = WebGPUShaderBinding::SampleType::Float;
                 else if ( name == "i32" )
-                    outKind = WebGPUShaderBinding::SampleKind::SignedInt;
+                    outType = WebGPUShaderBinding::SampleType::SignedInt;
                 else if ( name == "u32" )
-                    outKind = WebGPUShaderBinding::SampleKind::UnsignedInt;
+                    outType = WebGPUShaderBinding::SampleType::UnsignedInt;
                 else
                     return false;
                 return true;
@@ -137,11 +137,11 @@ namespace sw
             /** @brief 자원 형식(주소 공간 없는 `var`) 하나를 읽습니다. 샘플러 · 텍스처 · 깊이 텍스처 · 저장 텍스처가 아니면 false 입니다. */
             [[nodiscard]] static bool readHandleType( TextCursor& inoutCursor, WebGPUShaderBinding& inoutBinding )
             {
-                using Kind                 = WebGPUShaderBinding::Kind;
+                using Type                 = WebGPUShaderBinding::Type;
                 const string_view typeName = inoutCursor.readIdentifier();
                 if ( typeName == "sampler" || typeName == "sampler_comparison" )
                 {
-                    inoutBinding._kind = typeName == "sampler" ? Kind::Sampler : Kind::ComparisonSampler;
+                    inoutBinding._type = typeName == "sampler" ? Type::Sampler : Type::ComparisonSampler;
                     return true;
                 }
                 constexpr string_view kDepthPrefix   = "texture_depth_";
@@ -151,12 +151,12 @@ namespace sw
                 string_view           second;
                 if ( StringUtil::startsWith( typeName, kDepthPrefix ) )
                 {
-                    inoutBinding._kind = Kind::DepthTexture;
+                    inoutBinding._type = Type::DepthTexture;
                     return readTextureShape( typeName.substr( kDepthPrefix.size() ), inoutBinding );
                 }
                 if ( StringUtil::startsWith( typeName, kStoragePrefix ) )
                 {
-                    inoutBinding._kind        = Kind::StorageTexture;
+                    inoutBinding._type        = Type::StorageTexture;
                     const bool bRead          = readTextureShape( typeName.substr( kStoragePrefix.size() ), inoutBinding ) && readTemplateArguments( inoutCursor, first, second ) &&
                                                 readAccess( second, inoutBinding._access );
                     inoutBinding._texelFormat = first;
@@ -164,9 +164,9 @@ namespace sw
                 }
                 if ( StringUtil::startsWith( typeName, kTexturePrefix ) == false )
                     return false;
-                inoutBinding._kind = Kind::Texture;
+                inoutBinding._type = Type::Texture;
                 return readTextureShape( typeName.substr( kTexturePrefix.size() ), inoutBinding ) && readTemplateArguments( inoutCursor, first, second ) &&
-                       readSampleKind( first, inoutBinding._sampleKind );
+                       readSampleType( first, inoutBinding._sampleType );
             }
 
             /**
@@ -195,15 +195,15 @@ namespace sw
                     return readHandleType( inoutCursor, inoutBinding );
                 if ( addressSpace == "uniform" )
                 {
-                    inoutBinding._kind = WebGPUShaderBinding::Kind::UniformBuffer;
+                    inoutBinding._type = WebGPUShaderBinding::Type::UniformBuffer;
                     return true;
                 }
                 if ( addressSpace != "storage" )
                     return false;
                 if ( access.empty() || access == "read" )
-                    inoutBinding._kind = WebGPUShaderBinding::Kind::ReadOnlyStorageBuffer;
+                    inoutBinding._type = WebGPUShaderBinding::Type::ReadOnlyStorageBuffer;
                 else if ( access == "read_write" )
-                    inoutBinding._kind = WebGPUShaderBinding::Kind::StorageBuffer;
+                    inoutBinding._type = WebGPUShaderBinding::Type::StorageBuffer;
                 else
                     return false;
                 return true;

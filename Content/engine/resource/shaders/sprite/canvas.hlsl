@@ -76,9 +76,9 @@ PSInput VSMain( uint vertexID : SV_VertexID, uint instanceId : SV_InstanceID )
     const float2     corner    = kCornerTable[vertexID % 6u];
     // 모양을 셰이더가 깎는 종류(사각형 · 그림자)는 가장자리 계단 없애기 1 px · 흐림만큼 넓힌다. 텍스처 종류는 UV 가 밖으로 새지 않게 넓히지 않는다.
     float expand = 0.0f;
-    if ( quad._kind == kCanvasQuadRect )
+    if ( quad._type == kCanvasQuadRect )
         expand = 1.0f;
-    else if ( quad._kind == kCanvasQuadShadow )
+    else if ( quad._type == kCanvasQuadShadow )
         expand = quad._params.y * 2.0f + 1.0f;
     const float2 local  = lerp( float2( -expand, -expand ), quad._rect.zw + expand, corner );
     float2       screen = quad._rect.xy + local.x * quad._axis.xy + local.y * quad._axis.zw;
@@ -112,7 +112,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     float4           color    = quad._color;
     float            coverage = 1.0f;
 
-    if ( quad._kind == kCanvasQuadRect )
+    if ( quad._type == kCanvasQuadRect )
     {
         const float distance       = computeRoundedBoxDistance( input._local - halfSize, halfSize, quad._cornerRadius );
         const float fillCoverage   = saturate( 0.5f - distance );
@@ -121,7 +121,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
         color    = lerp( quad._color, quad._borderColor, borderCoverage );
         coverage = fillCoverage;
     }
-    else if ( quad._kind == kCanvasQuadImage )
+    else if ( quad._type == kCanvasQuadImage )
     {
         // UI 는 감마 공간에 그린다. 샘플이 선형인 이미지(sRGB 형식, 미니맵 같은 선형 렌더 텍스처)는 신호로 되돌린다(ImGui 와 같은 함수).
         const float4 texel       = MaterialTexture::sampleIndex( selectTexture( quad._textureSlot ), input._uv );
@@ -130,7 +130,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
         if ( any( quad._cornerRadius > 0.0f ) )
             coverage = saturate( 0.5f - computeRoundedBoxDistance( input._local - halfSize, halfSize, quad._cornerRadius ) );
     }
-    else if ( quad._kind == kCanvasQuadGlyph )
+    else if ( quad._type == kCanvasQuadGlyph )
     {
         // 아틀라스 값 0..1 → 윤곽까지의 화면 픽셀 거리(안쪽 +). params.x = 2 × spread × (화면 px / 래스터 px).
         const float4 atlasSample = MaterialTexture::sampleIndex( selectTexture( quad._textureSlot ), input._uv );

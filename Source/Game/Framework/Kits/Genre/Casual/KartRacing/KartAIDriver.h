@@ -70,7 +70,7 @@ namespace sw
         float32      _gapAhead{ -1.0f };  ///< 바로 앞 순위 차까지의 거리(m)
         float32      _gapBehind{ -1.0f }; ///< 바로 뒤 순위 차까지의 거리(m)
         float32      _itemHeldTime{ 0.0f };
-        KartItemKind _itemKind{ KartItemKind::Banana };
+        KartItemType _itemType{ KartItemType::Banana };
         uint8        _bHasItem{ SW_FALSE };
         uint8        _bShielded{ SW_FALSE };
     };

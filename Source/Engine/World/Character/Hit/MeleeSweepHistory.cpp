@@ -66,7 +66,7 @@ namespace sw
     SceneFrameAccess MeleeSweepHistory::getFrameAccess() const
     {
         SceneFrameAccess access{};
-        access._writes = { SceneDataKind::HitRecord };
+        access._writes = { SceneDataType::HitRecord };
         return access;
     }
 
@@ -171,7 +171,7 @@ namespace sw
             }
         }
         HitInfo hit = CharacterHitResult::makeHitInfo( rayHit, &attacker, to - from, params._damage, params._impulse );
-        hit._kind   = params._kind;
+        hit._type   = params._type;
         CharacterHitResult::deliverHit( target, hit );
         return result;
     }

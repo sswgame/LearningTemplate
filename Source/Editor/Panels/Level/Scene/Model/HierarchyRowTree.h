@@ -40,7 +40,7 @@ namespace sw::editor
     };
 
     /** @brief 계층 창 행의 종류입니다. 높이가 다르다 — 오브젝트 행은 토글 단추가 있어 프레임 높이, 컴포넌트 행은 글 높이다. */
-    enum class HierarchyRowKind : uint8
+    enum class HierarchyRowType : uint8
     {
         Object = 0,     ///< 게임 오브젝트(id 는 오브젝트 id)
         SceneComponent, ///< 씬 컴포넌트(id 는 컴포넌트 id, 자식 씬 컴포넌트를 펼친다)
@@ -58,7 +58,7 @@ namespace sw::editor
         uint32           _parentRow{ 0 };        ///< 부모 행 번호. 루트면 `kNoRow`
         uint32           _objectRowsBefore{ 0 }; ///< 이 행 위의 오브젝트 행 수(행의 높이 위치를 계산한다 — 나머지는 컴포넌트 행)
         uint16           _depth{ 0 };            ///< 트리 깊이(루트 0)
-        HierarchyRowKind _kind{ HierarchyRowKind::Object };
+        HierarchyRowType _type{ HierarchyRowType::Object };
         uint8            _bExpanded{ SW_FALSE }; ///< 펼쳐져 자식 행이 뒤따른다
         uint8            _bLeaf{ SW_FALSE };     ///< 펼칠 것이 없다(화살표 없음)
     };
@@ -110,7 +110,7 @@ namespace sw::editor
         // 펼침 — 창이 트리 노드의 결과로 알려 준다. 보기만 바꾸므로 되돌리기에 남지 않는다
         // ------------------------------------------------------------------------------
         /** @brief 행을 펼치거나 접습니다. 바뀌면 다음 `refresh` 가 행을 다시 폅니다. */
-        void setExpanded( HierarchyRowKind kind, uint64 id, bool bExpanded );
+        void setExpanded( HierarchyRowType type, uint64 id, bool bExpanded );
         /** @brief @p object 의 조상을 모두 펼칩니다(선택 따라가기 — 언리얼 Outliner 와 같다). */
         void expandAncestors( const GameObject& object );
 

@@ -18,10 +18,10 @@ bool loadNetCatalog( sw::LaneBattleCatalog& outCatalog )
         "<Ability id=\"blink\" aim=\"Point\" effect=\"Blink\" range=\"6\"/><Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
         "<Item id=\"blade\" cost=\"300\" attack=\"10\"/>"
         "<Unit id=\"minion\"/><Unit id=\"turret\" health=\"500\"/><Unit id=\"nexus\" health=\"500\"/><Unit id=\"ward\" health=\"1\"/>"
-        "<Place id=\"s0\" kind=\"Spawn\" team=\"0\" x=\"30\" y=\"4\"/><Place id=\"s1\" kind=\"Spawn\" team=\"1\" x=\"30\" y=\"56\"/>"
-        "<Place id=\"m0\" kind=\"LanePoint\" lane=\"mid\" x=\"30\" y=\"8\"/><Place id=\"m1\" kind=\"LanePoint\" lane=\"mid\" x=\"30\" y=\"52\"/>"
-        "<Place id=\"t0\" kind=\"Turret\" team=\"0\" x=\"30\" y=\"18\"/><Place id=\"t1\" kind=\"Turret\" team=\"1\" x=\"30\" y=\"42\"/>"
-        "<Place id=\"n0\" kind=\"Nexus\" team=\"0\" x=\"30\" y=\"10\"/><Place id=\"n1\" kind=\"Nexus\" team=\"1\" x=\"30\" y=\"50\"/>"
+        "<Place id=\"s0\" type=\"Spawn\" team=\"0\" x=\"30\" y=\"4\"/><Place id=\"s1\" type=\"Spawn\" team=\"1\" x=\"30\" y=\"56\"/>"
+        "<Place id=\"m0\" type=\"LanePoint\" lane=\"mid\" x=\"30\" y=\"8\"/><Place id=\"m1\" type=\"LanePoint\" lane=\"mid\" x=\"30\" y=\"52\"/>"
+        "<Place id=\"t0\" type=\"Turret\" team=\"0\" x=\"30\" y=\"18\"/><Place id=\"t1\" type=\"Turret\" team=\"1\" x=\"30\" y=\"42\"/>"
+        "<Place id=\"n0\" type=\"Nexus\" team=\"0\" x=\"30\" y=\"10\"/><Place id=\"n1\" type=\"Nexus\" team=\"1\" x=\"30\" y=\"50\"/>"
         "</LaneBattleCatalog>";
     return outCatalog.loadFromDetachedText( text );
 }
@@ -33,7 +33,7 @@ SW_TEST_CASE( LaneBattleNetTest, CommandBodyRoundTripAndRejects )
     SW_EXPECT_TRUE( loadNetCatalog( catalog ) );
 
     sw::LaneCommand buy;
-    buy._kind     = sw::LaneCommandKind::Buy;
+    buy._type     = sw::LaneCommandType::Buy;
     buy._champion = 1;
     buy._value    = -1;
     buy._point    = sw::float2{ 12.5f, 40.0f };
@@ -46,13 +46,13 @@ SW_TEST_CASE( LaneBattleNetTest, CommandBodyRoundTripAndRejects )
 
     sw::LaneCommand read;
     SW_EXPECT_TRUE( Traits::tryFromBody( catalog, body, read ) );
-    SW_EXPECT_TRUE( read._kind == sw::LaneCommandKind::Buy && read._id == buy._id );
+    SW_EXPECT_TRUE( read._type == sw::LaneCommandType::Buy && read._id == buy._id );
     SW_EXPECT_EQUAL( -1, read._value );
     SW_EXPECT_EQUAL( 77u, read._step );
     SW_EXPECT_NEAR( 12.5f, read._point._x, 0.001f );
 
     sw::BitWriter unknown;
-    unknown.writeBits( static_cast<uint32>( sw::LaneCommandKind::Guard ) + 1u, 4 );
+    unknown.writeBits( static_cast<uint32>( sw::LaneCommandType::Guard ) + 1u, 4 );
     for ( int32 word = 0; word < 8; ++word )
     {
         unknown.writeUint32( 0 );

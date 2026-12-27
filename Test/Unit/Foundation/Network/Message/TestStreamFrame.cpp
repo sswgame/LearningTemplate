@@ -34,8 +34,8 @@ SW_TEST_CASE( StreamFrameTest, FramesSurviveByteByByteDelivery )
 {
     vector<uint8> wire;
     const uint8   arrBody[3] = { 7, 8, 9 };
-    SW_REQUIRE_TRUE( StreamFrameView::appendFrame( wire, StreamFrameKind::Message, 0, arrBody, 3 ) );
-    SW_REQUIRE_TRUE( StreamFrameView::appendFrame( wire, StreamFrameKind::Request, 0, nullptr, 0 ) );
+    SW_REQUIRE_TRUE( StreamFrameView::appendFrame( wire, StreamFrameType::Message, 0, arrBody, 3 ) );
+    SW_REQUIRE_TRUE( StreamFrameView::appendFrame( wire, StreamFrameType::Request, 0, nullptr, 0 ) );
     StreamFrameDecoder decoder( 1024 );
     StreamFrameView    frame;
     int32              frameCount = 0;
@@ -45,9 +45,9 @@ SW_TEST_CASE( StreamFrameTest, FramesSurviveByteByByteDelivery )
         while ( decoder.next( frame ) == FrameDecodeResult::Frame )
         {
             if ( frameCount == 0 )
-                SW_EXPECT_TRUE( frame._kind == StreamFrameKind::Message && frame._bodySize == 3 && frame._pBody[2] == 9 );
+                SW_EXPECT_TRUE( frame._type == StreamFrameType::Message && frame._bodySize == 3 && frame._pBody[2] == 9 );
             else
-                SW_EXPECT_TRUE( frame._kind == StreamFrameKind::Request && frame._bodySize == 0 );
+                SW_EXPECT_TRUE( frame._type == StreamFrameType::Request && frame._bodySize == 0 );
             ++frameCount;
         }
     }
@@ -66,8 +66,8 @@ SW_TEST_CASE( StreamFrameTest, TruncatedFrameAfterALargeFrameWaitsThenDecodes )
     const uint8         arrBody[5] = { 10, 20, 30, 40, 50 };
     vector<uint8>       large;
     vector<uint8>       small;
-    SW_REQUIRE_TRUE( StreamFrameView::appendFrame( large, StreamFrameKind::Message, 0, largeBody.data(), kLargeBodySize ) );
-    SW_REQUIRE_TRUE( StreamFrameView::appendFrame( small, StreamFrameKind::Request, 0, arrBody, 5 ) );
+    SW_REQUIRE_TRUE( StreamFrameView::appendFrame( large, StreamFrameType::Message, 0, largeBody.data(), kLargeBodySize ) );
+    SW_REQUIRE_TRUE( StreamFrameView::appendFrame( small, StreamFrameType::Request, 0, arrBody, 5 ) );
 
     StreamFrameDecoder decoder;
     StreamFrameView    frame;
@@ -83,7 +83,7 @@ SW_TEST_CASE( StreamFrameTest, TruncatedFrameAfterALargeFrameWaitsThenDecodes )
         SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::NeedMore );
         decoder.append( small.data() + cut, static_cast<int32>( small.size() - cut ) );
         SW_REQUIRE_TRUE( decoder.next( frame ) == FrameDecodeResult::Frame );
-        SW_EXPECT_TRUE( frame._kind == StreamFrameKind::Request && frame._bodySize == 5 );
+        SW_EXPECT_TRUE( frame._type == StreamFrameType::Request && frame._bodySize == 5 );
         SW_EXPECT_TRUE( Memory::compare( frame._pBody, arrBody, 5 ) == 0 );
         SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::NeedMore );
     }
@@ -104,16 +104,16 @@ SW_TEST_CASE( StreamFrameTest, OversizeLengthIsRejectedBeforeTheBodyArrives )
     SW_EXPECT_TRUE( exact.next( frame ) == FrameDecodeResult::NeedMore );
 
     vector<uint8> wire;
-    SW_EXPECT_FALSE( StreamFrameView::appendFrame( wire, StreamFrameKind::Message, 0, wire.data(), 1025, 1024 ) ); // 쓰는 쪽도 같은 상한
+    SW_EXPECT_FALSE( StreamFrameView::appendFrame( wire, StreamFrameType::Message, 0, wire.data(), 1025, 1024 ) ); // 쓰는 쪽도 같은 상한
     SW_EXPECT_TRUE( wire.empty() );
 }
 
-SW_TEST_CASE( StreamFrameTest, UnknownKindFlagOrShortLengthIsMalformed )
+SW_TEST_CASE( StreamFrameTest, UnknownTypeFlagOrShortLengthIsMalformed )
 {
-    const uint8 arrUnknownKind[6] = { 0x02, 0x00, 0x00, 0x00, 0x7F, 0x00 };
+    const uint8 arrUnknownType[6] = { 0x02, 0x00, 0x00, 0x00, 0x7F, 0x00 };
     const uint8 arrUnknownFlag[6] = { 0x02, 0x00, 0x00, 0x00, 0x00, 0x80 };
     const uint8 arrShort[6]       = { 0x01, 0x00, 0x00, 0x00, 0x00, 0x00 }; // 종류 · 깃발도 못 담는 길이
-    for ( const uint8* pWire : { arrUnknownKind, arrUnknownFlag, arrShort } )
+    for ( const uint8* pWire : { arrUnknownType, arrUnknownFlag, arrShort } )
     {
         StreamFrameDecoder decoder( 1024 );
         decoder.append( pWire, 6 );

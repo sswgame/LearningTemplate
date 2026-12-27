@@ -56,7 +56,7 @@ namespace sw
              *          오브젝트 핸들은 싣지 않는다 — 이 바이트는 세이브에도 실리는데(`ComponentStateCodec`) 핸들은 런타임 id 라 다른 실행에서 남의 오브젝트를 가리킨다. 컴포넌트의
              *          핸들 PROPERTY 는 씬 오브젝트 스냅샷이 파일 id 로 옮기고(`ObjectStateBatch`), 상태 바이트에 들 참조는 `GameObjectReference`(씬 GUID + 파일 id)로 적는다.
              */
-            enum class LeafKind : uint8
+            enum class LeafType : uint8
             {
                 Unsupported,
                 Bool,
@@ -101,55 +101,55 @@ namespace sw
                 return builtinIndex < ReflectBuiltinIndex::kCount ? kArrValueNumber[static_cast<size_t>( builtinIndex )] : nullptr;
             }
 
-            static LeafKind classifyBuiltin( const ReflectBuiltinIndex builtinIndex )
+            static LeafType classifyBuiltin( const ReflectBuiltinIndex builtinIndex )
             {
                 const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
                 if ( traits.hasRole( ReflectBuiltinRole::State ) == false )
-                    return LeafKind::Unsupported;
+                    return LeafType::Unsupported;
                 switch ( traits.getStateForm() ) // 모양마다의 길은 목록(`SW_REFLECT_BUILTIN_LAYOUT_LIST`)이 정한다
                 {
                     case ReflectBuiltinStateForm::Number:
-                        return LeafKind::Number;
+                        return LeafType::Number;
                     case ReflectBuiltinStateForm::Float32s:
-                        return LeafKind::Float32s;
+                        return LeafType::Float32s;
                     case ReflectBuiltinStateForm::Int32s:
-                        return LeafKind::Int32s;
+                        return LeafType::Int32s;
                     case ReflectBuiltinStateForm::NotCarried: // State 가 될 수 없는 모양이다(`ReflectBuiltinTraitTable::isStateCarried`)
-                        return LeafKind::Unsupported;
+                        return LeafType::Unsupported;
                     case ReflectBuiltinStateForm::Hand:
                         break;
                 }
                 switch ( builtinIndex ) // 손 처리기 — `ReflectBuiltinTraitTable::hasStateHandHandler` 의 줄에서 오브젝트 핸들만 뺀다(상태 해시는 싣는다)
                 {
                     case ReflectBuiltinIndex::kbool:
-                        return LeafKind::Bool;
+                        return LeafType::Bool;
                     case ReflectBuiltinIndex::kstring:
-                        return LeafKind::String;
+                        return LeafType::String;
                     case ReflectBuiltinIndex::khashed_string:
-                        return LeafKind::Name;
+                        return LeafType::Name;
                     case ReflectBuiltinIndex::kDuration:
-                        return LeafKind::Duration;
+                        return LeafType::Duration;
                     case ReflectBuiltinIndex::kTagID:
-                        return LeafKind::Tag;
+                        return LeafType::Tag;
                     default:
-                        return LeafKind::Unsupported;
+                        return LeafType::Unsupported;
                 }
             }
 
-            static LeafKind classify( const ReflectValueTypeInfo& facts )
+            static LeafType classify( const ReflectValueTypeInfo& facts )
             {
                 if ( facts._builtinIndex != ReflectBuiltinIndex::kNone )
                     return classifyBuiltin( facts._builtinIndex );
                 if ( facts._pEnum != nullptr )
-                    return LeafKind::Enum;
-                return facts.findStructType() != nullptr ? LeafKind::Struct : LeafKind::Unsupported;
+                    return LeafType::Enum;
+                return facts.findStructType() != nullptr ? LeafType::Struct : LeafType::Unsupported;
             }
 
             /** @brief 칸 @p prop 의 잎 종류입니다. 표 · 열거 · 반사 구조체가 아니면 값 형식의 코덱을 본다. */
-            static LeafKind classifyField( const PropertyInfo& prop, const ReflectValueTypeInfo& facts )
+            static LeafType classifyField( const PropertyInfo& prop, const ReflectValueTypeInfo& facts )
             {
-                const LeafKind kind = classify( facts );
-                return kind == LeafKind::Unsupported && prop._pStateValue != nullptr ? LeafKind::Codec : kind;
+                const LeafType type = classify( facts );
+                return type == LeafType::Unsupported && prop._pStateValue != nullptr ? LeafType::Codec : type;
             }
 
             /** @brief 칸의 잎(값, 시퀀스면 원소) 형식의 사실입니다. 프로퍼티의 묶음에서 읽는다 — 롤백 · 스냅샷마다 칸과 원소 수만큼 이름을 찾지 않는다. */
@@ -237,11 +237,11 @@ namespace sw
             static void appendLeafCanonical( const TypeRegistry& registry, const TypeInfo& owner, const PropertyInfo& prop, const ReflectValueTypeInfo& facts, const hashed_string& leafType,
                                              const uint32 depth, string& inoutCanonical, ValidationContext* pContext )
             {
-                const LeafKind kind = classifyField( prop, facts );
-                if ( kind == LeafKind::Unsupported )
+                const LeafType type = classifyField( prop, facts );
+                if ( type == LeafType::Unsupported )
                     reportUnsupportedField( owner, prop, pContext );
                 inoutCanonical += leafType.c_str();
-                if ( kind == LeafKind::Struct )
+                if ( type == LeafType::Struct )
                 {
                     inoutCanonical += '{';
                     appendCanonical( registry, *facts._pType, false, depth + 1, inoutCanonical, pContext );
@@ -770,7 +770,7 @@ namespace sw
     void StateIO::reflectedProperties( const TypeInfo& type, void* pObject, const bool bStateRoleOnly, const uint32 depth )
     {
         using Internal               = StateIOInternal;
-        using LeafKind               = Internal::LeafKind;
+        using LeafType               = Internal::LeafType;
         const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
         if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
         {
@@ -778,71 +778,71 @@ namespace sw
             return;
         }
 
-        // 잎 하나(칸 값 또는 시퀀스 원소)를 싣는다. 형식의 사실(@p facts)과 종류(@p kind)는 칸마다 한 번 푼다 — 시퀀스 원소마다 이름을 다시 맞추지 않는다.
-        auto valueLeaf = [&]( const PropertyInfo& prop, const ReflectValueTypeInfo& facts, const LeafKind kind, void* pValue )
+        // 잎 하나(칸 값 또는 시퀀스 원소)를 싣는다. 형식의 사실(@p facts)과 종류(@p type)는 칸마다 한 번 푼다 — 시퀀스 원소마다 이름을 다시 맞추지 않는다.
+        auto valueLeaf = [&]( const PropertyInfo& prop, const ReflectValueTypeInfo& facts, const LeafType leafType, void* pValue )
         {
-            switch ( kind )
+            switch ( leafType )
             {
-                case LeafKind::Bool:
+                case LeafType::Bool:
                 {
                     uint8 stored = *static_cast<bool*>( pValue ) ? SW_TRUE : SW_FALSE;
                     flag( stored );
                     *static_cast<bool*>( pValue ) = stored == SW_TRUE;
                     return;
                 }
-                case LeafKind::Number:
+                case LeafType::Number:
                 {
                     Internal::findValueNumber( facts._builtinIndex )( *this, pValue );
                     return;
                 }
-                case LeafKind::Float32s:
+                case LeafType::Float32s:
                 {
                     Internal::valueComponents<float32>( *this, facts._builtinIndex, pValue );
                     return;
                 }
-                case LeafKind::Int32s:
+                case LeafType::Int32s:
                 {
                     Internal::valueComponents<int32>( *this, facts._builtinIndex, pValue );
                     return;
                 }
-                case LeafKind::String:
+                case LeafType::String:
                 {
                     value( *static_cast<string*>( pValue ) );
                     return;
                 }
-                case LeafKind::Name:
+                case LeafType::Name:
                 {
                     value( *static_cast<hashed_string*>( pValue ) );
                     return;
                 }
-                case LeafKind::Duration:
+                case LeafType::Duration:
                 {
                     value( *static_cast<Duration*>( pValue ) );
                     return;
                 }
-                case LeafKind::Tag:
+                case LeafType::Tag:
                 {
                     value( *static_cast<TagID*>( pValue ) );
                     return;
                 }
-                case LeafKind::Enum:
+                case LeafType::Enum:
                 {
                     Internal::valueEnum( *this, *facts._pEnum, pValue );
                     return;
                 }
-                case LeafKind::Struct:
+                case LeafType::Struct:
                 {
                     reflectedProperties( *facts._pType, pValue, false, depth + 1 );
                     if ( isReading() && isOk() )
                         SerializePostReadEntry::apply( facts._pType->_fullyQualifiedName.view(), pValue ); // 반사 직렬화기의 읽기 끝과 같은 불변식(태그 목록 정렬)
                     return;
                 }
-                case LeafKind::Codec:
+                case LeafType::Codec:
                 {
                     prop._pStateValue( *this, pValue );
                     return;
                 }
-                case LeafKind::Unsupported:
+                case LeafType::Unsupported:
                 {
                     break;
                 }
@@ -905,7 +905,7 @@ namespace sw
                         pSequence->clear( pContainer );
                 }
                 const ReflectValueTypeInfo elementFacts = Internal::resolveLeafFacts( registry, prop, true );
-                const LeafKind             elementKind  = Internal::classifyField( prop, elementFacts );
+                const LeafType             elementType  = Internal::classifyField( prop, elementFacts );
                 // 원소는 읽는 만큼만 만든다 — 개수를 먼저 믿고 다 만들면 망가진 개수 하나가 남은 바이트 × 원소 크기만큼 메모리를 잡는다(원소의 최소 바이트를 손으로 적던 자리).
                 const bool bGrowWhileReading = isReading() && pSequence->isFixedSize() == false;
                 for ( uint32 index = 0; index < elementCount && isOk(); ++index )
@@ -916,7 +916,7 @@ namespace sw
                         if ( validate( index < pSequence->getSize( pContainer ) ) == false ) // optional 은 둘째 원소를 담을 곳이 없다(getElement 가 nullptr)
                             break;
                     }
-                    valueLeaf( prop, elementFacts, elementKind, pSequence->getElement( pContainer, index ) );
+                    valueLeaf( prop, elementFacts, elementType, pSequence->getElement( pContainer, index ) );
                 }
             }
             else

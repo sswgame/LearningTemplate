@@ -21,7 +21,7 @@ SW_TEST_FILE_BEGIN( TestInputMapXML )
 namespace
 {
     /** @brief 형식이 담는 바인딩 종류를 모두 가진 맵을 만듭니다. */
-    void fillEveryBindingKind( sw::InputMap& map )
+    void fillEveryBindingType( sw::InputMap& map )
     {
         using namespace sw;
         map.bind( hashed_string( "Jump" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
@@ -79,37 +79,37 @@ namespace
 
 /**
  * @brief [InputMapXMLTest] 종류 표의 줄이 종류와 맞는다 — 원소 이름은 그 종류로 돌아오고(단축키는 `bind` 라 단일 슬롯), 리바인드 슬롯은 충돌 슬롯 안이다
- * @details 변이: 목록(`SW_BINDING_KIND_LIST`)의 줄 칸이 밀리면(이름 · 슬롯 수 · 장치) 아래 값이 달라진다.
+ * @details 변이: 목록(`SW_BINDING_TYPE_LIST`)의 줄 칸이 밀리면(이름 · 슬롯 수 · 장치) 아래 값이 달라진다.
  */
-SW_TEST_CASE( InputMapXMLTest, BindingKindTableRowsMatchKinds )
+SW_TEST_CASE( InputMapXMLTest, BindingTypeTableRowsMatchTypes )
 {
     using namespace sw;
-    for ( const BindingKind kind : EnumRange<BindingKind>{} )
+    for ( const BindingType type : EnumRange<BindingType>{} )
     {
-        const string_view name{ BindingKinds::toName( kind ) };
+        const string_view name{ BindingTypes::toName( type ) };
         SW_EXPECT_FALSE( name.empty() );
-        const optional<BindingKind> parsed       = BindingKinds::fromName( name );
-        const bool                  bSharedName  = kind == BindingKind::Shortcut && parsed == BindingKind::SingleSlot;
-        const bool                  bNameMatches = parsed == kind || bSharedName;
+        const optional<BindingType> parsed       = BindingTypes::fromName( name );
+        const bool                  bSharedName  = type == BindingType::Shortcut && parsed == BindingType::SingleSlot;
+        const bool                  bNameMatches = parsed == type || bSharedName;
         SW_EXPECT_TRUE( bNameMatches );
-        const optional<uint32> rebindSlot = BindingKinds::findRebindSlotIndex( kind );
-        SW_EXPECT_TRUE( rebindSlot.has_value() == false || *rebindSlot < BindingKinds::getConflictSlotCount( kind ) );
+        const optional<uint32> rebindSlot = BindingTypes::findRebindSlotIndex( type );
+        SW_EXPECT_TRUE( rebindSlot.has_value() == false || *rebindSlot < BindingTypes::getConflictSlotCount( type ) );
     }
-    SW_EXPECT_EQUAL( uint32( 4 ), BindingKinds::getConflictSlotCount( BindingKind::Vector2DComposite ) );
-    SW_EXPECT_TRUE( BindingKinds::findRebindSlotIndex( BindingKind::Chord ) == optional<uint32>{ 1u } ); // 방아쇠 슬롯
-    SW_EXPECT_TRUE( BindingKinds::isRelative( BindingKind::MouseWheel1D ) );
-    SW_EXPECT_FALSE( BindingKinds::isRelative( BindingKind::GamepadStick2D ) );
-    SW_EXPECT_FALSE( BindingKinds::canHoldSlot( BindingKind::Chord, InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 ) ) );
-    SW_EXPECT_TRUE( BindingKinds::canHoldSlot( BindingKind::SingleSlot, InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 ) ) );
+    SW_EXPECT_EQUAL( uint32( 4 ), BindingTypes::getConflictSlotCount( BindingType::Vector2DComposite ) );
+    SW_EXPECT_TRUE( BindingTypes::findRebindSlotIndex( BindingType::Chord ) == optional<uint32>{ 1u } ); // 방아쇠 슬롯
+    SW_EXPECT_TRUE( BindingTypes::isRelative( BindingType::MouseWheel1D ) );
+    SW_EXPECT_FALSE( BindingTypes::isRelative( BindingType::GamepadStick2D ) );
+    SW_EXPECT_FALSE( BindingTypes::canHoldSlot( BindingType::Chord, InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 ) ) );
+    SW_EXPECT_TRUE( BindingTypes::canHoldSlot( BindingType::SingleSlot, InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 ) ) );
 }
 
 /**
  * @brief [InputMapXMLTest] 종류마다의 바인딩 원소가 같은 글로 왕복한다 — 장치 · 수정 키 · 스틱 칸 · 공통 칸(발화 시간)
  */
-SW_TEST_CASE( InputMapXMLTest, ActionElementRoundTripEveryKind )
+SW_TEST_CASE( InputMapXMLTest, ActionElementRoundTripEveryType )
 {
     sw::InputMap map;
-    fillEveryBindingKind( map );
+    fillEveryBindingType( map );
     const sw::string first = writeEveryAction( map );
 
     sw::XMLDocument doc;
@@ -127,7 +127,7 @@ SW_TEST_CASE( InputMapXMLTest, ActionElementRoundTripEveryKind )
     SW_EXPECT_TRUE( pLook->_stick == sw::GamepadStick::Right && pLook->_stickAxis == sw::GamepadStickAxis::Y && pLook->_bScaleByDelta );
     const sw::ActionBinding* pSave = reread.getBinding( sw::hashed_string( "Save" ), 0 );
     SW_REQUIRE_TRUE( pSave != nullptr );
-    SW_EXPECT_TRUE( pSave->_kind == sw::BindingKind::Shortcut && pSave->_modifierMask == static_cast<uint8>( sw::ModifierKey::Ctrl | sw::ModifierKey::Shift ) );
+    SW_EXPECT_TRUE( pSave->_type == sw::BindingType::Shortcut && pSave->_modifierMask == static_cast<uint8>( sw::ModifierKey::Ctrl | sw::ModifierKey::Shift ) );
     SW_EXPECT_EQUAL( first, writeEveryAction( reread ) );
 }
 
@@ -168,7 +168,7 @@ SW_TEST_CASE( InputMapXMLTest, UnwrittenTriggerRoundTripsEmpty )
  * @brief [InputMapXMLTest] 바인딩의 trigger 는 바인딩 → 액션 → 종류 기본값(단일 키 · 조합은 Pressed, 축 합성은 Down) 차례로 정해진다
  * @details 변이: 빈 칸을 값으로 읽으면(끝 표식을 그대로 넘기면) 적지 않은 바인딩이 종류 기본값을 받지 못한다.
  */
-SW_TEST_CASE( InputMapXMLTest, UnwrittenTriggerFallsBackToActionThenKind )
+SW_TEST_CASE( InputMapXMLTest, UnwrittenTriggerFallsBackToActionThenType )
 {
     sw::XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( "<UserBindings>"
@@ -205,7 +205,7 @@ SW_TEST_CASE( InputMapXMLTest, UserBindingsKeepOnlyRemappedActions )
     const sw::hashed_string jump( "Jump" );
     const sw::hashed_string reload( "Reload" );
     sw::InputMap            map;
-    fillEveryBindingKind( map );
+    fillEveryBindingType( map );
     SW_REQUIRE_TRUE( map.rebindKey( jump, sw::Key::J ) );
     SW_REQUIRE_TRUE( map.rebindKey( reload, sw::Key::T ) ); // 조합 키는 방아쇠만 바뀐다
     SW_EXPECT_TRUE( map.isActionRemapped( jump ) && map.isActionRemapped( reload ) );
@@ -216,7 +216,7 @@ SW_TEST_CASE( InputMapXMLTest, UserBindingsKeepOnlyRemappedActions )
     SW_EXPECT_TRUE( first.find( "\"Move\"" ) == sw::string::npos );
 
     sw::InputMap reread;
-    fillEveryBindingKind( reread );
+    fillEveryBindingType( reread );
     SW_REQUIRE_TRUE( sw::InputRemapSerializer::load( reread, sw::test::makeScratchPath( "remapped.xml" ) ) );
     const sw::ActionBinding* pJump    = reread.getBinding( jump, 0 );
     const sw::ActionBinding* pDefault = reread.getDefaultBinding( jump, 0 );
@@ -237,7 +237,7 @@ SW_TEST_CASE( InputMapXMLTest, SaveWithoutRemapRemovesTheFile )
 {
     const sw::AbsolutePath path = sw::test::makeScratchPath( "noremap.xml" );
     sw::InputMap           map;
-    fillEveryBindingKind( map );
+    fillEveryBindingType( map );
     SW_REQUIRE_TRUE( map.rebindKey( sw::hashed_string( "Jump" ), sw::Key::J ) );
     SW_REQUIRE_TRUE( sw::InputRemapSerializer::save( map, path ) );
     SW_EXPECT_TRUE( sw::FileUtil::exists( path ) );
@@ -378,7 +378,7 @@ SW_TEST_CASE( InputMapXMLTest, RemoveBindingKeepsDefaultsPaired )
 /**
  * @brief [InputMapXMLTest] 키보드 키만 적는 종류(조합 키)에 패드 버튼을 다시 묶지 않는다. 묶으면 저장이 엉뚱한 키로 바뀐다
  */
-SW_TEST_CASE( InputMapXMLTest, RebindRejectsSlotTheKindCannotHold )
+SW_TEST_CASE( InputMapXMLTest, RebindRejectsSlotTheTypeCannotHold )
 {
     SW_EXPECT_LOG( "InputMap.RebindSlotWrongDevice" );
     const sw::hashed_string reload( "Reload" );
@@ -397,7 +397,7 @@ SW_TEST_CASE( InputMapXMLTest, WriteRejectsSlotTheElementCannotName )
     SW_EXPECT_LOG( "InputMapXML.BindingSlotNotWritable" );
     sw::ActionBinding chord;
     chord._layer      = sw::hashed_string( "Debug" );
-    chord._kind       = sw::BindingKind::Chord;
+    chord._type       = sw::BindingType::Chord;
     chord._arrSlot[0] = sw::InputKey::fromKey( sw::Key::LeftControl );
     chord._arrSlot[1] = sw::InputKey::fromGamepadButton( sw::GamepadButton::A, 0 );
     sw::vector<sw::ActionBinding> listBinding;

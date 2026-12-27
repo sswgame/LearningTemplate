@@ -70,10 +70,10 @@ namespace sw
                     if ( format[index] != '%' )
                         continue;
                     ++index;
-                    const utf8 kind = index < format.size() ? format[index] : '\0';
-                    if ( kind == '%' )
+                    const utf8 type = index < format.size() ? format[index] : '\0';
+                    if ( type == '%' )
                         continue;
-                    if ( kind == '\0' || CharUtil::isAnyOf( kind, "fdiux" ) == false )
+                    if ( type == '\0' || CharUtil::isAnyOf( type, "fdiux" ) == false )
                         return "셰이더 메시지 글의 서식은 %f %d %i %u %x %% 뿐이다";
                     ++placeholderCount;
                 }
@@ -90,35 +90,35 @@ namespace sw
                 const uint32 severity  = static_cast<uint32>( cursor.peek() - '0' );
                 const bool   bSeverity = SW_GPU_MESSAGE_SEVERITY_INFO <= severity && severity <= SW_GPU_MESSAGE_SEVERITY_ERROR;
                 if ( bOpened == false || bSeverity == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, kMalformed, source } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, kMalformed, source } );
                 cursor.advance();
                 cursor.skipSpace();
                 const bool bSeparated = cursor.consume( ',' );
                 cursor.skipSpace();
                 if ( bSeparated == false || cursor.peek() != '"' )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, kMalformed, source } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, kMalformed, source } );
                 const optional<string_view> format = readString( cursor );
                 cursor.skipSpace();
                 if ( format.has_value() == false || cursor.consume( ')' ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, kMalformed, source } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, kMalformed, source } );
                 const utf8* const pProblem = findFormatProblem( *format );
                 if ( pProblem != nullptr )
                 {
                     string where{ source };
                     where.append( ": " ).append( *format );
-                    return unexpected( Error{ ErrorKind::InvalidArgument, pProblem, where } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, pProblem, where } );
                 }
                 return ShaderMessageText{ makeID( severity, source, *format ), string{ source }, string{ *format } };
             }
 
-            /** @brief 인자 칸 하나를 서식 글자 @p kind 대로 글로 씁니다. */
-            static void formatArgument( utf8 kind, uint32 bits, utf8* pOut, uint32 capacity )
+            /** @brief 인자 칸 하나를 서식 글자 @p type 대로 글로 씁니다. */
+            static void formatArgument( utf8 type, uint32 bits, utf8* pOut, uint32 capacity )
             {
-                if ( kind == 'f' )
+                if ( type == 'f' )
                     formatTruncated( pOut, capacity, "%#", BitUtil::bitsToFloat( bits ) );
-                else if ( kind == 'x' )
+                else if ( type == 'x' )
                     formatTruncated( pOut, capacity, "0x%x", bits );
-                else if ( kind == 'u' )
+                else if ( type == 'u' )
                     formatTruncated( pOut, capacity, "%#", bits );
                 else
                     formatTruncated( pOut, capacity, "%#", static_cast<int32>( bits ) );
@@ -176,7 +176,7 @@ namespace sw
                 continue;
             }
             if ( pOld->_source != message->_source || pOld->_format != message->_format )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "다른 셰이더 메시지 글과 번호가 겹친다. 글을 조금 바꾼다", message->_format } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "다른 셰이더 메시지 글과 번호가 겹친다. 글을 조금 바꾼다", message->_format } );
         }
         outText.append( text.substr( copiedEnd ) );
         return listText;

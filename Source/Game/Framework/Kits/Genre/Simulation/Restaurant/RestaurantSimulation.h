@@ -224,9 +224,9 @@ namespace sw
         int32 _unservedAtClose{ 0 }; ///< 닫을 때 아직 기다리던 손님 수이다(평판은 그대로이다)
     };
 
-    /** @brief `RestaurantEvent` 의 종류입니다(`RestaurantEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `RestaurantEvent` 의 종류입니다(`RestaurantEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class RestaurantEventKind : uint8
+    enum class RestaurantEventType : uint8
     {
         CustomerArrived = 0, ///< `_id` 는 성향이다
         OrderPlaced,         ///< `_id` 는 요리이다
@@ -241,11 +241,11 @@ namespace sw
     /** @brief 식당에서 일어난 일을 알리는 이벤트입니다. */
     struct RestaurantEvent
     {
-        using Kind = RestaurantEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `RestaurantEventKind` 이다
+        using Type = RestaurantEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `RestaurantEventType` 이다
         hashed_string    _id{};
         int64            _value{ 0 };
         optional<uint32> _customerID{}; ///< 손님과 상관없는 일(재료 상함 · 직원 레벨 업)은 없음
-        Kind             _kind{ Kind::CustomerArrived };
+        Type             _type{ Type::CustomerArrived };
     };
 
     /**

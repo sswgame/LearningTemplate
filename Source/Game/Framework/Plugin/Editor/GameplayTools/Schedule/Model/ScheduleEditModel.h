@@ -21,7 +21,7 @@ namespace sw::editor
 {
     /** @brief 하루 칸을 가진 주인의 종류입니다. 열거자 이름이 루트 아래 원소 이름이다. */
     ENUM()
-    enum class ScheduleOwnerKind : uint8
+    enum class ScheduleOwnerType : uint8
     {
         NPC,       ///< `<NPC id>` — 자기 루틴
         Archetype, ///< `<Archetype id>` — 여러 NPC 가 함께 쓰는 루틴
@@ -61,7 +61,7 @@ namespace sw::editor
     {
         string                     _id{};
         vector<ScheduleRoutineRow> _listRoutine{};
-        ScheduleOwnerKind          _kind{ ScheduleOwnerKind::NPC };
+        ScheduleOwnerType          _type{ ScheduleOwnerType::NPC };
     };
 
     /** @brief 장소 하나입니다. 값은 런타임 카탈로그가 읽은 것이다. */

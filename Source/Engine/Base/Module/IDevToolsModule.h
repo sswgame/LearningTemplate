@@ -78,11 +78,11 @@ namespace sw
         /**
          * @brief 모듈 매니페스트를 읽어 @p outCatalog · @p outResolution 을 채우고 핫 리로드 매니저를 세웁니다(호스트 범위에 겁니다).
          * @param targetMask 이 호스트가 올릴 모듈 대상(`ModuleTarget` 비트)입니다.
-         * @param hostKind 호스트 종류입니다. 개발 계층이 한 번 받아 두고 셸 단축키 · 개발 콘솔이 쓴다(호스트가 명령줄에서 정한 값을 이 한 자리로만 넘긴다).
+         * @param hostType 호스트 종류입니다. 개발 계층이 한 번 받아 두고 셸 단축키 · 개발 콘솔이 쓴다(호스트가 명령줄에서 정한 값을 이 한 자리로만 넘긴다).
          * @param pProgram 도구 프로그램(부하 봇)의 모듈입니다. 있으면 그 모듈과 의존만 남기고(`ModuleCatalog::addProgramModule`) 원본을 그대로 엽니다(`ModuleOpenMode::Direct` — 리로드 없음). App · Server 는 nullptr 입니다.
          * @return 매니페스트를 읽지 못했으면 false 입니다(기동 실패).
          */
-        [[nodiscard]] virtual bool initializeModuleReload( uint8 targetMask, HostKind hostKind, const ProgramModule* pProgram, SubsystemCollection& host,
+        [[nodiscard]] virtual bool initializeModuleReload( uint8 targetMask, HostType hostType, const ProgramModule* pProgram, SubsystemCollection& host,
                                                            ModuleLoaderSubsystem& moduleLibraryHost, ModuleCatalog& outCatalog, ModuleResolution& outResolution ) = 0;
         /**
          * @brief 동적 모듈 구성의 게임 적재기(리로드 매니저를 쥔 `DynamicGameModuleLoader`)를 @p loop 에 만들어 줍니다. 루프가 생성자에서 부른다(`GameHostLoop( IDevToolsModule& )`).

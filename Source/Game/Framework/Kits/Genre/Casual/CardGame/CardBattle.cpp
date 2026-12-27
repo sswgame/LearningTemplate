@@ -117,20 +117,20 @@ namespace sw
             bValid = false;
         }
         // 상대가 없는 노드 종류(오타 포함)는 판이 고를 상대가 없으므로 읽을 때 거절한다. 고정 층의 종류도 지도에 그대로 놓인다.
-        const auto requireEncounter = [&]( const hashed_string& kind )
+        const auto requireEncounter = [&]( const hashed_string& type )
         {
-            if ( def.isBattleKind( kind ) == false || VectorUtil::findBy<&CardRunEncounterDef::_kind>( def._listEncounter, kind ) != nullptr )
+            if ( def.isBattleType( type ) == false || VectorUtil::findBy<&CardRunEncounterDef::_type>( def._listEncounter, type ) != nullptr )
                 return;
-            context.addError( "CardRun.NodeWithoutEncounter", "run '%#' has a node kind '%#' without an <Encounter>", def._id.c_str(), kind.c_str() );
+            context.addError( "CardRun.NodeWithoutEncounter", "run '%#' has a node kind '%#' without an <Encounter>", def._id.c_str(), type.c_str() );
             bValid = false;
         };
         for ( const RunNodeRule& rule : def._listNodeRule )
         {
-            requireEncounter( rule._kind );
+            requireEncounter( rule._type );
         }
         for ( const RunForcedFloorDef& forced : def._listForcedFloor )
         {
-            requireEncounter( forced._kind );
+            requireEncounter( forced._type );
         }
         return bValid && GameDataXML::addUnique( def, context, _runCatalog );
     }
@@ -207,24 +207,24 @@ namespace sw
 
     void CardBattle::applyEffect( const CardBattleEffect& effect )
     {
-        switch ( effect._kind )
+        switch ( effect._type )
         {
-            case CardBattleEffectKind::Damage:
+            case CardBattleEffectType::Damage:
             {
                 CardBattleInternal::takeDamage( _enemy._block, _enemy._hp, effect._amount );
                 break;
             }
-            case CardBattleEffectKind::Block:
+            case CardBattleEffectType::Block:
             {
                 _playerBlock += effect._amount;
                 break;
             }
-            case CardBattleEffectKind::Draw:
+            case CardBattleEffectType::Draw:
             {
                 drawCards( effect._amount );
                 break;
             }
-            case CardBattleEffectKind::Energy:
+            case CardBattleEffectType::Energy:
             {
                 _energy += effect._amount;
                 break;
@@ -308,9 +308,9 @@ namespace sw
         {
             const CardBattleEffect intent = *pIntent;
             ++_enemy._intentIndex;
-            if ( intent._kind == CardBattleEffectKind::Damage )
+            if ( intent._type == CardBattleEffectType::Damage )
                 CardBattleInternal::takeDamage( _playerBlock, _playerHP, intent._amount );
-            else if ( intent._kind == CardBattleEffectKind::Block )
+            else if ( intent._type == CardBattleEffectType::Block )
                 _enemy._block += intent._amount;
         }
         if ( _playerHP <= 0 )

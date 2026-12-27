@@ -107,7 +107,7 @@ namespace sw::editor
             static void appendList( const DataInheritanceSchema& field, const CatalogXMLText& parsed, optional<int32> ownerIndex, const XMLNode& flat, const XMLNode& parent, CatalogChildSection&& section, vector<CatalogChildSection>& outListSection )
             {
                 const utf8* pKey      = field._keyAttribute.c_str();
-                section._kind         = CatalogChildSectionKind::List;
+                section._type         = CatalogChildSectionType::List;
                 section._keyAttribute = field._keyAttribute;
                 VectorUtil::addUnique( section._listColumn, field._keyAttribute );
 
@@ -191,7 +191,7 @@ namespace sw::editor
 
             static void appendField( const DataInheritanceSchema& field, const CatalogXMLText& parsed, const optional<int32>& ownerIndex, const XMLNode& flat, const XMLNode& parent, CatalogChildSection&& section, vector<CatalogChildSection>& outListSection )
             {
-                section._kind = CatalogChildSectionKind::Field;
+                section._type = CatalogChildSectionType::Field;
                 const CatalogChildStep   step{ section._name, string(), string(), 0 };
                 const CatalogChildPath   stepPath{ step };
                 const XMLNode            flatChild   = flat.isValid() ? CatalogInheritanceView::findByPath( flat, stepPath ) : XMLNode{};
@@ -215,7 +215,7 @@ namespace sw::editor
 
             static void appendWhole( const CatalogXMLText& parsed, optional<int32> ownerIndex, const XMLNode& flat, CatalogChildSection&& section, vector<CatalogChildSection>& outListSection )
             {
-                section._kind = CatalogChildSectionKind::Whole;
+                section._type = CatalogChildSectionType::Whole;
                 if ( ownerIndex.has_value() )
                 {
                     for ( const int32 childIndex : parsed.getElement( *ownerIndex )._listChild )
@@ -302,12 +302,12 @@ namespace sw::editor
         _error.clear();
         _rootBase.clear();
         _flatDoc.clear();
-        _flatTable._listKind.clear(); // 색인의 글은 `_flatDoc` 가 쥐었다
+        _flatTable._listType.clear(); // 색인의 글은 `_flatDoc` 가 쥐었다
         if ( parsed.isParsed() == false )
             return;
         const CatalogXMLElement& root    = parsed.getElement( parsed.getRootIndex() );
         bool                     bListed = false;
-        if ( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, root._name, _schema, bListed ) == false || bListed == false )
+        if ( DataCatalogInheritance::loadRule( DataInheritanceRuleType::Catalog, root._name, _schema, bListed ) == false || bListed == false )
             return;
         _bListed = SW_TRUE;
         if ( _pSource == nullptr )
@@ -357,20 +357,20 @@ namespace sw::editor
         _listParentFile.push_back( std::move( file ) );
     }
 
-    XMLNode CatalogInheritanceView::findIndexedEntry( const XMLNode& root, EntryTable& inoutTable, string_view kind, const string& keyAttribute, string_view id )
+    XMLNode CatalogInheritanceView::findIndexedEntry( const XMLNode& root, EntryTable& inoutTable, string_view type, const string& keyAttribute, string_view id )
     {
-        KindIndex* pIndex = nullptr;
-        for ( KindIndex& candidate : inoutTable._listKind )
+        TypeIndex* pIndex = nullptr;
+        for ( TypeIndex& candidate : inoutTable._listType )
         {
-            if ( string_view{ candidate._kind } == kind )
+            if ( string_view{ candidate._type } == type )
                 pIndex = &candidate;
         }
         if ( pIndex == nullptr )
         {
             // 행마다 항목 수만큼 훑으면 행 수의 제곱이다(칸마다 · 프레임마다 · 원문을 고칠 때마다 `collectInheritedColumns`) — 종류당 한 번 색인한다.
-            inoutTable._listKind.push_back( KindIndex{ string{ kind }, {} } );
-            pIndex = &inoutTable._listKind.back();
-            for ( const XMLNode entry : root.children( pIndex->_kind.c_str() ) )
+            inoutTable._listType.push_back( TypeIndex{ string{ type }, {} } );
+            pIndex = &inoutTable._listType.back();
+            for ( const XMLNode entry : root.children( pIndex->_type.c_str() ) )
             {
                 (void)pIndex->_mapEntry.emplace( entry.getAttributeText( keyAttribute.c_str() ), entry ); // 합친 글은 flatten 이 같은 열쇠를 거절한 뒤라(DataInheritance.cpp DuplicateKey) 겹치지 않는다
             }
@@ -379,10 +379,10 @@ namespace sw::editor
         return found != pIndex->_mapEntry.end() ? found->second : XMLNode{};
     }
 
-    const string* CatalogInheritanceView::findKeyAttribute( string_view kind ) const
+    const string* CatalogInheritanceView::findKeyAttribute( string_view type ) const
     {
-        const DataInheritanceSchema* pKind = _bListed == SW_TRUE ? _schema.findField( kind ) : nullptr;
-        return pKind != nullptr && pKind->_keyAttribute.empty() == false ? &pKind->_keyAttribute : nullptr;
+        const DataInheritanceSchema* pType = _bListed == SW_TRUE ? _schema.findField( type ) : nullptr;
+        return pType != nullptr && pType->_keyAttribute.empty() == false ? &pType->_keyAttribute : nullptr;
     }
 
     XMLNode CatalogInheritanceView::findParentEntry( const CatalogXMLElement& row ) const
@@ -505,11 +505,11 @@ namespace sw::editor
         if ( _bActive == SW_FALSE || _error.empty() == false )
             return;
         const CatalogXMLElement&     row   = parsed.getElement( rowIndex );
-        const DataInheritanceSchema* pKind = _schema.findField( row._name );
+        const DataInheritanceSchema* pType = _schema.findField( row._name );
         const XMLNode                flat  = findFlatEntry( row );
-        if ( pKind == nullptr || flat.isValid() == false )
+        if ( pType == nullptr || flat.isValid() == false )
             return;
-        CatalogInheritanceViewInternal::appendSections( *pKind, parsed, rowIndex, flat, findParentEntry( row ), CatalogChildPath{}, string(), outListSection );
+        CatalogInheritanceViewInternal::appendSections( *pType, parsed, rowIndex, flat, findParentEntry( row ), CatalogChildPath{}, string(), outListSection );
     }
 
     const utf8* CatalogInheritanceView::findInherited( const CatalogXMLElement& row, string_view column ) const

@@ -164,11 +164,11 @@ namespace
             return true;
         }
 
-        /** @brief 쌓인 알림을 `_listEvent` 뒤로 모으고 @p kind 의 수를 셉니다. */
-        int32 countEvents( sw::ScavengerEvent::Kind kind )
+        /** @brief 쌓인 알림을 `_listEvent` 뒤로 모으고 @p type 의 수를 셉니다. */
+        int32 countEvents( sw::ScavengerEvent::Type type )
         {
             _expedition->pollEvents( _listEvent );
-            return sw::VectorUtil::countBy<&sw::ScavengerEvent::_kind>( _listEvent, kind );
+            return sw::VectorUtil::countBy<&sw::ScavengerEvent::_type>( _listEvent, type );
         }
 
         /** @brief 이어진 길을 찾아 그곳까지 한 칸씩 걷습니다. 길이 없으면 false 입니다(시설은 방 셋이라 전수로 찾는다). */
@@ -790,17 +790,17 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, RoutingAndPhases )
     SW_EXPECT_EQUAL( sw::hashed_string( "rust" ), _expedition->getMoon()->_id );
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::Ok, _expedition->routeTo( "rust" ) ); // 이미 있으면 공짜
     SW_EXPECT_EQUAL( int64( 60 ), _expedition->getCredits() );
-    SW_EXPECT_EQUAL( 0, countEvents( sw::ScavengerEvent::Kind::Routed ) );
+    SW_EXPECT_EQUAL( 0, countEvents( sw::ScavengerEvent::Type::Routed ) );
 
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::Ok, _expedition->routeTo( "far" ) );
     SW_EXPECT_EQUAL( int64( 10 ), _expedition->getCredits() );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::Routed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::Routed ) );
 
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::Ok, _expedition->land() );
     SW_EXPECT_EQUAL( sw::ScavengerPhase::Landed, _expedition->getPhase() );
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::WrongPhase, _expedition->land() );
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::WrongPhase, _expedition->routeTo( "rust" ) );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::Landed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::Landed ) );
 }
 
 /**
@@ -846,17 +846,17 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, DayRunsToAutomaticDeparture )
 
     _expedition->update( sw::GameSeconds{ 100.0f } ); // 10 시간 — 16 시
     SW_EXPECT_NEAR( 10.0f, _expedition->getHoursOnMoon(), kScavengerTolerance );
-    SW_EXPECT_EQUAL( 0, countEvents( sw::ScavengerEvent::Kind::Dusk ) );
+    SW_EXPECT_EQUAL( 0, countEvents( sw::ScavengerEvent::Type::Dusk ) );
     _expedition->update( sw::GameSeconds{ 20.0f } ); // 18 시 — 경계에서 알린다
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::Dusk ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::Dusk ) );
     _expedition->update( sw::GameSeconds{ 10.0f } );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::Dusk ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::Dusk ) );
     SW_EXPECT_EQUAL( sw::ScavengerPhase::Landed, _expedition->getPhase() );
 
     _expedition->update( sw::GameSeconds{ 50.0f } ); // 24 시 — 떠난다
     SW_EXPECT_EQUAL( sw::ScavengerPhase::InOrbit, _expedition->getPhase() );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::ShipDeparted ) );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::PlayerDied ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::ShipDeparted ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::PlayerDied ) );
     SW_EXPECT_EQUAL( size_t( 1 ), _expedition->getShipScrap().size() );
     SW_EXPECT_EQUAL( 10, _expedition->computeShipValue() );
     SW_EXPECT_EQUAL( int64( 48 ), _expedition->getCredits() ); // 시신 없는 죽음 하나 — 20%
@@ -864,7 +864,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, DayRunsToAutomaticDeparture )
     SW_EXPECT_EQUAL( sw::hashed_string( "ship" ), _expedition->findCrewMember( 1 )->_areaID );
 
     _expedition->update( sw::GameSeconds{ 10000.0f } ); // 궤도에서는 시간이 흐르지 않는다
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::ShipDeparted ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::ShipDeparted ) );
 }
 
 /**
@@ -881,7 +881,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, BodyRecoveryLowersFine )
     SW_EXPECT_EQUAL( 2, _expedition->countAlive() );
     SW_EXPECT_NEAR( 60.0f, _expedition->applyDamage( 0, 500.0f ), kScavengerTolerance ); // 남은 체력만큼
     SW_EXPECT_EQUAL( 1, _expedition->countAlive() );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::PlayerDied ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::PlayerDied ) );
     SW_EXPECT_NEAR( 0.0f, _expedition->applyDamage( 0, 10.0f ), kScavengerTolerance );
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::InvalidPlayer, _expedition->movePlayer( 0, "outside" ) );
     SW_EXPECT_EQUAL( sw::ScavengerPickupResult::Unavailable, _expedition->pickUp( 0, scrap._uid ) );
@@ -904,12 +904,12 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, BodyRecoveryLowersFine )
     SW_EXPECT_EQUAL( sw::ScavengerPickupResult::HandsFull, _expedition->pickUp( 1, scrap._uid ) );
     SW_REQUIRE_TRUE( walk( *_expedition, 1, "ship" ) );
     SW_EXPECT_EQUAL( 1, _expedition->depositToShip( 1 ) );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::BodyRecovered ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::BodyRecovered ) );
     SW_EXPECT_TRUE( _expedition->getShipScrap().empty() ); // 시신은 고철이 아니다
 
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::Ok, _expedition->takeOff() );
     SW_EXPECT_EQUAL( int64( 57 ), _expedition->getCredits() ); // 5%
-    SW_EXPECT_EQUAL( 0, countEvents( sw::ScavengerEvent::Kind::CrewWiped ) );
+    SW_EXPECT_EQUAL( 0, countEvents( sw::ScavengerEvent::Type::CrewWiped ) );
 }
 
 /**
@@ -933,9 +933,9 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, DyingOnShipWithBodyRecoversIt )
     SW_REQUIRE_TRUE( walk( *_expedition, 1, "ship" ) );
     _expedition->killPlayer( 1 );
 
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::BodyRecovered ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::BodyRecovered ) );
     SW_EXPECT_EQUAL( sw::ScavengerPhase::InOrbit, _expedition->getPhase() );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::CrewWiped ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::CrewWiped ) );
     SW_EXPECT_EQUAL( int64( 54 ), _expedition->getCredits() ); // 5% 둘
 }
 
@@ -957,10 +957,10 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, WipeLosesShipScrapDeterministically )
     secureZero( *twin );
 
     SW_REQUIRE_EQUAL( size_t( 1 ), _expedition->getShipScrap().size() ); // 셋의 50% 를 올림해 둘을 잃는다
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::CrewWiped ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::CrewWiped ) );
     for ( const sw::ScavengerEvent& event : _listEvent )
     {
-        if ( event._kind == sw::ScavengerEvent::Kind::CrewWiped )
+        if ( event._type == sw::ScavengerEvent::Type::CrewWiped )
             SW_EXPECT_EQUAL( 2, event._value );
     }
     SW_REQUIRE_EQUAL( size_t( 1 ), twin->getShipScrap().size() );
@@ -1014,7 +1014,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, SellingFulfilsQuota )
     SW_EXPECT_EQUAL( int64( 90 ), _expedition->getCredits() );
 
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition->takeOff() );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::QuotaMet ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::QuotaMet ) );
     SW_EXPECT_EQUAL( int64( 92 ), _expedition->getCredits() ); // 넘긴 10 / 5
     SW_EXPECT_EQUAL( 73, _expedition->getQuota().getQuota() ); // 20 + 50 × (1 + 1/16)
     SW_EXPECT_EQUAL( 1, _expedition->getQuota().getDaysLeft() );
@@ -1033,7 +1033,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, MissingQuotaEndsTheGame )
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition->takeOff() );
     SW_EXPECT_EQUAL( sw::ScavengerPhase::InOrbit, _expedition->getPhase() );
     SW_EXPECT_EQUAL( sw::MatchResult::Lose, _expedition->getQuota().getResult() );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::QuotaMissed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Type::QuotaMissed ) );
 
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::WrongPhase, _expedition->land() );
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::WrongPhase, _expedition->routeTo( "rust" ) );
@@ -1079,7 +1079,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, StateRoundTripsWhileLanded )
 /**
  * @brief [ScavengerExpeditionTest] 보면 멈추는 괴물 · 소리만 듣는 괴물 · 보는 것만 아는 괴물은 저마다 다르게 걷는다
  */
-SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatKindsHuntDifferently )
+SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatTypesHuntDifferently )
 {
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition->land() );
     SW_REQUIRE_TRUE( walk( *_expedition, 0, "entrance" ) );
@@ -1087,8 +1087,8 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatKindsHuntDifferently )
     threat._areaID  = "room1"; // 방 1 의 부모는 늘 정문 방이다
     threat._bIndoor = SW_TRUE;
     sw::vector<sw::ScavengerNoise> listNoise;
-    const auto                     next = [&]( const utf8* pKind, uint32 movingMask )
-    { return threat.computeNextArea( *_catalog.findThreat( sw::hashed_string( pKind ) ), *_expedition, listNoise, movingMask ); };
+    const auto                     next = [&]( const utf8* pType, uint32 movingMask )
+    { return threat.computeNextArea( *_catalog.findThreat( sw::hashed_string( pType ) ), *_expedition, listNoise, movingMask ); };
 
     // 어두운 시설에서는 보고 있어도 멈추지 않고, 손전등으로 마주 보면 멈춘다.
     const sw::float2 facing = _expedition->getFacility().computeDirection( "entrance", "room1" );
@@ -1128,8 +1128,8 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ThreatsDamageOnlyWhomTheyNotice )
     threat._areaID  = "entrance";
     threat._bIndoor = SW_TRUE;
     sw::vector<sw::ScavengerNoise> listNoise;
-    const auto                     canThreatDamage = [&]( const utf8* pKind, uint32 movingMask )
-    { return threat.canDamage( *_catalog.findThreat( sw::hashed_string( pKind ) ), *_expedition, listNoise, movingMask, 0 ); };
+    const auto                     canThreatDamage = [&]( const utf8* pType, uint32 movingMask )
+    { return threat.canDamage( *_catalog.findThreat( sw::hashed_string( pType ) ), *_expedition, listNoise, movingMask, 0 ); };
     SW_EXPECT_TRUE( canThreatDamage( "lurker", 0 ) );
     SW_EXPECT_TRUE( canThreatDamage( "statue", 0 ) );
     SW_EXPECT_FALSE( canThreatDamage( "blind", 0 ) );

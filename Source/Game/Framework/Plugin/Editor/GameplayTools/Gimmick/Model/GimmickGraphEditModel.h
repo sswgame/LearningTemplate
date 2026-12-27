@@ -24,7 +24,7 @@
 namespace sw
 {
     class GimmickDef;
-    struct GimmickNodeKind;
+    struct GimmickNodeType;
     struct GimmickParamInfo;
     class GimmickNodeRegistry;
     class ValidationContext;
@@ -37,7 +37,7 @@ namespace sw::editor
     struct GimmickGraphNode
     {
         hashed_string    _id{};
-        hashed_string    _kind{};
+        hashed_string    _type{};
         string           _params{}; ///< "name=value; name=value" (컴포넌트 저장 형식 그대로)
         GameObjectHandle _target{}; ///< 비면 회로를 가진 오브젝트
         float2           _position{};
@@ -65,7 +65,7 @@ namespace sw::editor
     public:
         /** @brief 그래프 번호 0 은 "없음" 입니다. */
         static constexpr uint32 kNoGraphID = 0;
-        /** @brief 입력 · 출력 포트는 노드 종류마다 최대 32 개입니다(`GimmickNodeKind`). 핀 번호 계산이 이 값에 기댑니다. */
+        /** @brief 입력 · 출력 포트는 노드 종류마다 최대 32 개입니다(`GimmickNodeType`). 핀 번호 계산이 이 값에 기댑니다. */
         static constexpr int32 kMaxPortCount = 32;
 
         explicit GimmickGraphEditModel( const GimmickNodeRegistry& registry );
@@ -84,8 +84,8 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 편집 — 실패하면 아무것도 바꾸지 않고 false(이유를 말하는 편집은 `Error`)입니다.
         // ------------------------------------------------------------------------------
-        /** @brief 종류 @p kind 의 새 노드를 더하고 그래프 번호를 반환합니다. 모르는 종류이면 이유를 돌려줍니다. 이름은 `<종류>_<n>` 입니다. */
-        [[nodiscard]] expected<uint32> addNode( const hashed_string& kind );
+        /** @brief 종류 @p type 의 새 노드를 더하고 그래프 번호를 반환합니다. 모르는 종류이면 이유를 돌려줍니다. 이름은 `<종류>_<n>` 입니다. */
+        [[nodiscard]] expected<uint32> addNode( const hashed_string& type );
         /**
          * @brief 노드 @p listGraphID 를 @p offset 만큼 비켜 복제하고, 그 노드끼리의 배선도 복제합니다(언리얼 그래프 Duplicate · 붙여 넣기).
          * @details 이름은 종류의 새 이름(`<종류>_<n>`)이고 매개변수 · 대상 · 반전은 원본과 같다. 없는 노드 번호는 건너뛴다.
@@ -127,8 +127,8 @@ namespace sw::editor
         [[nodiscard]] optional<uint32>  findWireIndex( uint32 wireGraphID ) const;          ///< 없으면 비어 있습니다
         /** @brief 배선 @p wire 양 끝 노드의 목록 자리를 채웁니다. 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다. */
         void                   findWireEnds( const GimmickGraphWire& wire, uint32& outFromIndex, uint32& outToIndex ) const;
-        const GimmickNodeKind* findKind( const GimmickGraphNode& node ) const;
-        const GimmickNodeKind* findKindByGraphID( uint32 graphID ) const; ///< 노드가 없거나 종류를 모르면 nullptr 입니다
+        const GimmickNodeType* findType( const GimmickGraphNode& node ) const;
+        const GimmickNodeType* findTypeByGraphID( uint32 graphID ) const; ///< 노드가 없거나 종류를 모르면 nullptr 입니다
         /** @brief 매개변수 @p paramInfo 의 보일 값입니다. 적혀 있지 않으면 빈 문자열입니다. 에셋 매개변수는 `guid:` 를 지금 경로로 풀어 보이고, 풀 수 없으면 적힌 글 그대로입니다(문제는 `validate` 가 알린다). */
         static string readParam( string_view params, const GimmickParamInfo& paramInfo );
         /** @brief "a=1; b=2" 를 이름과 값 쌍으로 나눕니다. 이름 없는 조각은 건너뜁니다. */
@@ -150,7 +150,7 @@ namespace sw::editor
         /** @brief 지금 노드들의 이름입니다. */
         unordered_set<hashed_string> collectNodeIDs() const;
         /** @brief @p uniqueUsed 에 없는 `<종류>_<n>` 이름입니다. */
-        hashed_string makeUniqueID( const hashed_string& kind, const unordered_set<hashed_string>& uniqueUsed ) const;
+        hashed_string makeUniqueID( const hashed_string& type, const unordered_set<hashed_string>& uniqueUsed ) const;
         string        makePortReference( const GimmickGraphNode& node, string_view port ) const;
 
     private:

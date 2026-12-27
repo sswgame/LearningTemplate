@@ -373,7 +373,7 @@ SW_TEST_CASE( SurvivalRulesTest, HordePacingRestsWhenTensionIsHigh )
     shared_ptr<AIDirectorProfile> pProfile = make_shared<AIDirectorProfile>();
     SW_REQUIRE_TRUE( pProfile->loadFromDetachedText( R"(<AIDirector startPhase="BuildUp">
   <Intensity max="1" decayPerSecond="0">
-    <Signal id="enemiesNear" kind="Rate" scale="1" combat="true"/>
+    <Signal id="enemiesNear" type="Rate" scale="1" combat="true"/>
   </Intensity>
   <Phase id="BuildUp" spawnScale="1"><Exit to="Relax" intensityAbove="0.5"/></Phase>
   <Phase id="Relax" spawnScale="0"><Exit to="BuildUp" minTime="100"/></Phase>

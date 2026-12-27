@@ -109,11 +109,11 @@ namespace sw
     };
 
     /** @brief 복제 객체의 종류 번호입니다(서버가 올리고 클라이언트 보기가 가른다). */
-    struct HubNetObjectType
+    struct HubNetObjectTypeID
     {
-        static constexpr NetObjectTypeID kAvatar   = HubNetTypes::get<HubNetObjectKind::HubAvatar>();
-        static constexpr NetObjectTypeID kCreature = HubNetTypes::get<HubNetObjectKind::HubCreature>();
-        static constexpr NetObjectTypeID kHerb     = HubNetTypes::get<HubNetObjectKind::HubHerb>();
+        static constexpr NetObjectTypeID kAvatar   = HubNetTypes::get<HubNetObjectType::HubAvatar>();
+        static constexpr NetObjectTypeID kCreature = HubNetTypes::get<HubNetObjectType::HubCreature>();
+        static constexpr NetObjectTypeID kHerb     = HubNetTypes::get<HubNetObjectType::HubHerb>();
         /** @brief 허브 클라이언트의 MMO 보기(`MMOClientView`)가 받는 타입 번호입니다. 폰 · 사격장 번호는 같은 표에 있어도 MMO 새로 보임으로는 받지 않는다. */
         static constexpr NetObjectTypeSet kMMOTypes{ kAvatar, kCreature, kHerb };
     };

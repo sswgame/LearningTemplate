@@ -23,7 +23,7 @@ namespace sw
      */
     struct SW_API AssetCookRoot
     {
-        static constexpr const utf8* kEntryKind = "Asset cook root";
+        static constexpr const utf8* kEntryType = "Asset cook root";
 
         string_view _assetID;
 

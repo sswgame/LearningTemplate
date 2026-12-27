@@ -20,8 +20,8 @@
 		<Point x="46" z="0"/><Point x="30" z="34"/><Point x="-8" z="30"/><Point x="-48" z="36"/><Point x="-52" z="-4"/><Point x="-28" z="-36"/><Point x="6" z="-24"/><Point x="36" z="-34"/>
 		<Checkpoint at="0.33"/><Checkpoint at="0.66"/>
 		<ItemBox at="0.05" offset="0"/><ItemBox at="0.5" offset="-2.5"/><ItemBox at="0.9" offset="2.5"/>
-		<Surface from="0.1" to="0.45" kind="AntiGravity" spinBoost="0.8"/>
-		<Surface from="0.55" to="0.85" kind="Water" scale="0.8" gravity="0.35"/>
+		<Surface from="0.1" to="0.45" type="AntiGravity" spinBoost="0.8"/>
+		<Surface from="0.55" to="0.85" type="Water" scale="0.8" gravity="0.35"/>
 	</Track>
 	<!-- 배틀용 작은 고리 — 차가 자주 마주치고 상자가 촘촘하다 -->
 	<Track id="balloon_bowl" name="Balloon Bowl" width="14" laps="1" samples="12" offroadScale="0.5">

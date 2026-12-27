@@ -49,7 +49,7 @@
 						</_arrEventSound>
 						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
 						<_listNodeRule>
-							<RunNodeRule _kind="Battle" _weight="1" _minFloor="0" _maxFloor="1" />
+							<RunNodeRule _type="Battle" _weight="1" _minFloor="0" _maxFloor="1" />
 						</_listNodeRule>
 						<_listRosterStart>
 							<SRPGRosterStart _unitID="rule_knight" />
@@ -57,7 +57,7 @@
 							<SRPGRosterStart _unitID="rule_knight" />
 						</_listRosterStart>
 						<_listMission>
-							<SRPGMissionLayout _kind="Battle" _width="10" _height="5" _defaultTerrain="plain">
+							<SRPGMissionLayout _type="Battle" _width="10" _height="5" _defaultTerrain="plain">
 								<_listDeployCell>
 									<SRPGDeployCell _cell="0,1" />
 									<SRPGDeployCell _cell="0,3" />

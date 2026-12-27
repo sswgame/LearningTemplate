@@ -31,10 +31,10 @@ namespace
             text.append( R"(<HousingPartCatalog currency="Gold" cellSize="1" levelHeight="3" socketSnapRadius="0.6">
                 <Part id="floor" name="Floor" prefab="dev/editor/prefabs/housing/floor.prefab.xml" layer="Floor" height="0.1" cost="5" refundRatio="0.5"/>
                 <Part id="wall" name="Wall" prefab="dev/editor/prefabs/housing/wall.prefab.xml" layer="Structure" height="2.8" cost="10" snapTo="wallEnd">
-                    <Socket kind="wallEnd" position="-0.5,0,0"/><Socket kind="wallEnd" position="0.5,0,0"/>
+                    <Socket type="wallEnd" position="-0.5,0,0"/><Socket type="wallEnd" position="0.5,0,0"/>
                 </Part>
                 <Part id="door" name="Door" prefab="dev/editor/prefabs/housing/door.prefab.xml" layer="Structure" height="2.2" cost="20" snapTo="wallEnd">
-                    <Socket kind="wallEnd" position="-0.5,0,0"/><Socket kind="wallEnd" position="0.5,0,0"/>
+                    <Socket type="wallEnd" position="-0.5,0,0"/><Socket type="wallEnd" position="0.5,0,0"/>
                 </Part>)" );
             if ( bWithTable )
                 text.append( R"(<Part id="table" name="Table" prefab="dev/editor/prefabs/housing/table.prefab.xml" sizeX="2" sizeZ="1" height="0.8" cost="30" freePlacement="true"/>)" );
@@ -138,11 +138,11 @@ SW_TEST_CASE( HousingPartCatalogTest, RefusesBadSnapPointsAndVersions )
     HousingPartCatalog outsideSocket;
     SW_EXPECT_LOG( "HousingPartCatalog.PartInvalid" );
     SW_EXPECT_FALSE( outsideSocket.loadFromDetachedText(
-        R"(<HousingPartCatalog currency="Gold"><Part id="wall" name="Wall" prefab="w.prefab.xml" layer="Structure"><Socket kind="end" position="1.5,0,0"/></Part></HousingPartCatalog>)", "test" ) );
+        R"(<HousingPartCatalog currency="Gold"><Part id="wall" name="Wall" prefab="w.prefab.xml" layer="Structure"><Socket type="end" position="1.5,0,0"/></Part></HousingPartCatalog>)", "test" ) );
 
-    HousingPartCatalog unknownKind;
+    HousingPartCatalog unknownType;
     SW_EXPECT_LOG( "HousingPartCatalog.PartInvalid" );
-    SW_EXPECT_FALSE( unknownKind.loadFromDetachedText( R"(<HousingPartCatalog currency="Gold"><Part id="door" name="Door" prefab="d.prefab.xml" snapTo="nothing"/></HousingPartCatalog>)", "test" ) );
+    SW_EXPECT_FALSE( unknownType.loadFromDetachedText( R"(<HousingPartCatalog currency="Gold"><Part id="door" name="Door" prefab="d.prefab.xml" snapTo="nothing"/></HousingPartCatalog>)", "test" ) );
 
     HousingPartCatalog badVersion;
     SW_EXPECT_LOG( "HousingPartCatalog.PartInvalid" );

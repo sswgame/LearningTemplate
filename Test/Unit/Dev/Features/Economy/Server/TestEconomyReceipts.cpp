@@ -1085,7 +1085,7 @@ namespace
             vector<LedgerAssetID> listBlade;
             for ( const LedgerBalance& balance : listBalance )
             {
-                if ( balance._assetID.getKind() == LedgerAssetKind::ItemInstance && balance._amount == 1 )
+                if ( balance._assetID.getType() == LedgerAssetType::ItemInstance && balance._amount == 1 )
                     listBlade.push_back( balance._assetID );
             }
             return listBlade;

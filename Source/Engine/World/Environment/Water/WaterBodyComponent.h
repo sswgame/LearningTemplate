@@ -238,8 +238,8 @@ namespace sw
         float32 getRiverWidth() const { return _riverWidth; }
         void    setMaterialPath( string_view path ) { _materialPath = path; }
         /** @brief 이 액체가 내는 표면 종류 이름입니다. 비면 표의 물 종류다(`SurfaceSample`) — 용암 호수는 같은 물 질의에 `Lava` 를 낸다. */
-        const hashed_string& getSurfaceKind() const { return _surfaceKind; }
-        void                 setSurfaceKind( const hashed_string& kind ) { _surfaceKind = kind; }
+        const hashed_string& getSurfaceType() const { return _surfaceType; }
+        void                 setSurfaceType( const hashed_string& type ) { _surfaceType = type; }
         WaterBodyShape       getShape() const { return _shape; }
         const float2&        getSize() const { return _size; }
         float32              getCellSize() const { return _cellSize; }
@@ -286,7 +286,7 @@ namespace sw
         AssetRef<Material> _materialPath;
         PROPERTY( Category = "Water", DisplayName = "Surface Kind",
                   Tooltip = "Surface kind a foot or body in this liquid reports (empty: the table's water kind); a lava lake names Lava and its zone profile does the rest" )
-        hashed_string _surfaceKind{};
+        hashed_string _surfaceType{};
         PROPERTY( Category = "Water", DisplayName = "Size", Units = m, Tooltip = "Lake extent along x and z, centered on the owner" )
         float2 _size{ 64.0f, 64.0f };
         PROPERTY( Category = "Water", DisplayName = "Cell Size", Min = 0.1, Units = m, Tooltip = "Surface grid spacing (waves need vertices)" )

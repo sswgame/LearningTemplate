@@ -30,10 +30,10 @@ namespace sw
     {
         struct HubOnlineKioskComponentInternal
         {
-            static constexpr const utf8* kPostKind      = "Post";
-            static constexpr const utf8* kStashKind     = "Stash";
-            static constexpr const utf8* kGuildKind     = "Guild";
-            static constexpr const utf8* kChannelKind   = "Channel";
+            static constexpr const utf8* kPostType      = "Post";
+            static constexpr const utf8* kStashType     = "Stash";
+            static constexpr const utf8* kGuildType     = "Guild";
+            static constexpr const utf8* kChannelType   = "Channel";
             static constexpr const utf8* kPartSeparator = "   ";                                                                                                                                ///< 한 줄에 덧붙는 조각 사이
             static constexpr const utf8* kLevelNames[]  = { SW_LOCKEYREF( "HubKiosk", "LevelSmooth" ), SW_LOCKEYREF( "HubKiosk", "LevelNormal" ), SW_LOCKEYREF( "HubKiosk", "LevelCrowded" ) }; ///< `ChannelEntry::_level` 차례의 현지화 키
             static_assert( std::size( kLevelNames ) == ChannelEntry::kCrowdedLevel + 1 );
@@ -101,10 +101,10 @@ namespace sw
     {
         Component::onBeginPlay();
         _usedSubscription       = InteractableComponent::registerCompleted<&HubOnlineKioskComponent::handleUsed>( *this );
-        const bool bAccountKind = _kind == hashed_string( HubOnlineKioskComponentInternal::kStashKind ) || _kind == hashed_string( HubOnlineKioskComponentInternal::kGuildKind );
-        const bool bSingleKind  = isPost() || isChannelKiosk();
-        if ( bSingleKind == false && bAccountKind == false )
-            SW_LOG_ERROR_ID( "HubOnlineCounter.UnknownKind", "Online counter '%#' has the unknown kind '%#' (Post, Stash, Guild or Channel)", getOwnerName().c_str(), _kind.c_str() );
+        const bool bAccountType = _type == hashed_string( HubOnlineKioskComponentInternal::kStashType ) || _type == hashed_string( HubOnlineKioskComponentInternal::kGuildType );
+        const bool bSingleType  = isPost() || isChannelKiosk();
+        if ( bSingleType == false && bAccountType == false )
+            SW_LOG_ERROR_ID( "HubOnlineCounter.UnknownType", "Online counter '%#' has the unknown kind '%#' (Post, Stash, Guild or Channel)", getOwnerName().c_str(), _type.c_str() );
     }
 
     void HubOnlineKioskComponent::onEndPlay()
@@ -116,12 +116,12 @@ namespace sw
 
     bool HubOnlineKioskComponent::isPost() const
     {
-        return _kind == hashed_string( HubOnlineKioskComponentInternal::kPostKind );
+        return _type == hashed_string( HubOnlineKioskComponentInternal::kPostType );
     }
 
     bool HubOnlineKioskComponent::isChannelKiosk() const
     {
-        return _kind == hashed_string( HubOnlineKioskComponentInternal::kChannelKind );
+        return _type == hashed_string( HubOnlineKioskComponentInternal::kChannelType );
     }
 
     bool HubOnlineKioskComponent::openPanel()
@@ -150,7 +150,7 @@ namespace sw
             flow.requestMailList( session );
         else if ( isChannelKiosk() )
             (void)session.get<ServerDirectoryClient>().call<ServerDirectoryMethod::ListChannels>( OnlineReplyDelegate<ServerDirectoryMethod::ListChannels>{} );
-        else if ( _kind == hashed_string( HubOnlineKioskComponentInternal::kGuildKind ) )
+        else if ( _type == hashed_string( HubOnlineKioskComponentInternal::kGuildType ) )
             flow.getGuildModel().refresh( session );
         else
             flow.requestStash( session );
@@ -240,7 +240,7 @@ namespace sw
             populatePostRows( *pSession );
         else if ( isChannelKiosk() )
             populateChannelRows( *pSession );
-        else if ( _kind == hashed_string( HubOnlineKioskComponentInternal::kGuildKind ) )
+        else if ( _type == hashed_string( HubOnlineKioskComponentInternal::kGuildType ) )
             populateGuildRows( *pSession, pFlow->getGuildModel() );
         else
             populateStashRows( *pSession );
@@ -601,7 +601,7 @@ namespace sw
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
         if ( pFlow == nullptr || VectorUtil::isValidIndex( _listShownParcel, argument ) == false )
             return false;
-        pFlow->requestClaimParcel( *pSession, _listShownParcel[static_cast<size_t>( argument )]._mailKey, _listShownParcel[static_cast<size_t>( argument )]._kind );
+        pFlow->requestClaimParcel( *pSession, _listShownParcel[static_cast<size_t>( argument )]._mailKey, _listShownParcel[static_cast<size_t>( argument )]._type );
         return true;
     }
 
@@ -611,7 +611,7 @@ namespace sw
         HubOnlineFlow* const          pFlow    = pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr;
         if ( pFlow == nullptr || VectorUtil::isValidIndex( _listShownParcel, argument ) == false )
             return false;
-        pFlow->requestReturnParcel( *pSession, _listShownParcel[static_cast<size_t>( argument )]._mailKey, _listShownParcel[static_cast<size_t>( argument )]._kind );
+        pFlow->requestReturnParcel( *pSession, _listShownParcel[static_cast<size_t>( argument )]._mailKey, _listShownParcel[static_cast<size_t>( argument )]._type );
         return true;
     }
 

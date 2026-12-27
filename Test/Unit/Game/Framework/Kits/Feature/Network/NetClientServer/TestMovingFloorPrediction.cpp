@@ -30,7 +30,7 @@ using namespace sw;
 
 namespace
 {
-    enum class FloorTestKind : uint8
+    enum class FloorTestType : uint8
     {
         PingPong = 0, ///< 2 초에 2 m 갔다 온다
         Lift,         ///< 2 초에 2 m 오르내린다
@@ -56,7 +56,7 @@ namespace
         CharacterMovementComponent* _pMovement{ nullptr };
         CharacterMoveState          _state{};
 
-        void build( FloorTestKind kind )
+        void build( FloorTestType type )
         {
             RigidBodyComponent* pGround = _manager.createGameObject( hashed_string( "Ground" ) )->addComponent<RigidBodyComponent>();
             PhysicsShapeDesc3D  box;
@@ -75,14 +75,14 @@ namespace
             pFloorBody->setBodyType( PhysicsBodyType::Kinematic );
             pFloorBody->setLocalPosition( float3{ 0.0f, 0.2f, 0.0f } );
             _pFloor               = pFloorObject->addComponent<InterpToMovementComponent>();
-            const float3 waypoint = kind == FloorTestKind::Lift ? float3{ 0.0f, 2.0f, 0.0f } : float3{ 2.0f, 0.0f, 0.0f };
-            if ( kind == FloorTestKind::Rotation )
+            const float3 waypoint = type == FloorTestType::Lift ? float3{ 0.0f, 2.0f, 0.0f } : float3{ 2.0f, 0.0f, 0.0f };
+            if ( type == FloorTestType::Rotation )
                 _pFloor->setTurnRate( Radians::fromRadians( 0.5f ) );
             else
                 _pFloor->setPath( vector<float3>{ waypoint }, sw::Duration::fromSeconds( 2 ), LoopMode::PingPong );
 
             GameObject* pWalker = _manager.createGameObject( hashed_string( "Walker" ) );
-            pWalker->addComponent<CharacterControllerComponent>()->setLocalPosition( float3{ kind == FloorTestKind::Rotation ? 1.0f : 0.0f, 0.35f, 0.0f } );
+            pWalker->addComponent<CharacterControllerComponent>()->setLocalPosition( float3{ type == FloorTestType::Rotation ? 1.0f : 0.0f, 0.35f, 0.0f } );
             pWalker->addComponent<PawnComponent>()->setAutoPossess( PawnAutoPossess::None );
             _pMovement = pWalker->addComponent<CharacterMovementComponent>();
             _manager.beginPlay();
@@ -93,7 +93,7 @@ namespace
             float3     position;
             quaternion rotation;
             SW_REQUIRE_TRUE( _pFloor->tryComputePose( static_cast<float64>( kFloorTickOffset ) * static_cast<float64>( kTick ), position, rotation ) );
-            const float3 local{ kind == FloorTestKind::Rotation ? 1.0f : 0.0f, 0.1f, 0.0f };
+            const float3 local{ type == FloorTestType::Rotation ? 1.0f : 0.0f, 0.1f, 0.0f };
             _state._motion._position = position + float3::transform( local, rotation );
         }
 
@@ -132,13 +132,13 @@ namespace
     }
 
     /** @brief 지연 네 틱(약 130 ms) · 상태 넷 중 하나 손실 · 입력 셋씩 몰려 오는 서버에서 @p tickCount 틱을 돌립니다. @p walkFromTick 부터 앞으로 걷는다. */
-    void runOnFloor( FloorTestKind kind, uint32 tickCount, uint32 walkFromTick, uint32& outCorrectionCount, float32& outError, float32& outSlip )
+    void runOnFloor( FloorTestType type, uint32 tickCount, uint32 walkFromTick, uint32& outCorrectionCount, float32& outError, float32& outSlip )
     {
         constexpr uint32 kDelayTicks = 4;
         FloorTestWorld   server;
         FloorTestWorld   client;
-        server.build( kind );
-        client.build( kind );
+        server.build( type );
+        client.build( type );
         ClientPrediction<CharacterMoveState, FloorTestInput> prediction;
         vector<test::PredictionOwnerState>         listInFlight;
         uint32                                               serverTick = 0;
@@ -177,13 +177,13 @@ namespace
 /** @brief [MovingFloorPredictionTest] 왕복 발판 · 승강기 · 회전판 위에 서 있으면 보정이 없고 바닥과 함께 실려 간다 — 입력이 몰려 와도 같다 */
 SW_TEST_CASE( MovingFloorPredictionTest, StandingRiderIsCarriedWithoutCorrections )
 {
-    constexpr FloorTestKind kArrKind[] = { FloorTestKind::PingPong, FloorTestKind::Lift, FloorTestKind::Rotation };
-    for ( const FloorTestKind kind : kArrKind )
+    constexpr FloorTestType kArrType[] = { FloorTestType::PingPong, FloorTestType::Lift, FloorTestType::Rotation };
+    for ( const FloorTestType type : kArrType )
     {
         uint32  correctionCount = 0;
         float32 error           = 0.0f;
         float32 slip            = 0.0f;
-        runOnFloor( kind, 150, 1000, correctionCount, error, slip );
+        runOnFloor( type, 150, 1000, correctionCount, error, slip );
         SW_EXPECT_EQUAL( 0u, correctionCount );
         SW_EXPECT_TRUE( error <= 0.01f );
         SW_EXPECT_TRUE( slip <= 0.15f ); // 회전판은 걸음마다 접선으로 가 조금 밀린다
@@ -193,13 +193,13 @@ SW_TEST_CASE( MovingFloorPredictionTest, StandingRiderIsCarriedWithoutCorrection
 /** @brief [MovingFloorPredictionTest] 바닥 위를 걷다가 내려와 땅으로 옮겨도 예측이 맞는다 */
 SW_TEST_CASE( MovingFloorPredictionTest, WalkingOffTheFloorStaysPredicted )
 {
-    constexpr FloorTestKind kArrKind[] = { FloorTestKind::PingPong, FloorTestKind::Rotation };
-    for ( const FloorTestKind kind : kArrKind )
+    constexpr FloorTestType kArrType[] = { FloorTestType::PingPong, FloorTestType::Rotation };
+    for ( const FloorTestType type : kArrType )
     {
         uint32  correctionCount = 0;
         float32 error           = 0.0f;
         float32 slip            = 0.0f;
-        runOnFloor( kind, 150, 60, correctionCount, error, slip ); // 3 초 걸으면 바닥 끝(3 m)을 넘어 땅이다
+        runOnFloor( type, 150, 60, correctionCount, error, slip ); // 3 초 걸으면 바닥 끝(3 m)을 넘어 땅이다
         SW_EXPECT_EQUAL( 0u, correctionCount );
         SW_EXPECT_TRUE( error <= 0.01f );
     }
@@ -209,7 +209,7 @@ SW_TEST_CASE( MovingFloorPredictionTest, WalkingOffTheFloorStaysPredicted )
 SW_TEST_CASE( MovingFloorPredictionTest, BodiesReturnAfterTheNetStep )
 {
     FloorTestWorld world;
-    world.build( FloorTestKind::PingPong );
+    world.build( FloorTestType::PingPong );
     const RigidBodyComponent* pBody  = world._pFloor->getOwner().getComponent<RigidBodyComponent>();
     const float3              before = pBody->getWorldPosition();
     world.step( makeInput( 1, 1000 ) );
@@ -229,7 +229,7 @@ SW_TEST_CASE( MovingFloorPredictionTest, BodiesReturnAfterTheNetStep )
 SW_TEST_CASE( MovingFloorPredictionTest, RiderStaysPutAcrossAFloorTickJump )
 {
     FloorTestWorld world;
-    world.build( FloorTestKind::PingPong );
+    world.build( FloorTestType::PingPong );
     world.step( makeInput( 1, 1000 ) );
     const float3    before   = world.computeFloorLocal( 1 );
     constexpr int64 kJump    = MovingPlatformTickOffset::kMaxDrift + 1; // 다시 맞추는 가장 작은 어긋남

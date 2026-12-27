@@ -262,7 +262,7 @@ namespace sw
                     sendOrQueue( seat._connectionID );
             }
             TurnRelayEvent event;
-            event._kind   = TurnRelayEvent::Kind::RoomClosed;
+            event._type   = TurnRelayEvent::Type::RoomClosed;
             event._roomID = room._roomID;
             _eventBuffer.push( event );
             return true;
@@ -368,7 +368,7 @@ namespace sw
         sendJoined( connectionID, *pRoom, *seatIndex );
 
         TurnRelayEvent event;
-        event._kind   = bReturning ? TurnRelayEvent::Kind::SeatReturned : TurnRelayEvent::Kind::Joined;
+        event._type   = bReturning ? TurnRelayEvent::Type::SeatReturned : TurnRelayEvent::Type::Joined;
         event._roomID = roomID;
         event._seat   = *seatIndex;
         _eventBuffer.push( event );
@@ -403,7 +403,7 @@ namespace sw
         if ( bStartsNow )
         {
             TurnRelayEvent startEvent;
-            startEvent._kind   = TurnRelayEvent::Kind::Started;
+            startEvent._type   = TurnRelayEvent::Type::Started;
             startEvent._roomID = room._roomID;
             startEvent._seat   = room._currentSeat;
             _eventBuffer.push( startEvent );
@@ -463,7 +463,7 @@ namespace sw
                     flushSeat( *pRoom, other );
                 }
                 TurnRelayEvent event;
-                event._kind   = TurnRelayEvent::Kind::ActionApplied;
+                event._type   = TurnRelayEvent::Type::ActionApplied;
                 event._roomID = roomID;
                 event._seat   = seat;
                 event._index  = static_cast<int32>( pRoom->_listAction.size() ) - 1;
@@ -518,7 +518,7 @@ namespace sw
             seat         = TurnSeat{}; // 토큰도 버린다 — 시작하기 전이면 남겨 둔 자리가 다음 사람과 판을 시작한다
             seat._bTaken = pRoom->_bStarted;
             TurnRelayEvent event;
-            event._kind   = TurnRelayEvent::Kind::SeatLeft;
+            event._type   = TurnRelayEvent::Type::SeatLeft;
             event._roomID = pRoom->_roomID;
             event._seat   = static_cast<int32>( index );
             _eventBuffer.push( event );
@@ -539,7 +539,7 @@ namespace sw
                     continue;
                 seat._connectionID = constant::invalid_index::kInt32; // 자리와 토큰은 남긴다
                 TurnRelayEvent event;
-                event._kind   = TurnRelayEvent::Kind::SeatLeft;
+                event._type   = TurnRelayEvent::Type::SeatLeft;
                 event._roomID = room._roomID;
                 event._seat   = static_cast<int32>( index );
                 _eventBuffer.push( event );
@@ -654,7 +654,7 @@ namespace sw
         _seat       = body._seat;
         _token      = body._token;
         TurnRelayEvent event;
-        event._kind   = TurnRelayEvent::Kind::Joined;
+        event._type   = TurnRelayEvent::Type::Joined;
         event._roomID = body._roomID;
         event._seat   = _seat;
         _eventBuffer.push( event );
@@ -667,7 +667,7 @@ namespace sw
             return NetHandleResult::Handled;
         _bStarted = SW_TRUE;
         TurnRelayEvent event;
-        event._kind   = TurnRelayEvent::Kind::Started;
+        event._type   = TurnRelayEvent::Type::Started;
         event._roomID = body._roomID;
         event._seat   = body._currentSeat;
         _eventBuffer.push( event );
@@ -682,7 +682,7 @@ namespace sw
             return NetHandleResult::Handled; // 이미 가진 행동이다. 다시 들어올 때 겹친 것이다
         _listAction.push_back( TurnAction{ body._action, body._seat } );
         TurnRelayEvent event;
-        event._kind   = TurnRelayEvent::Kind::ActionApplied;
+        event._type   = TurnRelayEvent::Type::ActionApplied;
         event._roomID = body._roomID;
         event._index  = body._index;
         event._seat   = body._seat;
@@ -696,7 +696,7 @@ namespace sw
         if ( isCurrentRoom( body._roomID, body._generation ) == false )
             return NetHandleResult::Handled;
         TurnRelayEvent event;
-        event._kind     = TurnRelayEvent::Kind::ActionRejected;
+        event._type     = TurnRelayEvent::Type::ActionRejected;
         event._roomID   = body._roomID;
         event._submitID = body._submitID;
         event._reason   = body._reason;
@@ -711,7 +711,7 @@ namespace sw
         if ( body._reason == TurnRejectReason::RoomClosed )
             clearRoom(); // 돌아가려던 방이 되돌려졌다 — 다음 입장은 처음부터다
         TurnRelayEvent event;
-        event._kind   = TurnRelayEvent::Kind::Denied;
+        event._type   = TurnRelayEvent::Type::Denied;
         event._roomID = body._roomID;
         event._reason = body._reason;
         _eventBuffer.push( event );
@@ -724,7 +724,7 @@ namespace sw
             return NetHandleResult::Handled;
         _viewBuffer = body._view;
         TurnRelayEvent event;
-        event._kind   = TurnRelayEvent::Kind::ViewChanged;
+        event._type   = TurnRelayEvent::Type::ViewChanged;
         event._roomID = body._roomID;
         event._index  = body._actionCount;
         event._seat   = _seat;
@@ -739,7 +739,7 @@ namespace sw
             return NetHandleResult::Handled;
         clearRoom();
         TurnRelayEvent event;
-        event._kind   = TurnRelayEvent::Kind::RoomClosed;
+        event._type   = TurnRelayEvent::Type::RoomClosed;
         event._roomID = body._roomID;
         _eventBuffer.push( event );
         return NetHandleResult::Handled;

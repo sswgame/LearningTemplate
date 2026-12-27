@@ -38,8 +38,8 @@ from generators.generator_output import GeneratorError  # noqa: E402
 # ------------------------------------------------------------------------------
 # 콘텐츠 배치 표 검사 — 저장소 표가 종류 순서로 읽히고, 에셋 id 와 디스크 자리가 서로 되돌아오며(도메인이 아닌 id · 종류 폴더 밖 경로는 자리가 없다), 게임마다 배치가 하나이고 게임 목록은 프리셋 폴더에서 나오며, 종류가 빠지거나 겹친 표 · 이름이 겹치는 표는 오류이고, 생성 글이 줄마다 매크로 줄을 낸다. 도메인 역할 표는 역할 순서로 읽히고 _parent 를 따라 이름을 잇는다. 역할이 빠지거나 겹치거나 이름 모양이 틀리거나 이름이 겹치면 오류다.
 # ------------------------------------------------------------------------------
-GOOD_KINDS = [{"_folder": "raw", "_kind": "source", "_domain": "raw"}, {"_folder": "resource", "_kind": "authored", "_domain": ""},
-              {"_folder": "dev", "_kind": "development", "_domain": "dev"}]
+GOOD_KINDS = [{"_folder": "raw", "_type": "source", "_domain": "raw"}, {"_folder": "resource", "_type": "authored", "_domain": ""},
+              {"_folder": "dev", "_type": "development", "_domain": "dev"}]
 GOOD_DOMAINS = [{"_domain": "engine", "_bPerGame": False}, {"_domain": "game", "_bPerGame": True, "_dlcFolder": "dlc"}]
 GOOD_ROLES = [{"_role": "Scratch", "_domain": "work"}, {"_role": "ImportScratch", "_parent": "Scratch", "_domain": "import"},
               {"_role": "Automation", "_domain": "kept"}, {"_role": "Autosave", "_domain": "recover"}, {"_role": "ScenarioFixture", "_domain": "testdata"}]
@@ -48,7 +48,7 @@ GAME_FOLDER = f"Content/game/{GAME_NAME.lower()}"
 
 class ContentRootsTest(unittest.TestCase):
     def _write(self, folder: str, kind_rows: object, domain_rows: object, role_rows: object) -> Path:
-        write_fixture_json(Path(folder) / CONTENT_FOLDERS_FILE, {"_comment": "테스트 표", "_contentFolder": "Content", "_kindFolders": kind_rows, "_domains": domain_rows, "_domainRoles": role_rows})
+        write_fixture_json(Path(folder) / CONTENT_FOLDERS_FILE, {"_comment": "테스트 표", "_contentFolder": "Content", "_typeFolders": kind_rows, "_domains": domain_rows, "_domainRoles": role_rows})
         return Path(folder)
 
     def _load(self, kind_rows: object = GOOD_KINDS, domain_rows: object = GOOD_DOMAINS) -> ContentLayout:
@@ -127,7 +127,7 @@ class ContentRootsTest(unittest.TestCase):
         engine, game = GOOD_DOMAINS
         for kind_rows in (GOOD_KINDS[:2], [*GOOD_KINDS, raw], [raw, {**resource, "_domain": "content"}, dev], [{**raw, "_domain": ""}, resource, dev], [{**raw, "_folder": "raw/x"}, resource, dev],
                           [{**raw, "_domain": "Raw"}, resource, dev], [raw, resource, {**dev, "_domain": "raw"}], [raw, resource, {**dev, "_folder": "raw"}],
-                          [*GOOD_KINDS, {"_folder": "derived", "_kind": "derived", "_domain": "imported"}], {"resource": ""}):
+                          [*GOOD_KINDS, {"_folder": "derived", "_type": "derived", "_domain": "imported"}], {"resource": ""}):
             with self.assertRaises(ConfigError, msg=str(kind_rows)):
                 self._load(kind_rows=kind_rows)
         for domain_rows in ([engine], [engine, engine, game], [engine, game, {**game, "_domain": "other"}], [engine, {**game, "_dlcFolder": "engine"}], [{**engine, "_dlcFolder": "dlc"}, game],

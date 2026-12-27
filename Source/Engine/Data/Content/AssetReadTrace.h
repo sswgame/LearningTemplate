@@ -25,7 +25,7 @@ namespace sw
 
     /** @brief 기록 한 줄이 무엇을 봤는가입니다(`AssetReadDigest`). */
     ENUM()
-    enum class AssetReadKind : uint8
+    enum class AssetReadType : uint8
     {
         Content, ///< 통째로 읽었다 — 내용 해시가 같아야 한다
         Missing, ///< 찾았는데 없었다 — 생기면 결과가 달라진다
@@ -60,7 +60,7 @@ namespace sw
             string        _source{};    ///< 에셋 id(나열은 폴더 id) — 읽은 쪽이 넘긴 글 그대로
             string        _extension{}; ///< 나열의 확장자 거르개(`Listing` 만)
             uint64        _hash{ 0 };   ///< 내용 해시(`Content`) · 목록 해시(`Listing`)
-            AssetReadKind _kind{ AssetReadKind::Content };
+            AssetReadType _type{ AssetReadType::Content };
         };
 
         vector<Entry>    _listEntry;

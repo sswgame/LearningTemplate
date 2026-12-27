@@ -22,11 +22,11 @@ namespace
 {
     struct PropertyEditRequestTestInternal
     {
-        static sw::editor::PropertyEditRequest makeRequest( const utf8* pRoot, sw::editor::PropertyEditKind kind )
+        static sw::editor::PropertyEditRequest makeRequest( const utf8* pRoot, sw::editor::PropertyEditType type )
         {
             sw::editor::PropertyEditRequest request;
             request._path._root = sw::hashed_string( pRoot );
-            request._kind       = kind;
+            request._type       = type;
             return request;
         }
 
@@ -58,13 +58,13 @@ SW_TEST_CASE( PropertyEditRequestTest, NestedFieldPathIsResolvedOnApply )
     sw::CameraComponent* pCamera = pObject->addComponent<sw::CameraComponent>();
     SW_REQUIRE_NOT_NULL( pCamera );
 
-    sw::editor::PropertyEditRequest width = Internal::makeRequest( "_renderOutput", sw::editor::PropertyEditKind::SetNumber );
+    sw::editor::PropertyEditRequest width = Internal::makeRequest( "_renderOutput", sw::editor::PropertyEditType::SetNumber );
     Internal::appendField( width, "_renderTextureWidth" );
     width._number = 100000.0;
     SW_EXPECT_TRUE( Internal::apply( width, *pCamera ) == sw::editor::PropertyEditResult::Applied );
     SW_EXPECT_EQUAL( 8192u, pCamera->getRenderOutput()._renderTextureWidth );
 
-    sw::editor::PropertyEditRequest shadows = Internal::makeRequest( "_renderOutput", sw::editor::PropertyEditKind::SetValue );
+    sw::editor::PropertyEditRequest shadows = Internal::makeRequest( "_renderOutput", sw::editor::PropertyEditType::SetValue );
     Internal::appendField( shadows, "_bShadows" );
     shadows._value = sw::TaskValue{ false };
     SW_EXPECT_TRUE( Internal::apply( shadows, *pCamera ) == sw::editor::PropertyEditResult::Applied );
@@ -85,16 +85,16 @@ SW_TEST_CASE( PropertyEditRequestTest, UnresolvedPathWritesNothing )
     SW_REQUIRE_NOT_NULL( pCamera );
     const uint32 widthBefore = pCamera->getRenderOutput()._renderTextureWidth;
 
-    sw::editor::PropertyEditRequest missing = Internal::makeRequest( "_noSuchProperty", sw::editor::PropertyEditKind::SetNumber );
+    sw::editor::PropertyEditRequest missing = Internal::makeRequest( "_noSuchProperty", sw::editor::PropertyEditType::SetNumber );
     missing._number                         = 1.0;
     SW_EXPECT_TRUE( Internal::apply( missing, *pCamera ) == sw::editor::PropertyEditResult::Unresolved );
 
-    sw::editor::PropertyEditRequest fieldOfNumber = Internal::makeRequest( "_fovY", sw::editor::PropertyEditKind::SetNumber );
+    sw::editor::PropertyEditRequest fieldOfNumber = Internal::makeRequest( "_fovY", sw::editor::PropertyEditType::SetNumber );
     Internal::appendField( fieldOfNumber, "_renderTextureWidth" );
     fieldOfNumber._number = 1.0;
     SW_EXPECT_TRUE( Internal::apply( fieldOfNumber, *pCamera ) == sw::editor::PropertyEditResult::Unresolved );
 
-    sw::editor::PropertyEditRequest elementOfStruct = Internal::makeRequest( "_renderOutput", sw::editor::PropertyEditKind::SetNumber );
+    sw::editor::PropertyEditRequest elementOfStruct = Internal::makeRequest( "_renderOutput", sw::editor::PropertyEditType::SetNumber );
     sw::editor::PropertyPathNode    element{};
     element._step    = sw::editor::PropertyPathStep::Element;
     element._ordinal = 0;
@@ -103,7 +103,7 @@ SW_TEST_CASE( PropertyEditRequestTest, UnresolvedPathWritesNothing )
     SW_EXPECT_TRUE( Internal::apply( elementOfStruct, *pCamera ) == sw::editor::PropertyEditResult::Unresolved );
     SW_EXPECT_EQUAL( widthBefore, pCamera->getRenderOutput()._renderTextureWidth );
 
-    sw::editor::PropertyEditRequest numberOnStruct = Internal::makeRequest( "_renderOutput", sw::editor::PropertyEditKind::SetNumber );
+    sw::editor::PropertyEditRequest numberOnStruct = Internal::makeRequest( "_renderOutput", sw::editor::PropertyEditType::SetNumber );
     numberOnStruct._number                         = 1.0;
     SW_EXPECT_TRUE( Internal::apply( numberOnStruct, *pCamera ) == sw::editor::PropertyEditResult::Rejected );
 }
@@ -124,7 +124,7 @@ SW_TEST_CASE( PropertyEditRequestTest, MapEntryIsRemovedByKeyText )
     const sw::PropertyInfo* pProp = pType->findProperty( sw::hashed_string( "_mapStat" ) );
     SW_REQUIRE_NOT_NULL( pProp );
 
-    sw::editor::PropertyEditRequest remove = Internal::makeRequest( "_mapStat", sw::editor::PropertyEditKind::RemoveMapEntry );
+    sw::editor::PropertyEditRequest remove = Internal::makeRequest( "_mapStat", sw::editor::PropertyEditType::RemoveMapEntry );
     SW_REQUIRE_TRUE( sw::editor::PropertyEditRequest::tryGetMapKeyText( *pProp, &data._mapStat, 1, remove._text ) ); // UI 프레임의 1 번째 = "b"
     data._mapStat["0"] = 0;                                                                                           // 적용 전에 앞에 항목이 끼어 순번이 밀린다
 
@@ -151,7 +151,7 @@ SW_TEST_CASE( PropertyEditRequestTest, MapValuePathIsResolvedByKeyText )
     const sw::PropertyInfo* pProp = pType->findProperty( sw::hashed_string( "_mapStat" ) );
     SW_REQUIRE_NOT_NULL( pProp );
 
-    sw::editor::PropertyEditRequest set = Internal::makeRequest( "_mapStat", sw::editor::PropertyEditKind::SetText );
+    sw::editor::PropertyEditRequest set = Internal::makeRequest( "_mapStat", sw::editor::PropertyEditType::SetText );
     sw::editor::PropertyPathNode    node{};
     node._step = sw::editor::PropertyPathStep::MapValue;
     SW_REQUIRE_TRUE( sw::editor::PropertyEditRequest::tryGetMapKeyText( *pProp, &data._mapStat, 1, node._keyText ) ); // UI 프레임의 1 번째 = "b"
@@ -208,7 +208,7 @@ SW_TEST_CASE( PropertyEditRequestTest, DragIsOneUndoStep )
     sw::vector<sw::editor::PropertyEditTransaction> listClosed;
     for ( const float32 x : { 1.0f, 2.0f, 3.0f } )
     {
-        sw::editor::PropertyEditRequest drag = Internal::makeRequest( "_localPosition", sw::editor::PropertyEditKind::SetValue );
+        sw::editor::PropertyEditRequest drag = Internal::makeRequest( "_localPosition", sw::editor::PropertyEditType::SetValue );
         drag._value                          = sw::TaskValue{
             sw::float3{ x, 0.0f, 0.0f }
         };

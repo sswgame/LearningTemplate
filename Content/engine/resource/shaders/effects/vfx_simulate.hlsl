@@ -818,25 +818,25 @@ void passOutput( uint thread, uint group )
 SW_NUMTHREADS( SW_VFX_SIMULATE_THREAD_COUNT, 1, 1 )
 void CSMain( uint3 groupThreadID : SV_GroupThreadID, uint3 groupId : SV_GroupID )
 {
-    const uint passKind  = SW_ROOT( g_Root )._pass & ( ( 1u << SW_VFX_PASS_STEP_SHIFT ) - 1u );
+    const uint passType  = SW_ROOT( g_Root )._pass & ( ( 1u << SW_VFX_PASS_STEP_SHIFT ) - 1u );
     const uint stepIndex = SW_ROOT( g_Root )._pass >> SW_VFX_PASS_STEP_SHIFT;
-    if ( passKind == SW_VFX_PASS_BEGIN )
+    if ( passType == SW_VFX_PASS_BEGIN )
         passBegin( groupThreadID.x );
-    else if ( passKind == SW_VFX_PASS_INTEGRATE )
+    else if ( passType == SW_VFX_PASS_INTEGRATE )
         passIntegrate( groupThreadID.x, groupId.x, stepIndex );
-    else if ( passKind == SW_VFX_PASS_SCAN )
+    else if ( passType == SW_VFX_PASS_SCAN )
         passScan( groupThreadID.x, stepIndex );
-    else if ( passKind == SW_VFX_PASS_COMPACT )
+    else if ( passType == SW_VFX_PASS_COMPACT )
         passCompact( groupThreadID.x, groupId.x );
-    else if ( passKind == SW_VFX_PASS_OUTPUT )
+    else if ( passType == SW_VFX_PASS_OUTPUT )
         passOutput( groupThreadID.x, groupId.x );
-    else if ( passKind == SW_VFX_PASS_GRID_CLEAR )
+    else if ( passType == SW_VFX_PASS_GRID_CLEAR )
         passGridClear( groupThreadID.x, groupId.x );
-    else if ( passKind == SW_VFX_PASS_GRID_LINK )
+    else if ( passType == SW_VFX_PASS_GRID_LINK )
         passGridLink( groupThreadID.x, groupId.x );
-    else if ( passKind == SW_VFX_PASS_GRID_ORDER )
+    else if ( passType == SW_VFX_PASS_GRID_ORDER )
         passGridOrder( groupThreadID.x, groupId.x );
-    else if ( passKind == SW_VFX_PASS_BOIDS )
+    else if ( passType == SW_VFX_PASS_BOIDS )
         passBoids( groupThreadID.x, groupId.x );
     else
         simulateSingleGroup( groupThreadID.x );

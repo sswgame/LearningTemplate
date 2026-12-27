@@ -14,7 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct SQLMigrationListDataKindsInternal
+        struct SQLMigrationListDataRegistrationInternal
         {
             /**
              * @brief 마이그레이션 목록(`<폴더>/migrations.xml`)을 실행기가 읽는 그대로 읽습니다. 드라이버마다 목록의 모든 `.sql` 이 있고 번호가 이어져야 합니다.
@@ -32,7 +32,7 @@ namespace sw
                 const expected<void> names = SQLMigrationRunner::collectDialectDriverNames( folder, outListDriverName );
                 if ( names.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "SQLMigrationListDataKind.SQLMigrationList", "SQL migration list '%#': %#", assetID.c_str(), names.error() );
+                    SW_LOG_ERROR_ID( "SQLMigrationListDataType.SQLMigrationList", "SQL migration list '%#': %#", assetID.c_str(), names.error() );
                     return false;
                 }
                 for ( const string& driverName : outListDriverName )
@@ -41,7 +41,7 @@ namespace sw
                     const expected<void> loaded = SQLMigrationRunner::loadMigrations( folder, driverName, listMigration );
                     if ( loaded.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "SQLMigrationListDataKind.SQLMigrationList2", "SQL migration list '%#' (%#): %#", assetID.c_str(), driverName.c_str(), loaded.error() );
+                        SW_LOG_ERROR_ID( "SQLMigrationListDataType.SQLMigrationList2", "SQL migration list '%#' (%#): %#", assetID.c_str(), driverName.c_str(), loaded.error() );
                         return false;
                     }
                 }
@@ -51,5 +51,5 @@ namespace sw
     } // namespace
 
     /** @brief SQL 마이그레이션 목록의 데이터 파일 종류입니다(스키마 테스트가 이 줄로 `common/sql/<폴더>/migrations.xml` 을 읽습니다). */
-    SW_ASSET_TYPE( SQLMigrationList, AssetTypeDesc::makeDataFile( "sqlmigrations", AssetPathRule{ "common/sql/", {}, "/migrations.xml" }, AssetTypeLoader::with<vector<string>, &SQLMigrationListDataKindsInternal::load>() ) );
+    SW_ASSET_TYPE( SQLMigrationList, AssetTypeDesc::makeDataFile( "sqlmigrations", AssetPathRule{ "common/sql/", {}, "/migrations.xml" }, AssetTypeLoader::with<vector<string>, &SQLMigrationListDataRegistrationInternal::load>() ) );
 } // namespace sw

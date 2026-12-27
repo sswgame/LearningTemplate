@@ -53,10 +53,10 @@ namespace sw
         {
             const KeyType& key = getKey( def );
             if ( key.empty() )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the entry id is empty" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "the entry id is empty" } );
             const uint32 index = static_cast<uint32>( _listDef.size() );
             if ( _mapIndex.try_emplace( key, index ).second == false )
-                return unexpected( Error{ ErrorKind::AlreadyExists, "the entry id is defined twice", key.c_str() } );
+                return unexpected( Error{ ErrorType::AlreadyExists, "the entry id is defined twice", key.c_str() } );
             _listDef.push_back( def );
             return static_cast<int32>( index );
         }
@@ -97,7 +97,7 @@ namespace sw
         {
             const TDef* pDef = key.empty() ? nullptr : find( key.key() );
             if ( pDef == nullptr )
-                return unexpected( Error{ ErrorKind::NotFound, "the catalog key names no entry in this catalog", key.c_str() } );
+                return unexpected( Error{ ErrorType::NotFound, "the catalog key names no entry in this catalog", key.c_str() } );
             return pDef;
         }
 

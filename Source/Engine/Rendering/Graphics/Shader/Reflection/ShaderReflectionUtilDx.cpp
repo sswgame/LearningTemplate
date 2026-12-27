@@ -17,68 +17,68 @@ namespace sw
     {
         struct ShaderReflectionUtilDxInternal
         {
-            static ShaderBindingKind toBindingKind( uint32 sit )
+            static ShaderBindingType toBindingType( uint32 sit )
             {
                 // RWTexture2D 등은 RwTexture 다. 계약이 버퍼 UAV 와 구분한다(RWBuffer<T> 는 쓰지 않는다).
                 switch ( sit )
                 {
                     case static_cast<uint32>( D3D_SIT_TEXTURE ):
                     {
-                        return ShaderBindingKind::Texture;
+                        return ShaderBindingType::Texture;
                     }
                     case static_cast<uint32>( D3D_SIT_SAMPLER ):
                     {
-                        return ShaderBindingKind::Sampler;
+                        return ShaderBindingType::Sampler;
                     }
                     case static_cast<uint32>( D3D_SIT_CBUFFER ):
                     {
-                        return ShaderBindingKind::ConstantBuffer;
+                        return ShaderBindingType::ConstantBuffer;
                     }
                     case static_cast<uint32>( D3D_SIT_STRUCTURED ):
                     case static_cast<uint32>( D3D_SIT_BYTEADDRESS ):
                     {
-                        return ShaderBindingKind::StructuredBuffer;
+                        return ShaderBindingType::StructuredBuffer;
                     }
                     case static_cast<uint32>( D3D_SIT_UAV_RWTYPED ):
                     {
-                        return ShaderBindingKind::RwTexture;
+                        return ShaderBindingType::RwTexture;
                     }
                     case static_cast<uint32>( D3D_SIT_UAV_RWSTRUCTURED ):
                     case static_cast<uint32>( D3D_SIT_UAV_RWBYTEADDRESS ):
                     {
-                        return ShaderBindingKind::RwStructuredBuffer;
+                        return ShaderBindingType::RwStructuredBuffer;
                     }
                     default:
                     {
-                        return ShaderBindingKind::Unknown;
+                        return ShaderBindingType::Unknown;
                     }
                 }
             }
 
             /** @brief 성분 형식 @p varType 의 수 종류입니다. 32 비트 float · int · uint · bool 밖(double · min16 · uint8)은 `Unknown` 입니다. */
-            static ShaderScalarKind toScalarKind( D3D_SHADER_VARIABLE_TYPE varType )
+            static ShaderScalarType toScalarType( D3D_SHADER_VARIABLE_TYPE varType )
             {
                 switch ( static_cast<uint32>( varType ) )
                 {
                     case static_cast<uint32>( D3D_SVT_FLOAT ):
                     {
-                        return ShaderScalarKind::Float;
+                        return ShaderScalarType::Float;
                     }
                     case static_cast<uint32>( D3D_SVT_INT ):
                     {
-                        return ShaderScalarKind::Int;
+                        return ShaderScalarType::Int;
                     }
                     case static_cast<uint32>( D3D_SVT_UINT ):
                     {
-                        return ShaderScalarKind::Uint;
+                        return ShaderScalarType::Uint;
                     }
                     case static_cast<uint32>( D3D_SVT_BOOL ):
                     {
-                        return ShaderScalarKind::Bool;
+                        return ShaderScalarType::Bool;
                     }
                     default:
                     {
-                        return ShaderScalarKind::Unknown;
+                        return ShaderScalarType::Unknown;
                     }
                 }
             }
@@ -88,7 +88,7 @@ namespace sw
             static void fillShape( const TTypeDesc& desc, ShaderVariableInfo& outVariable )
             {
                 const bool bNumeric  = desc.Class == D3D_SVC_SCALAR || desc.Class == D3D_SVC_VECTOR || desc.Class == D3D_SVC_MATRIX_ROWS || desc.Class == D3D_SVC_MATRIX_COLUMNS;
-                outVariable._scalar  = toScalarKind( desc.Type );
+                outVariable._scalar  = toScalarType( desc.Type );
                 outVariable._rows    = static_cast<uint8>( bNumeric && desc.Rows > 0 ? desc.Rows : 1 );
                 outVariable._columns = static_cast<uint8>( bNumeric && desc.Columns > 0 ? desc.Columns : 1 );
             }
@@ -334,7 +334,7 @@ namespace sw
                     resourceBinding._registerSpace = TAPI::getRegisterSpace( bindDesc );
                     resourceBinding._bindPoint     = bindDesc.BindPoint;
                     resourceBinding._bindCount     = bindDesc.BindCount; ///< 무제한 배열([])은 0
-                    resourceBinding._kind          = toBindingKind( static_cast<uint32>( bindDesc.Type ) );
+                    resourceBinding._type          = toBindingType( static_cast<uint32>( bindDesc.Type ) );
                     data._listResource.push_back( std::move( resourceBinding ) );
                 }
 
@@ -351,7 +351,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax32> detail;
                 detail.appendFormat( "hr=0x%#", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ) );
-                return Error{ ErrorKind::ExternalFailure, pMessage, detail.view() };
+                return Error{ ErrorType::ExternalFailure, pMessage, detail.view() };
             }
 
             static expected<ShaderReflectionData> reflectDxbc( const vector<uint8>& bytecode )
@@ -373,11 +373,11 @@ namespace sw
                 // 컴파일과 같은 한 입구다(한 번만 로드 - 함수 정적이라 병렬 쿠킹의 첫 리플렉션들이 동시에 불러도 안전하다).
                 DxcCreateInstanceProc createInstance = reinterpret_cast<DxcCreateInstanceProc>( ShaderCompiler::findDXCCreateInstance() );
                 if ( createInstance == nullptr )
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "DXIL reflection unavailable: dxcompiler.dll not found or DxcCreateInstance failed" } );
+                    return unexpected( Error{ ErrorType::ExternalFailure, "DXIL reflection unavailable: dxcompiler.dll not found or DxcCreateInstance failed" } );
 
                 Microsoft::WRL::ComPtr<IDxcUtils> utils;
                 if ( FAILED( createInstance( CLSID_DxcUtils, IID_PPV_ARGS( utils.GetAddressOf() ) ) ) || utils == nullptr )
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "failed to create IDxcUtils for reflection" } );
+                    return unexpected( Error{ ErrorType::ExternalFailure, "failed to create IDxcUtils for reflection" } );
 
                 DxcBuffer buffer{};
                 buffer.Ptr      = bytecode.data();
@@ -427,7 +427,7 @@ namespace sw
             return ShaderReflectionUtilDxInternal::reflectDXIL( bytecode );
     #endif
 
-        return unexpected( Error{ ErrorKind::Unsupported, "unsupported DX target format for reflection" } );
+        return unexpected( Error{ ErrorType::Unsupported, "unsupported DX target format for reflection" } );
     }
 } // namespace sw
 #endif

@@ -83,7 +83,7 @@ namespace sw
             {
                 if ( bHasAdminListener || service.getExposure() != OnlineServiceExposure::Admin )
                     return {};
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the online service range is admin-only but the host has no admin listener (set the server config _adminServicePort)",
+                return unexpected( Error{ ErrorType::InvalidArgument, "the online service range is admin-only but the host has no admin listener (set the server config _adminServicePort)",
                                           to_string( static_cast<uint32>( service.getMethodRange() ) ) } );
             }
         };
@@ -262,19 +262,19 @@ namespace sw
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
         if ( pTransport == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs a stream transport" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "online service host needs a stream transport" } );
         if ( settings._maxPendingCallsPerService < 1 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs _maxPendingCallsPerService of at least 1 (the online server config sets it)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "online service host needs _maxPendingCallsPerService of at least 1 (the online server config sets it)" } );
         if ( settings.getAccountRequestLimit().isValid() == false || settings.getRemoteRequestLimit().isValid() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs _requestBurstPerAccount and _requestBurstPerRemote of at least 2 and positive refill intervals (the online server config sets them)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "online service host needs _requestBurstPerAccount and _requestBurstPerRemote of at least 2 and positive refill intervals (the online server config sets them)" } );
         // 요청 도배 제한을 서버 전체로 센다. 서버마다 메모리에 세면 서버 수만큼 한도가 곱해진다.
         if ( settings._pCacheStore == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs a cache store to count request limits across servers (a single server uses the local memory cache)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "online service host needs a cache store to count request limits across servers (a single server uses the local memory cache)" } );
         // 열기만 하고 Hello 를 끝내지 않는 연결 · 한 주소가 슬롯을 다 잡는 연결은 전송이 끊는다(이 호스트가 Hello 뒤에 `markHandshakeComplete` 를 부른다).
         if ( settings._transportSettings._maxConnectionsPerRemote < 1 || settings._transportSettings._handshakeTimeout <= Duration::zero() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs transport _maxConnectionsPerRemote of at least 1 and a positive _handshakeTimeout (the online server config sets them)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "online service host needs transport _maxConnectionsPerRemote of at least 1 and a positive _handshakeTimeout (the online server config sets them)" } );
         if ( settings._pServerBusTransport != nullptr && settings._pServerBusReadLog == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs _pServerBusReadLog with a server bus transport (the assembly owns the bus read metric)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "online service host needs _pServerBusReadLog with a server bus transport (the assembly owns the bus read metric)" } );
         _settings          = settings;
         _listenerTransport = make_unique<ListenerTransport>( pTransport, settings._pAdminTransport );
         // 빌린 전송의 누계는 내려도 남는다. 같은 전송으로 다시 띄웠을 때 지난 몫을 한 번 더 세지 않게, 받기 시작하기 전의 누계를 이미 센 것으로 둔다.
@@ -284,13 +284,13 @@ namespace sw
         if ( _endpoint.initialize( _listenerTransport.get(), settings._endpointSettings ) == false )
         {
             releaseTransportSide();
-            return unexpected( Error{ ErrorKind::ExternalFailure, "online service host could not set up its stream endpoint" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "online service host could not set up its stream endpoint" } );
         }
         _requestServer.initialize( &_endpoint, settings._requestSettings );
         if ( _requestServer.registerMethod( OnlineHostMethod::kHello, SW_DELEGATE_METHOD( NetRequestFunction, &OnlineServiceHost::onNetRequest, this ) ) == false )
         {
             releaseTransportSide();
-            return unexpected( Error{ ErrorKind::AlreadyExists, "online service host methods are already registered" } );
+            return unexpected( Error{ ErrorType::AlreadyExists, "online service host methods are already registered" } );
         }
         for ( IOnlineServerService* pService : _listService )
         {
@@ -305,13 +305,13 @@ namespace sw
         if ( _listenerTransport->initialize( &_endpoint, settings._transportSettings ) == false || _listenerTransport->listen( settings._listenAddress ) == false )
         {
             releaseTransportSide(); // 이미 선 엔드포인트 · 요청 서버 · 전송을 해제한다 — `_bInitialized` 가 거짓이라 `shutdown` 은 아무것도 하지 않는다
-            return unexpected( Error{ ErrorKind::ExternalFailure, "online service host could not listen", settings._listenAddress.toString() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "online service host could not listen", settings._listenAddress.toString() } );
         }
         const bool bAdminListenFailed = _listenerTransport->hasAdminListener() && _listenerTransport->listenAdmin( settings._adminListenAddress ) == false;
         if ( bAdminListenFailed )
         {
             releaseTransportSide();
-            return unexpected( Error{ ErrorKind::ExternalFailure, "online service host could not listen for the admin port", settings._adminListenAddress.toString() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "online service host could not listen for the admin port", settings._adminListenAddress.toString() } );
         }
         _cacheRouter.initialize( *settings._pCacheStore );
         _requestWindow.initialize( _cacheRouter );
@@ -549,15 +549,15 @@ namespace sw
         return true;
     }
 
-    bool OnlineServiceHost::sendPush( AccountID accountID, uint16 kind, const BitWriter& body )
+    bool OnlineServiceHost::sendPush( AccountID accountID, uint16 type, const BitWriter& body )
     {
         StreamConnectionHandle connection;
         if ( tryGetConnection( accountID, connection ) == false )
             return false;
-        return sendPushToConnection( connection, kind, body );
+        return sendPushToConnection( connection, type, body );
     }
 
-    bool OnlineServiceHost::sendPushFrom( AccountID senderID, AccountID accountID, uint16 kind, const BitWriter& body )
+    bool OnlineServiceHost::sendPushFrom( AccountID senderID, AccountID accountID, uint16 type, const BitWriter& body )
     {
         StreamConnectionHandle connection;
         if ( tryGetConnection( accountID, connection ) == false )
@@ -566,15 +566,15 @@ namespace sw
         const bool bBlocked = _pBlockList != nullptr && senderID != kInvalidAccountID && _pBlockList->getBlockState( accountID, senderID ) != AccountBlockState::NotBlocked;
         if ( bBlocked )
             return true;
-        return sendPushToConnection( connection, kind, body );
+        return sendPushToConnection( connection, type, body );
     }
 
-    int32 OnlineServiceHost::sendPushToAll( uint16 kind, const BitWriter& body )
+    int32 OnlineServiceHost::sendPushToAll( uint16 type, const BitWriter& body )
     {
         int32 sentCount = 0;
         for ( const auto& [accountID, connection] : _mapAccountToConnection )
         {
-            sentCount += sendPushToConnection( connection, kind, body ) ? 1 : 0;
+            sentCount += sendPushToConnection( connection, type, body ) ? 1 : 0;
         }
         return sentCount;
     }
@@ -656,9 +656,9 @@ namespace sw
         connection._bAdminListener  = _listenerTransport->isAdminConnection( handle ) ? SW_TRUE : SW_FALSE;
     }
 
-    void OnlineServiceHost::onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize )
+    void OnlineServiceHost::onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize )
     {
-        if ( _requestServer.handleFrame( handle, kind, pBody, bodySize ) )
+        if ( _requestServer.handleFrame( handle, type, pBody, bodySize ) )
             return;
         // 클라이언트 → 서버 Message 프레임은 이 틀에 없다(요청-응답만) — 버린다.
     }
@@ -816,10 +816,10 @@ namespace sw
         return VectorUtil::findBy<&IOnlineServerService::getMethodRange>( _listService, range );
     }
 
-    bool OnlineServiceHost::sendPushToConnection( StreamConnectionHandle connection, uint16 kind, const BitWriter& body )
+    bool OnlineServiceHost::sendPushToConnection( StreamConnectionHandle connection, uint16 type, const BitWriter& body )
     {
         _responseBytes.clear();
-        ByteOrderCodec::appendUint16( _responseBytes, kind ); // 종류 u16 리틀 엔디언(오류 코드와 같은 모양)
+        ByteOrderCodec::appendUint16( _responseBytes, type ); // 종류 u16 리틀 엔디언(오류 코드와 같은 모양)
         _responseBytes.insert( _responseBytes.end(), body.getBytes().begin(), body.getBytes().begin() + body.getByteCount() );
         return isQueued( _endpoint.sendMessage( connection, _responseBytes.data(), static_cast<int32>( _responseBytes.size() ) ) );
     }

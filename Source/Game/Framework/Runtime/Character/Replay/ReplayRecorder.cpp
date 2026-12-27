@@ -53,10 +53,10 @@ namespace sw
     expected<ReplayRecorder> ReplayRecorder::start( uint64 buildID, IIntentRewindTarget& world, uint32 keyIntervalTicks )
     {
         if ( keyIntervalTicks == 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the replay key interval is 0 ticks" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the replay key interval is 0 ticks" } );
         ReplayRecorder recorder{ buildID, world, keyIntervalTicks };
         if ( recorder.captureKey() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the world could not capture the first key snapshot - a replay without it cannot start" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the world could not capture the first key snapshot - a replay without it cannot start" } );
         return recorder;
     }
 
@@ -102,12 +102,12 @@ namespace sw
                 continue;
             const ControlIntentTrack&    source    = history.getTrack( trackIndex );
             const hashed_string&         name      = source._pawnName;
-            const ControlIntentTrackKind kind      = source._kind;
-            const optional<size_t>       found     = VectorUtil::findIndexIf( inoutListTrack, [&name, kind, tick]( const NamedTrack& track )
-            { return track._kind == kind && track._name == name && ( track._bWritten == false || track._lastTick != tick ); } );
+            const ControlIntentTrackType type      = source._type;
+            const optional<size_t>       found     = VectorUtil::findIndexIf( inoutListTrack, [&name, type, tick]( const NamedTrack& track )
+            { return track._type == type && track._name == name && ( track._bWritten == false || track._lastTick != tick ); } );
             const size_t                 fileIndex = found.value_or( inoutListTrack.size() );
             if ( found.has_value() == false )
-                inoutListTrack.push_back( NamedTrack{ name, 0, kind, false } );
+                inoutListTrack.push_back( NamedTrack{ name, 0, type, false } );
             listFileTrack[static_cast<size_t>( trackIndex )] = static_cast<uint64>( fileIndex );
             if ( bHasIntent )
             {
@@ -131,7 +131,7 @@ namespace sw
                 return false;
             }
             writer.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
-            writer.writeVarUint( static_cast<uint64>( inoutListTrack[nameIndex]._kind ) );
+            writer.writeVarUint( static_cast<uint64>( inoutListTrack[nameIndex]._type ) );
         }
         writer.writeVarUint( intentCount );
         for ( int32 trackIndex = 0; trackIndex < trackCount; ++trackIndex )

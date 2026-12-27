@@ -29,7 +29,7 @@ namespace sw
 
     /** @brief 알림 종류입니다. 겉모습(스타일 클래스 `info`, `achievement`, `warning`, `hint`)과 기본 길이가 다릅니다. */
     ENUM()
-    enum class UINotificationKind : uint8
+    enum class UINotificationType : uint8
     {
         Info,        ///< 저장이나 설정 적용 같은 알림입니다.
         Achievement, ///< 성취나 퀘스트 갱신입니다.
@@ -43,7 +43,7 @@ namespace sw
         string             _text{};
         Duration           _duration{ Duration::fromSeconds( 4 ) }; ///< 보이는 시간입니다(대기열에서 기다린 시간은 세지 않습니다).
         int32              _priority{ 0 };                          ///< 클수록 대기열에서 먼저 나옵니다(같으면 먼저 온 것).
-        UINotificationKind _kind{ UINotificationKind::Info };
+        UINotificationType _type{ UINotificationType::Info };
         bool               _bMergeSameText{ true }; ///< 같은 텍스트가 보이거나 기다리는 중이면 새로 쌓지 않고 횟수를 셉니다("×2"). 시간은 다시 측정합니다.
     };
 
@@ -83,7 +83,7 @@ namespace sw
         /** @brief 알림을 올립니다(보일 자리가 있으면 다음 `update` 에 보이고, 없으면 기다립니다). */
         void post( const UINotificationDef& desc );
         /** @brief 게임 코드의 알림을 올립니다(`IPlayerNotificationSink`). 힌트는 종류 Hint · 우선순위 1 로 쌓인 알림보다 먼저 보인다. */
-        void postNotification( const string& text, Duration duration, PlayerNotificationKind kind );
+        void postNotification( const string& text, Duration duration, PlayerNotificationType type );
         /** @brief 게임 코드의 알림을 받는 자리(`IPlayerNotificationSink`)입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). */
         IPlayerNotificationSink& getPlayerNotificationSink() { return _notificationSink; }
         /** @brief 보이는 알림의 시간을 재고, 끝난 것을 내리고, 기다리는 것을 올립니다(UI 갱신의 화면 틱 뒤 칸이 부른다). */
@@ -140,7 +140,7 @@ namespace sw
             {
             }
 
-            void postNotification( const string& text, Duration duration, PlayerNotificationKind kind ) override { _owner.postNotification( text, duration, kind ); }
+            void postNotification( const string& text, Duration duration, PlayerNotificationType type ) override { _owner.postNotification( text, duration, type ); }
 
         private:
             UINotificationSubsystem& _owner;

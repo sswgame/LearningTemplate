@@ -22,7 +22,7 @@ namespace sw::editor
     enum class AssetWriteResult : uint8;
 
     /** @brief 정렬 기준입니다. */
-    enum class AlignKind : uint8
+    enum class AlignType : uint8
     {
         Min = 0,
         Center,
@@ -66,7 +66,7 @@ namespace sw::editor
         /** @brief 선택한 오브젝트들의 바닥을 월드 Y = 0 에 맞춥니다. 바닥은 오브젝트의 월드 상자(`GameObject::getWorldBox`) 아랫면이고, 상자가 없으면 원점을 바닥으로 봅니다. */
         static void snapSelectedToGround();
         /** @brief 선택한 오브젝트들의 월드 위치를 축 하나에서 맞춥니다. 기준은 최솟값, 최댓값, 가운데 중 하나입니다. 둘보다 적으면 아무것도 하지 않습니다. */
-        static void alignSelectedObjects( CoordinateAxis axis, AlignKind type );
+        static void alignSelectedObjects( CoordinateAxis axis, AlignType type );
         /** @brief 선택한 오브젝트들을 월드 축 하나를 따라 양 끝 사이에 같은 간격으로 배치합니다. 셋보다 적으면 아무것도 하지 않습니다. */
         static void distributeSelectedObjects( CoordinateAxis axis );
     };

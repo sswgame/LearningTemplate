@@ -183,9 +183,9 @@ namespace
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( R"({"providers":[
-                {"kind":"steam","appId":"480","keySecretEnvironment":"%#","baseUrl":"%#","buyerBinding":"linkedLogin","buyerLoginProvider":"steam"},
-                {"kind":"google","packageName":"%#","serviceAccountEnvironment":"%#","baseUrl":"%#","tokenUrl":"%#/token","buyerBinding":"accountToken"},
-                {"kind":"apple","issuerId":"issuer","keyId":"key","bundleId":"%#","signingKeySecretEnvironment":"%#","rootCertificateFile":"%#","baseUrl":"%#","buyerBinding":"accountToken"}
+                {"type":"steam","appId":"480","keySecretEnvironment":"%#","baseUrl":"%#","buyerBinding":"linkedLogin","buyerLoginProvider":"steam"},
+                {"type":"google","packageName":"%#","serviceAccountEnvironment":"%#","baseUrl":"%#","tokenUrl":"%#/token","buyerBinding":"accountToken"},
+                {"type":"apple","issuerId":"issuer","keyId":"key","bundleId":"%#","signingKeySecretEnvironment":"%#","rootCertificateFile":"%#","baseUrl":"%#","buyerBinding":"accountToken"}
             ]})",
                                       kSteamEnv, baseURL, kAppID, kGoogleEnv, baseURL, baseURL, kAppID, kAppleEnv, _appleRootFile, baseURL );
             const string text{ textBuilder.view() };
@@ -350,7 +350,7 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
     const test::ScopedEnvironmentVariable    googleEnv{ kGoogleEnv, googleAccountJSON.view() };
     const string                             baseURL = endpoint.makeBaseURL();
     StringBuilder<constant::buffer::kMax256> textBuilder;
-    textBuilder.appendFormat( R"({"providers":[{"kind":"google","packageName":"%#","serviceAccountEnvironment":"%#","baseUrl":"%#","tokenUrl":"%#/token","buyerBinding":"accountToken"}]})", kAppID, kGoogleEnv, baseURL, baseURL );
+    textBuilder.appendFormat( R"({"providers":[{"type":"google","packageName":"%#","serviceAccountEnvironment":"%#","baseUrl":"%#","tokenUrl":"%#/token","buyerBinding":"accountToken"}]})", kAppID, kGoogleEnv, baseURL, baseURL );
     const string providersFile =
         test::ProviderEndpointTestUtil::writeScratchText( "kit-receipts.json", string( textBuilder.view() ) );
 

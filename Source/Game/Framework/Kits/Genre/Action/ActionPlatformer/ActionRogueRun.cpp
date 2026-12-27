@@ -191,7 +191,7 @@ namespace sw
         _listChoice.push_back( hashed_string( ActionRogueRunInternal::kStartChoiceID ) );
         for ( const RunUpgradeDef& upgrade : upgrades.getAll() )
         {
-            if ( upgrade._kind == RunUpgradeKind::Permanent && VectorUtil::contains( listLocked, CatalogKey<RunUpgradeDef>{ upgrade._id } ) == false )
+            if ( upgrade._type == RunUpgradeType::Permanent && VectorUtil::contains( listLocked, CatalogKey<RunUpgradeDef>{ upgrade._id } ) == false )
                 _listChoice.push_back( upgrade._id );
         }
     }
@@ -220,7 +220,7 @@ namespace sw
         for ( const int32 nodeIndex : listNode )
         {
             const RunNode* pNode = _map.findNode( nodeIndex );
-            _listChoice.push_back( pNode != nullptr ? pNode->_kind : hashed_string{} );
+            _listChoice.push_back( pNode != nullptr ? pNode->_type : hashed_string{} );
         }
     }
 
@@ -232,10 +232,10 @@ namespace sw
         _build.clearRoom();
         _satiety = MathUtil::max( 0, _satiety - def._satietyPerRoom );
         // 방 하나에서 한 명만 구한다 — 같은 종류의 방에 적은 시설은 문서 순서로 하나씩 열린다.
-        const hashed_string roomKind = getRoomKind();
+        const hashed_string roomType = getRoomType();
         for ( const ActionRogueFacilityDef& facility : def._listFacility )
         {
-            if ( facility._roomKind != roomKind || VectorUtil::contains( _listRescued, facility._npcID ) )
+            if ( facility._roomType != roomType || VectorUtil::contains( _listRescued, facility._npcID ) )
                 continue;
             _listRescued.push_back( facility._npcID );
             break;
@@ -248,14 +248,14 @@ namespace sw
             _phase = ActionRoguePhase::Won;
             return;
         }
-        const bool bMaskOffered = VectorUtil::contains( def._listMaskRoom, roomKind ) && openMaskPhase( def );
+        const bool bMaskOffered = VectorUtil::contains( def._listMaskRoom, roomType ) && openMaskPhase( def );
         if ( bMaskOffered == false )
             openBoonPhase( def, upgrades );
     }
 
     void ActionRogueRun::openBoonPhase( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
-        _build.roll( upgrades, RunBuild::makeMask( RunUpgradeKind::Boon ), ActionRogueRunInternal::kRewardChoiceCount, _random, _listChoice, &_permanent );
+        _build.roll( upgrades, RunBuild::makeMask( RunUpgradeType::Boon ), ActionRogueRunInternal::kRewardChoiceCount, _random, _listChoice, &_permanent );
         if ( _listChoice.empty() )
             openPath( def, upgrades );
         else
@@ -418,7 +418,7 @@ namespace sw
                 outListText.push_back( string( choice.c_str() ) );
                 continue;
             }
-            if ( pDef->_kind == RunUpgradeKind::Permanent )
+            if ( pDef->_type == RunUpgradeType::Permanent )
                 outListText.push_back( SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoicePrice" ).addKey( "name", pDef->_name ).addInteger( "price", pDef->_price ).str() );
             else if ( pDef->_curseRooms > 0 )
                 outListText.push_back( SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceCursed" ).addKey( "name", pDef->_name ).addInteger( "rooms", pDef->_curseRooms ).str() );
@@ -427,10 +427,10 @@ namespace sw
         }
     }
 
-    hashed_string ActionRogueRun::getRoomKind() const
+    hashed_string ActionRogueRun::getRoomType() const
     {
         const RunNode* pNode = _map.findNode( _map.getCurrent() );
-        return pNode != nullptr ? pNode->_kind : hashed_string{};
+        return pNode != nullptr ? pNode->_type : hashed_string{};
     }
 
     int32 ActionRogueRun::getRoomVariant() const
@@ -442,7 +442,7 @@ namespace sw
     void ActionRogueRun::findSpellTargets( const ActionSpellDef& spell, const float2& origin, const float2& aim, float32 width, const vector<float2>& listPosition, vector<int32>& outListIndex )
     {
         outListIndex.clear();
-        if ( spell._kind == ActionSpellKind::Nova )
+        if ( spell._type == ActionSpellType::Nova )
         {
             for ( size_t index = 0; index < listPosition.size(); ++index )
             {

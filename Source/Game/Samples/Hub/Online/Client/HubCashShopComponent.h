@@ -33,7 +33,7 @@ namespace sw
 
     /**
      * @class HubCashShopComponent
-     * @brief `_kind` 가 `Shop` 이면 캐시 상점, `Market` 이면 거래소 화면을 엽니다.
+     * @brief `_type` 가 `Shop` 이면 캐시 상점, `Market` 이면 거래소 화면을 엽니다.
      */
     REFLECT( Category = "FeatureDemo", DisplayName = "Hub Cash Shop", Tooltip = "Cash shop or player market counter", TickMode = Main )
     class HubCashShopComponent : public Component
@@ -110,7 +110,7 @@ namespace sw
         PROPERTY( Category = "UI", DisplayName = "Panel Document", Tooltip = "RowPanelScreen document of the counter screen (needs the Input text field)" )
         AssetRef<UIDocumentAsset> _panelDocument{};
         PROPERTY( Category = "Counter", DisplayName = "Kind", Tooltip = "Shop or Market" )
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY( Category = "Counter", DisplayName = "Preview Object", Tooltip = "Object whose Character Appearance shows the tried-on item" )
         string _previewObject{};
         PROPERTY( Transient )

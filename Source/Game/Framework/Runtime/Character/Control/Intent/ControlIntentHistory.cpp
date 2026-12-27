@@ -22,12 +22,12 @@ namespace sw
                 vector<ControlIntent>  _listIntent{};
                 hashed_string          _pawnName{};
                 uint32                 _firstTick{ 0 };
-                ControlIntentTrackKind _kind{ ControlIntentTrackKind::Pawn };
+                ControlIntentTrackType _type{ ControlIntentTrackType::Pawn };
             };
 
             static unexpected<Error> reject( string_view label, const utf8* pReason, uint32 tick )
             {
-                Error                                   error{ ErrorKind::InvalidArgument, pReason, label };
+                Error                                   error{ ErrorType::InvalidArgument, pReason, label };
                 StringBuilder<constant::buffer::kMax64> tickBuilder;
                 tickBuilder.appendFormat( " (tick %#)", tick );
                 error.appendDetail( tickBuilder.view() );
@@ -71,17 +71,17 @@ namespace sw
         appendTick( trackIndex, tick, intent );
     }
 
-    void ControlIntentHistory::record( uint32 tick, ControlIntentTrackKind kind, const hashed_string& trackName, const ControlIntent& intent )
+    void ControlIntentHistory::record( uint32 tick, ControlIntentTrackType type, const hashed_string& trackName, const ControlIntent& intent )
     {
-        SW_ASSERT( kind != ControlIntentTrackKind::Pawn && kind != ControlIntentTrackKind::Count ); // 폰 트랙은 폰 판이 컴포넌트 id 로 잇는다
-        const optional<int32> found      = findTrack( kind, trackName );
+        SW_ASSERT( type != ControlIntentTrackType::Pawn && type != ControlIntentTrackType::Count ); // 폰 트랙은 폰 판이 컴포넌트 id 로 잇는다
+        const optional<int32> found      = findTrack( type, trackName );
         const int32           trackIndex = found.has_value() ? *found : static_cast<int32>( _listTrack.size() );
         if ( found.has_value() == false )
         {
             ControlIntentTrack& created = _listTrack.emplace_back();
             created._ring.initialize( _capacityTicks );
             created._pawnName = trackName;
-            created._kind     = kind;
+            created._type     = type;
         }
         appendTick( trackIndex, tick, intent );
     }
@@ -121,12 +121,12 @@ namespace sw
             {
                 if ( reader.readBlob( nameBytes, kMaxNameBytes ) == false )
                     return Internal::reject( label, "intent chunk has a broken pawn name", chunk._tick );
-                const uint64 kind = reader.readVarUint();
-                if ( reader.hasFailed() || kind >= static_cast<uint64>( ControlIntentTrackKind::Count ) )
+                const uint64 type = reader.readVarUint();
+                if ( reader.hasFailed() || type >= static_cast<uint64>( ControlIntentTrackType::Count ) )
                     return Internal::reject( label, "intent chunk has an unknown track kind", chunk._tick );
                 Internal::LoadingTrack& loading = listLoading.emplace_back();
                 loading._pawnName               = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
-                loading._kind                   = static_cast<ControlIntentTrackKind>( kind );
+                loading._type                   = static_cast<ControlIntentTrackType>( type );
             }
             // 의도 하나는 적어도 한 비트다. 남은 비트보다 많은 수는 깨진 덩이다(돌기 전에 거른다).
             const uint64 intentCount = reader.readVarUint();
@@ -157,7 +157,7 @@ namespace sw
             ControlIntentTrack& track = listTrack.emplace_back();
             const uint32        count = static_cast<uint32>( loading._listIntent.size() );
             track._pawnName           = loading._pawnName;
-            track._kind               = loading._kind;
+            track._type               = loading._type;
             track._firstTick          = loading._firstTick;
             track._lastTick           = count > 0 ? loading._firstTick + count - 1 : loading._firstTick;
             track._ring.initialize( static_cast<int32>( count > 0 ? count : 1 ) );
@@ -175,7 +175,7 @@ namespace sw
     {
         vector<uint8> bytes;
         if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the intent recording could not be read", assetID.view() } );
+            return unexpected( Error{ ErrorType::NotFound, "the intent recording could not be read", assetID.view() } );
         return loadFromBytes( bytes, assetID.view() );
     }
 
@@ -183,16 +183,16 @@ namespace sw
     {
         ReplayFile file;
         if ( file.read( bytes.data(), bytes.size(), nullopt, label ) == false ) // 빌드 id 를 대조하지 않는다
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the intent recording is not a readable replay file", label } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the intent recording is not a readable replay file", label } );
         return readChunks( file, label );
     }
 
-    optional<int32> ControlIntentHistory::findTrack( ControlIntentTrackKind kind, const hashed_string& name ) const
+    optional<int32> ControlIntentHistory::findTrack( ControlIntentTrackType type, const hashed_string& name ) const
     {
         for ( size_t trackIndex = 0; trackIndex < _listTrack.size(); ++trackIndex )
         {
             const ControlIntentTrack& track = _listTrack[trackIndex];
-            if ( track._kind == kind && track._pawnName == name )
+            if ( track._type == type && track._pawnName == name )
                 return static_cast<int32>( trackIndex );
         }
         return nullopt;

@@ -76,7 +76,7 @@ namespace sw
                 for ( uint32 index = 0; index + 1 < count; ++index )
                 {
                     pose.aimBoneAt( listChainBone[index], listChainBone[index + 1], pPosition[index + 1] );
-                    if ( index < listLimit.size() && listLimit[index]._type != RigJointLimitKind::None )
+                    if ( index < listLimit.size() && listLimit[index]._type != RigJointLimitType::None )
                         RigIKSolver::applyJointLimit( pose, listChainBone[index], listLimit[index] );
                 }
             }
@@ -84,7 +84,7 @@ namespace sw
             static bool hasAnyLimit( span<const RigJointLimit> listLimit )
             {
                 return ContainerUtil::containsIf( listLimit, []( const RigJointLimit& limit )
-                { return limit._type != RigJointLimitKind::None; } );
+                { return limit._type != RigJointLimitType::None; } );
             }
         };
     } // namespace
@@ -241,7 +241,7 @@ namespace sw
                 if ( toEnd.getLengthSquared() < 1e-10f || toGoal.getLengthSquared() < 1e-10f )
                     continue;
                 pose.rotateModel( joint, quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( toEnd, toGoal ), settings._maxStepAngle ) );
-                if ( index - 1 < listLimit.size() && listLimit[index - 1]._type != RigJointLimitKind::None )
+                if ( index - 1 < listLimit.size() && listLimit[index - 1]._type != RigJointLimitType::None )
                     applyJointLimit( pose, joint, listLimit[index - 1] );
             }
             if ( ( pose.getModelPosition( endBone ) - goal ).getLength() <= settings._tolerance )
@@ -299,13 +299,13 @@ namespace sw
 
     void RigIKSolver::applyJointLimit( RigPoseBuffer& pose, uint32 bone, const RigJointLimit& limit )
     {
-        if ( limit._type == RigJointLimitKind::None )
+        if ( limit._type == RigJointLimitType::None )
             return;
         const quaternion delta = ( limit._referenceRotation.inverse() * pose.getLocalRotation( bone ) ).normalized();
         quaternion       swing{};
         quaternion       twist{};
         quaternion       limited{};
-        if ( limit._type == RigJointLimitKind::Cone )
+        if ( limit._type == RigJointLimitType::Cone )
         {
             delta.toSwingTwist( limit._boneAxis, swing, twist );
             if ( swing._w < 0.0f )

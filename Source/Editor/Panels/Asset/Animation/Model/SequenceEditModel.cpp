@@ -51,9 +51,9 @@ namespace sw::editor
             }
 
             /** @brief 트랙 종류의 새 이름 머리입니다(종류 표의 줄). */
-            [[nodiscard]] static const utf8* getTrackNamePrefix( SequenceTrackKind kind )
+            [[nodiscard]] static const utf8* getTrackNamePrefix( SequenceTrackType type )
             {
-                const SequenceTrackKindInfo* pInfo = SequenceAsset::findTrackKindInfo( kind );
+                const SequenceTrackTypeInfo* pInfo = SequenceAsset::findTrackTypeInfo( type );
                 return pInfo != nullptr ? pInfo->_pNamePrefix : "Track";
             }
 
@@ -203,18 +203,18 @@ namespace sw::editor
         return item._binding == kSequenceNoBinding || _asset.findBinding( item._binding ) != nullptr;
     }
 
-    optional<int32> SequenceEditModel::addItem( SequenceItemKind kind, string_view kindName )
+    optional<int32> SequenceEditModel::addItem( SequenceItemType type, string_view typeName )
     {
         _bItemDraft                       = SW_FALSE;
-        const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( kind );
+        const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( type );
         if ( pInfo == nullptr )
             return nullopt;
         SequenceTrackItem item{};
-        item._kind    = kind;
+        item._type    = type;
         item._start   = _asset._frameMin;
         item._end     = MathUtil::min( _asset._frameMin + SequenceEditModelInternal::kNewItemFrameLength, _asset._frameMax );
         item._color   = pInfo->_defaultColor;
-        item._name    = SequenceEditModelInternal::makeNumberedName( _asset._listItem, kindName );
+        item._name    = SequenceEditModelInternal::makeNumberedName( _asset._listItem, typeName );
         item._binding = pInfo->allowsField( SequenceItemField::Binding ) ? _selectedBinding : kSequenceNoBinding;
         // 스폰은 바인딩 하나를 혼자 채운다 — 이미 스폰하는 바인딩이면 초안에서 다른 바인딩을 고른다.
         if ( pInfo->_bSpawns && _asset.findSpawnItem( item._binding ) != nullptr )
@@ -297,7 +297,7 @@ namespace sw::editor
                 (void)candidate.setFieldText( field, _itemEdit.getFieldText( field ) ); // 사본의 값은 이미 받아들인 값이다. 바인딩은 위에서 옮겼다
             }
             const SequenceTrackItem* pSpawnOwner = _asset.findSpawnItem( candidate._binding );
-            const bool               bSpawnClash = pSpawnOwner != nullptr && pSpawnOwner != &item && SequenceAsset::findItemKindInfo( candidate._kind )->_bSpawns;
+            const bool               bSpawnClash = pSpawnOwner != nullptr && pSpawnOwner != &item && SequenceAsset::findItemTypeInfo( candidate._type )->_bSpawns;
             if ( isItemAcceptable( candidate ) == false || bSpawnClash )
             {
                 _itemEdit = item;
@@ -320,11 +320,11 @@ namespace sw::editor
     expected<int32> SequenceEditModel::duplicateItem( int32 itemIndex )
     {
         if ( VectorUtil::isValidIndex( _asset._listItem, itemIndex ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the item index is out of range" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the item index is out of range" } );
         SequenceTrackItem           copy  = _asset._listItem[static_cast<size_t>( itemIndex )];
-        const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( copy._kind );
+        const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( copy._type );
         if ( pInfo != nullptr && pInfo->_bSpawns )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a spawn item cannot be duplicated" } ); // 두 스폰이 한 바인딩을 채우면 파일이 읽히지 않는다
+            return unexpected( Error{ ErrorType::InvalidArgument, "a spawn item cannot be duplicated" } ); // 두 스폰이 한 바인딩을 채우면 파일이 읽히지 않는다
         copy._name += " Copy";
         copy._name = SequenceEditModelInternal::makeCopyName( _asset._listItem, copy._name );
         _asset._listItem.push_back( std::move( copy ) );
@@ -336,7 +336,7 @@ namespace sw::editor
         outListItemIndex.clear();
         for ( int32 itemIndex = 0; itemIndex < static_cast<int32>( _asset._listItem.size() ); ++itemIndex )
         {
-            const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( _asset._listItem[static_cast<size_t>( itemIndex )]._kind );
+            const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( _asset._listItem[static_cast<size_t>( itemIndex )]._type );
             if ( pInfo != nullptr && pInfo->_bCutsCamera )
                 outListItemIndex.push_back( itemIndex );
         }
@@ -350,14 +350,14 @@ namespace sw::editor
         {
             const bool bInvalid = _asset.findBinding( _selectedBinding ) == nullptr || frame < _asset._frameMin || frame > _asset._frameMax;
             if ( bInvalid )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "no binding is selected or the frame is outside the timeline" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "no binding is selected or the frame is outside the timeline" } );
             vector<int32> listCut;
             collectCameraCutTrack( listCut );
             // 거절은 문서를 고치기 전에 한다 — 겹친 컷(파일에서 온 항목)이 있으면 앞 컷을 줄인 뒤에 거절해 되돌리기 없는 편집이 남았다.
             for ( const int32 cutIndex : listCut )
             {
                 if ( _asset._listItem[static_cast<size_t>( cutIndex )]._start == frame )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "a cut already starts at this frame" } ); // 둘이 같은 프레임에서 시작할 수 없다
+                    return unexpected( Error{ ErrorType::InvalidArgument, "a cut already starts at this frame" } ); // 둘이 같은 프레임에서 시작할 수 없다
             }
             int32 end = _asset._frameMax;
             for ( const int32 cutIndex : listCut )
@@ -373,11 +373,11 @@ namespace sw::editor
                     cut.setSpan( cut._start, frame - 1 );
             }
             SequenceTrackItem item{};
-            item._kind    = SequenceItemKind::CameraCut;
+            item._type    = SequenceItemType::CameraCut;
             item._binding = _selectedBinding;
             item._start   = frame;
             item._end     = MathUtil::max( end, frame );
-            item._color   = SequenceAsset::findItemKindInfo( SequenceItemKind::CameraCut )->_defaultColor;
+            item._color   = SequenceAsset::findItemTypeInfo( SequenceItemType::CameraCut )->_defaultColor;
             item._name    = SequenceEditModelInternal::makeNumberedName( _asset._listItem, "Cut" );
             _asset._listItem.push_back( std::move( item ) );
             _itemSelection.select( static_cast<int32>( _asset._listItem.size() ) - 1 );
@@ -385,17 +385,17 @@ namespace sw::editor
         } );
     }
 
-    bool SequenceEditModel::addTrack( SequenceTrackKind kind )
+    bool SequenceEditModel::addTrack( SequenceTrackType type )
     {
         return getEditRecorder().edit( "Add Sequence Track", [&]
         {
-            if ( _asset.findBinding( _selectedBinding ) == nullptr || SequenceKeyTrack::getChannelCount( kind ) == 0 )
+            if ( _asset.findBinding( _selectedBinding ) == nullptr || SequenceKeyTrack::getChannelCount( type ) == 0 )
                 return false;
             SequenceKeyTrack track{};
-            track._kind    = kind;
+            track._type    = type;
             track._binding = _selectedBinding;
-            track._name    = SequenceEditModelInternal::makeNumberedName( _asset._listTrack, SequenceEditModelInternal::getTrackNamePrefix( kind ) );
-            track.fitChannelsToKind();
+            track._name    = SequenceEditModelInternal::makeNumberedName( _asset._listTrack, SequenceEditModelInternal::getTrackNamePrefix( type ) );
+            track.fitChannelsToType();
             _asset._listTrack.push_back( std::move( track ) );
             _trackSelection.select( static_cast<int32>( _asset._listTrack.size() ) - 1 );
             return true;
@@ -640,7 +640,7 @@ namespace sw::editor
             for ( int32 itemIndex = 0; itemIndex < static_cast<int32>( _asset._listItem.size() ); ++itemIndex )
             {
                 SequenceTrackItem&          cut   = _asset._listItem[static_cast<size_t>( itemIndex )];
-                const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( cut._kind );
+                const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( cut._type );
                 const bool                  bHit  = pInfo != nullptr && pInfo->_bCutsCamera && cut._start < frame && frame <= cut._end;
                 if ( bHit == false )
                     continue;
@@ -652,7 +652,7 @@ namespace sw::editor
                 _itemSelection.select( static_cast<int32>( _asset._listItem.size() ) - 1 );
                 return _itemSelection.get();
             }
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no cut covers the frame past its first frame" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "no cut covers the frame past its first frame" } );
         } );
     }
 
@@ -664,7 +664,7 @@ namespace sw::editor
             if ( bInRange == false )
                 return false;
             const SequenceTrackItem     removed = _asset._listItem[static_cast<size_t>( itemIndex )];
-            const SequenceItemKindInfo* pInfo   = SequenceAsset::findItemKindInfo( removed._kind );
+            const SequenceItemTypeInfo* pInfo   = SequenceAsset::findItemTypeInfo( removed._type );
             if ( pInfo == nullptr || pInfo->_bCutsCamera == false )
                 return false;
             // 바로 앞에 붙어 있던 컷이 빈 자리를 덮는다 — 앞 컷이 없으면(첫 컷) 다음 컷이 앞으로 늘지 않는다(그 구간은 게임 카메라다).
@@ -688,7 +688,7 @@ namespace sw::editor
             if ( bInRange == false || _asset.findBinding( bindingID ) == nullptr )
                 return false;
             SequenceTrackItem&          cut   = _asset._listItem[static_cast<size_t>( itemIndex )];
-            const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( cut._kind );
+            const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( cut._type );
             if ( pInfo == nullptr || pInfo->_bCutsCamera == false )
                 return false;
             cut._binding = bindingID;
@@ -723,11 +723,11 @@ namespace sw::editor
         if ( bInRange == false )
             return SequenceTrackIssue::None;
         const SequenceKeyTrack&      track = _asset._listTrack[static_cast<size_t>( trackIndex )];
-        const SequenceTrackKindInfo* pInfo = SequenceAsset::findTrackKindInfo( track._kind );
+        const SequenceTrackTypeInfo* pInfo = SequenceAsset::findTrackTypeInfo( track._type );
         // 파일 읽기(`SequenceAsset::validateFile`)가 거절하는 것부터 — 저장하면 다시 열리지 않는다.
         if ( pInfo == nullptr )
-            return SequenceTrackIssue::UnknownKind;
-        if ( SequenceKeyTrack::supportsChannelCount( track._kind, track._listChannel.size() ) == false )
+            return SequenceTrackIssue::UnknownType;
+        if ( SequenceKeyTrack::supportsChannelCount( track._type, track._listChannel.size() ) == false )
             return SequenceTrackIssue::ChannelCount;
         if ( _asset.findBinding( track._binding ) == nullptr )
             return SequenceTrackIssue::MissingBinding;
@@ -836,16 +836,16 @@ namespace sw::editor
         {
             const bool bOutside = frame < _asset._frameMin || frame > _asset._frameMax;
             if ( hasCopiedItem() == false || bOutside )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "nothing is copied or the frame is outside the timeline" } );
-            const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( _copiedItem._kind );
+                return unexpected( Error{ ErrorType::InvalidArgument, "nothing is copied or the frame is outside the timeline" } );
+            const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( _copiedItem._type );
             if ( pInfo == nullptr || pInfo->_bSpawns )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a spawn item cannot be pasted" } ); // 두 스폰이 한 바인딩을 채우면 파일이 읽히지 않는다(`duplicateItem` 과 같다)
+                return unexpected( Error{ ErrorType::InvalidArgument, "a spawn item cannot be pasted" } ); // 두 스폰이 한 바인딩을 채우면 파일이 읽히지 않는다(`duplicateItem` 과 같다)
             SequenceTrackItem pasted = _copiedItem;
             const int32       length = pasted._end - pasted._start;
             pasted.setSpan( frame, MathUtil::min( frame + length, _asset._frameMax ) );
             pasted._name = SequenceEditModelInternal::makeCopyName( _asset._listItem, pasted._name );
             if ( isItemAcceptable( pasted ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the copied item no longer fits the sequence" } ); // 복사한 뒤 바인딩을 지웠으면 대상이 없다
+                return unexpected( Error{ ErrorType::InvalidArgument, "the copied item no longer fits the sequence" } ); // 복사한 뒤 바인딩을 지웠으면 대상이 없다
             _asset._listItem.push_back( std::move( pasted ) );
             _itemSelection.select( static_cast<int32>( _asset._listItem.size() ) - 1 );
             return _itemSelection.get();
@@ -854,8 +854,8 @@ namespace sw::editor
 
     bool SequenceEditModel::isRotationChannel( const SequenceKeyTrack& track, uint32 channelIndex )
     {
-        const bool bTransformRotation = track._kind == SequenceTrackKind::Transform && 3 <= channelIndex && channelIndex < 6;
-        const bool bLensFieldOfView   = track._kind == SequenceTrackKind::CameraLens && channelIndex == kSequenceLensFieldOfView;
+        const bool bTransformRotation = track._type == SequenceTrackType::Transform && 3 <= channelIndex && channelIndex < 6;
+        const bool bLensFieldOfView   = track._type == SequenceTrackType::CameraLens && channelIndex == kSequenceLensFieldOfView;
         return bTransformRotation || bLensFieldOfView;
     }
 
@@ -934,7 +934,7 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Edit Sequence Track", [&]
         {
-            if ( SequenceKeyTrack::supportsChannelCount( track._kind, channelCount ) == false || track._listChannel.size() == channelCount )
+            if ( SequenceKeyTrack::supportsChannelCount( track._type, channelCount ) == false || track._listChannel.size() == channelCount )
                 return false;
             track._listChannel.resize( channelCount );
             clearKeySelection(); // 없어진 채널의 키를 고른 채 두지 않는다

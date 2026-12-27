@@ -44,10 +44,10 @@ namespace sw::editor
                 if ( isAttachedToSession( session ) )
                     return {};
                 if ( session.isRunning() == false || session.getDebugChannelPort() == 0 )
-                    return unexpected( Error{ ErrorKind::NotFound, "no dedicated server session with a debug channel is running" } );
+                    return unexpected( Error{ ErrorType::NotFound, "no dedicated server session with a debug channel is running" } );
                 EditorRemoteInspector& inspector = session.getRemoteInspector();
                 if ( inspector.connect( NetAddress::makeLoopback( session.getDebugChannelPort() ), session.getDebugChannelToken() ) == false )
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "the inspector could not attach to the session server", inspector.getLastError() } );
+                    return unexpected( Error{ ErrorType::ExternalFailure, "the inspector could not attach to the session server", inspector.getLastError() } );
                 return {};
             }
 

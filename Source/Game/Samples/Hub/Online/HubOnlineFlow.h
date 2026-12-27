@@ -120,7 +120,7 @@ namespace sw
 
         // 제재 — 조회 · 이의 신청(계정 키트). 정지로 로그인을 거절당한 연결에서도 보낸다. 개발 명령은 `Dev/HubOnlineDevCommands.cpp` 다.
         void requestSanctions( OnlineSessionSubsystem& session );
-        void requestSubmitAppeal( OnlineSessionSubsystem& session, ServiceSanctionKind kind, string_view text );
+        void requestSubmitAppeal( OnlineSessionSubsystem& session, ServiceSanctionType type, string_view text );
         /** @brief 마지막 계정 요청(로그인 · 재접속 · 이의 신청 …)의 결과입니다. */
         const LoginServiceResult& getLastAccountResult() const { return _lastAccountResult; }
         /** @brief 마지막으로 답을 받은 계정 요청의 종류입니다. */
@@ -145,9 +145,9 @@ namespace sw
         /** @brief 첫 우편 목록의 첫 소포를 보낸 계정에 돌려보냅니다. 소포가 없으면 거절로 센다. */
         void requestReturnParcel( OnlineSessionSubsystem& session );
         /** @brief 우편 @p mailKey 의 소포를 받습니다(화면은 보이는 줄의 키를 넘깁니다). 소유 · 요금 · 도착은 서버가 판정합니다. */
-        void requestClaimParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailKind kind );
+        void requestClaimParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailType type );
         /** @brief 우편 @p mailKey 의 소포를 보낸 계정에 돌려보냅니다. */
-        void requestReturnParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailKind kind );
+        void requestReturnParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailType type );
         /** @brief 우편 · 소포 · 창고 요청의 답을 받을 때마다 커지는 수입니다. 화면이 다시 그릴지 판단합니다. */
         uint64 computeReplyRevision() const;
         int32  getParcelSentCount() const { return _parcelSentCount; }

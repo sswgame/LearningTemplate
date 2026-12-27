@@ -387,7 +387,7 @@ SW_TEST_CASE( CombatAttributeSetTest, HitEventDamagesThroughTheDamageEffect )
     GameObject*   pAttacker = rig._manager.createGameObject( hashed_string( "Attacker" ) );
     HitInfo       hit;
     hit._pInstigator      = pAttacker;
-    hit._kind             = hashed_string( "Hazard" );
+    hit._type             = hashed_string( "Hazard" );
     hit._damage           = 10.0f;
     hit._damageMultiplier = 2.0f;
     CharacterHitResult::deliverHit( rig._pAbilities->getOwner(), hit );

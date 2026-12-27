@@ -123,7 +123,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleCacheSharesAndReloadReachesHolders )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "table.txt" ), "first" ).has_value() );
     {
         const Util::ScopedModuleCache scope;
-        AssetCacheBase* const         pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetKindName );
+        AssetCacheBase* const         pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
         SW_REQUIRE_TRUE( pCache != nullptr );
 
         const shared_ptr<const SharedAssetCacheTestAsset> held  = Util::Cache::acquire( id ).snapshot();
@@ -150,7 +150,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleCacheSharesAndReloadReachesHolders )
         SW_EXPECT_TRUE( fresh.get() != held.get() );
         SW_EXPECT_EQUAL( string( "second" ), fresh->_text );
     }
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetManager>().findAssetCache( SharedAssetCacheTestUtil::Cache::kAssetKindName ) == nullptr );
+    SW_EXPECT_TRUE( engine::getSubsystem<AssetManager>().findAssetCache( SharedAssetCacheTestUtil::Cache::kAssetTypeName ) == nullptr );
 }
 
 /**
@@ -172,19 +172,19 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadDropsEntriesAndReloadStartsFresh
         held = Util::Cache::acquire( id ).snapshot();
         ref  = Util::Cache::acquire( id );
         SW_REQUIRE_TRUE( held != nullptr );
-        AssetCacheBase* const pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetKindName );
+        AssetCacheBase* const pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
         SW_REQUIRE_TRUE( pCache != nullptr );
         SW_EXPECT_TRUE( pCache->isCached( id ) );
     }
     // 내렸다 — 레지스트리에 없고, 쥔 쪽은 표보다 오래 살아 옛 값을 읽는다.
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetKindName ) == nullptr );
+    SW_EXPECT_TRUE( engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName ) == nullptr );
     SW_EXPECT_EQUAL( string( "first" ), held->_text );
     SW_EXPECT_EQUAL( string( "first" ), ref->_text );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "module.txt" ), "second" ).has_value() );
     {
         const Util::ScopedModuleCache reloaded;
-        AssetCacheBase* const         pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetKindName );
+        AssetCacheBase* const         pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
         SW_REQUIRE_TRUE( pCache != nullptr );
         SW_EXPECT_FALSE( pCache->isCached( id ) ); // 앞 이미지의 항목을 이어 받지 않는다
         SW_EXPECT_EQUAL( size_t( 0 ), pCache->getCachedCount() );
@@ -214,7 +214,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadLeavesOtherModuleCacheIntact )
     const Util::ScopedOtherModuleCache                     otherModule;
     const shared_ptr<const SharedAssetCacheOtherTestAsset> otherHeld = Util::OtherCache::acquire( otherID ).snapshot();
     SW_REQUIRE_TRUE( otherHeld != nullptr );
-    AssetCacheBase* const pOtherCache = assetManager.findAssetCache( Util::OtherCache::kAssetKindName );
+    AssetCacheBase* const pOtherCache = assetManager.findAssetCache( Util::OtherCache::kAssetTypeName );
     SW_REQUIRE_TRUE( pOtherCache != nullptr );
 
     shared_ptr<const SharedAssetCacheTestAsset> held;
@@ -224,8 +224,8 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadLeavesOtherModuleCacheIntact )
         SW_REQUIRE_TRUE( held != nullptr );
     }
     // 내린 모듈만 빠지고 다른 모듈의 캐시는 같은 칸 · 같은 항목이다.
-    SW_EXPECT_TRUE( assetManager.findAssetCache( Util::Cache::kAssetKindName ) == nullptr );
-    SW_EXPECT_TRUE( assetManager.findAssetCache( Util::OtherCache::kAssetKindName ) == pOtherCache );
+    SW_EXPECT_TRUE( assetManager.findAssetCache( Util::Cache::kAssetTypeName ) == nullptr );
+    SW_EXPECT_TRUE( assetManager.findAssetCache( Util::OtherCache::kAssetTypeName ) == pOtherCache );
     SW_EXPECT_TRUE( pOtherCache->isCached( otherID ) );
     SW_EXPECT_EQUAL( size_t( 1 ), pOtherCache->getCachedCount() );
     SW_EXPECT_TRUE( assetManager.findReloadFunction( pOtherCache ) != nullptr ); // 핫 리로드 칸도 남는다
@@ -234,7 +234,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadLeavesOtherModuleCacheIntact )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mine.txt" ), "second" ).has_value() );
     {
         const Util::ScopedModuleCache reloaded;
-        AssetCacheBase* const         pCache = assetManager.findAssetCache( Util::Cache::kAssetKindName );
+        AssetCacheBase* const         pCache = assetManager.findAssetCache( Util::Cache::kAssetTypeName );
         SW_REQUIRE_TRUE( pCache != nullptr );
         SW_EXPECT_FALSE( pCache->isCached( id ) );
         const shared_ptr<const SharedAssetCacheTestAsset> fresh = Util::Cache::acquire( id ).snapshot();
@@ -242,7 +242,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadLeavesOtherModuleCacheIntact )
         SW_EXPECT_EQUAL( string( "second" ), fresh->_text );
         SW_EXPECT_TRUE( Util::OtherCache::acquire( otherID ).snapshot().get() == otherHeld.get() ); // 다시 올려도 다른 모듈 항목을 건드리지 않는다
     }
-    SW_EXPECT_TRUE( assetManager.findAssetCache( Util::OtherCache::kAssetKindName ) == pOtherCache );
+    SW_EXPECT_TRUE( assetManager.findAssetCache( Util::OtherCache::kAssetTypeName ) == pOtherCache );
 }
 
 /**
@@ -318,9 +318,9 @@ SW_TEST_CASE( SharedAssetCacheTest, RetainedValueSurvivesReleaseUntilTheFileChan
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "retained.txt" ), "first" ).has_value() );
 
     const Util::ScopedModuleCache scope;
-    AssetCacheBase* const         pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetKindName );
+    AssetCacheBase* const         pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
     SW_REQUIRE_TRUE( pCache != nullptr );
-    const CacheStatsCounters* const pStats = CacheStats::getOrCreate( Util::Cache::kAssetKindName ).getCounters();
+    const CacheStatsCounters* const pStats = CacheStats::getOrCreate( Util::Cache::kAssetTypeName ).getCounters();
     SW_REQUIRE_TRUE( pStats != nullptr );
 
     // 받았다 놓는다 — 게임 인스턴스 하나가 섰다 내려간 것과 같다.

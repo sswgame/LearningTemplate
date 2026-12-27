@@ -21,10 +21,10 @@ namespace sw
 namespace sw::editor
 {
     /**
-     * @enum ProfilerScopeKind
+     * @enum ProfilerScopeType
      * @brief 구간의 종류입니다. 테이블을 나누는 기준입니다.
      */
-    enum class ProfilerScopeKind : uint8
+    enum class ProfilerScopeType : uint8
     {
         CPU,     ///< 시간 구간(`SW_PROFILE_SCOPE`). 값의 단위는 마이크로초
         GPU,     ///< GPU 타임스탬프 구간(`ProfileDevice::GPU`). 값의 단위는 마이크로초
@@ -55,21 +55,21 @@ namespace sw::editor
         float64           _p99{ 0.0 };
         float64           _max{ 0.0 };
         uint32            _sampleCount{ 0 }; ///< 창 안에서 호출된 프레임 수
-        ProfilerScopeKind _kind{ ProfilerScopeKind::CPU };
+        ProfilerScopeType _type{ ProfilerScopeType::CPU };
     };
 
     /** @brief 테이블을 만드는 조건입니다. 종류, 정렬, 검색어로 이루어집니다. */
     struct ProfilerRowQuery
     {
         string             _filterText;                            ///< 이름에 들어 있어야 하는 문자열(대소문자 무시). 비어 있으면 모두 통과한다
-        ProfilerScopeKind  _kind{ ProfilerScopeKind::CPU };        ///< 이 종류만 보여 준다
+        ProfilerScopeType  _type{ ProfilerScopeType::CPU };        ///< 이 종류만 보여 준다
         ProfilerSortColumn _sortColumn{ ProfilerSortColumn::P99 }; ///< 정렬 열
         SortOrder          _sortOrder{ SortOrder::Descending };    ///< 내림차순이면 큰 값이 위에 온다
         uint32             _frameOffset{ 0 };                      ///< "Last" 열이 보여 줄 프레임이다. 0 이 가장 최근이고 1 이 그 앞 프레임이며, 그래프에서 고른 프레임이다
 
         bool operator==( const ProfilerRowQuery& other ) const
         {
-            return _filterText == other._filterText && _kind == other._kind && _sortColumn == other._sortColumn && _sortOrder == other._sortOrder && _frameOffset == other._frameOffset;
+            return _filterText == other._filterText && _type == other._type && _sortColumn == other._sortColumn && _sortOrder == other._sortOrder && _frameOffset == other._frameOffset;
         }
         bool operator!=( const ProfilerRowQuery& other ) const { return ( *this == other ) == false; }
     };
@@ -123,12 +123,12 @@ namespace sw::editor
         {
             string            _name;
             vector<float32>   _listValue; ///< 크기는 창 크기이며, `_writeIndex` 가 다음에 쓸 위치다
-            ProfilerScopeKind _kind{ ProfilerScopeKind::CPU };
+            ProfilerScopeType _type{ ProfilerScopeType::CPU };
         };
 
     private:
         /** @brief 표를 고릅니다. 카운터 표시를 먼저 보고, 나머지는 슬롯의 장치를 따릅니다(그룹은 보지 않아 새 그룹이 늘어도 이 함수는 그대로다). */
-        static ProfilerScopeKind classifyScope( ProfileDevice device, bool bCounter );
+        static ProfilerScopeType classifyScope( ProfileDevice device, bool bCounter );
         /** @brief 트랙 하나의 창 안 통계를 행에 채웁니다. "Last" 는 @p frameOffset 프레임 전의 값입니다. @p listSorted 는 부르는 쪽이 트랙마다 다시 쓰는 정렬 저장 공간입니다. */
         void fillRow( const ScopeTrack& track, uint32 frameOffset, vector<float32>& listSorted, ProfilerScopeRow& outRow ) const;
 

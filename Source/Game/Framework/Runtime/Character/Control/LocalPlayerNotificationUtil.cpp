@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    bool LocalPlayerNotificationUtil::post( const GameObject& target, const string& text, Duration duration, PlayerNotificationKind kind )
+    bool LocalPlayerNotificationUtil::post( const GameObject& target, const string& text, Duration duration, PlayerNotificationType type )
     {
         const PawnComponent*     pPawn     = target.getComponent<PawnComponent>();
         const GameObjectManager* pManager  = target.getManager();
@@ -24,7 +24,7 @@ namespace sw
         IPlayerNotificationSink* const pNotifications = game::findSubsystem<IPlayerNotificationSink>();
         if ( pNotifications == nullptr )
             return false;
-        pNotifications->postNotification( text, duration, kind );
+        pNotifications->postNotification( text, duration, type );
         return true;
     }
 } // namespace sw

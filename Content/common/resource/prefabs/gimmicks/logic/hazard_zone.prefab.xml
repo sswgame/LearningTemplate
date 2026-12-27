@@ -25,7 +25,7 @@
 			</GimmickTriggerComponent>
 			<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
 				<_listNode>
-					<GimmickNodeDesc _id="hazard" _kind="Hazard" _params="onTime=2; offTime=2; damage=10; damageInterval=0.5" />
+					<GimmickNodeDesc _id="hazard" _type="Hazard" _params="onTime=2; offTime=2; damage=10; damageInterval=0.5" />
 				</_listNode>
 				<_listNodeTarget>
 					<item>0</item>

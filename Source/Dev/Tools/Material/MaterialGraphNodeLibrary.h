@@ -6,10 +6,10 @@
  *          개발 전용이다. 팩은 이 파일을 담지 않는다(`Config/Engine/PackConfig.json`) — 런타임은 생성된 셰이더만 읽는다.
  * @code
  *     <MaterialGraphNodeLibraryDef formatVersion="0">
- *         <_listKind>
- *             <MaterialGraphNodeKindDef _name="HeightTint" _category="Hub" _inputs="Color:float3!|Height:float=0.5"
+ *         <_listType>
+ *             <MaterialGraphNodeTypeDef _name="HeightTint" _category="Hub" _inputs="Color:float3!|Height:float=0.5"
  *                                    _outputs="Out:float3=tintByHeight( $Color, $Height )" _include="guid:<wave_bands.hlsli 의 32자>" />
- *         </_listKind>
+ *         </_listType>
  *     </MaterialGraphNodeLibraryDef>
  * @endcode
  */
@@ -29,15 +29,15 @@
 
 namespace sw
 {
-    class MaterialGraphNodeKind;
+    class MaterialGraphNodeType;
 
-    /** @brief 팩이 선언한 노드 종류 하나입니다. 글은 `MaterialGraphNodeKind` 생성자의 인자와 같다. */
+    /** @brief 팩이 선언한 노드 종류 하나입니다. 글은 `MaterialGraphNodeType` 생성자의 인자와 같다. */
     REFLECT()
-    struct SW_DEV_TOOLS_API MaterialGraphNodeKindDef
+    struct SW_DEV_TOOLS_API MaterialGraphNodeTypeDef
     {
         REFLECT_BODY();
 
-        PROPERTY( InheritKey, Tooltip = "Kind name graphs write in _kind; unique across the engine and every pack" )
+        PROPERTY( InheritKey, Tooltip = "Kind name graphs write in _type; unique across the engine and every pack" )
         string _name{};
         PROPERTY( Tooltip = "Node menu group" )
         string _category{};
@@ -66,7 +66,7 @@ namespace sw
         PROPERTY( Name = "formatVersion", Required, Tooltip = "Schema version of the file" )
         uint32 _formatVersion{ 0 };
         PROPERTY( Tooltip = "Node kinds the file declares" )
-        vector<MaterialGraphNodeKindDef> _listKind{};
+        vector<MaterialGraphNodeTypeDef> _listType{};
 
         /** @brief 파일의 판이 지금 판인지 봅니다(읽기가 부른다). */
         void validate( ValidationContext& context ) const;
@@ -90,9 +90,9 @@ namespace sw
         /** @brief 선언 파일 하나(@p assetID)를 읽어 올립니다. */
         [[nodiscard]] bool loadFile( string_view assetID );
         /** @brief 읽은 선언 @p def 를 올립니다. @p sourceID 는 문제 글과 겹침 판정에 쓰는 파일 id 입니다. */
-        [[nodiscard]] bool addKinds( const MaterialGraphNodeLibraryDef& def, string_view sourceID );
+        [[nodiscard]] bool addTypes( const MaterialGraphNodeLibraryDef& def, string_view sourceID );
         /** @brief 이 소유자가 올린 종류의 수입니다. */
-        [[nodiscard]] size_t getKindCount() const { return _listEntry.size(); }
+        [[nodiscard]] size_t getTypeCount() const { return _listEntry.size(); }
 
     private:
         struct Entry;

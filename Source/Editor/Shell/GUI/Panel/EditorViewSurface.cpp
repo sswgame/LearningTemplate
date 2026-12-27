@@ -16,42 +16,42 @@
 
 namespace sw::editor
 {
-    void* EditorViewSurface::getTextureID( EditorViewKind kind )
+    void* EditorViewSurface::getTextureID( EditorViewType type )
     {
         const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
-        return pViews != nullptr ? pViews->getUITargetState( kind )._pTextureID : nullptr;
+        return pViews != nullptr ? pViews->getUITargetState( type )._pTextureID : nullptr;
     }
 
-    void EditorViewSurface::fitTargetSize( EditorViewKind kind, uint32 width, uint32 height )
+    void EditorViewSurface::fitTargetSize( EditorViewType type, uint32 width, uint32 height )
     {
         EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews == nullptr )
             return;
         // UI 는 타깃을 바로 바꾸지 않고 명령으로 보낸다 — 이 UI 프레임 뒤 게임 틱 시작에 적용되고 다음 UI 프레임부터 새 크기를 요청한 것으로 본다(`EditorUICommandQueueSubsystem`).
-        const EditorViewTargetState& view = pViews->getUITargetState( kind );
+        const EditorViewTargetState& view = pViews->getUITargetState( type );
         if ( EditorViewRect::needsResize( view._requestedWidth, view._requestedHeight, width, height ) )
-            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFitViewTarget( kind, width, height ) );
+            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFitViewTarget( type, width, height ) );
     }
 
-    void EditorViewSurface::markDrawn( EditorViewKind kind, const float2& imageClientPosition )
+    void EditorViewSurface::markDrawn( EditorViewType type, const float2& imageClientPosition )
     {
         EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews != nullptr )
-            pViews->markViewDrawn( kind, imageClientPosition );
+            pViews->markViewDrawn( type, imageClientPosition );
     }
 
-    bool EditorViewSurface::wasViewDrawn( EditorViewKind kind )
+    bool EditorViewSurface::wasViewDrawn( EditorViewType type )
     {
         const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
-        return pViews != nullptr && pViews->wasViewDrawn( kind );
+        return pViews != nullptr && pViews->wasViewDrawn( type );
     }
 
-    bool EditorViewSurface::isViewRequested( EditorViewKind kind )
+    bool EditorViewSurface::isViewRequested( EditorViewType type )
     {
         const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews == nullptr )
             return false;
-        return pViews->isViewRequested( kind ) && pViews->getViewTarget( kind )._renderTarget != nullptr;
+        return pViews->isViewRequested( type ) && pViews->getViewTarget( type )._renderTarget != nullptr;
     }
 
     void EditorViewSurface::setGameViewInput( bool bFocused, bool bHovered )
@@ -69,14 +69,14 @@ namespace sw::editor
         return pViews != nullptr && pViews->isGameViewFocused();
     }
 
-    void EditorViewSurface::recordFocusedView( EditorViewKind kind )
+    void EditorViewSurface::recordFocusedView( EditorViewType type )
     {
-        EditorScreenshotCommands::recordFocusedView( kind );
+        EditorScreenshotCommands::recordFocusedView( type );
     }
 
-    void EditorViewSurface::captureScreenshot( EditorViewKind kind )
+    void EditorViewSurface::captureScreenshot( EditorViewType type )
     {
-        if ( kind == EditorViewKind::Game )
+        if ( type == EditorViewType::Game )
             EditorScreenshotCommands::captureGameView();
         else
             EditorScreenshotCommands::captureSceneView();

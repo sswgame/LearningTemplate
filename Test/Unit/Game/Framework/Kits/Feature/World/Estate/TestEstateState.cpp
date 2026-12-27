@@ -97,8 +97,8 @@ SW_TEST_CASE( EstateStateTest, TradeLevelRaisesSalePrice )
     GameObjectManager         manager;
     LifeSkillComponent* const pLife = manager.createGameObject( hashed_string( "Player" ) )->addComponent<LifeSkillComponent>();
     SW_REQUIRE_TRUE( pLife != nullptr );
-    (void)pLife->gain( LifeSkillKind::Trading, 100000 );
-    const int32 bonus = pLife->getYieldBonus( LifeSkillKind::Trading );
+    (void)pLife->gain( LifeSkillType::Trading, 100000 );
+    const int32 bonus = pLife->getYieldBonus( LifeSkillType::Trading );
     SW_REQUIRE_TRUE( bonus >= 1 );
 
     EstateState state;

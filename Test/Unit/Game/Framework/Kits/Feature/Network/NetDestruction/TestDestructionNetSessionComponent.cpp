@@ -76,7 +76,7 @@ namespace sw
             if ( _bBound == SW_FALSE )
             {
                 _bBound = SW_TRUE;
-                (void)addTickPrerequisite( kReadSubTickID, _pSession->getTickHandle(), TickPrerequisiteKind::OrderOnly );
+                (void)addTickPrerequisite( kReadSubTickID, _pSession->getTickHandle(), TickPrerequisiteType::OrderOnly );
             }
             _seenServerTick = DestructionNetSessionTestAccess::readServerTick( DestructionNetSessionTestAccess::getSession( *_pSession ) );
         }
@@ -256,14 +256,14 @@ SW_TEST_CASE( DestructionReplicationTest, PoseMessagesRejectTrailingBytesAndNonU
     DestructionPoseBody          body;
     body._netID    = 42; // 등록 없음
     body._listRest = { DestructionRestPose{ 5u, {} } };
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Pose>( body, NetChannelKind::Unreliable ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Pose>( body, NetChannelType::Unreliable ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     vector<uint8> listTrailing = NetMessageWriterTestAccess::getBytes( writer );
     listTrailing.push_back( 0xFF );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, listTrailing ) );
 
     body._listRest.push_back( DestructionRestPose{ 6u, { float3{}, quaternion{ 0.0f, 0.0f, 0.0f, 0.5f } } } );
-    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Pose>( body, NetChannelKind::Unreliable ) ) );
+    SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionMessage::Pose>( body, NetChannelType::Unreliable ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
 }
 

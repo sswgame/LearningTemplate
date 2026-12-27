@@ -32,7 +32,7 @@ namespace
     {
         static constexpr const utf8* kSource          = "game/x/materials/test.matgraph.xml";
         static constexpr const utf8* kCustomSample    = "dev/engine/materials/matgraph/custom_nodes.matgraph.xml";
-        static constexpr const utf8* kSamplePackKinds = "dev/engine/materials/matgraph/testbed.matnodes.xml";
+        static constexpr const utf8* kSamplePackTypes = "dev/engine/materials/matgraph/testbed.matnodes.xml";
 
         /** @brief @p text 안 @p part 의 수입니다. */
         [[nodiscard]] static size_t countOf( string_view text, string_view part )
@@ -57,10 +57,10 @@ namespace
         }
 
         /** @brief 노드 하나의 XML 입니다. @p links 는 `핀=노드.출력` 을 쉼표로 나눈 글입니다. */
-        static string makeNode( string_view name, string_view kind, string_view links = {}, string_view values = {} )
+        static string makeNode( string_view name, string_view type, string_view links = {}, string_view values = {} )
         {
             string text{ "<MaterialGraphNodeDef _name=\"" };
-            text.append( name ).append( "\" _kind=\"" ).append( kind ).append( "\"><_listLink>" );
+            text.append( name ).append( "\" _type=\"" ).append( type ).append( "\"><_listLink>" );
             for ( const string_view link : StringUtil::split( links, "," ) )
             {
                 const size_t equals = link.find( '=' );
@@ -135,7 +135,7 @@ namespace
                 return false;
             for ( MaterialGraphNodeDef& node : graph._listNode )
             {
-                if ( node._kind == "Layer" )
+                if ( node._type == "Layer" )
                     node._subgraph = layerID;
             }
             return MaterialGraphCompileResult::compile( graph, kSource, outResult );
@@ -165,7 +165,7 @@ namespace
 } // namespace
 
 /** @brief [MaterialGraphCompilerTest] 등록한 노드 종류의 선언 글은 모두 문법에 맞고, 입력 · 출력 · 설정이 형식을 가진다 */
-SW_TEST_CASE( MaterialGraphCompilerTest, EveryRegisteredKindParses )
+SW_TEST_CASE( MaterialGraphCompilerTest, EveryRegisteredTypeParses )
 {
     vector<string> listProblem;
     MaterialGraphNodeRegistry::collectProblems( listProblem );
@@ -174,27 +174,27 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EveryRegisteredKindParses )
         SW_EXPECT_EQUAL( string{}, problem );
     }
     SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "Fresnel" ) != nullptr );
-    SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "NoSuchKind" ) == nullptr );
+    SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "NoSuchType" ) == nullptr );
 }
 
 /** @brief [MaterialGraphCompilerTest] 조각 노드의 식은 모두 펼쳐진다 — 등록의 오타(`$없는핀`)는 노드를 쓰기 전에 잡힌다 */
 SW_TEST_CASE( MaterialGraphCompilerTest, EverySnippetExpands )
 {
-    vector<const MaterialGraphNodeKind*> listKind;
-    MaterialGraphNodeRegistry::collectKinds( listKind );
-    for ( const MaterialGraphNodeKind* pKind : listKind )
+    vector<const MaterialGraphNodeType*> listType;
+    MaterialGraphNodeRegistry::collectTypes( listType );
+    for ( const MaterialGraphNodeType* pType : listType )
     {
-        if ( pKind->getRole() != MaterialGraphNodeRole::Snippet )
+        if ( pType->getRole() != MaterialGraphNodeRole::Snippet )
             continue;
         string values;
-        for ( uint32 slot = 0; slot < pKind->getInputCount(); ++slot )
+        for ( uint32 slot = 0; slot < pType->getInputCount(); ++slot )
         {
-            if ( pKind->getInput( slot )._bRequired )
-                values.append( values.empty() ? "" : "," ).append( pKind->getInput( slot )._name ).append( "=1" );
+            if ( pType->getInput( slot )._bRequired )
+                values.append( values.empty() ? "" : "," ).append( pType->getInput( slot )._name ).append( "=1" );
         }
         string link{ "BaseColor=Node." };
-        link.append( pKind->getOutput( 0 )._name );
-        string nodes = MaterialGraphTestUtil::makeNode( "Node", pKind->getName(), {}, values );
+        link.append( pType->getOutput( 0 )._name );
+        string nodes = MaterialGraphTestUtil::makeNode( "Node", pType->getName(), {}, values );
         nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", link ) );
         MaterialGraphCompileResult result;
         (void)MaterialGraphTestUtil::compileNodes( nodes, result ); // 출력 형식이 float3 이 아니면 형식 문제는 난다 — 여기서는 펼침만 본다
@@ -208,7 +208,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EachNodeEmitsItsExpression )
 {
     struct NodeCase
     {
-        const utf8* _pKind;
+        const utf8* _pType;
         const utf8* _pValues;
         const utf8* _pPin; ///< 출력 노드로 잇는 출력 핀
         const utf8* _pLine;
@@ -268,7 +268,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EachNodeEmitsItsExpression )
         // 형식이 무엇이든 BaseColor(float3)로 잇게 Dot 하나를 거친다 — 검사할 노드가 첫 변수(n1)다.
         string link{ "A=N." };
         link.append( nodeCase._pPin ).append( ",B=N." ).append( nodeCase._pPin );
-        string nodes = MaterialGraphTestUtil::makeNode( "N", nodeCase._pKind, {}, nodeCase._pValues );
+        string nodes = MaterialGraphTestUtil::makeNode( "N", nodeCase._pType, {}, nodeCase._pValues );
         nodes.append( MaterialGraphTestUtil::makeNode( "D", "Dot", link ) );
         nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=D.Out" ) );
         MaterialGraphCompileResult result;
@@ -283,58 +283,58 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EachNodeEmitsItsExpression )
  * @details `EverySnippetExpands` 는 식의 `$이름` 만 보고 `EachNodeEmitsItsExpression` 은 표에 적은 종류만 본다 — 기본값의 형식이 핀과 어긋나거나 출력 하나가 빠진 등록은 지나갔다.
  *          영역(표면 · 후처리)은 등록이 고른다. 조각이 아닌 종류 여덟(출력 둘 · 하위 그래프 셋 · 층 · Custom 둘)은 이름 붙은 케이스가 본다 — 그 수가 바뀌면 케이스를 더한다.
  */
-SW_TEST_CASE( MaterialGraphCompilerTest, EverySnippetKindCompilesAlone )
+SW_TEST_CASE( MaterialGraphCompilerTest, EverySnippetTypeCompilesAlone )
 {
     using Util = MaterialGraphTestUtil;
-    // 기본값이 없는 핀에 줄 상수 — `MaterialGraphValueKind` 차례(Invalid · Float ~ Float4 · Any)
+    // 기본값이 없는 핀에 줄 상수 — `MaterialGraphValueType` 차례(Invalid · Float ~ Float4 · Any)
     static constexpr const utf8*         kArrPinValue[] = { "", "1", "1 1", "1 1 1", "1 1 1 1", "1" };
-    vector<const MaterialGraphNodeKind*> listKind;
-    MaterialGraphNodeRegistry::collectKinds( listKind );
+    vector<const MaterialGraphNodeType*> listType;
+    MaterialGraphNodeRegistry::collectTypes( listType );
     uint32 snippetCount = 0;
     uint32 otherCount   = 0;
-    for ( const MaterialGraphNodeKind* pKind : listKind )
+    for ( const MaterialGraphNodeType* pType : listType )
     {
-        if ( pKind->getSourceFile().empty() == false )
-            continue; // 팩이 선언한 종류는 그 팩을 읽는 케이스가 본다(PackKindsComeFromLibraryData)
-        if ( pKind->getRole() != MaterialGraphNodeRole::Snippet )
+        if ( pType->getSourceFile().empty() == false )
+            continue; // 팩이 선언한 종류는 그 팩을 읽는 케이스가 본다(PackTypesComeFromLibraryData)
+        if ( pType->getRole() != MaterialGraphNodeRole::Snippet )
         {
             ++otherCount;
             continue;
         }
         ++snippetCount;
-        SW_REQUIRE_TRUE_MSG( pKind->getOutputCount() > 0, pKind->getName() );
+        SW_REQUIRE_TRUE_MSG( pType->getOutputCount() > 0, pType->getName() );
         string values;
-        for ( uint32 slot = 0; slot < pKind->getInputCount(); ++slot )
+        for ( uint32 slot = 0; slot < pType->getInputCount(); ++slot )
         {
-            const MaterialGraphInputInfo& input = pKind->getInput( slot );
+            const MaterialGraphInputInfo& input = pType->getInput( slot );
             if ( input._default.empty() == false )
                 continue;
-            SW_REQUIRE_TRUE_MSG( static_cast<size_t>( input._type ) < SW_COUNT_OF( kArrPinValue ), pKind->getName() );
+            SW_REQUIRE_TRUE_MSG( static_cast<size_t>( input._type ) < SW_COUNT_OF( kArrPinValue ), pType->getName() );
             values.append( values.empty() ? "" : "," ).append( input._name ).append( "=" ).append( kArrPinValue[static_cast<size_t>( input._type )] );
         }
         // 형식이 무엇이든 출력(float3)으로 잇게 Dot 하나를 거친다 — 검사할 노드가 첫 변수(n1)다.
-        const string_view firstPin = pKind->getOutput( 0 )._name;
+        const string_view firstPin = pType->getOutput( 0 )._name;
         string            link{ "A=N." };
         link.append( firstPin ).append( ",B=N." ).append( firstPin );
-        const bool bPostProcess = pKind->getDomain() == MaterialGraphNodeDomain::PostProcess;
-        string     nodes        = Util::makeNode( "N", pKind->getName(), {}, values );
+        const bool bPostProcess = pType->getDomain() == MaterialGraphNodeDomain::PostProcess;
+        string     nodes        = Util::makeNode( "N", pType->getName(), {}, values );
         nodes.append( Util::makeNode( "D", "Dot", link ) );
         nodes.append( bPostProcess ? Util::makeNode( "Out", "PostProcessOutput", "Color=D.Out" ) : Util::makeNode( "Out", "Output", "BaseColor=D.Out" ) );
         MaterialGraphCompileResult result;
         const bool                 bCompiled = Util::compileNodes( nodes, result );
-        SW_EXPECT_TRUE_MSG( bCompiled, pKind->getName() );
+        SW_EXPECT_TRUE_MSG( bCompiled, pType->getName() );
         for ( const MaterialGraphIssue& issue : result._listIssue )
         {
-            string text{ pKind->getName() };
+            string text{ pType->getName() };
             text.append( ": " ).append( issue._id ).append( " - " ).append( issue._message );
             SW_EXPECT_EQUAL( string{}, text ); // 어느 종류가 무슨 문제로 졌는지 보인다
         }
         SW_EXPECT_EQUAL( bPostProcess, result._bPostProcess );
-        for ( uint32 slot = 0; slot < pKind->getOutputCount() && bCompiled; ++slot )
+        for ( uint32 slot = 0; slot < pType->getOutputCount() && bCompiled; ++slot )
         {
             // 상수 1 만 준 `any` 핀은 float 로 정해진다.
-            const MaterialGraphOutputInfo& output = pKind->getOutput( slot );
-            const MaterialGraphValueKind   type   = output._type == MaterialGraphValueKind::Any ? MaterialGraphValueKind::Float : output._type;
+            const MaterialGraphOutputInfo& output = pType->getOutput( slot );
+            const MaterialGraphValueType   type   = output._type == MaterialGraphValueType::Any ? MaterialGraphValueType::Float : output._type;
             string                         line{ "    const " };
             line.append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " n1_" ).append( output._name ).append( " = " );
             SW_EXPECT_TRUE_MSG( StringUtil::contains( result._hlsl, line ), line );
@@ -419,7 +419,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, ParameterBecomesMaterialField )
     SW_REQUIRE_TRUE( material->loadFromDetachedText( text ) );
     const MaterialProperty* pTint = material->findProperty( hashed_string( "_tint" ) );
     SW_REQUIRE_TRUE( pTint != nullptr );
-    SW_EXPECT_TRUE( pTint->_type == MaterialPropertyKind::Color );
+    SW_EXPECT_TRUE( pTint->_type == MaterialPropertyType::Color );
     float32 rough = 0.0f;
     SW_EXPECT_TRUE( material->getScalarParameter( hashed_string( "_rough" ), rough ) );
     SW_EXPECT_NEAR( 0.25f, rough, 1e-5f );
@@ -474,12 +474,12 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PostProcessGraphRunsCustomNode )
  * @brief [MaterialGraphCompilerTest] 후처리 그래프 · 화면 입력은 종류 등록의 영역(`MaterialGraphNodeDomain`)이 정한다 — 종류 이름 · 메뉴 묶음 글은 보지 않는다
  * @details 음성 대조: 이름(`PostProcessOutput`)과 묶음("Post Process") 글로 가르던 판에서는 아래 셋이 모두 반대로 나왔다.
  */
-SW_TEST_CASE( MaterialGraphCompilerTest, DomainComesFromTheKindRegistration )
+SW_TEST_CASE( MaterialGraphCompilerTest, DomainComesFromTheTypeRegistration )
 {
     // 지역 객체라 이 케이스 동안만 등록표에 오른다(소멸자가 내린다).
-    const MaterialGraphNodeKind menuOnly{ "TestMenuPostProcess", "Post Process", "", "Out:float3=float3( 1.0f, 1.0f, 1.0f )", "", "", MaterialGraphNodeRole::Snippet };
-    const MaterialGraphNodeKind screenInput{ "TestScreenInput", "Testbed", "", "Out:float3=float3( 1.0f, 0.0f, 0.0f )", "", "", MaterialGraphNodeRole::Snippet, "", "", MaterialGraphNodeDomain::PostProcess };
-    const MaterialGraphNodeKind screenOutput{ "TestScreenOutput", "Output", "Color:float3!|Opacity:float=1", "", "", "", MaterialGraphNodeRole::Output, "", "", MaterialGraphNodeDomain::PostProcess };
+    const MaterialGraphNodeType menuOnly{ "TestMenuPostProcess", "Post Process", "", "Out:float3=float3( 1.0f, 1.0f, 1.0f )", "", "", MaterialGraphNodeRole::Snippet };
+    const MaterialGraphNodeType screenInput{ "TestScreenInput", "Testbed", "", "Out:float3=float3( 1.0f, 0.0f, 0.0f )", "", "", MaterialGraphNodeRole::Snippet, "", "", MaterialGraphNodeDomain::PostProcess };
+    const MaterialGraphNodeType screenOutput{ "TestScreenOutput", "Output", "Color:float3!|Opacity:float=1", "", "", "", MaterialGraphNodeRole::Output, "", "", MaterialGraphNodeDomain::PostProcess };
     SW_REQUIRE_TRUE( menuOnly.findProblem() == nullptr && screenInput.findProblem() == nullptr && screenOutput.findProblem() == nullptr );
 
     string menuNodes = MaterialGraphTestUtil::makeNode( "Menu", "TestMenuPostProcess" );
@@ -681,9 +681,9 @@ SW_TEST_CASE( MaterialGraphCompilerTest, BrokenReferencesAreReported )
     SW_EXPECT_FALSE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=Ghost.Out" ), missingNode ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( missingNode, "MissingNode", "Out" ) );
 
-    MaterialGraphCompileResult unknownKind;
-    SW_EXPECT_FALSE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "X", "NoSuchKind" ), unknownKind ) );
-    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( unknownKind, "UnknownKind", "X" ) );
+    MaterialGraphCompileResult unknownType;
+    SW_EXPECT_FALSE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "X", "NoSuchType" ), unknownType ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( unknownType, "UnknownType", "X" ) );
 
     MaterialGraphCompileResult noOutput;
     SW_EXPECT_FALSE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "C", "Constant" ), noOutput ) );
@@ -841,8 +841,8 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PreviewStemsDifferPerGraph )
 SW_TEST_CASE( MaterialGraphCompilerTest, SampleGeneratedAssetsAreCurrent )
 {
     // 하위 그래프 견본(rim_glow), 층 견본(layered_stone), 손으로 쓴 HLSL 견본(custom_nodes — 팩 노드 종류를 쓴다)
-    MaterialGraphNodeLibrary packKinds;
-    SW_REQUIRE_TRUE( packKinds.loadFile( MaterialGraphTestUtil::kSamplePackKinds ) );
+    MaterialGraphNodeLibrary packTypes;
+    SW_REQUIRE_TRUE( packTypes.loadFile( MaterialGraphTestUtil::kSamplePackTypes ) );
     for ( const utf8* const pGraphID : { "dev/engine/materials/matgraph/rim_glow.matgraph.xml", "dev/engine/materials/matgraph/layered_stone.matgraph.xml", MaterialGraphTestUtil::kCustomSample } )
     {
         MaterialGraphDef graph;
@@ -990,8 +990,8 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomNodeBecomesFunction )
     SW_REQUIRE_TRUE( MaterialGraphCompileResult::collectNodePins( graph._listNode[0], listInput, listOutput ) );
     SW_REQUIRE_TRUE( listInput.size() == 2 && listOutput.size() == 1 );
     SW_EXPECT_EQUAL( string( "B" ), listInput[1]._name );
-    SW_EXPECT_TRUE( listInput[1]._type == MaterialGraphValueKind::Float3 );
-    SW_EXPECT_TRUE( listOutput[0]._type == MaterialGraphValueKind::Float2 );
+    SW_EXPECT_TRUE( listInput[1]._type == MaterialGraphValueType::Float3 );
+    SW_EXPECT_TRUE( listOutput[0]._type == MaterialGraphValueType::Float2 );
 }
 
 /** @brief [MaterialGraphCompilerTest] Custom 의 선언 · 본문이 생성물을 깨거나 이름이 겹치면 컴파일 문제다(중괄호 짝 · 전처리 줄 · 닫히지 않은 주석 · 겹친 입력 · 예약 이름 · 없는 핀) */
@@ -1129,20 +1129,20 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomFunctionPastesTheFileOnce )
 }
 
 /** @brief [MaterialGraphCompilerTest] 팩 선언 파일의 노드 종류는 소유자가 있는 동안만 등록표에 있고, 엔진 이름과 겹치거나 식이 줄을 깨면 거절된다 */
-SW_TEST_CASE( MaterialGraphCompilerTest, PackKindsComeFromLibraryData )
+SW_TEST_CASE( MaterialGraphCompilerTest, PackTypesComeFromLibraryData )
 {
-    const auto readDef = []( string_view kindText, MaterialGraphNodeLibraryDef& outDef )
+    const auto readDef = []( string_view typeText, MaterialGraphNodeLibraryDef& outDef )
     {
-        string text{ "<MaterialGraphNodeLibraryDef formatVersion=\"0\"><_listKind>" };
-        text.append( kindText ).append( "</_listKind></MaterialGraphNodeLibraryDef>" );
+        string text{ "<MaterialGraphNodeLibraryDef formatVersion=\"0\"><_listType>" };
+        text.append( typeText ).append( "</_listType></MaterialGraphNodeLibraryDef>" );
         return outDef.loadFromDetachedText( text, "test.matnodes.xml" );
     };
     {
         MaterialGraphNodeLibraryDef def;
-        SW_REQUIRE_TRUE( readDef( "<MaterialGraphNodeKindDef _name=\"TestPackTriple\" _category=\"Test\" _inputs=\"In:any!\" _outputs=\"Out:any=$In * 3.0f\" />", def ) );
+        SW_REQUIRE_TRUE( readDef( "<MaterialGraphNodeTypeDef _name=\"TestPackTriple\" _category=\"Test\" _inputs=\"In:any!\" _outputs=\"Out:any=$In * 3.0f\" />", def ) );
         MaterialGraphNodeLibrary library;
-        SW_REQUIRE_TRUE( library.addKinds( def, "test.matnodes.xml" ) );
-        SW_EXPECT_EQUAL( size_t{ 1 }, library.getKindCount() );
+        SW_REQUIRE_TRUE( library.addTypes( def, "test.matnodes.xml" ) );
+        SW_EXPECT_EQUAL( size_t{ 1 }, library.getTypeCount() );
         string nodes = MaterialGraphTestUtil::makeNode( "K", "Constant", {}, "Value=2" );
         nodes.append( MaterialGraphTestUtil::makeNode( "T", "TestPackTriple", "In=K.Out" ) );
         nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=T.Out" ) );
@@ -1153,33 +1153,33 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PackKindsComeFromLibraryData )
     SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "TestPackTriple" ) == nullptr ); // 소유자가 사라지면 내려간다
 
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    SW_EXPECT_LOG( "MaterialGraph.PackKindRejected" );
+    SW_EXPECT_LOG( "MaterialGraph.PackTypeRejected" );
     MaterialGraphNodeLibraryDef rejected;
-    SW_REQUIRE_TRUE( readDef( "<MaterialGraphNodeKindDef _name=\"Add\" _inputs=\"A:float!\" _outputs=\"Out:float=$A\" />"
-                              "<MaterialGraphNodeKindDef _name=\"TestPackLeak\" _inputs=\"A:float!\" _outputs=\"Out:float=$A; } float leak() { return 0\" />",
+    SW_REQUIRE_TRUE( readDef( "<MaterialGraphNodeTypeDef _name=\"Add\" _inputs=\"A:float!\" _outputs=\"Out:float=$A\" />"
+                              "<MaterialGraphNodeTypeDef _name=\"TestPackLeak\" _inputs=\"A:float!\" _outputs=\"Out:float=$A; } float leak() { return 0\" />",
                               rejected ) );
     MaterialGraphNodeLibrary library;
-    SW_EXPECT_FALSE( library.addKinds( rejected, "test.matnodes.xml" ) );
-    SW_EXPECT_EQUAL( size_t{ 0 }, library.getKindCount() );
+    SW_EXPECT_FALSE( library.addTypes( rejected, "test.matnodes.xml" ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, library.getTypeCount() );
     SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "TestPackLeak" ) == nullptr );
     SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "Add" )->getSourceFile().empty() ); // 엔진 등록은 그대로다
 }
 
 /** @brief [MaterialGraphCompilerTest] 노드 종류 파일은 카탈로그 편집기가 묻는 종류이고, 그 검사(진짜 로더)가 견본을 읽으면서 등록표는 건드리지 않는다 */
-SW_TEST_CASE( MaterialGraphCompilerTest, PackKindFileIsAValidatedCatalog )
+SW_TEST_CASE( MaterialGraphCompilerTest, PackTypeFileIsAValidatedCatalog )
 {
-    const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( MaterialGraphTestUtil::kSamplePackKinds );
+    const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( MaterialGraphTestUtil::kSamplePackTypes );
     SW_REQUIRE_NOT_NULL( pType );
     SW_EXPECT_TRUE( pType->_name == MaterialGraphNodeLibraryDef::kAssetType._name );
-    SW_EXPECT_TRUE( AssetTypeRegistry::validateLoad( *pType, AssetID{ MaterialGraphTestUtil::kSamplePackKinds } ) );
+    SW_EXPECT_TRUE( AssetTypeRegistry::validateLoad( *pType, AssetID{ MaterialGraphTestUtil::kSamplePackTypes } ) );
     SW_EXPECT_NULL( MaterialGraphNodeRegistry::find( "HeightTint" ) );
 }
 
 /** @brief [MaterialGraphCompilerTest] 견본 custom_nodes 는 팩 종류 · CustomFunction · Custom 을 함께 쓰고, 같은 파일을 두 노드가 써도 한 번만 붙는다 */
 SW_TEST_CASE( MaterialGraphCompilerTest, CustomSampleCompiles )
 {
-    MaterialGraphNodeLibrary packKinds;
-    SW_REQUIRE_TRUE( packKinds.loadFile( MaterialGraphTestUtil::kSamplePackKinds ) );
+    MaterialGraphNodeLibrary packTypes;
+    SW_REQUIRE_TRUE( packTypes.loadFile( MaterialGraphTestUtil::kSamplePackTypes ) );
     MaterialGraphDef graph;
     SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ MaterialGraphTestUtil::kCustomSample } ) );
     MaterialGraphCompileResult result;

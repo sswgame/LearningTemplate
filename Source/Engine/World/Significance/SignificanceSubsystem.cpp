@@ -18,7 +18,7 @@
 namespace sw
 {
     SW_SCENE_SUBSYSTEM( SignificanceSubsystem, FrameSystems,
-                        SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{ SceneDataKind::Transform } ) )
+                        SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure }, SceneDataTypeSet{ SceneDataType::Transform } ) )
 
     SignificanceSubsystem::SignificanceSubsystem( GameObjectManager& manager )
         : _manager{ manager }

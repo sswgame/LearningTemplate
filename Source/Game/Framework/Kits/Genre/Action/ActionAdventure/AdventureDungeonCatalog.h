@@ -95,7 +95,7 @@ namespace sw
      * @class AdventureDungeonCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<AdventureDungeons><Dungeon id="forest" region="ForestTemple"><Lock id="d1" key="SmallKey" flag="forest.d1"/>
      *        <Lock id="boss" key="BossKey" consumeKey="false" flag="forest.boss"/><Lock id="crack" flag="forest.crack" requires="bombs>=1"/><Treasure id="c1" area="hall" item="SmallKey" flag="forest.c1"/>
-     *        <Gimmick stepTime="0.25"><Node id="torch" kind="Interaction"/><Node id="lit" kind="Counter" target="2" window="6"/><Node id="torchFlag" kind="Flag" flag="forest.torches"/>
+     *        <Gimmick stepTime="0.25"><Node id="torch" type="Interaction"/><Node id="lit" type="Counter" target="2" window="6"/><Node id="torchFlag" type="Flag" flag="forest.torches"/>
      *        <Wire from="torch.OnUsed" to="lit.Count"/><Wire from="lit.Reached" to="torchFlag.In"/></Gimmick></Dungeon></AdventureDungeons>`
      * @details 장치는 따로 정의 형식을 두지 않고 기믹 회로로 적는다(스위치는 Interaction → Latch, 시간제 스위치는 Interaction → Pulse, 눌림판은 PressurePlate, 횃불은 Interaction → Counter 의 window).
      *          회로는 읽을 때 기본 레지스트리(`GimmickNodeRegistrySubsystem`)로 검증하고, 틀리면 그 던전을 넣지 않는다.
@@ -145,7 +145,7 @@ namespace sw
     };
 
     /** @brief 던전 알림 종류입니다. */
-    enum class AdventureDungeonEventKind : uint8
+    enum class AdventureDungeonEventType : uint8
     {
         DoorOpened = 0,
         TreasureOpened,    ///< `_item` 과 `_count` 가 나온 것
@@ -160,7 +160,7 @@ namespace sw
         hashed_string             _id{}; ///< 문, 상자의 id. 장치 알림은 회로의 `Flag` 노드 id
         hashed_string             _item{};
         int32                     _count{ 0 };
-        AdventureDungeonEventKind _type{ AdventureDungeonEventKind::DoorOpened };
+        AdventureDungeonEventType _type{ AdventureDungeonEventType::DoorOpened };
     };
 
     /** @brief 장치 쓰기 한 번의 결과입니다. `_pDevice` 는 손이 닿은 가장 가까운 장치(없으면 nullptr)이고, `_bUsed` 는 그것을 움직였는지입니다(도구가 없으면 거짓). */
@@ -235,7 +235,7 @@ namespace sw
         DungeonState*       findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef );
         /** @brief 트리거 노드 @p nodeID 가 있는 회로입니다. 모르는 던전 · 노드이거나 트리거가 아니면 nullptr 입니다. */
         Gimmick* findTriggerCircuit( const hashed_string& dungeonID, const hashed_string& nodeID, int32& outNode );
-        void     pushEvent( AdventureDungeonEventKind type, const hashed_string& dungeonID, const hashed_string& id, const hashed_string& item = hashed_string{},
+        void     pushEvent( AdventureDungeonEventType type, const hashed_string& dungeonID, const hashed_string& id, const hashed_string& item = hashed_string{},
                             int32 count = 0 );
 
     private:

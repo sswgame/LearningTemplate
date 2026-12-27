@@ -36,7 +36,7 @@ namespace
         {
             ShaderVariableInfo member{};
             member._name    = pName;
-            member._scalar  = ShaderScalarKind::Float;
+            member._scalar  = ShaderScalarType::Float;
             member._offset  = offset;
             member._size    = size;
             member._columns = columns;

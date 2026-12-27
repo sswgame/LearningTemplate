@@ -92,12 +92,12 @@ namespace sw
     struct NetPairedAnimationMessage
     {
         static constexpr uint32 kHoldMilliseconds = 5000;                                                                                                                                                          ///< 참가자가 클립을 읽는 동안 상태를 기다리는 시간. 끝은 같은 세션의 상태를 앞지르지 않는다
-        using SessionState                        = NetHeldMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, PairedAnimationSessionStateBody>, kHoldMilliseconds>; ///< 세션 상태(시작 · 늦은 참가)
-        using SessionEnd                          = NetHeldMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, PairedAnimationSessionEndBody>, kHoldMilliseconds>;   ///< 세션 끝 — 상태 메시지 뒤에 닿아야 한다
+        using SessionState                        = NetHeldMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PairedAnimationSessionStateBody>, kHoldMilliseconds>; ///< 세션 상태(시작 · 늦은 참가)
+        using SessionEnd                          = NetHeldMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PairedAnimationSessionEndBody>, kHoldMilliseconds>;   ///< 세션 끝 — 상태 메시지 뒤에 닿아야 한다
         using Table                               = NetWorldMessageTable<NetKitMessageRange::kPairedAnimation, SessionState, SessionEnd>;
 
-        static constexpr uint8 kSessionState = Table::getKindOf<SessionState>();
-        static constexpr uint8 kSessionEnd   = Table::getKindOf<SessionEnd>();
+        static constexpr uint8 kSessionState = Table::getTypeOf<SessionState>();
+        static constexpr uint8 kSessionEnd   = Table::getTypeOf<SessionEnd>();
 
         /**
          * @brief 두 프로세스 확인(`Scripts/network_sessions/game_sessions.py`)이 맞대는 사건 줄의 JSON 본문입니다(키는 `PairedAnimationEventLineKey`).
@@ -161,7 +161,7 @@ namespace sw
         uint8  getMessageRangeBase() const override { return NetPairedAnimationMessage::Table::kRangeBase; }
         uint32 getWireVersion() const override { return NetPairedAnimationMessage::Table::computeWireVersion(); } // 보내기만 한다 — 보내는 표의 판을 낸다
         /** @brief 받는 종류가 없습니다(월드에 들고 남만 받습니다). */
-        uint16                  getMessageKindMask() const override { return 0; }
+        uint16                  getMessageTypeMask() const override { return 0; }
         NetMessageDirectionMask getMessageDirectionMask() const override { return NetMessageDirectionMask{}; }
         /** @brief 다음 `update` 에서 재생 중인 세션마다 상태를 그 연결에 보냅니다. */
         void onPeerEnteredWorld( int32 connectionID ) override;
@@ -174,7 +174,7 @@ namespace sw
         [[nodiscard]] bool tryMakeSessionState( const PairedAnimationSession& session, PairedAnimationNetState& outState ) const;
 
         /** @brief 클라이언트가 참가자를 기다리다 세션을 잇지 못했습니다 — 세고 알린다. */
-        void                                   onMessageDeliveryFailed( int32 connectionID, uint8 kind, uint64 key, NetDeliveryFailure reason ) override;
+        void                                   onMessageDeliveryFailed( int32 connectionID, uint8 type, uint64 key, NetDeliveryFailure reason ) override;
         const PairedAnimationReplicationStats& getStats() const { return _stats; }
 
     protected:

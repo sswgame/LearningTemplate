@@ -71,7 +71,7 @@ namespace
             for ( uint32 index = 0; index < state._rowCount; ++index )
             {
                 const sw::editor::PropertyValueRow& row = state._listRow[index];
-                const bool                          bTopValueRow = row._depth == 0 && row._kind != sw::editor::PropertyRowKind::Category;
+                const bool                          bTopValueRow = row._depth == 0 && row._type != sw::editor::PropertyRowType::Category;
                 if ( bTopValueRow && row._propName == name )
                     return &row;
             }
@@ -104,7 +104,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, RowsCarryValueCopiesAndCommandsWriteByR
     model.gather( params, state );
     const sw::editor::PropertyValueRow* pRow = Internal::findRow( state, "_renderTextureWidth" );
     SW_REQUIRE_NOT_NULL( pRow );
-    SW_EXPECT_TRUE( pRow->_kind == sw::editor::PropertyRowKind::Builtin );
+    SW_EXPECT_TRUE( pRow->_type == sw::editor::PropertyRowType::Builtin );
     SW_EXPECT_TRUE( pRow->_widget == sw::editor::PropertyGridValueWidget::Number );
     SW_REQUIRE_NOT_NULL( pRow->_value.getPointer<uint32>() );
     SW_EXPECT_EQUAL( 256u, *pRow->_value.getPointer<uint32>() );
@@ -207,7 +207,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, OffscreenRowsCarryHeightOnly )
     SW_EXPECT_EQUAL( 0u, state._filledCount );
     const sw::editor::PropertyValueRow* pRow = Internal::findRow( state, "_renderTextureWidth" );
     SW_REQUIRE_NOT_NULL( pRow );
-    SW_EXPECT_TRUE( pRow->_kind == sw::editor::PropertyRowKind::Skipped );
+    SW_EXPECT_TRUE( pRow->_type == sw::editor::PropertyRowType::Skipped );
     SW_EXPECT_NEAR( 20.0f, pRow->_height, 0.001f );
     SW_EXPECT_FALSE( pRow->_value.hasValue() );
 
@@ -293,7 +293,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, EnumChoicesAreCollectedOnDemandInDeclar
     model.gather( params, state );
     const sw::editor::PropertyValueRow* pRow = Internal::findRow( state, "_target" );
     SW_REQUIRE_NOT_NULL( pRow );
-    SW_EXPECT_TRUE( pRow->_kind == sw::editor::PropertyRowKind::Enum );
+    SW_EXPECT_TRUE( pRow->_type == sw::editor::PropertyRowType::Enum );
 
     sw::vector<sw::editor::PropertyEnumChoice> listChoice;
     model.collectEnumChoices( pRow->_typeName, listChoice );

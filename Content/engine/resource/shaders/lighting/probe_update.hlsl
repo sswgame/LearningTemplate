@@ -246,8 +246,8 @@ bool computeIncidence( LightData light, float3 position, out float3 outToLight, 
     outToLight           = -light._directionType.xyz;
     outAttenuation       = 1.0f;
     outDistance          = -1.0f;
-    // 받는 종류는 처리 마스크가 정한다(C++ LightKindTable — RealtimeProbeUpdater::makeInputRows 가 같은 표로 고른다).
-    if ( LightKindMask::has( SW_LIGHT_KIND_REALTIME_PROBE_MASK, lightType ) == false )
+    // 받는 종류는 처리 마스크가 정한다(C++ LightTypeTable — RealtimeProbeUpdater::makeInputRows 가 같은 표로 고른다).
+    if ( LightTypeMask::has( SW_LIGHT_TYPE_REALTIME_PROBE_MASK, lightType ) == false )
         return false;
     if ( lightType == SW_LIGHT_TYPE_DIRECTIONAL )
         return true;

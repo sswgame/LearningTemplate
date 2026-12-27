@@ -16,7 +16,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Animation/AnimationClip.h"
-#include "Engine/Base/PathRemovalKind.h"
+#include "Engine/Base/PathRemovalType.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetPackIndex.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -199,7 +199,7 @@ namespace sw
             [[nodiscard]] static bool loadSettings( string_view packRoot, ModSupportSettings& outSettings )
             {
                 string               settingsPath;
-                const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, ModSupportSettings::kDataKind, settingsPath );
+                const expected<void> path = GamePackDataUtil::tryMakeTypePath( packRoot, ModSupportSettings::kDataType, settingsPath );
                 if ( path.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModSession.NoSettingsPath", "The game has no mod support settings path: %#", path.error() );
@@ -234,7 +234,7 @@ namespace sw
         , _listOverridePath{}
         , _listLayerPath{}
         , _listPreviousLayerRoot{}
-        , _listKindPackRoot{}
+        , _listTypePackRoot{}
         , _declaredNames{}
         , _digest{}
         , _bApplied{ 0 }
@@ -397,11 +397,11 @@ namespace sw
             _listMountedPackPath.push_back( listPackPath[orderIndex] );
         }
         // 모드 팩의 매니페스트도 종류 표에 든다 — 색인을 다시 지을 때 표가 그 팩까지 다시 짓는다.
-        IAssetTypeSource& kinds = game::getSubsystem<IAssetTypeSource>();
+        IAssetTypeSource& types = game::getSubsystem<IAssetTypeSource>();
         for ( const size_t manifestIndex : listOrder )
         {
-            _listKindPackRoot.push_back( ModManifest::makePackRoot( listManifest[manifestIndex]._id ) );
-            kinds.addPackRoot( _listKindPackRoot.back() );
+            _listTypePackRoot.push_back( ModManifest::makePackRoot( listManifest[manifestIndex]._id ) );
+            types.addPackRoot( _listTypePackRoot.back() );
         }
         // 모드 팩이 덮은 도메인 색인까지 GUID 참조가 보게 색인을 다시 짓는다 — 못 지으면 모드를 들이지 않는다.
         if ( _assets.rebuildAssetIndex() == false )
@@ -488,16 +488,16 @@ namespace sw
         const bool bHadMounts = _listMountedPackPath.empty() == false;
         _listMountedPackPath.clear();
         // 모드 팩 매니페스트를 종류 표에서 뺀다 — 아래 색인 다시 짓기가 표를 다시 짓게 한다.
-        if ( IAssetTypeSource* const pKinds = game::findSubsystem<IAssetTypeSource>() )
+        if ( IAssetTypeSource* const pTypes = game::findSubsystem<IAssetTypeSource>() )
         {
-            for ( const string& packRoot : _listKindPackRoot )
+            for ( const string& packRoot : _listTypePackRoot )
             {
-                pKinds->removePackRoot( packRoot );
+                pTypes->removePackRoot( packRoot );
             }
-            if ( bHadMounts == false && _listKindPackRoot.empty() == false )
-                pKinds->invalidate(); // 색인을 다시 짓지 않는 길이다
+            if ( bHadMounts == false && _listTypePackRoot.empty() == false )
+                pTypes->invalidate(); // 색인을 다시 짓지 않는 길이다
         }
-        _listKindPackRoot.clear();
+        _listTypePackRoot.clear();
         // 모드 팩이 덮었던 색인 줄을 걷는다 — 다음 세션의 GUID 참조가 내린 팩의 경로로 풀리지 않게.
         if ( bHadMounts && _assets.rebuildAssetIndex() == false )
             SW_LOG_ERROR_ID( "ModSession.AssetIndexNotRestored", "The asset index could not be rebuilt after the mod packs were unmounted - GUID references may resolve to unmounted mod paths" );
@@ -514,7 +514,7 @@ namespace sw
         _listOverridePath.clear();
         _listLayerPath.clear();
         vector<uint8> listBuiltRemoved;
-        (void)engine::PathRemovalUtil::removePaths( _listBuiltPackPath, engine::PathRemovalKind::File, listBuiltRemoved );
+        (void)engine::PathRemovalUtil::removePaths( _listBuiltPackPath, engine::PathRemovalType::File, listBuiltRemoved );
         for ( size_t index = 0; index < _listBuiltPackPath.size(); ++index )
         {
             if ( listBuiltRemoved[index] == SW_FALSE )

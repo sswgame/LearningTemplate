@@ -98,7 +98,7 @@ SW_TEST_CASE( MaterialChangeHistoryTest, RepeatedChangesFromOnePlaceShareARecord
     }
     history.getMaterialChangeListener().recordMaterialChange( Util::makeChange( &arrOwner[1], "1", "0" ) );
     MaterialChange firstAssignment = Util::makeChange( &arrOwner[0], "", "Tracked" );
-    firstAssignment._kind          = MaterialChangeKind::Material;
+    firstAssignment._type          = MaterialChangeType::Material;
     history.getMaterialChangeListener().recordMaterialChange( firstAssignment );
 
     vector<MaterialChangeRecord> listRecord;
@@ -159,7 +159,7 @@ SW_TEST_CASE( MaterialChangeHistoryTest, SettersReportPreviousAndNewValue )
     const ScopedMaterialRecording recording{ *pHistory };
     instance->setScalarParameter( roughness, 0.5f );
     MaterialChangeRecord record = Util::takeLatest( *pHistory );
-    SW_EXPECT_TRUE( record._kind == MaterialChangeKind::Parameter );
+    SW_EXPECT_TRUE( record._type == MaterialChangeType::Parameter );
     SW_EXPECT_EQUAL( string( "Tracked" ), record._ownerName );
     SW_EXPECT_EQUAL( string( "1" ), record._previous ); // 덮기 전에는 부모 값이다
     SW_EXPECT_EQUAL( string( "0.5" ), record._current );
@@ -168,7 +168,7 @@ SW_TEST_CASE( MaterialChangeHistoryTest, SettersReportPreviousAndNewValue )
 
     SW_EXPECT_TRUE( instance->enableKeyword( detail ) );
     record = Util::takeLatest( *pHistory );
-    SW_EXPECT_TRUE( record._kind == MaterialChangeKind::Permutation );
+    SW_EXPECT_TRUE( record._type == MaterialChangeType::Permutation );
     SW_EXPECT_EQUAL( string( "off" ), record._previous );
     SW_EXPECT_EQUAL( string( "on" ), record._current );
 
@@ -188,7 +188,7 @@ SW_TEST_CASE( MaterialChangeHistoryTest, SettersReportPreviousAndNewValue )
     SW_REQUIRE_TRUE( other->loadFromDetachedText( Util::kMaterial ) );
     pMesh->setMaterial( other.get() );
     record = Util::takeLatest( *pHistory );
-    SW_EXPECT_TRUE( record._kind == MaterialChangeKind::Material );
+    SW_EXPECT_TRUE( record._type == MaterialChangeType::Material );
     SW_EXPECT_EQUAL( string( "TrackedWall" ), record._ownerName );
     SW_EXPECT_TRUE( record._previous != record._current ); // 이름이 같아도 주소로 갈린다
 

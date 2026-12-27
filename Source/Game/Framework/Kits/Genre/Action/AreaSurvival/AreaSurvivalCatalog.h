@@ -29,7 +29,7 @@ namespace sw
 
     /** @brief 무기 종류입니다. 숙련도는 종류마다 쌓입니다. */
     ENUM()
-    enum class SurvivalWeaponKind : uint8
+    enum class SurvivalWeaponType : uint8
     {
         Fist = 0,
         Blade,
@@ -98,7 +98,7 @@ namespace sw
         PROPERTY( Required )
         SurvivalGearSlot _slot{ SurvivalGearSlot::Weapon };
         PROPERTY()
-        SurvivalWeaponKind _weapon{ SurvivalWeaponKind::Fist };
+        SurvivalWeaponType _weapon{ SurvivalWeaponType::Fist };
         PROPERTY( Min = 0.0 )
         float32 _attack{ 0.0f };
         PROPERTY( Min = 0.0 )
@@ -159,12 +159,12 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. */
-        static constexpr const utf8* kDataKind         = "areasurvival";
+        static constexpr const utf8* kDataType         = "areasurvival";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".areasurvival.xml", AssetSuffixRole::Plain },
         };
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         AreaSurvivalCatalog();
 

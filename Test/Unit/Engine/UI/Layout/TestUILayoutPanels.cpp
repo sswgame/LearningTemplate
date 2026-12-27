@@ -153,9 +153,9 @@ SW_TEST_CASE( UILayoutPanelsTest, GridResolvesFixedAutoAndFillTracks )
     WidgetTree tree;
     GridPanel& grid = UITestUtil::setRoot<GridPanel>( tree );
     grid.setColumns( {
-        UIGridTrack{UIGridTrackKind::Fixed, 50.0f},
-        UIGridTrack{ UIGridTrackKind::Auto,  0.0f},
-        UIGridTrack{ UIGridTrackKind::Fill,  1.0f}
+        UIGridTrack{UIGridTrackType::Fixed, 50.0f},
+        UIGridTrack{ UIGridTrackType::Auto,  0.0f},
+        UIGridTrack{ UIGridTrackType::Fill,  1.0f}
     } );
     grid.setCellSpacing( float2{ 10.0f, 0.0f } );
     WidgetLayoutSlot slot;
@@ -188,8 +188,8 @@ SW_TEST_CASE( UILayoutPanelsTest, GridSpanGrowsTheAutoTracksItCovers )
     WidgetTree tree;
     GridPanel& grid = UITestUtil::setRoot<GridPanel>( tree );
     grid.setColumns( {
-        UIGridTrack{UIGridTrackKind::Auto, 0.0f},
-        UIGridTrack{UIGridTrackKind::Auto, 0.0f}
+        UIGridTrack{UIGridTrackType::Auto, 0.0f},
+        UIGridTrack{UIGridTrackType::Auto, 0.0f}
     } );
     (void)UITestUtil::addLeaf( grid, float2{ 10.0f, 1.0f } );
     WidgetLayoutSlot slot;
@@ -208,8 +208,8 @@ SW_TEST_CASE( UILayoutPanelsTest, GridChildOutsideTheTracksGoesToTheLastOneAndWa
     WidgetTree tree;
     GridPanel& grid = UITestUtil::setRoot<GridPanel>( tree );
     grid.setColumns( {
-        UIGridTrack{UIGridTrackKind::Fixed, 10.0f},
-        UIGridTrack{UIGridTrackKind::Fixed, 20.0f}
+        UIGridTrack{UIGridTrackType::Fixed, 10.0f},
+        UIGridTrack{UIGridTrackType::Fixed, 20.0f}
     } );
     WidgetLayoutSlot slot;
     slot._column     = 5;
@@ -446,7 +446,7 @@ SW_TEST_CASE( UILayoutPanelsTest, ScrollWheelAndStickMoveUntilTheEnd )
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
 
     UIPointerEvent wheel;
-    wheel._kind     = UIPointerEventKind::Wheel;
+    wheel._type     = UIPointerEventType::Wheel;
     wheel._position = float2{ 10.0f, 10.0f };
     wheel._wheel    = -1.0f;
     SW_EXPECT_FALSE( scroll.onPointerEvent( wheel, UIRoutePhase::Tunnel ).isHandled() );
@@ -490,7 +490,7 @@ SW_TEST_CASE( UILayoutPanelsTest, ScrollBarDragAndTrackPress )
 
     // 트랙을 누르면 한 화면만큼 옮기고 잡지 않는다.
     UIPointerEvent press;
-    press._kind     = UIPointerEventKind::Down;
+    press._type     = UIPointerEventType::Down;
     press._position = float2{ 97.0f, 80.0f };
     SW_EXPECT_TRUE( pointer.process( tree, press )._bHandled == SW_TRUE );
     SW_EXPECT_FALSE( scroll.hasPointerCapture() );
@@ -503,12 +503,12 @@ SW_TEST_CASE( UILayoutPanelsTest, ScrollBarDragAndTrackPress )
     SW_EXPECT_TRUE( scroll.hasPointerCapture() );
     SW_EXPECT_TRUE( pointer.getCapturedWidget() == scroll.getID() );
     UIPointerEvent move;
-    move._kind     = UIPointerEventKind::Move;
+    move._type     = UIPointerEventType::Move;
     move._position = float2{ 97.0f, 10.0f + 100.0f / 3.0f };
     SW_EXPECT_TRUE( pointer.process( tree, move )._bHandled == SW_TRUE );
     SW_EXPECT_NEAR( 100.0f, scroll.getScrollOffset()._y, 1e-2f );
     UIPointerEvent release;
-    release._kind     = UIPointerEventKind::Up;
+    release._type     = UIPointerEventType::Up;
     release._position = move._position;
     (void)pointer.process( tree, release );
     SW_EXPECT_FALSE( scroll.hasPointerCapture() );

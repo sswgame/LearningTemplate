@@ -271,7 +271,7 @@ namespace sw::editor
             }
         }
         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( hasFile() == false || _model.isRuntimeLoaded() == false );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdMoveCatalog", "AddMove" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdMoveCatalog", "AddMove" ) } ) )
         {
             const optional<uint32> added = _model.addMove();
             reportEdit( added.has_value() );
@@ -309,7 +309,7 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::TextDisabled( "%s %d   %s %+d   %s %+d", SW_LOCKEY( "EdMoveCatalog", "TotalFrames" ), summary._totalFrames, SW_LOCKEY( "EdMoveCatalog", "OnHit" ), summary._hitAdvantage,
                              SW_LOCKEY( "EdMoveCatalog", "OnBlock" ), summary._blockAdvantage );
-        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } );
+        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } );
         EditorAutomationTags::record( "moveCatalog.removeMove" );
         if ( bRemove == false )
             return true;
@@ -419,7 +419,7 @@ namespace sw::editor
         if ( hitboxCount == 0 )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdMoveCatalog", "NoHitboxHint" ) );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdMoveCatalog", "AddHitbox" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdMoveCatalog", "AddHitbox" ) } ) )
                 reportEdit( _model.addHitbox( move ) );
             EditorAutomationTags::record( "moveCatalog.addHitbox" );
             return;
@@ -467,13 +467,13 @@ namespace sw::editor
                                   ImGui::GetColorU32( ImGuiCol_CheckMark ) );
         }
 
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdMoveCatalog", "AddHitbox" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdMoveCatalog", "AddHitbox" ) } ) )
         {
             reportEdit( _model.addHitbox( move ) );
             return;
         }
         EditorAutomationTags::record( "moveCatalog.addHitbox" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdMoveCatalog", "RemoveHitbox" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdMoveCatalog", "RemoveHitbox" ) } ) )
         {
             reportEdit( _model.removeHitbox( move, selected ) );
             return;

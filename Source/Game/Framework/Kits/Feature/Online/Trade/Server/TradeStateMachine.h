@@ -32,7 +32,7 @@ namespace sw
     };
 
     /** @brief 거래 명령 종류입니다. */
-    enum class TradeCommandKind : uint8
+    enum class TradeCommandType : uint8
     {
         Accept = 0, ///< 초대받은 쪽이 낸다
         Decline,    ///< 초대받은 쪽
@@ -50,7 +50,7 @@ namespace sw
         uint32                    _seenOwnRevision{ 0 };                         ///< Confirm 에서 확정하는 쪽이 본 자기 제시의 버전이다
         uint32                    _seenPeerRevision{ 0 };                        ///< Confirm 에서 본 상대 제시의 버전이다
         TradeCloseReason          _reason{ TradeCloseReason::CancelledByParty }; ///< Cancel
-        TradeCommandKind          _kind{ TradeCommandKind::Cancel };
+        TradeCommandType          _type{ TradeCommandType::Cancel };
     };
 
     /** @brief 거래 상태 기계입니다. */

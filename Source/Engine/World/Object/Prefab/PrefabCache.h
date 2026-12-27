@@ -90,7 +90,7 @@ namespace sw
         /** @brief 캐시 진입점(읽기 · 스폰 · 중첩 인스턴스)이 거는 할당 태그입니다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Scene;
         /** @brief 레지스트리의 종류 이름입니다(프리팹 종류 정의의 이름). `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. */
-        static constexpr const utf8* kAssetKindName = PrefabAsset::kAssetType.getNameText();
+        static constexpr const utf8* kAssetTypeName = PrefabAsset::kAssetType.getNameText();
         /** @brief 빈 프리팹 캐시로 만듭니다. */
         PrefabCache();
         /** @brief 진행 중인 로드를 기다린 뒤 캐시된 프리팹을 정리합니다(워커의 로드가 사라진 캐시에 쓰지 않게). */
@@ -170,7 +170,7 @@ namespace sw
          */
         [[nodiscard]] string findFieldOrigin( string_view assetRelativePath, string_view componentKey, string_view fieldName );
         /** @brief 이 캐시가 다루는 에셋 종류의 이름입니다. */
-        const utf8* getAssetKindName() const override { return kAssetKindName; }
+        const utf8* getAssetTypeName() const override { return kAssetTypeName; }
         /** @brief 그 프리팹을 캐시가 지금 가지고 있으면 true 입니다. */
         bool isCached( string_view assetRelativePath ) const override;
         /** @brief 지금 보관 중인 항목 수입니다. */

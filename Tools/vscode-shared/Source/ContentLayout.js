@@ -32,11 +32,11 @@ class ContentLayout {
         this.contentFolder = layoutTable._contentFolder;
         this._listDomain = requireList(layoutTable, '_domains', kLayoutTablePath);
         this._listImported = requireList(identityTable, '_listImportedFolder', kIdentityTablePath);
-        /** @brief 종류 → `_kindFolders` 줄입니다. */
-        this._mapKind = new Map(requireList(layoutTable, '_kindFolders', kLayoutTablePath).map((row) => [row._kind, row]));
+        /** @brief 종류 → `_typeFolders` 줄입니다. */
+        this._mapKind = new Map(requireList(layoutTable, '_typeFolders', kLayoutTablePath).map((row) => [row._type, row]));
         for (const kind of Object.values(ContentKind)) {
             if (!this._mapKind.has(kind))
-                throw new Error(`${kLayoutTablePath}: _kindFolders 에 '${kind}' 줄이 없다`);
+                throw new Error(`${kLayoutTablePath}: _typeFolders 에 '${kind}' 줄이 없다`);
         }
     }
 
@@ -63,7 +63,7 @@ class ContentLayout {
         position += 1;
         const developmentMark = this._mapKind.get(ContentKind.Development)._domain;
         const listMark = kindRow._domain === '' ? [] : [kindRow._domain];
-        if (kindRow._kind === ContentKind.Source && listSegment[position] === developmentMark) {
+        if (kindRow._type === ContentKind.Source && listSegment[position] === developmentMark) {
             listMark.push(developmentMark);
             position += 1;
         }
@@ -75,7 +75,7 @@ class ContentLayout {
             relative: listSegment.slice(position).join('/'),
             layer,
             layerFolder,
-            kind: kindRow._kind,
+            kind: kindRow._type,
             bDevelopment: listMark.includes(developmentMark),
         };
     }

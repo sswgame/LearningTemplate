@@ -130,7 +130,7 @@ namespace sw::editor
             if ( getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._bMaximizeOnPlay && play.isSimulating() == false )
                 layout._bMaximizedForPlay = panels.maximizePanel( editorpanel::kGameView ) ? SW_TRUE : SW_FALSE;
         }
-        // Eject/Possess 전이 — 세션은 게임 스레드가 바꿨고(`EditorUICommandKind::ToggleEject`), 배치 · 포커스는 여기서 맞춘다.
+        // Eject/Possess 전이 — 세션은 게임 스레드가 바꿨고(`EditorUICommandType::ToggleEject`), 배치 · 포커스는 여기서 맞춘다.
         const bool bEjected = play.isEjected();
         if ( bEjected == ( layout._bSeenEjected == SW_TRUE ) )
             return;
@@ -151,12 +151,12 @@ namespace sw::editor
 
     void EditorPlayCommands::toggleEject()
     {
-        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandKind::ToggleEject ) );
+        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandType::ToggleEject ) );
     }
 
     void EditorPlayCommands::keepSelectedChanges()
     {
-        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandKind::KeepSelectedChanges ) );
+        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandType::KeepSelectedChanges ) );
     }
 
     bool EditorPlayCommands::launchStandalone()
@@ -165,12 +165,12 @@ namespace sw::editor
         const bool   bSceneNotSaved = pScene == nullptr || pScene->getSourcePath().empty();
         if ( bSceneNotSaved )
         {
-            editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowSaveFirst" ), NotificationKind::Warning } );
+            editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowSaveFirst" ), NotificationType::Warning } );
             return false;
         }
         // 새 창은 디스크의 씬을 연다(언리얼 Standalone 처럼) — 저장하지 않은 편집은 들어가지 않는다고 알린다.
         if ( editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() )
-            editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationKind::Warning } );
+            editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationType::Warning } );
         const ProcessCommand              command = makeStandaloneCommand( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), pScene->getSourcePath(),
                                                                            getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._standaloneArguments );
         const optional<DetachedProcessID> process = Process::launchDetached( command );

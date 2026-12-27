@@ -15,7 +15,7 @@ namespace sw::editor
      */
     struct EditorStatusBarItemRegistration : EditorExtensionRegistration
     {
-        SW_EDITOR_EXTENSION_KIND( "statusBarItem" );
+        SW_EDITOR_EXTENSION_TYPE( "statusBarItem" );
 
         void ( *_pfnDraw )();
     };

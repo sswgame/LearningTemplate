@@ -34,8 +34,8 @@ namespace sw
             summary.append( "bench" );
         if ( input._backendName.empty() == false )
             summary.appendFormat( " \xC2\xB7 %#", input._backendName ); // " · "
-        if ( input._scenarioName.empty() == false && input._stepKind.empty() == false )
-            summary.appendFormat( " \xC2\xB7 step %# %#", input._stepNumber, input._stepKind );
+        if ( input._scenarioName.empty() == false && input._stepType.empty() == false )
+            summary.appendFormat( " \xC2\xB7 step %# %#", input._stepNumber, input._stepType );
         summary.appendFormat( " \xC2\xB7 f%#", input._frame );
         return summary.toString();
     }
@@ -49,10 +49,10 @@ namespace sw
         return FormatString::truncateWithEllipsis( title.view(), kMaxTitleBytes );
     }
 
-    string AutomationRunTitleInput::makeStepLogLine( string_view scenarioName, uint32 stepNumber, string_view stepKind, uint32 frame )
+    string AutomationRunTitleInput::makeStepLogLine( string_view scenarioName, uint32 stepNumber, string_view stepType, uint32 frame )
     {
         StringBuilder<constant::buffer::kMax256> line;
-        line.appendFormat( "[Scenario] %# step %# %# frame %#", scenarioName, stepNumber, stepKind, frame );
+        line.appendFormat( "[Scenario] %# step %# %# frame %#", scenarioName, stepNumber, stepType, frame );
         return line.toString();
     }
 
@@ -205,7 +205,7 @@ namespace sw
         : _initialTitle{}
         , _lastBase{}
         , _benchSummary{}
-        , _lastStepKind{}
+        , _lastStepType{}
         , _frame{ 0 }
         , _lastStepNumber{ 0 }
         , _bInitialized{ SW_FALSE }
@@ -218,7 +218,7 @@ namespace sw
     void AutomationRunTitleTracker::reset()
     {
         // `clear` 만으로는 힙 버퍼가 남는다. 빈 글과 맞바꾸지 않는 것은 Debug STL 이 맞바꾼 글의 프록시를 새로 잡은 블록으로 남기기 때문이다.
-        for ( string* pText : { &_initialTitle, &_lastBase, &_benchSummary, &_lastStepKind } )
+        for ( string* pText : { &_initialTitle, &_lastBase, &_benchSummary, &_lastStepType } )
         {
             pText->clear();
             pText->shrink_to_fit();
@@ -257,7 +257,7 @@ namespace sw
         AutomationRunTitleInput input;
         const bool              bScenario    = pRunStatus != nullptr;
         const string_view       scenarioName = bScenario ? string_view{ pRunStatus->_scenarioName } : string_view{}; // 프레임마다 부른다 — 복사하지 않는다
-        const string_view       stepKind     = bScenario ? string_view{ pRunStatus->_stepKind } : string_view{};
+        const string_view       stepType     = bScenario ? string_view{ pRunStatus->_stepType } : string_view{};
         const uint32            stepNumber   = bScenario ? pRunStatus->_stepNumber : 0u;
         const uint32            frame        = bScenario ? pRunStatus->_frame : _frame;
         const bool              bBench       = bScenario == false && _benchSummary.empty() == false;
@@ -273,12 +273,12 @@ namespace sw
             {
                 pTitleTarget->applyWindowTitle( baseTitle.c_str() ); // 시나리오가 없거나 끝났다 — 평소 제목 그대로다
                 _lastBase = baseTitle;
-                _lastStepKind.clear();
+                _lastStepType.clear();
                 _bRunShown = SW_FALSE;
             }
             return;
         }
-        const bool bStepChanged = bScenario && ( stepNumber != _lastStepNumber || stepKind != _lastStepKind );
+        const bool bStepChanged = bScenario && ( stepNumber != _lastStepNumber || stepType != _lastStepType );
         const bool bRefreshDue  = _frame % AutomationRunTitleInput::kTitleRefreshFrames == 0;
         const bool bUpToDate    = bStepChanged == false && bRefreshDue == false && bBaseChanged == false && _bRunShown;
         if ( bUpToDate )
@@ -287,12 +287,12 @@ namespace sw
         input._baseTitle    = _lastBase;
         input._scenarioName = scenarioName;
         input._backendName  = backendName;
-        input._stepKind     = stepKind;
+        input._stepType     = stepType;
         input._benchSummary = _benchSummary;
         input._stepNumber   = stepNumber;
         input._frame        = frame;
         _lastStepNumber     = stepNumber;
-        _lastStepKind       = stepKind;
+        _lastStepType       = stepType;
         _bRunShown          = SW_TRUE;
         pTitleTarget->applyWindowTitle( AutomationRunTitleInput::makeWindowTitle( input ).c_str() );
     }

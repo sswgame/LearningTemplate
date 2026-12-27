@@ -4,17 +4,17 @@
 
 namespace sw
 {
-    bool INetMessageHandler::isMessageKindHandled( uint8 kind ) const
+    bool INetMessageHandler::isMessageTypeHandled( uint8 type ) const
     {
         const uint8 rangeBase = getMessageRangeBase();
-        if ( NetMessageRange::isInRange( kind, rangeBase ) == false )
+        if ( NetMessageRange::isInRange( type, rangeBase ) == false )
             return false;
-        return ( ( getMessageKindMask() >> ( kind - rangeBase ) ) & 1u ) != 0;
+        return ( ( getMessageTypeMask() >> ( type - rangeBase ) ) & 1u ) != 0;
     }
 
-    NetHandleResult INetMessageHandler::handleMessage( int32 connectionID, const uint8* pData, int32 size, NetChannelKind channel )
+    NetHandleResult INetMessageHandler::handleMessage( int32 connectionID, const uint8* pData, int32 size, NetChannelType channel )
     {
-        const bool bMessageNotHandled = pData == nullptr || size <= 0 || isMessageKindHandled( pData[0] ) == false;
+        const bool bMessageNotHandled = pData == nullptr || size <= 0 || isMessageTypeHandled( pData[0] ) == false;
         if ( bMessageNotHandled )
             return NetHandleResult::NotMine;
         const int32 headSize = getHeaderSize(); // 직접 전달은 세대를 보지 않는다

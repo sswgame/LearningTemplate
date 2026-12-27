@@ -36,7 +36,7 @@ namespace sw
 
     /** @brief 도전 조건의 종류입니다. */
     ENUM()
-    enum class SRPGChallengeKind : uint8
+    enum class SRPGChallengeType : uint8
     {
         WithinTurns = 0, ///< `_value` 턴 안에 이긴다
         NoUnitLost,      ///< 아군을 하나도 잃지 않고 이긴다
@@ -50,7 +50,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        SRPGChallengeKind _kind{ SRPGChallengeKind::WithinTurns };
+        SRPGChallengeType _type{ SRPGChallengeType::WithinTurns };
         PROPERTY( Min = 0, Tooltip = "Turn count of WithinTurns; the other kinds ignore it" )
         int32 _value{ 0 };
         PROPERTY( Min = 0, Tooltip = "Funds paid when the mission is won with the condition met" )
@@ -138,7 +138,7 @@ namespace sw
          */
         [[nodiscard]] expected<hashed_string> drawUnit( const SRPGCatalog& catalog, const hashed_string& pilotID );
 
-        hashed_string                  getMissionKind() const;
+        hashed_string                  getMissionType() const;
         uint32                         getMissionSeed() const;
         const RunMap&                  getRunMap() const { return _runMap; }
         const vector<SRPGRosterEntry>& getRoster() const { return _listRoster; }

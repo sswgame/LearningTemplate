@@ -53,8 +53,8 @@ namespace sw
         {
             for ( const DispatchUnitDef& unit : _listUnit )
             {
-                const bool bSameKind = unit._service == serviceID && unit._bBlock == bBlock;
-                if ( bSameKind && unit._minSeverity == level )
+                const bool bSameType = unit._service == serviceID && unit._bBlock == bBlock;
+                if ( bSameType && unit._minSeverity == level )
                     listUnit.insert( listUnit.end(), static_cast<size_t>( unit._count ), &unit );
             }
         }

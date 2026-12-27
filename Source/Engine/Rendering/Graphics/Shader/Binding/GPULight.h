@@ -12,7 +12,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Rendering/Graphics/Lighting/LightKind.h"
+#include "Engine/Rendering/Graphics/Lighting/LightType.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #include "shared/surface/shading_model_ids.hlsli"
@@ -22,8 +22,8 @@
 namespace sw
 {
     /**
-     * @brief 빛 종류가 받는 처리 하나입니다. 종류마다 어느 처리를 받는지는 `LightKindTable` 한 곳이 정하고, 빛을 종류로 거르는 곳(C++ · 셰이더)은 모두 그 표를 읽는다.
-     * @details 셰이더는 처리마다 종류 비트 마스크 `SW_LIGHT_KIND_<처리>_MASK` 를 받는다(`ShaderCompiler::appendEngineDefines`, 셰이더 쪽은 light_data.hlsli LightKindMask).
+     * @brief 빛 종류가 받는 처리 하나입니다. 종류마다 어느 처리를 받는지는 `LightTypeTable` 한 곳이 정하고, 빛을 종류로 거르는 곳(C++ · 셰이더)은 모두 그 표를 읽는다.
+     * @details 셰이더는 처리마다 종류 비트 마스크 `SW_LIGHT_TYPE_<처리>_MASK` 를 받는다(`ShaderCompiler::appendEngineDefines`, 셰이더 쪽은 light_data.hlsli LightTypeMask).
      *          예전에는 거르는 곳마다 "점광 · 스폿" 을 손으로 적어(`<= SPOT` 등) 새 종류(면광원)가 조용히 빠졌다.
      */
     ENUM()
@@ -44,70 +44,70 @@ namespace sw
     };
 
     /**
-     * @struct LightKindTable
-     * @brief 빛 종류마다 받는 처리(`LightFeatureFlags`)의 표입니다. 줄은 `LightKind` 순서이고 줄 수가 종류 수와 다르면 컴파일이 멈춘다(`EnumArray::makeKeyed`).
+     * @struct LightTypeTable
+     * @brief 빛 종류마다 받는 처리(`LightFeatureFlags`)의 표입니다. 줄은 `LightType` 순서이고 줄 수가 종류 수와 다르면 컴파일이 멈춘다(`EnumArray::makeKeyed`).
      * @details 면광원은 지금 PBR 조명 고리(와 그 LTC 표)만 받는다 — 그림자 · 베이크 · 안개 · 툰 · 렌즈 플레어는 구현이 없어 비트가 없다(RectLightComponent.h 의 언리얼 대비 범위).
      *          2D 빛은 빛 받는 스프라이트(lighting_2d.hlsli)만 읽어 3D 처리가 하나도 없다.
      */
-    struct LightKindTable
+    struct LightTypeTable
     {
         /** @brief 처리 @p ability 의 비트입니다. */
         static constexpr uint32 makeFeatureBit( LightFeatureFlags ability ) { return EnumUtil::bit<uint32>( ability ); }
 
         /** @brief 종류마다의 처리 비트입니다. 정의는 이 구조체 뒤다 — 클래스 안 초기화는 아직 정의되지 않은 `makeFeatureBit` 를 상수식으로 부를 수 없다. */
-        static const EnumArray<LightKind, uint32> kArrFeatureBits;
+        static const EnumArray<LightType, uint32> kArrFeatureBits;
 
         /** @brief 셰이더가 처리마다 받는 종류 마스크 매크로 이름입니다(`ShaderCompiler::appendEngineDefines`). */
         static constexpr EnumArray<LightFeatureFlags, const utf8*> kArrMaskMacroName = EnumArray<LightFeatureFlags, const utf8*>::makeKeyed( {
-            {          LightFeatureFlags::Lit,            "SW_LIGHT_KIND_LIT_MASK"},
-            {     LightFeatureFlags::Punctual,       "SW_LIGHT_KIND_PUNCTUAL_MASK"},
-            {    LightFeatureFlags::ProbeBake,     "SW_LIGHT_KIND_PROBE_BAKE_MASK"},
-            {LightFeatureFlags::RealtimeProbe, "SW_LIGHT_KIND_REALTIME_PROBE_MASK"},
-            {LightFeatureFlags::VolumetricFog, "SW_LIGHT_KIND_VOLUMETRIC_FOG_MASK"},
-            {  LightFeatureFlags::LocalShadow,   "SW_LIGHT_KIND_LOCAL_SHADOW_MASK"},
-            {LightFeatureFlags::ContactShadow, "SW_LIGHT_KIND_CONTACT_SHADOW_MASK"},
-            {    LightFeatureFlags::LensFlare,     "SW_LIGHT_KIND_LENS_FLARE_MASK"},
-            {      LightFeatureFlags::AreaLTC,       "SW_LIGHT_KIND_AREA_LTC_MASK"},
-            {    LightFeatureFlags::Extension,      "SW_LIGHT_KIND_EXTENSION_MASK"},
-            { LightFeatureFlags::LightProfile,  "SW_LIGHT_KIND_LIGHT_PROFILE_MASK"},
+            {          LightFeatureFlags::Lit,            "SW_LIGHT_TYPE_LIT_MASK"},
+            {     LightFeatureFlags::Punctual,       "SW_LIGHT_TYPE_PUNCTUAL_MASK"},
+            {    LightFeatureFlags::ProbeBake,     "SW_LIGHT_TYPE_PROBE_BAKE_MASK"},
+            {LightFeatureFlags::RealtimeProbe, "SW_LIGHT_TYPE_REALTIME_PROBE_MASK"},
+            {LightFeatureFlags::VolumetricFog, "SW_LIGHT_TYPE_VOLUMETRIC_FOG_MASK"},
+            {  LightFeatureFlags::LocalShadow,   "SW_LIGHT_TYPE_LOCAL_SHADOW_MASK"},
+            {LightFeatureFlags::ContactShadow, "SW_LIGHT_TYPE_CONTACT_SHADOW_MASK"},
+            {    LightFeatureFlags::LensFlare,     "SW_LIGHT_TYPE_LENS_FLARE_MASK"},
+            {      LightFeatureFlags::AreaLTC,       "SW_LIGHT_TYPE_AREA_LTC_MASK"},
+            {    LightFeatureFlags::Extension,      "SW_LIGHT_TYPE_EXTENSION_MASK"},
+            { LightFeatureFlags::LightProfile,  "SW_LIGHT_TYPE_LIGHT_PROFILE_MASK"},
         } );
 
-        /** @brief 종류 @p kind 가 처리 @p ability 를 받으면 true 입니다. */
-        static constexpr bool hasFeature( LightKind kind, LightFeatureFlags ability ) { return ( kArrFeatureBits[kind] & makeFeatureBit( ability ) ) != 0u; }
+        /** @brief 종류 @p type 가 처리 @p ability 를 받으면 true 입니다. */
+        static constexpr bool hasFeature( LightType type, LightFeatureFlags ability ) { return ( kArrFeatureBits[type] & makeFeatureBit( ability ) ) != 0u; }
         /**
          * @brief GPU 원소의 종류 값 @p lightType(`GPULight::_directionType.w`)이 처리 @p ability 를 받으면 true 입니다.
          * @details 빛 종류가 아닌 원소(2D 그림자 토막 · 프로브 · 자유 모양의 변 — `kLightTypeCount` 밖)는 어느 처리도 받지 않는다.
          */
         static constexpr bool hasFeature( uint32 lightType, LightFeatureFlags ability )
         {
-            return lightType < shaderslot::kLightTypeCount && hasFeature( static_cast<LightKind>( lightType ), ability );
+            return lightType < shaderslot::kLightTypeCount && hasFeature( static_cast<LightType>( lightType ), ability );
         }
-        /** @brief 처리 @p ability 를 받는 종류의 비트(1 << 종류)입니다 — 셰이더의 `SW_LIGHT_KIND_<처리>_MASK` 값이다. */
+        /** @brief 처리 @p ability 를 받는 종류의 비트(1 << 종류)입니다 — 셰이더의 `SW_LIGHT_TYPE_<처리>_MASK` 값이다. */
         static constexpr uint32 computeTypeMask( LightFeatureFlags ability )
         {
             uint32 mask = 0u;
-            for ( const LightKind kind : EnumRange<LightKind>{} )
+            for ( const LightType type : EnumRange<LightType>{} )
             {
-                if ( hasFeature( kind, ability ) )
-                    mask |= EnumUtil::bit<uint32>( kind );
+                if ( hasFeature( type, ability ) )
+                    mask |= EnumUtil::bit<uint32>( type );
             }
             return mask;
         }
     };
 
-    inline constexpr EnumArray<LightKind, uint32> LightKindTable::kArrFeatureBits = EnumArray<LightKind, uint32>::makeKeyed( {
-        {LightKind::Directional,                                                                                                                         /* Directional */ makeFeatureBit( LightFeatureFlags::Lit ) | makeFeatureBit( LightFeatureFlags::Punctual ) | makeFeatureBit( LightFeatureFlags::ProbeBake ) | makeFeatureBit( LightFeatureFlags::RealtimeProbe ) | makeFeatureBit( LightFeatureFlags::ContactShadow ) |
+    inline constexpr EnumArray<LightType, uint32> LightTypeTable::kArrFeatureBits = EnumArray<LightType, uint32>::makeKeyed( {
+        {LightType::Directional,                                                                                                                         /* Directional */ makeFeatureBit( LightFeatureFlags::Lit ) | makeFeatureBit( LightFeatureFlags::Punctual ) | makeFeatureBit( LightFeatureFlags::ProbeBake ) | makeFeatureBit( LightFeatureFlags::RealtimeProbe ) | makeFeatureBit( LightFeatureFlags::ContactShadow ) |
                                                                                                                          makeFeatureBit( LightFeatureFlags::LensFlare ) | makeFeatureBit( LightFeatureFlags::Extension )                                     },
-        {      LightKind::Point,                                                                                                                                                                             /* Point */ makeFeatureBit( LightFeatureFlags::Lit ) | makeFeatureBit( LightFeatureFlags::Punctual ) | makeFeatureBit( LightFeatureFlags::ProbeBake ) | makeFeatureBit( LightFeatureFlags::RealtimeProbe ) | makeFeatureBit( LightFeatureFlags::VolumetricFog ) |
+        {      LightType::Point,                                                                                                                                                                             /* Point */ makeFeatureBit( LightFeatureFlags::Lit ) | makeFeatureBit( LightFeatureFlags::Punctual ) | makeFeatureBit( LightFeatureFlags::ProbeBake ) | makeFeatureBit( LightFeatureFlags::RealtimeProbe ) | makeFeatureBit( LightFeatureFlags::VolumetricFog ) |
                                                                                                                                                                              makeFeatureBit( LightFeatureFlags::LocalShadow ) | makeFeatureBit( LightFeatureFlags::ContactShadow ) | makeFeatureBit( LightFeatureFlags::LensFlare ) | makeFeatureBit( LightFeatureFlags::Extension ) |
                                                                                                                                                                              makeFeatureBit( LightFeatureFlags::LightProfile )                               },
-        {       LightKind::Spot,                                                                                                                                                                              /* Spot */ makeFeatureBit( LightFeatureFlags::Lit ) | makeFeatureBit( LightFeatureFlags::Punctual ) | makeFeatureBit( LightFeatureFlags::ProbeBake ) | makeFeatureBit( LightFeatureFlags::RealtimeProbe ) | makeFeatureBit( LightFeatureFlags::VolumetricFog ) |
+        {       LightType::Spot,                                                                                                                                                                              /* Spot */ makeFeatureBit( LightFeatureFlags::Lit ) | makeFeatureBit( LightFeatureFlags::Punctual ) | makeFeatureBit( LightFeatureFlags::ProbeBake ) | makeFeatureBit( LightFeatureFlags::RealtimeProbe ) | makeFeatureBit( LightFeatureFlags::VolumetricFog ) |
                                                                                                                                                                               makeFeatureBit( LightFeatureFlags::LocalShadow ) | makeFeatureBit( LightFeatureFlags::ContactShadow ) | makeFeatureBit( LightFeatureFlags::LensFlare ) | makeFeatureBit( LightFeatureFlags::Extension ) |
                                                                                                                                                                               makeFeatureBit( LightFeatureFlags::LightProfile )                              },
-        {    LightKind::Point2D,                                                                                                                                                                                                                                             /* Point2D */ 0u},
-        {   LightKind::Global2D,                                                                                                                                                                                                                                            /* Global2D */ 0u},
-        { LightKind::Freeform2D,                                                                                                                                                                                                                                          /* Freeform2D */ 0u},
-        {       LightKind::Rect, /* Rect — 조명 고리와 그 LTC 표, 확장 원소. 그림자 · 베이크 · 안개 · 점 근사(툰 · 머리카락) · 플레어는 아직 없다 */ makeFeatureBit( LightFeatureFlags::Lit ) | makeFeatureBit( LightFeatureFlags::AreaLTC ) | makeFeatureBit( LightFeatureFlags::Extension )},
+        {    LightType::Point2D,                                                                                                                                                                                                                                             /* Point2D */ 0u},
+        {   LightType::Global2D,                                                                                                                                                                                                                                            /* Global2D */ 0u},
+        { LightType::Freeform2D,                                                                                                                                                                                                                                          /* Freeform2D */ 0u},
+        {       LightType::Rect, /* Rect — 조명 고리와 그 LTC 표, 확장 원소. 그림자 · 베이크 · 안개 · 점 근사(툰 · 머리카락) · 플레어는 아직 없다 */ makeFeatureBit( LightFeatureFlags::Lit ) | makeFeatureBit( LightFeatureFlags::AreaLTC ) | makeFeatureBit( LightFeatureFlags::Extension )},
     } );
 
     /**
@@ -168,7 +168,7 @@ namespace sw
         /** @brief 빛 원소 @p head 가 확장 원소를 가리키면 true 입니다. 확장을 받지 않는 종류(2D 빛 — `_extra.w` 가 쿠키 칸)는 false 다. */
         static bool hasLink( const GPULight& head )
         {
-            return LightKindTable::hasFeature( head.getLightType(), LightFeatureFlags::Extension ) && head._extra._w > 0.5f;
+            return LightTypeTable::hasFeature( head.getLightType(), LightFeatureFlags::Extension ) && head._extra._w > 0.5f;
         }
     };
 } // namespace sw

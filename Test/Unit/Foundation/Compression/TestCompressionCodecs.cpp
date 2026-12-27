@@ -216,8 +216,8 @@ SW_TEST_CASE( CompressionCodecTest, ReusedContextCarriesNothingOver )
 SW_TEST_CASE_F( EngineCodecRegistryFixture, RegisteredExternalCodecsAreReachableFromStream )
 {
     const sw::vector<uint8>          listOriginal = makeSampleBuffer( size_t{ 64 } * 1024 );
-    const sw::CompressionCodecKind arrExternal[] = { sw::CompressionCodecKind::LZ4, sw::CompressionCodecKind::Zstd, sw::CompressionCodecKind::Zlib };
-    for ( sw::CompressionCodecKind type : arrExternal )
+    const sw::CompressionCodecType arrExternal[] = { sw::CompressionCodecType::LZ4, sw::CompressionCodecType::Zstd, sw::CompressionCodecType::Zlib };
+    for ( sw::CompressionCodecType type : arrExternal )
     {
         SW_EXPECT_TRUE( _registry.getCodec( type ) != nullptr );
 

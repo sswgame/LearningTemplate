@@ -36,7 +36,7 @@ namespace sw::editor
     struct EditorContextMenuSubject
     {
         const utf8*              _pPopupID{ nullptr };                   ///< 팝업 id(패널 안에서 유일). 같은 자리를 매 프레임 같은 id 로 부른다
-        EditorCommandTargetKind  _kind{ EditorCommandTargetKind::None }; ///< 메뉴 종류 = 대상 종류(R5)
+        EditorCommandTargetType  _type{ EditorCommandTargetType::None }; ///< 메뉴 종류 = 대상 종류(R5)
         uint64                   _hoveredID{ 0 };                        ///< 누른 항목 id. 0 이면 빈 곳 메뉴다(창 위, 항목 밖)
         const vector<uint64>*    _pListSelectedID{ nullptr };            ///< 지금 선택(같은 종류의 id, 빌림). 없으면 nullptr. 패널이 프레임마다 부르므로 선택을 복사해 담지 않는다
         Delegate<void( uint64 )> _selectOnly{};                          ///< 선택 밖 항목에서 열 때 그 항목만 고른다(R2). 빈 곳 메뉴는 부르지 않는다
@@ -61,7 +61,7 @@ namespace sw::editor
      */
     struct EditorDropTargetDesc
     {
-        EditorPayloadKindSet _acceptedKinds{};
+        EditorPayloadTypeSet _acceptedTypes{};
         /** @brief 에셋 확장자 거르개(쉼표 · 공백으로 나눈 목록, `".png,.jpg"`)입니다. 맞지 않는 에셋에는 놓을 자리를 열지 않는다(R11). nullptr 이나 빈 글이면 모두 받는다. */
         const utf8*     _pAssetExtensions{ nullptr };
         EditorDropPhase _phase{ EditorDropPhase::Delivered };
@@ -124,21 +124,21 @@ namespace sw::editor
     private:
         friend struct EditorInputGUI;
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Popup = 0,  ///< `EndPopup`
             Tooltip,    ///< `EndTooltip`
             DragSource, ///< `EndDragDropSource`
             DragTarget, ///< `EndDragDropTarget`
         };
-        ScopedEditorPopup( bool bOpen, Kind kind )
-            : _kind( kind )
+        ScopedEditorPopup( bool bOpen, Type type )
+            : _type( type )
             , _bOpen( bOpen ? SW_TRUE : SW_FALSE )
         {
         }
 
     private:
-        Kind  _kind;
+        Type  _type;
         uint8 _bOpen : 1;
     };
 
@@ -212,12 +212,12 @@ namespace sw::editor
          */
         [[nodiscard]] static bool acceptDrop( const EditorDropTargetDesc& desc, EditorDropResult& outResult );
         /**
-         * @brief @p acceptedKinds 안의 끌기가 어디선가 진행 중이면 그 페이로드를 @p outPayload 에 담고 true 입니다(놓을 자리 위가 아니어도, 놓을 자리를 열지 않는다).
+         * @brief @p acceptedTypes 안의 끌기가 어디선가 진행 중이면 그 페이로드를 @p outPayload 에 담고 true 입니다(놓을 자리 위가 아니어도, 놓을 자리를 열지 않는다).
          *        끌기 동안만 사는 상태를 놓는 쪽이 풀 때도 쓴다.
          * @details 받는 쪽이 종류 다음으로 내용(확장자 · 에셋 종류 · 대상 타입)을 보고 놓을 자리를 열기 전에 거르는 입구다(R11) — 받지 않을 것은 강조하지 않고,
          *          받는 자리가 없으면 끄는 쪽이 금지 표시를 한다(`beginDragSource`).
          */
-        [[nodiscard]] static bool peekPayload( EditorPayloadKindSet acceptedKinds, EditorDragPayload& outPayload );
+        [[nodiscard]] static bool peekPayload( EditorPayloadTypeSet acceptedTypes, EditorDragPayload& outPayload );
 
         // ------------------------------------------------------------------------------
         // 3) 항목 클릭 · 포인터 · 수정 키 — 캔버스 · 목록 위젯용. 문턱은 엔진 입력 설정(`InputSettings`)의 값이다

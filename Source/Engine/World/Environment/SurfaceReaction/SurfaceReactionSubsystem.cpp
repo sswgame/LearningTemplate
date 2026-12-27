@@ -57,7 +57,7 @@ namespace sw
     }
 
     template <typename TEvent>
-    void RigidBodyReactionResolver::resolveEvents( span<const TEvent> listEvent, const SurfaceKindCatalog& table, const hashed_string& unnamedSurface, float64 now,
+    void RigidBodyReactionResolver::resolveEvents( span<const TEvent> listEvent, const SurfaceTypeCatalog& table, const hashed_string& unnamedSurface, float64 now,
                                                    vector<SurfaceReactionRequest>& outListRequest )
     {
         using Internal = SurfaceReactionSubsystemInternal;
@@ -73,13 +73,13 @@ namespace sw
         }
     }
 
-    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent3D> listEvent, const SurfaceKindCatalog& table, const hashed_string& unnamedSurface, float64 now,
+    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent3D> listEvent, const SurfaceTypeCatalog& table, const hashed_string& unnamedSurface, float64 now,
                                              vector<SurfaceReactionRequest>& outListRequest )
     {
         resolveEvents( listEvent, table, unnamedSurface, now, outListRequest );
     }
 
-    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent2D> listEvent, const SurfaceKindCatalog& table, const hashed_string& unnamedSurface, float64 now,
+    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent2D> listEvent, const SurfaceTypeCatalog& table, const hashed_string& unnamedSurface, float64 now,
                                              vector<SurfaceReactionRequest>& outListRequest )
     {
         resolveEvents( listEvent, table, unnamedSurface, now, outListRequest );
@@ -107,24 +107,24 @@ namespace sw
         _mapLastImpact.clear();
     }
 
-    const SurfaceReactionDef* RigidBodyReactionResolver::findReaction( const SurfaceKindCatalog& table, const hashed_string& surfaceA, const hashed_string& surfaceB, SurfaceEvent event,
+    const SurfaceReactionDef* RigidBodyReactionResolver::findReaction( const SurfaceTypeCatalog& table, const hashed_string& surfaceA, const hashed_string& surfaceB, SurfaceEvent event,
                                                                        bool& outbSideB )
     {
         static const TagContainer kNoTags{}; // 강체에는 부른 쪽 태그가 없다 — 태그 조건 줄은 맞지 않는다
         outbSideB                        = false;
-        const SurfaceKindDef*     pKindA = surfaceA.empty() ? nullptr : table.findKind( surfaceA );
-        const SurfaceReactionDef* pRow   = pKindA != nullptr ? pKindA->findReaction( event, false, kNoTags, SurfaceContact{} ) : nullptr;
+        const SurfaceTypeDef*     pTypeA = surfaceA.empty() ? nullptr : table.findType( surfaceA );
+        const SurfaceReactionDef* pRow   = pTypeA != nullptr ? pTypeA->findReaction( event, false, kNoTags, SurfaceContact{} ) : nullptr;
         if ( pRow != nullptr )
             return pRow;
-        const SurfaceKindDef* pKindB = surfaceB.empty() ? nullptr : table.findKind( surfaceB );
-        pRow                         = pKindB != nullptr ? pKindB->findReaction( event, false, kNoTags, SurfaceContact{} ) : nullptr;
+        const SurfaceTypeDef* pTypeB = surfaceB.empty() ? nullptr : table.findType( surfaceB );
+        pRow                         = pTypeB != nullptr ? pTypeB->findReaction( event, false, kNoTags, SurfaceContact{} ) : nullptr;
         outbSideB                    = pRow != nullptr;
         return pRow;
     }
 
     void RigidBodyReactionResolver::resolveOne( const PhysicsBodyPairKey& pair, PhysicsContactPhase phase, const hashed_string& surfaceA, const hashed_string& surfaceB,
                                                 const float3& point, const float3& normal, const float3& relativeVelocity, const float3& relativeLinearVelocity, float32 impulse,
-                                                const SurfaceKindCatalog& table, float64 now, vector<SurfaceReactionRequest>& outListRequest )
+                                                const SurfaceTypeCatalog& table, float64 now, vector<SurfaceReactionRequest>& outListRequest )
     {
         using Internal = SurfaceReactionSubsystemInternal;
         // 법선은 A → B 다 — A 표면의 밖은 +법선, B 표면의 밖은 −법선이다.
@@ -245,7 +245,7 @@ namespace sw
             event._normal                 = float3{ 0.0f, 1.0f, 0.0f };
             event._relativeVelocity       = velocity;
             event._relativeLinearVelocity = velocity;
-            event._surfaceA               = pWater->getSurfaceKind();
+            event._surfaceA               = pWater->getSurfaceType();
             event._surfaceB               = event._surfaceA;
             event._impulse                = pScene->getBodyMass( body ) * fallSpeed;
             outListEvent.push_back( event );
@@ -261,7 +261,7 @@ namespace sw
 
     // 데칼을 세우고 풀의 VFX 오브젝트를 반응 자리로 옮기므로(`VFXEffectPoolSubsystem::play` — 틱 밖이라 바로 돈다) 씬을 고치는 서비스다.
     // `FlushEnd` 끝의 그리기 전 갱신(메시 LOD 사본 · 텍스처 스트리밍 · 오디오)이 씬을 읽어 그 앞 단계에 둔다. 만든 것의 트랜스폼은 같은 프레임의 `FlushEnd` 가 펼친다.
-    SW_SCENE_SUBSYSTEM( SurfaceReactionSubsystem, ApplyPostPhysics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{} ) )
+    SW_SCENE_SUBSYSTEM( SurfaceReactionSubsystem, ApplyPostPhysics, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform }, SceneDataTypeSet{}, SceneDataTypeSet{} ) )
 
     SurfaceReactionSubsystem::SurfaceReactionSubsystem( GameObjectManager& manager )
         : _manager{ manager }
@@ -331,7 +331,7 @@ namespace sw
         if ( bNothingToDo )
             return;
         if ( _tableRef == nullptr )
-            _tableRef = SurfaceKindCatalog::findDefault(); // 처음 한 번만 받는다 — 읽지 못한 까닭은 findDefault 가 남겼고 다음 프레임에 다시 받는다
+            _tableRef = SurfaceTypeCatalog::findDefault(); // 처음 한 번만 받는다 — 읽지 못한 까닭은 findDefault 가 남겼고 다음 프레임에 다시 받는다
         if ( _tableRef == nullptr )
             return;
         _listRequest.clear();
@@ -340,11 +340,11 @@ namespace sw
             _pResolver->releaseAll( _listRequest );
         if ( _pTable.get() != _tableRef.get() )
             _pTable = _tableRef.snapshot();
-        const SurfaceKindCatalog& table          = *_pTable;
+        const SurfaceTypeCatalog& table          = *_pTable;
         const hashed_string       unnamedSurface = SurfaceSample::resolveMaterialName( _manager, hashed_string{} );
         _pResolver->resolve( span<const PhysicsContactEvent3D>{ listEvent3.data(), listEvent3.size() }, table, unnamedSurface, _now, _listRequest );
         _pResolver->resolve( span<const PhysicsContactEvent2D>{ listEvent2.data(), listEvent2.size() }, table, unnamedSurface, _now, _listRequest );
-        _pResolver->resolve( span<const PhysicsContactEvent3D>{ _listWaterEntry.data(), _listWaterEntry.size() }, table, table._waterKind, _now, _listRequest );
+        _pResolver->resolve( span<const PhysicsContactEvent3D>{ _listWaterEntry.data(), _listWaterEntry.size() }, table, table._waterType, _now, _listRequest );
         for ( const SurfaceReactionRequest& request : _listRequest )
         {
             apply( request );

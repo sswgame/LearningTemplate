@@ -74,8 +74,8 @@ namespace
             _pHeldState = std::move( state );
             return *_pHeldState;
         }
-        void                  giveUpWait( const AutomationStep&, AutomationFailureKind, string_view, string_view ) override {}
-        void                  giveUpAfterFrames( const AutomationStep&, AutomationFailureKind, string_view, uint32, string_view ) override {}
+        void                  giveUpWait( const AutomationStep&, AutomationFailureType, string_view, string_view ) override {}
+        void                  giveUpAfterFrames( const AutomationStep&, AutomationFailureType, string_view, uint32, string_view ) override {}
         void                  endScenario( AutomationStepEnd, string_view ) override {}
         void                  deferExpectAtMost( const AutomationStep&, string, float64, shared_ptr<const AutomationDeferredValue> ) override {}
         void                  restoreFileAtEnd( const AbsolutePath&, string ) override {}
@@ -129,10 +129,10 @@ namespace
         }
 
         /** @brief 속성 쌍으로 단계 하나를 짓습니다(시나리오 읽기가 내는 것과 같은 모양). */
-        static AutomationStep makeStep( const utf8* pKind, std::initializer_list<NamedText> listAttribute )
+        static AutomationStep makeStep( const utf8* pType, std::initializer_list<NamedText> listAttribute )
         {
             AutomationStep step{};
-            step._kind = pKind;
+            step._type = pType;
             for ( const NamedText& attribute : listAttribute )
             {
                 step.setAttribute( attribute._name, attribute._value );
@@ -639,18 +639,18 @@ SW_TEST_CASE( AutomationEvaluatorTest, LogGateTurnsOnlyAPassIntoUnhandled, ._tim
 }
 
 // 실패 줄은 단계 위치로 시작하고, 판정의 종류는 첫 줄의 것이다(뒤의 단언이 대기 시한을 덮지 않는다).
-SW_TEST_CASE( AutomationEvaluatorTest, FirstFailureKindStays )
+SW_TEST_CASE( AutomationEvaluatorTest, FirstFailureTypeStays )
 {
     SW_EXPECT_LOG( "Automation.EvaluationWarning" );
     EvaluatorFixture fixture;
     AutomationStep   step = EvaluatorFixture::makeStep( "WaitUntil", {} );
     step._frameIndex      = 40;
     step._orderInFile     = 6;
-    fixture._evaluator.addFailure( step, "gave up", AutomationFailureKind::WaitTimeout );
+    fixture._evaluator.addFailure( step, "gave up", AutomationFailureType::WaitTimeout );
     fixture._evaluator.addFailure( step, "later" );
     SW_REQUIRE_EQUAL( size_t{ 2 }, fixture._evaluator.getFailures().size() );
     SW_EXPECT_EQUAL( string( "frame 40 <WaitUntil> #7: gave up" ), fixture._evaluator.getFailures()[0] );
-    SW_EXPECT_TRUE( fixture._evaluator.getFirstFailureKind() == AutomationFailureKind::WaitTimeout );
+    SW_EXPECT_TRUE( fixture._evaluator.getFirstFailureType() == AutomationFailureType::WaitTimeout );
 }
 
 SW_TEST_FILE_END()

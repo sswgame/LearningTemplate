@@ -486,21 +486,21 @@ namespace sw
         string flatText;
         bool   bComposed = false;
         if ( AssetComposer::compose( sourceText, path, composeContext, flatText, bComposed ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document could not be composed (the log says why)", path } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the UI document could not be composed (the log says why)", path } );
         const string_view text = bComposed ? string_view( flatText ) : sourceText;
         if ( Internal::kDocumentLimits.allowsByteCount( text.size() ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is larger than the document byte limit", path } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the UI document is larger than the document byte limit", path } );
 
         XMLDocument document;
         if ( document.parse( text, path ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is not well-formed XML", document.getLastError() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the UI document is not well-formed XML", document.getLastError() } );
         Internal::ParseContext context{
             { XMLSourceText{ path, bComposed ? string_view{} : sourceText }, Internal::kLogID },
             &asset
         };
         const XMLNode root = document.getRoot();
         if ( root.isValid() == false || root.isNamed( UIDocumentAsset::kRootElementName ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIDocument>" ) } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the UI document is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIDocument>" ) } );
 
         // 루트 속성은 버전 번호 하나뿐이다. 이전 형식 리더는 없다.
         ValidationContext issues;
@@ -519,7 +519,7 @@ namespace sw
         if ( kRootWidget.findFrom( root.findChild() ).isValid() == false )
             context.fail( issues, root, "UIDocument has no root widget" );
         if ( issues.hasError() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is invalid", issues.joinMessages() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the UI document is invalid", issues.joinMessages() } );
 
         outAsset = std::move( asset );
         return {};
@@ -541,7 +541,7 @@ namespace sw
                                                                uint32 parentDepth ) const
     {
         if ( _listNode.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document cannot be built", XMLDocument::makeSourceError( _path, 0, "document has no root widget" ) } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the UI document cannot be built", XMLDocument::makeSourceError( _path, 0, "document has no root widget" ) } );
         const size_t                                bindingStart = outListBinding.size();
         string                                      reason; // 위젯을 만드는 깊은 곳(조각 · 필드 읽기)이 `경로:줄: 까닭` 을 적는다
         UIDocumentAssetInternal::InstantiateContext context{ &cache, &tagOverride, vector<string>{ _path }, &outListBinding, &reason };
@@ -549,7 +549,7 @@ namespace sw
         if ( root == nullptr )
         {
             outListBinding.resize( bindingStart );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document cannot be built", reason } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the UI document cannot be built", reason } );
         }
         return root;
     }

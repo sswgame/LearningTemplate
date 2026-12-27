@@ -24,7 +24,7 @@ namespace
     {
         vector<StreamConnectionHandle> _listOpened{};
         vector<vector<uint8>>          _listMessage{};
-        vector<StreamFrameKind>        _listKind{};
+        vector<StreamFrameType>        _listType{};
         vector<StreamCloseReason>      _listClosedReason{};
 
         void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
@@ -33,10 +33,10 @@ namespace
             (void)origin;
             _listOpened.push_back( handle );
         }
-        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override
+        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) override
         {
             (void)handle;
-            _listKind.push_back( kind );
+            _listType.push_back( type );
             _listMessage.emplace_back( pBody, pBody + bodySize );
         }
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
@@ -99,7 +99,7 @@ SW_TEST_CASE( StreamEndpointTest, MessagesKeepBoundariesAndOrderAcrossChunks )
         const vector<uint8>& message = serverRecord._listMessage[static_cast<size_t>( index )];
         SW_EXPECT_EQUAL( index * 7, static_cast<int32>( message.size() ) );
         SW_EXPECT_TRUE( message.empty() || message.back() == static_cast<uint8>( index ) );
-        SW_EXPECT_TRUE( serverRecord._listKind[static_cast<size_t>( index )] == StreamFrameKind::Message );
+        SW_EXPECT_TRUE( serverRecord._listType[static_cast<size_t>( index )] == StreamFrameType::Message );
     }
 }
 
@@ -220,14 +220,14 @@ SW_TEST_CASE( StreamEndpointTest, PingFloodAndOversizedPingClose )
         pair.step( 2 );
         for ( int32 index = 0; index < 4; ++index ) // 상한과 같은 수는 받는다
         {
-            (void)pair._client.sendFrame( pair._clientHandle, StreamFrameKind::Ping, arrBody, 8 );
+            (void)pair._client.sendFrame( pair._clientHandle, StreamFrameType::Ping, arrBody, 8 );
         }
         pair.step( 4 );
         SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
         SW_EXPECT_LOG( "Stream.ClosedForError" );
         for ( int32 index = 0; index < 5; ++index ) // 창이 넘어갔어도 한 묶음 5 개는 상한(4)을 넘는다
         {
-            (void)pair._client.sendFrame( pair._clientHandle, StreamFrameKind::Ping, arrBody, 8 );
+            (void)pair._client.sendFrame( pair._clientHandle, StreamFrameType::Ping, arrBody, 8 );
         }
         pair.step( 4 );
         SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
@@ -241,7 +241,7 @@ SW_TEST_CASE( StreamEndpointTest, PingFloodAndOversizedPingClose )
         pair.step( 2 );
         const uint8 arrLargeBody[9] = {};
         SW_EXPECT_LOG( "Stream.ClosedForError" );
-        (void)pair._client.sendFrame( pair._clientHandle, StreamFrameKind::Ping, arrLargeBody, 9 );
+        (void)pair._client.sendFrame( pair._clientHandle, StreamFrameType::Ping, arrLargeBody, 9 );
         pair.step( 4 );
         SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
         SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::ProtocolError );

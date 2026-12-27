@@ -62,7 +62,7 @@ namespace
         /** @brief 장면의 조종자 칸처럼 데이터 키 `InHazard`(참거짓)를 적은 글입니다. */
         static constexpr const utf8* kHazardKeyXML = R"XML(<AIControllerComponent>
   <_listBlackboardKey>
-    <BlackboardKeyDeclaration _name="InHazard" _kind="Bool"/>
+    <BlackboardKeyDeclaration _name="InHazard" _type="Bool"/>
   </_listBlackboardKey>
 </AIControllerComponent>)XML";
 
@@ -186,36 +186,36 @@ SW_TEST_CASE( AIControllerTreeTest, DataDeclaredKeyIsWritableByName )
     AIControllerComponent controller{ controllerOwner };
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( &controller, *AIControllerComponent::StaticType(), XTestUtil::kHazardKeyXML ).isRead() );
     const hashed_string key( "InHazard" );
-    SW_EXPECT_TRUE( controller.getBlackboard().getDeclaredKind( key ) == BlackboardValueKind::None ); // 선언은 로드 뒤 처리에서 붙는다
+    SW_EXPECT_TRUE( controller.getBlackboard().getDeclaredType( key ) == BlackboardValueType::None ); // 선언은 로드 뒤 처리에서 붙는다
     controller.onPostLoad();
     Blackboard& blackboard = controller.getBlackboard();
-    SW_REQUIRE_TRUE( blackboard.getDeclaredKind( key ) == BlackboardValueKind::Bool ); // 존 모듈은 선언한 키에만 쓴다(`isListened`)
+    SW_REQUIRE_TRUE( blackboard.getDeclaredType( key ) == BlackboardValueType::Bool ); // 존 모듈은 선언한 키에만 쓴다(`isListened`)
     SW_EXPECT_TRUE( blackboard.setNumberByName( key, 1.0f ) );
     const BlackboardValue* pValue = blackboard.findValue( key );
     SW_REQUIRE_TRUE( pValue != nullptr );
-    SW_EXPECT_TRUE( pValue->_type == BlackboardValueKind::Bool );
+    SW_EXPECT_TRUE( pValue->_type == BlackboardValueType::Bool );
     SW_EXPECT_TRUE( pValue->computeNumeric() == 1.0f ); // 감시 값 `AI.Blackboard` 가 equals="1" 로 견주는 수
     SW_EXPECT_TRUE( controller.resetToSpawnState() == SpawnStateReset::Reset );
-    SW_EXPECT_TRUE( blackboard.getDeclaredKind( key ) == BlackboardValueKind::Bool );
-    SW_EXPECT_TRUE( blackboard.findValue( key )->_type == BlackboardValueKind::None );
+    SW_EXPECT_TRUE( blackboard.getDeclaredType( key ) == BlackboardValueType::Bool );
+    SW_EXPECT_TRUE( blackboard.findValue( key )->_type == BlackboardValueType::None );
 }
 
 /** @brief [AIControllerTreeTest] 데이터 키가 코드(파생 생성자)가 선언한 같은 이름과 종류가 다르면 오류이고, 코드 선언이 남는다 */
-SW_TEST_CASE( AIControllerTreeTest, DataKeyKindConflictWithCodeIsAnError )
+SW_TEST_CASE( AIControllerTreeTest, DataKeyTypeConflictWithCodeIsAnError )
 {
     static constexpr BlackboardKey<float32> kCodeHazardKey{ "InHazard" };
     GameObject controllerOwner;
     AIControllerComponent                   controller{ controllerOwner };
     controller.getBlackboard().declare( kCodeHazardKey );
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( &controller, *AIControllerComponent::StaticType(), XTestUtil::kHazardKeyXML ).isRead() );
-    SW_EXPECT_LOG( "Blackboard.KeyKindConflict" );
+    SW_EXPECT_LOG( "Blackboard.KeyTypeConflict" );
     {
         const test::ScopedAssertCapture capture;
         controller.onPostLoad();
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_TRUE( capture.getCount() == 1 );
     }
-    SW_EXPECT_TRUE( controller.getBlackboard().getDeclaredKind( hashed_string( "InHazard" ) ) == BlackboardValueKind::Float );
+    SW_EXPECT_TRUE( controller.getBlackboard().getDeclaredType( hashed_string( "InHazard" ) ) == BlackboardValueType::Float );
 }
 
 /** @brief [AIControllerTreeTest] 조종자 칸이 없는 실행기(지휘관 · 스케줄)에서 `ai.*` 는 실패이고 조건 `aiHasDestination` 은 거짓이다 */

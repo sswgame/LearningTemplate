@@ -71,7 +71,7 @@ SW_TEST_CASE( TextCursorTest, ReportsLineAndColumn )
     SW_EXPECT_EQUAL( 2u, column );
 
     const Error error = cursor.makeError( "unexpected letter" );
-    SW_EXPECT_TRUE( error.kind() == ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( error.type() == ErrorType::InvalidArgument );
     SW_EXPECT_EQUAL( string_view( "line 2, column 2" ), error.detail() );
     SW_EXPECT_EQUAL( string( "bad (line 2, column 2)" ), cursor.formatError( "bad" ) );
 

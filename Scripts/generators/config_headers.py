@@ -26,8 +26,8 @@ from generators.generator_output import (CodeGenerator, GeneratorError, make_gen
 
 
 # ------------------------------------------------------------------------------
-# 콘텐츠 배치 표 · 도메인 역할 표(`common/content_layout.py` 가 읽는 `_contentFolder` · `_kindFolders` · `_domains` · `_domainRoles`)로 C++ 헤더(sw/config/ContentRoots.gen.h)를 생성합니다.
-# C++ `AssetPaths`(`ContentRootKind` · `AssetDomainRole`)가 이 헤더를 읽는다.
+# 콘텐츠 배치 표 · 도메인 역할 표(`common/content_layout.py` 가 읽는 `_contentFolder` · `_typeFolders` · `_domains` · `_domainRoles`)로 C++ 헤더(sw/config/ContentRoots.gen.h)를 생성합니다.
+# C++ `AssetPaths`(`ContentRootType` · `AssetDomainRole`)가 이 헤더를 읽는다.
 # ------------------------------------------------------------------------------
 CONTENT_ROOTS_TAG = "ContentRoots"
 
@@ -36,14 +36,14 @@ def make_content_roots_header(layout: ContentLayout, domain_roles: dict[str, str
     kind_rows = " \\\n".join(f'    X( {kind.kind.capitalize()}, "{kind.folder}", "{kind.domain}" )' for kind in layout.kinds)
     domain_rows = " \\\n".join(f'    X( "{domain.name}", "{domain.folder}" )' for domain in layout.domains)
     role_rows = " \\\n".join(f'    X( {role}, "{name}" )' for role, name in domain_roles.items())
-    return make_generated_header(__file__, f"{CONTENT_FOLDERS_FILE} 의 _contentFolder · _kindFolders · _domains · _domainRoles", f"""
+    return make_generated_header(__file__, f"{CONTENT_FOLDERS_FILE} 의 _contentFolder · _typeFolders · _domains · _domainRoles", f"""
 /** @brief 프로젝트 루트 아래 콘텐츠 뿌리 폴더 이름입니다(Core 의 `constant::path::kContentFolder` 와 같아야 한다). */
 #define SW_CONTENT_FOLDER "{layout.root_folder}"
 /**
- * @brief 도메인 폴더 아래 종류 폴더입니다. X( Kind, Folder, Domain ) — Kind = `ContentRootKind` 열거자(줄 순서가 열거 값), Folder = 도메인 폴더 아래 폴더 한 마디,
+ * @brief 도메인 폴더 아래 종류 폴더입니다. X( Kind, Folder, Domain ) — Kind = `ContentRootType` 열거자(줄 순서가 열거 값), Folder = 도메인 폴더 아래 폴더 한 마디,
  *        Domain = 그 종류의 id 앞에 붙는 마디(사람이 적는 종류는 빈 글 — 맨 id).
  */
-#define SW_CONTENT_KIND_TABLE( X ) \\
+#define SW_CONTENT_TYPE_TABLE( X ) \\
 {kind_rows}
 
 /** @brief 콘텐츠 도메인입니다. X( Name, Folder ) — Name = id 의 도메인 마디, Folder = 콘텐츠 뿌리 아래 폴더(게임 도메인은 고른 게임의 폴더). */

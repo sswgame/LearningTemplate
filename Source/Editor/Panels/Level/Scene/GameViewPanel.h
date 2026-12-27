@@ -17,7 +17,7 @@ namespace sw::editor
 {
     /**
      * @class GameViewPanel
-     * @brief 게임 뷰 RT(`EditorViewKind::Game`)를 화면 비율에 맞춰 그립니다(유니티 Game 뷰). Play 중 게임 입력은 이 패널이 포커스일 때만 게임으로 갑니다.
+     * @brief 게임 뷰 RT(`EditorViewType::Game`)를 화면 비율에 맞춰 그립니다(유니티 Game 뷰). Play 중 게임 입력은 이 패널이 포커스일 때만 게임으로 갑니다.
      * @details 게임 카메라가 없거나 꺼져 있으면 "No camera rendering" 을 띄웁니다. 패널이 보이지 않으면 게임 뷰를 그리지 않습니다(RT 요청 0).
      *          상태와 입력 넘기기 · 디버그 드로우 명령은 `GameViewModel`(Model/, ImGui 없음)이 들고, 이 패널은 ImGui 창 상태를 읽어 넘기고 그리기만 한다.
      */

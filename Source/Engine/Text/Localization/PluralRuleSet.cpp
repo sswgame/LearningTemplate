@@ -63,12 +63,12 @@ namespace sw
                     {
                         PluralRuleSet::Clause::Range range;
                         if ( readNumber( range._min ) == false )
-                            return unexpected( Error{ ErrorKind::InvalidArgument, "expected a number" } );
+                            return unexpected( Error{ ErrorType::InvalidArgument, "expected a number" } );
                         range._max = range._min;
                         if ( accept( ".." ) && readNumber( range._max ) == false )
-                            return unexpected( Error{ ErrorKind::InvalidArgument, "expected a number after '..'" } );
+                            return unexpected( Error{ ErrorType::InvalidArgument, "expected a number after '..'" } );
                         if ( range._max < range._min )
-                            return unexpected( Error{ ErrorKind::InvalidArgument, "range end is below its start" } );
+                            return unexpected( Error{ ErrorType::InvalidArgument, "range end is below its start" } );
                         outListRange.push_back( range );
                     } while ( accept( "," ) );
                     return {};
@@ -81,17 +81,17 @@ namespace sw
                     const bool bKnown   = operand != '\0' && CharUtil::isAnyOf( operand, "nivftec" );
                     const bool bOperand = bKnown && ( _cursor.peek( 1 ) == '\0' || CharUtil::isAnyOf( _cursor.peek( 1 ), " %=!" ) );
                     if ( bOperand == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "expected an operand n, i, v, f, t, e or c" } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "expected an operand n, i, v, f, t, e or c" } );
                     _cursor.advance();
                     outClause._operand     = operand;
                     const bool bHasModulus = accept( "%" ) || accept( "mod" );
                     const bool bBadModulus = bHasModulus && ( readNumber( outClause._modulus ) == false || outClause._modulus <= 0.0 );
                     if ( bBadModulus )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "expected a positive modulus" } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "expected a positive modulus" } );
                     if ( accept( "!=" ) )
                         outClause._bNegated = true;
                     else if ( accept( "=" ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "expected '=' or '!='" } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "expected '=' or '!='" } );
                     return readRangeList( outClause._listRange );
                 }
             };
@@ -102,7 +102,7 @@ namespace sw
                 const size_t sampleStart = text.find( '@' );
                 RuleReader   cursor{ TextCursor{ StringUtil::trim( text.substr( 0, sampleStart ) ) } };
                 if ( cursor.isAtEnd() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "rule is empty" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "rule is empty" } );
                 do
                 {
                     PluralRuleSet::AndCondition condition;
@@ -117,7 +117,7 @@ namespace sw
                     outRule.push_back( std::move( condition ) );
                 } while ( cursor.accept( "or" ) );
                 if ( cursor.isAtEnd() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "unexpected text after the rule", cursor._cursor.getRest() } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "unexpected text after the rule", cursor._cursor.getRest() } );
                 return {};
             }
 
@@ -191,7 +191,7 @@ namespace sw
                 {
                     PluralOperands operands;
                     if ( PluralOperands::parseSample( item, operands ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "sample is not a number", item } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "sample is not a number", item } );
                     outListSample.push_back( operands );
                     return {};
                 }
@@ -205,7 +205,7 @@ namespace sw
                 const bool bSameDecimals = bRead && startFraction == endFraction;
                 const bool bRangeInvalid = bSameDecimals && ( end < start || end - start >= kMaxSampleRange );
                 if ( bSameDecimals == false || bRangeInvalid )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "sample range is not two numbers with the same decimals, in order and short", item } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "sample range is not two numbers with the same decimals, in order and short", item } );
                 for ( int64 scaled = start; scaled <= end; ++scaled )
                 {
                     PluralOperands              operands;
@@ -224,9 +224,9 @@ namespace sw
                 {
                     const size_t next    = text.find( '@', at + 1 );
                     string_view  section = text.substr( at + 1, next == string_view::npos ? string_view::npos : next - at - 1 );
-                    const bool   bKind   = section.substr( 0, kIntegerSamples.size() ) == kIntegerSamples || section.substr( 0, kDecimalSamples.size() ) == kDecimalSamples;
-                    if ( bKind == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "samples start with @integer or @decimal", section } );
+                    const bool   bType   = section.substr( 0, kIntegerSamples.size() ) == kIntegerSamples || section.substr( 0, kDecimalSamples.size() ) == kDecimalSamples;
+                    if ( bType == false )
+                        return unexpected( Error{ ErrorType::InvalidArgument, "samples start with @integer or @decimal", section } );
                     section = section.substr( kIntegerSamples.size() );
                     while ( section.empty() == false )
                     {
@@ -347,7 +347,7 @@ namespace sw
         using Internal          = PluralRuleSetInternal;
         PluralCategory category = PluralCategory::Other;
         if ( CultureInfo::tryParsePluralKeyword( keyword, category ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "unknown plural category (zero, one, two, few, many, other)", keyword } );
+            return unexpected( Error{ ErrorType::NotFound, "unknown plural category (zero, one, two, few, many, other)", keyword } );
         const size_t           index       = static_cast<size_t>( category );
         const bool             bOther      = category == PluralCategory::Other;
         const size_t           sampleStart = ruleText.find( '@' );
@@ -356,7 +356,7 @@ namespace sw
         vector<PluralOperands> listSample;
         expected<void>         read{};
         if ( bOther && StringUtil::trim( ruleText.substr( 0, sampleStart ) ).empty() == false )
-            read = unexpected( Error{ ErrorKind::InvalidArgument, "other is the rest and takes samples only" } );
+            read = unexpected( Error{ ErrorType::InvalidArgument, "other is the rest and takes samples only" } );
         else if ( bOther == false )
             read = Internal::readRule( ruleText, rule );
         if ( read.has_value() )
@@ -391,7 +391,7 @@ namespace sw
                 fixed_string<constant::buffer::kMax128> detail;
                 formatTruncated( detail, "n=%# (v=%#, e=%#) of %# selects %#", sample._absoluteValue, sample._visibleFractionCount, sample._exponent,
                                  CultureInfo::getPluralKeyword( static_cast<PluralCategory>( index ) ), CultureInfo::getPluralKeyword( static_cast<PluralCategory>( selected ) ) );
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a sample selects another category - the rule text does not match its CLDR samples", detail.c_str() } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "a sample selects another category - the rule text does not match its CLDR samples", detail.c_str() } );
             }
         }
         return {};

@@ -227,21 +227,21 @@ namespace sw::editor
                 const SerializeContext&          context = SerializeContext::getDefault( SerializePurpose::Authoring );
                 const auto                       fill    = [&]( void* pElement ) -> bool
                 { return ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, request._text, context, prop.findElementBinding() ); };
-                switch ( request._kind )
+                switch ( request._type )
                 {
-                    case PropertyEditKind::AddElement:
+                    case PropertyEditType::AddElement:
                     {
                         if ( pSeq != nullptr )
                             pSeq->addDefaultElement( pContainer );
                         return true;
                     }
-                    case PropertyEditKind::ClearElements:
+                    case PropertyEditType::ClearElements:
                     {
                         if ( pSeq != nullptr )
                             pSeq->clear( pContainer );
                         return true;
                     }
-                    case PropertyEditKind::RemoveMapEntry:
+                    case PropertyEditType::RemoveMapEntry:
                     {
                         // 요청은 한 틱 뒤 게임 단계에 적용되고 그 사이 맵 순회 차례가 같다는 계약이 없어 키 글로 찾는다.
                         const IMapContainerWrapper* pMap = prop._container._pWrapper->asMap();
@@ -250,26 +250,26 @@ namespace sw::editor
                         const MapEntry entry = findMapEntry( prop, *pMap, pContainer, request._text );
                         return entry._pValue != nullptr && pMap->removeAt( pContainer, entry._ordinal );
                     }
-                    case PropertyEditKind::AddMapEntry:
+                    case PropertyEditType::AddMapEntry:
                     {
                         return addMapEntry( prop, pContainer, request._text );
                     }
-                    case PropertyEditKind::ReplaceKeyedElement:
+                    case PropertyEditType::ReplaceKeyedElement:
                     {
                         return pSeq != nullptr && pSeq->replaceElement( pContainer, request._ordinal, SW_DELEGATE_LAMBDA( ElementFillDelegate, fill ) );
                     }
-                    case PropertyEditKind::RemoveKeyedElement:
+                    case PropertyEditType::RemoveKeyedElement:
                     {
                         return pSeq != nullptr && pSeq->removeAt( pContainer, request._ordinal );
                     }
-                    case PropertyEditKind::AddKeyedElement:
+                    case PropertyEditType::AddKeyedElement:
                     {
                         return pSeq != nullptr && pSeq->appendElement( pContainer, pSeq->getSize( pContainer ), SW_DELEGATE_LAMBDA( ElementFillDelegate, fill ) );
                     }
-                    case PropertyEditKind::SetValue:
-                    case PropertyEditKind::SetNumber:
-                    case PropertyEditKind::SetText:
-                    case PropertyEditKind::SetEnum:
+                    case PropertyEditType::SetValue:
+                    case PropertyEditType::SetNumber:
+                    case PropertyEditType::SetText:
+                    case PropertyEditType::SetEnum:
                     {
                         return false;
                     }
@@ -286,27 +286,27 @@ namespace sw::editor
         if ( root.get() == nullptr || Internal::resolve( root, type, registry, _path, slot ) == false )
             return PropertyEditResult::Unresolved;
         bool bApplied = false;
-        switch ( _kind )
+        switch ( _type )
         {
-            case PropertyEditKind::SetValue:
+            case PropertyEditType::SetValue:
                 bApplied = Internal::setValue( slot, _value );
                 break;
-            case PropertyEditKind::SetNumber:
+            case PropertyEditType::SetNumber:
                 bApplied = Internal::setNumber( slot, _number );
                 break;
-            case PropertyEditKind::SetText:
+            case PropertyEditType::SetText:
                 bApplied = Internal::setText( slot, _text );
                 break;
-            case PropertyEditKind::SetEnum:
+            case PropertyEditType::SetEnum:
                 bApplied = Internal::setEnum( slot, registry, _integer );
                 break;
-            case PropertyEditKind::AddElement:
-            case PropertyEditKind::ClearElements:
-            case PropertyEditKind::RemoveMapEntry:
-            case PropertyEditKind::AddMapEntry:
-            case PropertyEditKind::ReplaceKeyedElement:
-            case PropertyEditKind::RemoveKeyedElement:
-            case PropertyEditKind::AddKeyedElement:
+            case PropertyEditType::AddElement:
+            case PropertyEditType::ClearElements:
+            case PropertyEditType::RemoveMapEntry:
+            case PropertyEditType::AddMapEntry:
+            case PropertyEditType::ReplaceKeyedElement:
+            case PropertyEditType::RemoveKeyedElement:
+            case PropertyEditType::AddKeyedElement:
                 bApplied = Internal::editContainer( slot, *this );
                 break;
         }

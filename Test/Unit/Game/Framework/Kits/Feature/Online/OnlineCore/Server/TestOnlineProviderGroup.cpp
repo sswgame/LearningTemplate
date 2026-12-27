@@ -54,7 +54,7 @@ namespace
         {
             const auto [settings, bRead] = entry.readSettings<sw::ProviderGroupTestSettings>( "fake provider" );
             if ( bRead == false )
-                return sw::unexpected( sw::Error{ sw::ErrorKind::InvalidArgument, "the fake provider entry is not readable" } );
+                return sw::unexpected( sw::Error{ sw::ErrorType::InvalidArgument, "the fake provider entry is not readable" } );
             outConfig._name = settings._name;
             outConfig._mode = settings._mode;
             return {};
@@ -73,7 +73,7 @@ namespace
             if ( started.has_value() == false )
                 return sw::unexpected( started.error() );
             if ( config._mode == "noSecret" )
-                return sw::unexpected( sw::Error{ sw::ErrorKind::NotFound, "the secret environment variable is not set", "FAKE_ENV" } );
+                return sw::unexpected( sw::Error{ sw::ErrorType::NotFound, "the secret environment variable is not set", "FAKE_ENV" } );
             if ( config._mode == "https" )
             {
                 const sw::SecureURL      url = sw::SecureURL::parseFromConfig( "https://provider.example" ).value();

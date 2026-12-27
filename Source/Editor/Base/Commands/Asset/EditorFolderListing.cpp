@@ -68,7 +68,7 @@ namespace sw::editor
                                                 const StopToken& stopToken )
             {
                 const string folderID = assetPaths.toAssetID( folderAbs );
-                if ( folderID.empty() || AssetPaths::findRootKind( folderID ) != ContentRootKind::Source )
+                if ( folderID.empty() || AssetPaths::findRootType( folderID ) != ContentRootType::Source )
                     return false;
                 const string mirrorID = AssetIdentityRules::findImportSourceContentID( folderID );
                 if ( mirrorID.empty() )
@@ -181,7 +181,7 @@ namespace sw::editor
             const EditorFolderListingEntry& entry = inoutList[index];
             if ( entry._bIsFolder )
                 continue;
-            const bool bCandidate = AssetPaths::findRootKind( entry._relativePath ) != ContentRootKind::Source; // 원본 폴더 목록에 더한 짝 폴더 파일
+            const bool bCandidate = AssetPaths::findRootType( entry._relativePath ) != ContentRootType::Source; // 원본 폴더 목록에 더한 짝 폴더 파일
             ( bCandidate ? listOutputEntry : listSourceEntry ).push_back( index );
             ( bCandidate ? listOutputID : listSourceID ).push_back( entry._relativePath );
         }
@@ -197,7 +197,7 @@ namespace sw::editor
         }
         // 이 목록의 원본에서 나오지 않은 짝 폴더 파일(손으로 쓴 에셋 · 원본이 지워진 산출물)은 원본 폴더 목록에 보이지 않는다 — 제 폴더를 열면 보인다
         (void)VectorUtil::removeIf( inoutList, []( const EditorFolderListingEntry& entry )
-        { return entry._ownerSourceID.empty() && AssetPaths::findRootKind( entry._relativePath ) != ContentRootKind::Source; } );
+        { return entry._ownerSourceID.empty() && AssetPaths::findRootType( entry._relativePath ) != ContentRootType::Source; } );
     }
 
     void EditorFolderListing::collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList )

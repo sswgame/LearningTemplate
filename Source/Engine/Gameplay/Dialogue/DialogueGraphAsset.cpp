@@ -186,7 +186,7 @@ namespace sw
             context.addError( "Dialogue.SpeakerIDInvalid", "speaker %# needs a unique _id of 1 or more (has %#)", speakerIndex, speakerID );
         }
         // 시작은 정확히 하나다 — 없으면 첫 노드로 대신하던 폴백이 엉뚱한 줄에서 대화를 열었다(감사 S-12, Yarn Spinner 는 컴파일 오류).
-        const int32 startCount = VectorUtil::countBy<&DialogueAssetNode::_type>( _listNode, DialogueAssetNodeKind::Start );
+        const int32 startCount = VectorUtil::countBy<&DialogueAssetNode::_type>( _listNode, DialogueAssetNodeType::Start );
         if ( _listNode.empty() == false && startCount != 1 )
             context.addError( "Dialogue.StartNodeCount", "needs exactly one Start node (has %#)", startCount );
         // 링크 끝점은 있는 노드의 있는 핀이어야 한다 — 끊긴 링크는 러너가 조용히 기본 출력으로 떨어지거나 대화를 끝냈다(감사 S-12, Yarn Spinner 는 컴파일 오류).
@@ -224,7 +224,7 @@ namespace sw
         bool bHasStatement = false;
         for ( const DialogueAssetNode& node : _listNode )
         {
-            const bool bStatement  = node._type == DialogueAssetNodeKind::Statement;
+            const bool bStatement  = node._type == DialogueAssetNodeType::Statement;
             bHasStatement          = bHasStatement || bStatement;
             const bool bHasPresent = findLinkedNodeID( node._id, kPinOffsetPresent ).has_value();
             const bool bHasTic     = node._tellTo > node._tellFrom;
@@ -236,7 +236,7 @@ namespace sw
             if ( node._conflictNode != 0 )
             {
                 const DialogueAssetNode* pConflict = findNode( node._conflictNode );
-                const bool               bPair     = pConflict != nullptr && pConflict != &node && pConflict->_type == DialogueAssetNodeKind::Statement;
+                const bool               bPair     = pConflict != nullptr && pConflict != &node && pConflict->_type == DialogueAssetNodeType::Statement;
                 if ( bStatement == false || bPair == false )
                     context.addError( "Dialogue.ConflictInvalid", "node %# needs to be a Statement and _conflictNode %# another Statement", node._id, node._conflictNode );
             }
@@ -301,7 +301,7 @@ namespace sw
     const DialogueAssetNode* DialogueGraphAsset::findStartNode() const
     {
         // 읽기 검증이 Start 하나를 보장한다 — 편집 중인 그래프는 없을 수 있다
-        return VectorUtil::findBy<&DialogueAssetNode::_type>( _listNode, DialogueAssetNodeKind::Start );
+        return VectorUtil::findBy<&DialogueAssetNode::_type>( _listNode, DialogueAssetNodeType::Start );
     }
 
     const DialogueAssetNode* DialogueGraphAsset::findNode( uint32 nodeID ) const
@@ -374,15 +374,15 @@ namespace sw
         return findLinkedNodeID( fromNodeID, bTrue ? kPinOffsetTrue : kPinOffsetFalse );
     }
 
-    const utf8* DialogueGraphAsset::nodeTypeName( DialogueAssetNodeKind type )
+    const utf8* DialogueGraphAsset::nodeTypeName( DialogueAssetNodeType type )
     {
         const DialogueNodeInfo* pInfo = findNodeInfo( type );
         return pInfo != nullptr ? pInfo->_pName : "Unknown";
     }
 
-    const DialogueNodeInfo* DialogueGraphAsset::findNodeInfo( DialogueAssetNodeKind type )
+    const DialogueNodeInfo* DialogueGraphAsset::findNodeInfo( DialogueAssetNodeType type )
     {
-        return type < DialogueAssetNodeKind::Count ? &kArrDialogueNodeInfo[type] : nullptr;
+        return type < DialogueAssetNodeType::Count ? &kArrDialogueNodeInfo[type] : nullptr;
     }
 
     SW_ASSET_TYPE( DialogueGraphAsset, DialogueGraphAsset::kAssetType );

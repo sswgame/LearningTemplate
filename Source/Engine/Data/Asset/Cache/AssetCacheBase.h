@@ -40,8 +40,8 @@ namespace sw
     class SW_API CacheTracking final
     {
     public:
-        /** @brief 종류 이름 @p kindName 의 칸을 올리거나 이어 받습니다. 캐시는 조회 자리에서 `AssetCacheBase::getCacheStats` 로 센다. */
-        static CacheTracking counted( string_view kindName ) { return CacheTracking{ CacheStats::getOrCreate( kindName ), nullptr }; }
+        /** @brief 종류 이름 @p typeName 의 칸을 올리거나 이어 받습니다. 캐시는 조회 자리에서 `AssetCacheBase::getCacheStats` 로 센다. */
+        static CacheTracking counted( string_view typeName ) { return CacheTracking{ CacheStats::getOrCreate( typeName ), nullptr }; }
         /** @brief 세지 않습니다. @p pReason 은 왜 세지 않는지 적는 문자열 상수이고, 비어 있으면 안 됩니다(조회가 없는 어댑터가 쓴다). */
         static CacheTracking uncounted( const utf8* pReason )
         {
@@ -70,7 +70,7 @@ namespace sw
      * @struct AssetMemoryEntry
      * @brief 캐시가 쥔 에셋 한 줄의 메모리입니다(`AssetCacheBase::collectMemoryEntries`). 메모리 스냅숏의 에셋 표가 읽는다(언리얼 `obj list` · `ListTextures` 의 줄).
      * @details 바이트는 캐시가 아는 만큼의 추정이다. 텍스처 · 메시는 픽셀 · 정점 버퍼까지, 공유 에셋(`SharedAssetCache`) · 프리팹 · 머티리얼은 읽으며 남긴 바이트(안쪽 컨테이너까지 — 배포본은 객체 크기),
-     *          나머지는 객체 크기(`sizeof`)다. 용도별 합은 메모리 태그 표(`MemoryProfiler`)가 센다. 종류 이름은 캐시의 것(`getAssetKindName`)이라 줄에 두지 않는다.
+     *          나머지는 객체 크기(`sizeof`)다. 용도별 합은 메모리 태그 표(`MemoryProfiler`)가 센다. 종류 이름은 캐시의 것(`getAssetTypeName`)이라 줄에 두지 않는다.
      */
     struct AssetMemoryEntry
     {
@@ -139,7 +139,7 @@ namespace sw
          * @details 진단 로그와 `AssetManager::findAssetCache` 의 키입니다. 사람이 읽는 이름이지
          *          확장자가 아닙니다. 확장자는 에디터의 `EditorAssetTypeRegistry` 가 압니다.
          */
-        virtual const utf8* getAssetKindName() const = 0;
+        virtual const utf8* getAssetTypeName() const = 0;
 
         /** @brief 그 경로를 지금 캐시가 들고 있는지 반환합니다. */
         virtual bool isCached( string_view relativePath ) const = 0;

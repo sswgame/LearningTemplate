@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 분대전 반복 던전의 축복. 능력치는 1 에 더하는 배율: damage(피해) · cover(엄폐 체력) · burst(풀 버스트 시간) -->
 <RunUpgradeCatalog>
-	<Upgrade id="overload" name="Overload" kind="Boon" maxRank="3">
+	<Upgrade id="overload" name="Overload" type="Boon" maxRank="3">
 		<Stats damage="0.2"/>
 		<PerRank damage="0.2"/>
 	</Upgrade>
-	<Upgrade id="bulwark" name="Bulwark" kind="Boon" maxRank="3">
+	<Upgrade id="bulwark" name="Bulwark" type="Boon" maxRank="3">
 		<Stats cover="0.5"/>
 		<PerRank cover="0.5"/>
 	</Upgrade>
-	<Upgrade id="resonance" name="Resonance" kind="Boon" maxRank="3">
+	<Upgrade id="resonance" name="Resonance" type="Boon" maxRank="3">
 		<Stats burst="0.3"/>
 		<PerRank burst="0.3"/>
 	</Upgrade>
-	<Upgrade id="focus" name="Focus" kind="Boon" maxRank="3">
+	<Upgrade id="focus" name="Focus" type="Boon" maxRank="3">
 		<Stats damage="0.1" burst="0.1"/>
 		<PerRank damage="0.1" burst="0.1"/>
 	</Upgrade>

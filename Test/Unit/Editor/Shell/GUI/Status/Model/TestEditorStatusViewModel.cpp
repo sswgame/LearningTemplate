@@ -16,13 +16,13 @@ SW_TEST_CASE( EditorStatusViewModelTest, IdleBakesReportNothing )
     EditorProbeBakeStatus status;
     status._done  = 3;
     status._total = 7;
-    SW_EXPECT_FALSE( EditorStatusViewModel::gatherProbeBake( EditorProbeBakeKind::Light, status ) );
-    SW_EXPECT_FALSE( EditorStatusViewModel::gatherProbeBake( EditorProbeBakeKind::Reflection, status ) );
+    SW_EXPECT_FALSE( EditorStatusViewModel::gatherProbeBake( EditorProbeBakeType::Light, status ) );
+    SW_EXPECT_FALSE( EditorStatusViewModel::gatherProbeBake( EditorProbeBakeType::Reflection, status ) );
     SW_EXPECT_EQUAL( 3u, status._done );
     SW_EXPECT_EQUAL( 7u, status._total );
-    EditorStatusViewModel::cancelProbeBake( EditorProbeBakeKind::Light ); // 돌고 있지 않으면 아무것도 하지 않는다
-    EditorStatusViewModel::cancelProbeBake( EditorProbeBakeKind::Reflection );
-    SW_EXPECT_FALSE( EditorStatusViewModel::gatherProbeBake( EditorProbeBakeKind::Light, status ) );
+    EditorStatusViewModel::cancelProbeBake( EditorProbeBakeType::Light ); // 돌고 있지 않으면 아무것도 하지 않는다
+    EditorStatusViewModel::cancelProbeBake( EditorProbeBakeType::Reflection );
+    SW_EXPECT_FALSE( EditorStatusViewModel::gatherProbeBake( EditorProbeBakeType::Light, status ) );
 }
 
 /**

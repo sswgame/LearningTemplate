@@ -93,7 +93,7 @@ namespace sw::editor
         /** @brief 출력 핀 @p fromPin 에서 입력 핀 @p toPin 으로 잇습니다. 규칙(소스 입력 · 겹침 · 고리)이 거절하면 false 입니다. */
         bool connectPins( uint32 fromPin, uint32 toPin );
         /** @brief 종류 @p type 의 노드를 캔버스 자리 @p canvasPosition 에 넣고 고릅니다. 다음 캔버스 프레임이 그 자리에 놓는다. */
-        bool addNode( AudioGraphNodeKind type, const float2& canvasPosition );
+        bool addNode( AudioGraphNodeType type, const float2& canvasPosition );
         /**
          * @brief 노드 @p listName 을 @p offset 만큼 비켜 복제합니다(Ctrl+D · 붙여 넣기 — 정적 `duplicateNodes`). 한 편집으로 남기고 마지막 사본을 고릅니다.
          * @return 만든 노드 수입니다.
@@ -145,7 +145,7 @@ namespace sw::editor
          * @brief 종류 @p type 의 노드를 @p canvasPosition 에 넣고 번호를 돌려줍니다. 이름은 종류 이름 + 겹치지 않는 번호입니다(`Sine2`).
          * @return 노드 수 상한이면 false 이고 모델은 그대로입니다.
          */
-        [[nodiscard]] static bool addNode( AudioGraphDef& inoutDef, AudioGraphNodeKind type, const float2& canvasPosition, uint32& outNodeIndex );
+        [[nodiscard]] static bool addNode( AudioGraphDef& inoutDef, AudioGraphNodeType type, const float2& canvasPosition, uint32& outNodeIndex );
         /**
          * @brief 노드 @p listName 을 @p offset 만큼 비켜 복제합니다(언리얼 MetaSound · 그래프의 Duplicate). 값 · 클립은 같고 이름은 종류 이름 + 새 번호다.
          * @details 입력은 복제한 노드끼리의 것만 새 이름으로 잇는다(바깥 노드에서 오던 입력은 버린다 — 사본이 원본 신호를 몰래 더하지 않게). 노드 수 상한이면 거기서 멈춘다.

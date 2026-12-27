@@ -84,7 +84,7 @@ namespace sw
     expected<void> PasswordHashQueue::initialize( TaskSubsystem& taskManager, IPasswordHasher& hasher, const PasswordHashQueueDesc& settings )
     {
         if ( settings._maxConcurrentPasswordHashes < 1 || settings._maxQueuedPasswordHashes < 1 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the password hash queue needs _maxConcurrentPasswordHashes and _maxQueuedPasswordHashes of at least 1 (the account kit settings set them)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the password hash queue needs _maxConcurrentPasswordHashes and _maxQueuedPasswordHashes of at least 1 (the account kit settings set them)" } );
         _pTaskManager = &taskManager;
         _pHasher      = &hasher;
         _settings     = settings;

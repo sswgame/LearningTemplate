@@ -14,7 +14,7 @@ namespace sw::editor
 {
     void EditorSelectionUpdateQueue::push( const CommandStack::ObjectEditEvent& event )
     {
-        if ( event._kind == ObjectEditKind::Destroyed || event._kind == ObjectEditKind::Recreated )
+        if ( event._type == ObjectEditType::Destroyed || event._type == ObjectEditType::Recreated )
             _listPending.push_back( event );
     }
 
@@ -41,7 +41,7 @@ namespace sw::editor
             if ( mapLastIndexByObject[event._objectID] != eventIndex )
                 continue;
             GameObject* pTarget = pManager != nullptr ? pManager->findGameObjectByID( event._objectID ) : nullptr;
-            if ( event._kind == ObjectEditKind::Destroyed )
+            if ( event._type == ObjectEditType::Destroyed )
             {
                 if ( pTarget == nullptr )
                     bPrune = true; // 그 사이 파괴가 끝났다 — 남은 핸들을 걷는다

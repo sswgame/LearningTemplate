@@ -47,7 +47,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) IInputDevice 수명 주기
         // ------------------------------------------------------------------------------
-        InputDeviceKind getDeviceKind() const override { return InputDeviceKind::Mouse; }
+        InputDeviceType getDeviceType() const override { return InputDeviceType::Mouse; }
         string_view     getDeviceName() const override { return "Mouse"; }
         bool            isConnected() const override { return true; }
 
@@ -222,7 +222,7 @@ namespace sw
     /**
      * @class TouchDevice
      * @brief 터치 스크린 장치입니다. 손가락 눌림과 위치를 맡고, 손가락 번호가 컨트롤 번호라 입력 맵은 키처럼 `Touch.0` 슬롯으로 묶습니다.
-     * @details 언리얼 `EKeys::Touch1` … 처럼 손가락을 키로 둔다(기억). 새 바인딩 종류를 더하지 않아 충돌 검사 · 재바인딩 · 저장이 그대로 돈다. 모바일 · 웹 창이 `RawInputEventKind::Touch*` 를 낸다.
+     * @details 언리얼 `EKeys::Touch1` … 처럼 손가락을 키로 둔다(기억). 새 바인딩 종류를 더하지 않아 충돌 검사 · 재바인딩 · 저장이 그대로 돈다. 모바일 · 웹 창이 `RawInputEventType::Touch*` 를 낸다.
      */
     class SW_API TouchDevice : public IInputDevice
     {
@@ -235,7 +235,7 @@ namespace sw
         TouchDevice( const TouchDevice& )            = delete;
         TouchDevice& operator=( const TouchDevice& ) = delete;
 
-        InputDeviceKind getDeviceKind() const override { return InputDeviceKind::Touch; }
+        InputDeviceType getDeviceType() const override { return InputDeviceType::Touch; }
         string_view     getDeviceName() const override { return "Touch"; }
 
         void poll( float32 deltaTime ) override;

@@ -415,7 +415,7 @@ namespace sw
             {
                 for ( const RigJointLimitParams& params : listLimit )
                 {
-                    if ( params._type == RigJointLimitKind::None )
+                    if ( params._type == RigJointLimitType::None )
                         return RigNode::failParse( issues, "malformed limit (type is Cone or Hinge)" );
                     if ( params._maxAngle < params._minAngle )
                         return RigNode::failParse( issues, "limit 'min_degrees' must not be above 'max_degrees'" );
@@ -980,7 +980,7 @@ namespace sw
          * @brief 2 본 IK(팔, 다리, 손 IK)입니다. 키는 `root`, `mid`, `end`, `target`, `pole`(대상, 선택), `match_rotation`(끝 본 회전을 대상 회전으로 맞춤),
          *        `keep_end_rotation`(기본 true, 끝 본의 모델 회전을 애니메이션 값으로 유지), `bend_direction` · `soft_ratio`(`RigLimbSolveParams`)입니다.
          * @details 왼손을 무기 손잡이 소켓에 붙이려면 `target` 을 무기 유닛의 `Grip` 소켓(space = 오른손)으로 두고 `match_rotation` 을 켠다. 그러면 손이 손잡이 방향으로 돈다.
-         *          손을 벽 · 난간에 짚게 하려면 `target` 을 접촉 대상(`trace_from` — `RigTargetKind::Trace`)으로 둔다. 대상 가중치(닿고 놓을 때 `blend_speed` 로 오르내린다)만큼
+         *          손을 벽 · 난간에 짚게 하려면 `target` 을 접촉 대상(`trace_from` — `RigTargetType::Trace`)으로 둔다. 대상 가중치(닿고 놓을 때 `blend_speed` 로 오르내린다)만큼
          *          목표가 애니메이션 손 자리에서 접촉점으로 옮겨 가므로 손이 튀지 않는다.
          *          출력 `length_ratio` 는 체형이 이 사슬에 준 길이 비(1 = 체형 전, `computeShapeLengthRatio`)다 — 대상을 놓는 쪽이 닿는 거리를 그만큼 줄인다(1인칭 시점 총).
          *          평가한 프레임에만 다시 재므로 꺼진 노드는 마지막 값을 낸다.

@@ -15,8 +15,8 @@
 		<Pattern id="ember" aim="Target" shape="Circle" radius="3" windup="1.4" damage="25"/>
 		<Pattern id="charge" aim="Target" shape="Line" radius="9" width="2.5" windup="1.5" damage="30" part="horn"/>
 		<Pattern id="ring" aim="Around" shape="Circle" radius="7" innerRadius="3" windup="1.6" damage="30" part="tail"/>
-		<Gimmick id="shelter" kind="Position" healthBelow="0.7" duration="8" radius="1.8"/>
-		<Gimmick id="seals" kind="Order" healthBelow="0.35" duration="12" radius="1.5"/>
+		<Gimmick id="shelter" type="Position" healthBelow="0.7" duration="8" radius="1.8"/>
+		<Gimmick id="seals" type="Order" healthBelow="0.35" duration="12" radius="1.5"/>
 	</Gate>
 	<Gate id="gate_twin" name="2 관문: 쌍눈 용광로" requiredItemLevel="1310" itemLevelReward="15" weeklyGold="1500" turnRate="2.4" enrageTime="140" enrageDamageScale="4" patternInterval="1.6" revives="2">
 		<Health maxHealth="6000" poiseMax="500" poiseRegenDelay="3" poiseRegenRate="8" poiseBreakDuration="4"/>
@@ -28,8 +28,8 @@
 		<Pattern id="pyre" aim="Target" shape="Circle" radius="3.5" windup="1.3" damage="30"/>
 		<Pattern id="rake" aim="Around" shape="Circle" radius="4" windup="1.3" damage="35" part="tail"/>
 		<Pattern id="charge" aim="Target" shape="Line" radius="10" width="3" windup="1.4" damage="35" part="horn"/>
-		<Gimmick id="hues" kind="Color" healthBelow="0.65" duration="9" radius="1.8"/>
-		<Gimmick id="shatter" kind="Stagger" healthBelow="0.3" duration="12"/>
+		<Gimmick id="hues" type="Color" healthBelow="0.65" duration="9" radius="1.8"/>
+		<Gimmick id="shatter" type="Stagger" healthBelow="0.3" duration="12"/>
 	</Gate>
 
 	<Class id="warden" name="방벽지기" tripodTree="warden" maxHealth="170" speed="4.5" partyGuard="0.6">

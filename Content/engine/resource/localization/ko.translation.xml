@@ -178,13 +178,13 @@
 		<entry key="Enum.InputGlyphStyle.GamepadSwitch" text="Nintendo Switch 게임패드" sourceHash="3283503dabc4228f" />
 		<entry key="Enum.InputGlyphStyle.GamepadXbox" text="Xbox 게임패드" sourceHash="33f8c6dd16d1b80b" />
 		<entry key="Enum.InputGlyphStyle.KeyboardMouse" text="키보드와 마우스" sourceHash="b83f9919638da259" />
-		<entry key="Enum.ModuleKind.DevFeature" text="개발 기능" sourceHash="12d92b39a8ae8cd3" />
-		<entry key="Enum.ModuleKind.Editor" text="에디터" sourceHash="a75b95980cd80e78" />
-		<entry key="Enum.ModuleKind.EditorExtension" text="에디터 확장" sourceHash="b55408d6f77faff2" />
-		<entry key="Enum.ModuleKind.Game" text="게임" sourceHash="b568a67e05a19907" />
-		<entry key="Enum.ModuleKind.GameFramework" text="GameFramework" sourceHash="d13d3042ead7b919" />
-		<entry key="Enum.ModuleKind.Kit" text="키트" sourceHash="708d8cde3abc020c" />
-		<entry key="Enum.ModuleKind.RHI" text="RHI 백엔드" sourceHash="46dd3ed1d542d6e3" />
+		<entry key="Enum.ModuleType.DevFeature" text="개발 기능" sourceHash="12d92b39a8ae8cd3" />
+		<entry key="Enum.ModuleType.Editor" text="에디터" sourceHash="a75b95980cd80e78" />
+		<entry key="Enum.ModuleType.EditorExtension" text="에디터 확장" sourceHash="b55408d6f77faff2" />
+		<entry key="Enum.ModuleType.Game" text="게임" sourceHash="b568a67e05a19907" />
+		<entry key="Enum.ModuleType.GameFramework" text="GameFramework" sourceHash="d13d3042ead7b919" />
+		<entry key="Enum.ModuleType.Kit" text="키트" sourceHash="708d8cde3abc020c" />
+		<entry key="Enum.ModuleType.RHI" text="RHI 백엔드" sourceHash="46dd3ed1d542d6e3" />
 		<entry key="Enum.ParkGuestThought.Accident" text="사고를 당했다" sourceHash="19bd9264f809c91c" />
 		<entry key="Enum.ParkGuestThought.AnimalLoose" text="동물이 탈출했다" sourceHash="7da793d0a8e8d7fa" />
 		<entry key="Enum.ParkGuestThought.DirtyPaths" text="길이 더럽다" sourceHash="f0967e0223497046" />
@@ -220,19 +220,19 @@
 		<entry key="Enum.RenderViewMode.Unlit" text="조명 없음" sourceHash="2435a2b51ac7281f" />
 		<entry key="Enum.RenderViewMode.Velocity" text="속도" sourceHash="da19653ea580e9b2" />
 		<entry key="Enum.RenderViewMode.Wireframe" text="와이어프레임" sourceHash="96f013195da95865" />
-		<entry key="Enum.SequenceCameraSignalKind.CinematicBegin" text="블렌드 인" sourceHash="32e8d27078f977a7" />
-		<entry key="Enum.SequenceCameraSignalKind.CinematicEnd" text="블렌드 아웃" sourceHash="b0c4581daeca75ac" />
-		<entry key="Enum.SequenceCameraSignalKind.CutBegin" text="컷" sourceHash="f5b9f7190cc182e3" />
-		<entry key="Enum.SequenceCameraSignalKind.CutPrewarm" text="대기 뷰" sourceHash="af29d929d5327b73" />
-		<entry key="Enum.SequenceCameraSignalKind.PlaybackEnd" text="재생 끝" sourceHash="99639487ced1e979" />
-		<entry key="Enum.SequenceCameraSignalKind.Shake" text="흔들림" sourceHash="6ddba2493a836a55" />
-		<entry key="Enum.SequenceHistoryKind.CameraSignal" text="카메라" sourceHash="54d1b2a64667e32e" />
-		<entry key="Enum.SequenceHistoryKind.Event" text="사건" sourceHash="d0ea7366ebc403ff" />
-		<entry key="Enum.SequenceHistoryKind.Finished" text="끝남" sourceHash="bb99d4ec27fbb263" />
-		<entry key="Enum.SequenceHistoryKind.Span" text="구간" sourceHash="b60bc1250aad44c1" />
-		<entry key="Enum.SequenceHistoryKind.Started" text="시작" sourceHash="3fd6bd99e3f6a5be" />
-		<entry key="Enum.SequenceHistoryKind.Stopped" text="멈춤" sourceHash="c5fcb9351a03ab2e" />
-		<entry key="Enum.SequenceHistoryKind.UnboundBinding" text="묶이지 않음" sourceHash="e7a38a6492965c7a" />
+		<entry key="Enum.SequenceCameraSignalType.CinematicBegin" text="블렌드 인" sourceHash="32e8d27078f977a7" />
+		<entry key="Enum.SequenceCameraSignalType.CinematicEnd" text="블렌드 아웃" sourceHash="b0c4581daeca75ac" />
+		<entry key="Enum.SequenceCameraSignalType.CutBegin" text="컷" sourceHash="f5b9f7190cc182e3" />
+		<entry key="Enum.SequenceCameraSignalType.CutPrewarm" text="대기 뷰" sourceHash="af29d929d5327b73" />
+		<entry key="Enum.SequenceCameraSignalType.PlaybackEnd" text="재생 끝" sourceHash="99639487ced1e979" />
+		<entry key="Enum.SequenceCameraSignalType.Shake" text="흔들림" sourceHash="6ddba2493a836a55" />
+		<entry key="Enum.SequenceHistoryType.CameraSignal" text="카메라" sourceHash="54d1b2a64667e32e" />
+		<entry key="Enum.SequenceHistoryType.Event" text="사건" sourceHash="d0ea7366ebc403ff" />
+		<entry key="Enum.SequenceHistoryType.Finished" text="끝남" sourceHash="bb99d4ec27fbb263" />
+		<entry key="Enum.SequenceHistoryType.Span" text="구간" sourceHash="b60bc1250aad44c1" />
+		<entry key="Enum.SequenceHistoryType.Started" text="시작" sourceHash="3fd6bd99e3f6a5be" />
+		<entry key="Enum.SequenceHistoryType.Stopped" text="멈춤" sourceHash="c5fcb9351a03ab2e" />
+		<entry key="Enum.SequenceHistoryType.UnboundBinding" text="묶이지 않음" sourceHash="e7a38a6492965c7a" />
 		<entry key="Enum.SequenceItemField.Clip" text="클립" sourceHash="3e092e9d1ee2c5bb" />
 		<entry key="Enum.SequenceItemField.Clip.Tooltip"
 		       text="구간 동안 바인딩된 오브젝트의 애니메이션 위에 섞을 애니메이션 클립입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."

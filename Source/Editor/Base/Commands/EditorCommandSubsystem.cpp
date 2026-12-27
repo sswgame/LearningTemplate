@@ -236,7 +236,7 @@ namespace sw::editor
     EditorCommandTarget EditorCommandSubsystem::makeAssetTarget( string_view assetText )
     {
         EditorCommandTarget target{};
-        target._kind         = EditorCommandTargetKind::Asset;
+        target._type         = EditorCommandTargetType::Asset;
         const string assetID = AssetPaths::normalizeAssetID( assetText ); // 디스크 경로면 비어 있다 — 페이로드 id 로 올리지 않는다
         if ( assetID.empty() == false )
         {
@@ -328,15 +328,15 @@ namespace sw::editor
         _listRunning.clear();
     }
 
-    void EditorCommandSubsystem::collectContextMenuItems( EditorCommandTargetKind kind, vector<EditorMenuItem>& outListItem ) const
+    void EditorCommandSubsystem::collectContextMenuItems( EditorCommandTargetType type, vector<EditorMenuItem>& outListItem ) const
     {
         outListItem.clear();
-        if ( kind == EditorCommandTargetKind::None )
+        if ( type == EditorCommandTargetType::None )
             return;
         vector<uint32> listIndex;
         for ( uint32 index = 0; index < static_cast<uint32>( _listCommand.size() ); ++index )
         {
-            if ( _listCommand[index]._contextMenu == kind )
+            if ( _listCommand[index]._contextMenu == type )
                 listIndex.push_back( index );
         }
         VectorUtil::sort<SortStability::Stable>( listIndex, [this]( uint32 lhsIndex, uint32 rhsIndex )
@@ -352,7 +352,7 @@ namespace sw::editor
 
     void EditorCommandSubsystem::gatherContextMenu( const EditorCommandTarget& target, EditorContextMenuState& outState ) const
     {
-        collectContextMenuItems( target._kind, outState._listItem );
+        collectContextMenuItems( target._type, outState._listItem );
         outState._listEnabled.resize( outState._listItem.size() );
         for ( size_t index = 0; index < outState._listItem.size(); ++index )
         {
@@ -392,7 +392,7 @@ namespace sw::editor
                     outReport += "\n";
                 }
 
-                const bool bSameContextSlot = desc._contextMenu != EditorCommandTargetKind::None && desc._contextMenu == other._contextMenu &&
+                const bool bSameContextSlot = desc._contextMenu != EditorCommandTargetType::None && desc._contextMenu == other._contextMenu &&
                                               desc._contextMenuOrder == other._contextMenuOrder;
                 if ( bSameContextSlot )
                 {
@@ -504,7 +504,7 @@ namespace sw::editor
                     &EditorCommandConsoleInternal::runEditorCommand );
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
-    SW_DEFINE_EDITOR_EXTENSION_KIND( EditorCommandRegistration )
+    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorCommandRegistration )
 
     namespace
     {

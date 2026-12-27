@@ -199,7 +199,7 @@ namespace sw
                 creature._arrivalDay = getDay();
                 creature._listAbilityUse.assign( species._listAbility.size(), 0 );
                 _listCreature.push_back( creature );
-                _eventBuffer.push( CreatureTownEvent{ species._id, {}, 0, CreatureTownEvent::Kind::CreatureArrived, instance._id } );
+                _eventBuffer.push( CreatureTownEvent{ species._id, {}, 0, CreatureTownEvent::Type::CreatureArrived, instance._id } );
                 (void)_pReputation->changeValue( CreatureTownInternal::makeFactionID( species._id ), 0 ); // 세력 항목을 만들어 둔다(시작값)
                 ++arrivedCount;
             }
@@ -264,11 +264,11 @@ namespace sw
         if ( bCanDeliver == false )
             return 0;
         // 하나씩 이 마을의 부탁에 건넨다. 물건 하나는 부탁 하나만 세고, 목표가 세지 않은 나머지는 가방에 남는다.
-        const hashed_string deliverKind{ "Deliver" };
+        const hashed_string deliverType{ "Deliver" };
         int32               givenCount = 0;
         for ( const hashed_string questID : _listOpenRequest )
         {
-            while ( givenCount < count && _pQuestLog->notifyQuest( questID, deliverKind, itemID, 1 ) > 0 )
+            while ( givenCount < count && _pQuestLog->notifyQuest( questID, deliverType, itemID, 1 ) > 0 )
             {
                 ++givenCount;
             }
@@ -312,7 +312,7 @@ namespace sw
         ++usedCount;
         if ( bYields )
             (void)yieldInventory.addItem( pRule->_yieldItem.key(), pRule->_yieldCount ); // 위에서 자리를 보았다
-        _eventBuffer.push( CreatureTownEvent{ speciesID, pRule->_yieldItem.key(), *tileIndex, CreatureTownEvent::Kind::AbilityUsed } );
+        _eventBuffer.push( CreatureTownEvent{ speciesID, pRule->_yieldItem.key(), *tileIndex, CreatureTownEvent::Type::AbilityUsed } );
         (void)setObject( x, y, pRule->_to );
         return CreatureAbilityResult::Ok;
     }
@@ -526,7 +526,7 @@ namespace sw
             if ( listKept[oldIndex] != SW_FALSE )
                 continue;
             const HabitatInstance& old = _listHabitat[oldIndex];
-            _eventBuffer.push( CreatureTownEvent{ old._habitatID, {}, 0, CreatureTownEvent::Kind::HabitatLost, old._id } );
+            _eventBuffer.push( CreatureTownEvent{ old._habitatID, {}, 0, CreatureTownEvent::Type::HabitatLost, old._id } );
             for ( TownCreature& creature : _listCreature )
             {
                 if ( creature._habitat == old._id )
@@ -539,7 +539,7 @@ namespace sw
                 continue;
             SW_ASSERT( _nextHabitatID != HabitatInstance::kNoHabitat ); // 감기면 옛 번호와 겹친다
             match._id = _nextHabitatID++;
-            _eventBuffer.push( CreatureTownEvent{ match._habitatID, {}, 0, CreatureTownEvent::Kind::HabitatFormed, match._id } );
+            _eventBuffer.push( CreatureTownEvent{ match._habitatID, {}, 0, CreatureTownEvent::Type::HabitatFormed, match._id } );
         }
         _listHabitat = std::move( listMatch );
 
@@ -600,10 +600,10 @@ namespace sw
 
     void CreatureTown::notifyHabitatObjectives()
     {
-        const hashed_string habitatKind{ "Habitat" };
+        const hashed_string habitatType{ "Habitat" };
         for ( const HabitatDef& habitat : _pCatalog->getHabitats() )
         {
-            (void)_pQuestLog->notifyCount( habitatKind, habitat._id, countHabitats( habitat._id ) );
+            (void)_pQuestLog->notifyCount( habitatType, habitat._id, countHabitats( habitat._id ) );
         }
     }
 
@@ -614,7 +614,7 @@ namespace sw
         if ( _pReputation->perform( factionID, hashed_string( pActivityID ), getDay(), pGift, giftQuality ) != BondResult::Ok )
             return false;
         if ( _pReputation->getTierIndex( factionID ) != tierBefore )
-            _eventBuffer.push( CreatureTownEvent{ speciesID, _pReputation->getTierName( factionID ), _pReputation->getValue( factionID ), CreatureTownEvent::Kind::FriendshipTierChanged } );
+            _eventBuffer.push( CreatureTownEvent{ speciesID, _pReputation->getTierName( factionID ), _pReputation->getValue( factionID ), CreatureTownEvent::Type::FriendshipTierChanged } );
         updateAppealTier();
         return true;
     }
@@ -647,7 +647,7 @@ namespace sw
             const CreatureSpeciesDef* pSpecies = _pCatalog->findSpecies( creature._speciesID );
             if ( pSpecies == nullptr || pSpecies->canOfferRequest( questID ) == false )
                 continue;
-            _eventBuffer.push( CreatureTownEvent{ creature._speciesID, questID, 0, CreatureTownEvent::Kind::RequestCompleted } );
+            _eventBuffer.push( CreatureTownEvent{ creature._speciesID, questID, 0, CreatureTownEvent::Type::RequestCompleted } );
             (void)performActivity( creature._speciesID, BondRules::kRequestActivity ); // 상한을 채운 날의 보상은 호감도를 더하지 않는다
             return true;
         }
@@ -667,7 +667,7 @@ namespace sw
         if ( tier == _appealTier )
             return;
         _appealTier = tier;
-        _eventBuffer.push( CreatureTownEvent{ {}, getAppealTierName(), tier, CreatureTownEvent::Kind::AppealTierChanged } );
+        _eventBuffer.push( CreatureTownEvent{ {}, getAppealTierName(), tier, CreatureTownEvent::Type::AppealTierChanged } );
     }
 
     int2 CreatureTown::computeCreatureAnchor( const TownCreature& creature ) const

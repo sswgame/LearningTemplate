@@ -264,7 +264,7 @@ namespace sw
     }
 
     PrefabCache::PrefabCache()
-        : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
+        : AssetCacheBase{ CacheTracking::counted( kAssetTypeName ) }
         , _pTable{ make_unique<AssetLoadTable<PrefabLoadPolicy>>( kMemoryTag ) }
     {
     }
@@ -276,7 +276,7 @@ namespace sw
     }
 
     PrefabLoadOperation::PrefabLoadOperation( PrefabCache* pCache, string_view path )
-        : AssetLoadOperation{ PrefabCache::kAssetKindName, path, PrefabCache::kMemoryTag }
+        : AssetLoadOperation{ PrefabCache::kAssetTypeName, path, PrefabCache::kMemoryTag }
         , _pCache{ pCache }
         , _pAsset{}
     {
@@ -287,7 +287,7 @@ namespace sw
         // 결과가 표에 든 뒤에 진행 중 표에서 빠진다(`AssetLoadTable::finishLoad` — `acquireOnCallingThread` 의 끝).
         _pAsset = _pCache->acquireOnCallingThread( getPath() );
         if ( _pAsset == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the prefab could not be loaded (the loader logged why)", getPath() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the prefab could not be loaded (the loader logged why)", getPath() } );
         return {};
     }
 

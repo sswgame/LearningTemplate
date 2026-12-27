@@ -144,8 +144,8 @@ namespace sw
         CatalogKey<ConquestUnitDef> _trainUnit{};
         PROPERTY( Category = "Start", DisplayName = "Build Building", Required, Tooltip = "Building the build command puts up on the player site nearest the commander" )
         CatalogKey<ConquestBuildingDef> _buildBuilding{};
-        PROPERTY( Required, Category = "Sound", DisplayName = "ConquestEventKind Sounds", Tooltip = "Sound event per ConquestEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<ConquestEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "ConquestEventType Sounds", Tooltip = "Sound event per ConquestEventType; an empty value is silent (every key must be written)" )
+        EnumArray<ConquestEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Order Sound" )
         hashed_string _orderSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Refused Sound" )

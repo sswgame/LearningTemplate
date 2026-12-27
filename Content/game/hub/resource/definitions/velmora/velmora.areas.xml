@@ -10,8 +10,8 @@
 	<Area id="cinderhold_gate" name="Cinderhold Gate" region="cinderhold" x="30" y="-8" w="10" h="16"/>
 	<Area id="cinderhold_keep" name="Cinderhold Keep" region="cinderhold" x="40" y="-8" w="10" h="16"/>
 	<Area id="cinderhold_vault" name="Cinderhold Vault" region="deeps" x="50" y="-8" w="10" h="16"/>
-	<Link from="hearth_town" to="fernwood_glade" kind="Passage"/>
-	<Link from="fernwood_glade" to="cinderhold_gate" kind="Passage"/>
-	<Link from="cinderhold_gate" to="cinderhold_keep" kind="Passage"/>
-	<Link from="cinderhold_keep" to="cinderhold_vault" kind="Passage"/>
+	<Link from="hearth_town" to="fernwood_glade" type="Passage"/>
+	<Link from="fernwood_glade" to="cinderhold_gate" type="Passage"/>
+	<Link from="cinderhold_gate" to="cinderhold_keep" type="Passage"/>
+	<Link from="cinderhold_keep" to="cinderhold_vault" type="Passage"/>
 </AreaGraph>

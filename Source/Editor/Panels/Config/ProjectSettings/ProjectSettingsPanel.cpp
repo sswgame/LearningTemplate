@@ -208,7 +208,7 @@ namespace sw::editor
     {
         const Page* pPage = findPage( absolutePath );
         if ( pPage == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "no settings page saves this file", absolutePath.str() } );
+            return unexpected( Error{ ErrorType::NotFound, "no settings page saves this file", absolutePath.str() } );
         return pPage->tryMakeText();
     }
 
@@ -345,7 +345,7 @@ namespace sw::editor
         const bool bLoadFailed = bTable == false && page._document.isLoadFailed();
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( page.isUnsaved() == false || bLoadFailed );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdVerb", "Save" ), "Save" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdVerb", "Save" ), "Save" ) } ) )
             {
                 bool bApplied = false;
                 if ( page.saveDocument( getAssetWriter(), bApplied ) )
@@ -363,7 +363,7 @@ namespace sw::editor
         }
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( page.isUnsaved() == false && bLoadFailed == false );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdVerb", "Revert" ), "Revert" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdVerb", "Revert" ), "Revert" ) } ) )
             {
                 _tableView.resetDraft();
                 page.revert( getAssetWriter() ); // 이 페이지 문서의 단계만 스택에서 빠진다
@@ -375,7 +375,7 @@ namespace sw::editor
         // 표는 형식이 없어 기본값을 모른다 — 단추를 두지 않는다(누를 수 없는 단추가 이유 없이 흐리게 남지 않게).
         if ( bTable == false )
         {
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetToDefault" ), "Reset to Default" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetToDefault" ), "Reset to Default" ) } ) )
             {
                 page.resetToDefault(); // 문서가 되돌리기 한 단계로 올린다
                 refreshDirtyState();
@@ -404,7 +404,7 @@ namespace sw::editor
         if ( _listPage.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "NoSettingsFileWasLoadedFromConfigOr" ) );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ReloadList" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "ReloadList" ) } ) )
                 _bCatalogLoaded = SW_FALSE;
             return;
         }

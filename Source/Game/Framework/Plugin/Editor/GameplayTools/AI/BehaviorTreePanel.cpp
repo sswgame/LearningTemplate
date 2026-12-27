@@ -40,7 +40,7 @@ namespace sw::editor
         {
             static constexpr EditorPanelSize kInitialSize        = EditorPanelSize::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             static constexpr const utf8*     kCanvasID           = "BehaviorTreeCanvas";
-            static constexpr string_view     kClipboardKind      = "BehaviorTree"; ///< 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다
+            static constexpr string_view     kClipboardType      = "BehaviorTree"; ///< 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다
             static constexpr const utf8*     kCanvasSettingsFile = "BehaviorTreeCanvas.json";
             static constexpr float32         kSidePanelColumns   = 49.0f;  ///< 글자 칸 수
             static constexpr float32         kColumnSpacing      = 260.0f; ///< 깊이마다 오른쪽으로 벌리는 간격(캔버스 좌표)
@@ -52,7 +52,7 @@ namespace sw::editor
             static uint32 decodeNode( uint32 pinID ) { return pinID / 2; }
             static bool   isOutputPin( uint32 pinID ) { return pinID % 2 == 1; }
 
-            static ImVec4 getTypeColor( BehaviorNodeKind type )
+            static ImVec4 getTypeColor( BehaviorNodeType type )
             {
                 switch ( BehaviorTree::getCategory( type ) )
                 {
@@ -84,10 +84,10 @@ namespace sw::editor
             }
 
             /** @brief 노드 종류의 열거자 목록입니다(선언 순서, 리플렉션 `ENUM()`). 열거형이 등록되지 않았으면 비어 있다. */
-            static const vector<EnumeratorInfo>& getNodeKinds()
+            static const vector<EnumeratorInfo>& getNodeTypes()
             {
                 static const vector<EnumeratorInfo> s_listEmpty;
-                const EnumInfo* const               pInfo = EnumNameCache::findEnumInfo<BehaviorNodeKind>();
+                const EnumInfo* const               pInfo = EnumNameCache::findEnumInfo<BehaviorNodeType>();
                 return pInfo != nullptr ? pInfo->_listEnumerator : s_listEmpty;
             }
         };
@@ -241,9 +241,9 @@ namespace sw::editor
             {
                 if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##behaviorTree.add", "Add node..." ) )
                 {
-                    for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeKinds() )
+                    for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeTypes() )
                     {
-                        const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( enumerator._value );
+                        const BehaviorNodeType type = static_cast<BehaviorNodeType>( enumerator._value );
                         if ( EditorWidgets::drawSelectable( { getEnumName( type ) } ) )
                             addNodeFromSelection( type ); // 거절하면 상태 줄이 이유를 알린다
                     }
@@ -251,9 +251,9 @@ namespace sw::editor
                 EditorAutomationTags::record( "behaviorTree.add" );
                 ImGui::SameLine();
                 const bool bHasSelection = _model.find( _selectedID ) != nullptr;
-                const bool bMoveUp       = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Up" ) } );
-                const bool bMoveDown     = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Down" ) } );
-                const bool bDelete       = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Delete" ) } );
+                const bool bMoveUp       = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Up" ) } );
+                const bool bMoveDown     = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Down" ) } );
+                const bool bDelete       = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Delete" ) } );
                 if ( bHasSelection )
                 {
                     if ( bMoveUp && _model.moveChild( _selectedID, -1 ) )
@@ -346,7 +346,7 @@ namespace sw::editor
         _nodeGraph.beginNode( node._id );
         if ( node._parent != BehaviorTreeEditModel::kNoNode )
         {
-            _nodeGraph.beginPin( Internal::makeInputPin( node._id ), EditorPinKind::Input );
+            _nodeGraph.beginPin( Internal::makeInputPin( node._id ), EditorPinType::Input );
             _nodeGraph.drawPinIcon( 0, true );
             _nodeGraph.endPin();
             ImGui::SameLine();
@@ -360,7 +360,7 @@ namespace sw::editor
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "running" );
         if ( BehaviorTree::getCategory( node._type ) != BehaviorNodeCategory::Leaf )
         {
-            _nodeGraph.beginPin( Internal::makeOutputPin( node._id ), EditorPinKind::Output );
+            _nodeGraph.beginPin( Internal::makeOutputPin( node._id ), EditorPinType::Output );
             ImGui::TextUnformatted( "children" );
             ImGui::SameLine();
             _nodeGraph.drawPinIcon( 0, node._listChild.empty() == false );
@@ -382,13 +382,13 @@ namespace sw::editor
         return true;
     }
 
-    void BehaviorTreePanel::collectAddKinds( vector<EditorGraphNodeKind>& outListKind )
+    void BehaviorTreePanel::collectAddTypes( vector<EditorGraphNodeType>& outListType )
     {
-        outListKind.clear();
-        for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeKinds() )
+        outListType.clear();
+        for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeTypes() )
         {
-            const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( enumerator._value );
-            outListKind.push_back( EditorGraphNodeKind{ getEnumName( type ), getEnumName( BehaviorTree::getCategory( type ) ), static_cast<uint32>( enumerator._value ) } );
+            const BehaviorNodeType type = static_cast<BehaviorNodeType>( enumerator._value );
+            outListType.push_back( EditorGraphNodeType{ getEnumName( type ), getEnumName( BehaviorTree::getCategory( type ) ), static_cast<uint32>( enumerator._value ) } );
         }
     }
 
@@ -409,10 +409,10 @@ namespace sw::editor
 
         // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 선택한 노드의 맨 뒤 자식(트리가 비었으면 루트)이다.
         // 종류 목록은 팝업이 열린 프레임에만 모은다(닫힌 프레임마다 짓지 않는다).
-        uint32 kindID{ 0 };
+        uint32 typeID{ 0 };
         float2 canvasPosition{};
-        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_FUNCTION( EditorNodeGraph::CollectNodeKindsDelegate, &BehaviorTreePanel::collectAddKinds ), kindID, canvasPosition ) )
-            addNodeFromSelection( static_cast<BehaviorNodeKind>( kindID ) ); // 거절하면 상태 줄이 이유를 알린다
+        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_FUNCTION( EditorNodeGraph::CollectNodeTypesDelegate, &BehaviorTreePanel::collectAddTypes ), typeID, canvasPosition ) )
+            addNodeFromSelection( static_cast<BehaviorNodeType>( typeID ) ); // 거절하면 상태 줄이 이유를 알린다
 
         handleEditCommands(); // 잘라내기가 지우므로 아래 지우기 처리보다 먼저
 
@@ -511,10 +511,10 @@ namespace sw::editor
             EditorNodeGraphRules::duplicateNodes( policy, vector<uint32>{ duplicateID } );
 
         // 잘라내기의 지우기는 아래 지우기 처리가 같은 프레임에 받는다.
-        _nodeGraph.processEditCommands( BehaviorTreePanelInternal::kClipboardKind, policy );
+        _nodeGraph.processEditCommands( BehaviorTreePanelInternal::kClipboardType, policy );
     }
 
-    void BehaviorTreePanel::addNodeFromSelection( BehaviorNodeKind type )
+    void BehaviorTreePanel::addNodeFromSelection( BehaviorNodeType type )
     {
         uint32 parentID = _selectedID;
         if ( _model.getRootID() == BehaviorTreeEditModel::kNoNode )

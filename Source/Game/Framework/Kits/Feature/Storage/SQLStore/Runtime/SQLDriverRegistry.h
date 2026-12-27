@@ -22,7 +22,7 @@ namespace sw
     /** @brief 올라 있는 드라이버 한 줄입니다. 올린 등록 객체(`SQLDriverRegistration`)가 소유합니다. */
     struct SQLDriverEntry
     {
-        static constexpr const utf8* kEntryKind = "SQL driver";
+        static constexpr const utf8* kEntryType = "SQL driver";
 
         ISQLDriver* _pDriver;
 

@@ -28,13 +28,13 @@ namespace sw
     SW_DECLARE_DELEGATE( void, RHIBufferFillDelegate, void* );
 
     /**
-     * @brief 버퍼의 종류입니다. `IRHIDevice::createBuffer` 가 서술(`RHIBufferDesc::_kind`)로 받아 백엔드 생성을 고르고 만들 때 적는다(`IRHIDevice::trackCreated`).
+     * @brief 버퍼의 종류입니다. `IRHIDevice::createBuffer` 가 서술(`RHIBufferDesc::_type`)로 받아 백엔드 생성을 고르고 만들 때 적는다(`IRHIDevice::trackCreated`).
      *        복사 · 간접 인자 · 되읽기 입구는 백엔드를 묻지 않고 적힌 값으로 거절한다.
      * @details 받는 종류는 다섯 백엔드의 생성 용도가 모두 허락하는 것만이다. 상수 · 인덱스 · 읽기 버퍼는 Vulkan TRANSFER_SRC · WebGPU CopySrc 가 없어 복사 원본이 될 수 없다.
      *          정점 버퍼(`Vertex`, 내용을 담아 만든 정적 버퍼) · 상수 · 인덱스 버퍼는 복사 도착으로 받지 않는다(복사로 채우는 버퍼는 `GPUVertex`). 간접 인자 용도(Vulkan INDIRECT_BUFFER · WebGPU Indirect)는 구조 버퍼에만 있다.
      */
     ENUM()
-    enum class RHIBufferKind : uint8
+    enum class RHIBufferType : uint8
     {
         Constant,     ///< 통째로 묶는 상수 버퍼(`_sizeBytes`)
         Structured,   ///< 구조 · 원시 · 간접 인자 버퍼(`_elementSize` · `_elementCount` · `_sizeBytes` · `_usage`, 처음 내용은 골라서)
@@ -46,22 +46,22 @@ namespace sw
     };
 
     /** @brief 입구가 받는 버퍼 종류의 모음입니다. */
-    class RHIBufferKindSet
+    class RHIBufferTypeSet
     {
     public:
-        constexpr RHIBufferKindSet( std::initializer_list<RHIBufferKind> listKind )
+        constexpr RHIBufferTypeSet( std::initializer_list<RHIBufferType> listType )
             : _bits{ 0 }
         {
-            for ( const RHIBufferKind kind : listKind )
+            for ( const RHIBufferType type : listType )
             {
-                _bits = static_cast<uint8>( _bits | toBit( kind ) );
+                _bits = static_cast<uint8>( _bits | toBit( type ) );
             }
         }
 
-        [[nodiscard]] constexpr bool contains( RHIBufferKind kind ) const { return ( _bits & toBit( kind ) ) != 0; }
+        [[nodiscard]] constexpr bool contains( RHIBufferType type ) const { return ( _bits & toBit( type ) ) != 0; }
 
     private:
-        static constexpr uint8 toBit( RHIBufferKind kind ) { return EnumUtil::bit<uint8>( kind ); }
+        static constexpr uint8 toBit( RHIBufferType type ) { return EnumUtil::bit<uint8>( type ); }
 
     private:
         uint8 _bits;
@@ -116,7 +116,7 @@ namespace sw
     /**
      * @struct RHIBufferDesc
      * @brief 버퍼를 만들 때 쓰는 서술체입니다. 모든 종류가 이 하나로 `IRHIDevice::createBuffer` 에 들어간다(언리얼 `RHICreateBuffer( FRHIBufferCreateDesc )` 자리).
-     * @details 종류(`_kind`)마다 읽는 칸이 다르다(`RHIBufferKind` 의 각 값 설명).
+     * @details 종류(`_type`)마다 읽는 칸이 다르다(`RHIBufferType` 의 각 값 설명).
      */
     struct RHIBufferDesc
     {
@@ -124,7 +124,7 @@ namespace sw
         uint32         _elementSize{ 0 }; ///< 구조 버퍼의 stride 입니다. raw 버퍼와 바이트 버퍼는 0 입니다.
         uint32         _elementCount{ 0 };
         RHIBufferUsage _usage        = RHIBufferUsage::None;
-        RHIBufferKind  _kind         = RHIBufferKind::Structured;
+        RHIBufferType  _type         = RHIBufferType::Structured;
         const void*    _pInitialData = nullptr;
     };
 } // namespace sw

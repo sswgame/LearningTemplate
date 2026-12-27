@@ -69,7 +69,7 @@ namespace sw::editor
         /** @brief 칸 해석의 표시 이름입니다("float" · "uint" · "int" · "hex"). */
         static const utf8* getScalarLabel( BufferViewScalar scalar );
         /** @brief 셰이더 멤버 성분의 수 종류를 칸 해석으로 옮깁니다. bool 은 부호 없는 정수로, 4 바이트로 못 읽는 성분은 16 진수로 본다. */
-        static BufferViewScalar toViewScalar( ShaderScalarKind scalar );
+        static BufferViewScalar toViewScalar( ShaderScalarType scalar );
     };
 
     /** @brief 패스 노드 하나입니다. */
@@ -148,7 +148,7 @@ namespace sw::editor
         string      _previous; ///< 앞 값
         string      _current;  ///< 새 값
         string      _caller;   ///< 바꾼 코드(`함수 (파일:줄)`)
-        const utf8* _pKindName{ "" };
+        const utf8* _pTypeName{ "" };
         uint32      _count{ 0 };
     };
 

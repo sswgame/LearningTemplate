@@ -129,7 +129,7 @@ namespace sw
                     const SequencePlayerComponent* pPlayer = SequenceNetSimulationGame::findDirector( *_pWorld, SequenceNetSimulationGame::kPlayerDirector );
                     if ( pPlayer == nullptr )
                         return false;
-                    outValue.setNumber( key == "PlayerPlaying" ? pPlayer->isPlaying() : pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
+                    outValue.setNumber( key == "PlayerPlaying" ? pPlayer->isPlaying() : pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
                     return true;
                 }
                 return readServerValue( key, outValue );

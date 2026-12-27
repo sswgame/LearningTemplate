@@ -19,7 +19,7 @@ namespace sw
             /** @brief 화폐면 지갑 통화 이름, 아니면 비어 있습니다. */
             [[nodiscard]] static optional<hashed_string> findCurrencyName( const LedgerAssetID& assetID )
             {
-                if ( assetID.getKind() != LedgerAssetKind::Currency )
+                if ( assetID.getType() != LedgerAssetType::Currency )
                     return nullopt;
                 return hashed_string( assetID.getName() );
             }

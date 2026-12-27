@@ -72,12 +72,12 @@ namespace sw
             }
 
             /** @brief 압축합니다. 코덱이 없거나 줄지 않으면 원문(코덱 0)입니다. */
-            static LocalStoreResult compressBody( const LocalSealContext& context, const uint8* pBody, size_t bodySize, CompressionCodecKind codec, vector<uint8>& outBytes,
+            static LocalStoreResult compressBody( const LocalSealContext& context, const uint8* pBody, size_t bodySize, CompressionCodecType codec, vector<uint8>& outBytes,
                                                   uint8& outCodec )
             {
                 outCodec = 0;
                 outBytes.assign( pBody, pBody + bodySize );
-                if ( codec == CompressionCodecKind::None || bodySize == 0 )
+                if ( codec == CompressionCodecType::None || bodySize == 0 )
                     return LocalStoreResult::Ok;
                 const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( codec, context._pCodecRegistry );
                 if ( pCodec == nullptr )
@@ -88,7 +88,7 @@ namespace sw
                     return LocalStoreResult::Ok;
                 compressed.resize( compressedSize );
                 outBytes = std::move( compressed );
-                outCodec = CompressionCodecKindInfo::toByte( codec );
+                outCodec = CompressionCodecTypeInfo::toByte( codec );
                 return LocalStoreResult::Ok;
             }
 
@@ -101,10 +101,10 @@ namespace sw
                     outBodyBytes.assign( pBody, pBody + bodySize );
                     return LocalStoreResult::Ok;
                 }
-                CompressionCodecKind codecKind = CompressionCodecKind::None;
-                if ( CompressionCodecKindInfo::tryFromByte( header._codec, codecKind ) == false )
+                CompressionCodecType codecType = CompressionCodecType::None;
+                if ( CompressionCodecTypeInfo::tryFromByte( header._codec, codecType ) == false )
                     return LocalStoreResult::Corrupt;
-                const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( codecKind, context._pCodecRegistry );
+                const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( codecType, context._pCodecRegistry );
                 if ( pCodec == nullptr )
                     return LocalStoreResult::Corrupt; // 이 구성에 없는 코덱 — 다른 코덱으로 바꾸지 않는다
                 if ( header._originalSize > pCodec->decompressBound( bodySize ) )

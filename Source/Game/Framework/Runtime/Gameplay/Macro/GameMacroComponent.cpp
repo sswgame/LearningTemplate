@@ -180,7 +180,7 @@ namespace sw
         {
             for ( GameMacroStep& step : macro._listStep )
             {
-                if ( step._action._kind == QuickSlotKind::Ability && step._action._entryID == fromID )
+                if ( step._action._type == QuickSlotType::Ability && step._action._entryID == fromID )
                     step._action._entryID = toID;
             }
         }

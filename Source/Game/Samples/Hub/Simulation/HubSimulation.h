@@ -35,7 +35,7 @@ namespace sw
 
     /** @brief 허브에 놓이는 것의 갈래입니다. */
     ENUM()
-    enum class HubPlacementKind : uint8
+    enum class HubPlacementType : uint8
     {
         Creature = 0, ///< 그림자 짐승 — 쳐서 쓰러뜨린다
         Herb,         ///< 빛버섯 — 곁에서 캔다
@@ -64,7 +64,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Creature to strike or herb to gather" )
-        HubPlacementKind _kind{ HubPlacementKind::Creature };
+        HubPlacementType _type{ HubPlacementType::Creature };
         PROPERTY()
         float3 _position{};
     };
@@ -228,7 +228,7 @@ namespace sw
         void update( float32 deltaSeconds );
 
         /** @brief @p placementID 가 그 갈래의 놓인 것인지 봅니다(살아 있는지와 상관없이) — 클라이언트가 지어낸 번호를 거르는 검증이 씁니다. */
-        bool isPlacementOfKind( uint32 placementID, HubPlacementKind kind ) const;
+        bool isPlacementOfType( uint32 placementID, HubPlacementType type ) const;
         /**
          * @brief 새 아바타가 설 시작 자리입니다 — 다른 아바타가 `_startClearance` 안에 없는 첫 자리, 다 찼으면 가장 가까운 아바타가 가장 먼 자리.
          * @details 언리얼 `AGameModeBase::ChoosePlayerStart` 의 자리(빈 `APlayerStart` 먼저)다. 물리로 막힌 자리는 폰을 세울 때 곁의 빈 자리로 비킨다(`CharacterControllerComponent::findFreeSpot`).

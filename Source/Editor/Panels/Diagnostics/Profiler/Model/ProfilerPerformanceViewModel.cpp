@@ -15,8 +15,8 @@ namespace sw::editor
         : _ringFrameTime{}
         , _clock{ clock }
         , _lastSampleTime{ clock.now() }
-        , _kindCountJob{}
-        , _kindCounts{}
+        , _typeCountJob{}
+        , _typeCounts{}
         , _bCatalogDirty{ SW_TRUE }
     {
         _ringFrameTime.initialize( kHistoryCount );
@@ -63,13 +63,13 @@ namespace sw::editor
 
     void ProfilerPerformanceViewModel::pollCatalog()
     {
-        EditorAssetKindCounts counts{};
-        const EditorJobPoll   kindCountPoll = _kindCountJob.take( counts );
-        if ( kindCountPoll == EditorJobPoll::Ready )
-            _kindCounts = std::move( counts );
-        if ( _bCatalogDirty == SW_TRUE && kindCountPoll != EditorJobPoll::Running )
+        EditorAssetTypeCounts counts{};
+        const EditorJobPoll   typeCountPoll = _typeCountJob.take( counts );
+        if ( typeCountPoll == EditorJobPoll::Ready )
+            _typeCounts = std::move( counts );
+        if ( _bCatalogDirty == SW_TRUE && typeCountPoll != EditorJobPoll::Running )
         {
-            _kindCountJob.request();
+            _typeCountJob.request();
             _bCatalogDirty = SW_FALSE;
         }
     }

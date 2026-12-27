@@ -186,7 +186,7 @@ namespace sw
 
         // 틱 중의 세터가 쓸 대기 칸 목록 · 쓰기 큐를 슬롯 수만큼 미리 잡아 둔다(워커는 자기 칸만 만진다).
         _pHierarchy->beginTickWrites();
-        const ScopedStructuralFreeze freeze{ *_pStructuralChangeBuffer, StructuralFreezeKind::ParallelTick };
+        const ScopedStructuralFreeze freeze{ *_pStructuralChangeBuffer, StructuralFreezeType::ParallelTick };
         {
             // 씬 틱은 자기가 낸 일만 기다린다. 틱의 병렬 일은 `parallelFor` 이 합류까지, Task 모드는 자기 스테이지(`waitTaskGroup`)를 기다린다.
             // 주의: `TaskSubsystem::waitAll()` 은 엔진 전체의 태스크(렌더 스레드의 패스 기록, 에셋 스트리밍, 비동기 씬 로드, 오디오 재생)가 빌 때까지

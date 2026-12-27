@@ -87,13 +87,13 @@ namespace sw::editor
                 editor::getSubsystem<EditorNavigationBakeSubsystem>().recordRun();
                 if ( bakedCount == 0 )
                 {
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( { "Bake Navigation", "Nothing to bake - add a NavMeshSurface and geometry", NotificationKind::Warning } );
+                    editor::getSubsystem<EditorNotificationSubsystem>().push( { "Bake Navigation", "Nothing to bake - add a NavMeshSurface and geometry", NotificationType::Warning } );
                 }
                 else
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "Baked %# agent type(s) - show them with the Nav toggle", bakedCount );
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( { "Bake Navigation", textBuilder.toString(), NotificationKind::Success } );
+                    editor::getSubsystem<EditorNotificationSubsystem>().push( { "Bake Navigation", textBuilder.toString(), NotificationType::Success } );
                 }
             }
 

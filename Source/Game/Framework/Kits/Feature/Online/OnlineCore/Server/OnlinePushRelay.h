@@ -97,7 +97,7 @@ namespace sw
          * @brief 이 빌드의 알림 번호와 B 본문으로 바꿉니다(항목은 `OnlinePushRelayEntry::find`).
          * @return 항목이 없거나, 본문 타입이 다르거나, 본문을 읽지 못하면 @p log 가 세고 (열거형, 열거자, 이유)마다 한 번 오류 로그를 남긴 뒤 false 입니다.
          */
-        [[nodiscard]] bool convert( uint16& outKind, BitWriter& outBody, const OnlinePushRelayLog& log ) const;
+        [[nodiscard]] bool convert( uint16& outType, BitWriter& outBody, const OnlinePushRelayLog& log ) const;
 
     private:
         static void recordMissingPushName( const hashed_string& pushEnum, int64 value );
@@ -116,7 +116,7 @@ namespace sw
          * @details 언리얼 · Godot 의 클래스 등록은 오류 뒤 먼저 것을 두지만, 여기서 빠진 항목의 알림은 다른 서버가 조용히 받지 못하고 고칠 곳은 항목 선언이다.
          */
         using EntryList                         = RegistrationList<const OnlinePushRelayEntry, DuplicateNamePolicy::Fatal>;
-        static constexpr const utf8* kEntryKind = "online push relay";
+        static constexpr const utf8* kEntryType = "online push relay";
 
         /**
          * @param pName 로그와 목록에 쓰는 이름(문자열 리터럴, 빌드 안에서 하나뿐)입니다.
@@ -124,7 +124,7 @@ namespace sw
          */
         template <typename TPush, typename TMessageTypes>
         OnlinePushRelayEntry( const utf8* pName, TPush, TMessageTypes, source_location site = source_location::current() )
-            : OnlinePushRelayEntry( pName, TPush::kKind, static_cast<int64>( TPush::kName ), &typeFqn<typename TPush::PushType>, &getBodyFqn<typename TPush::Body>,
+            : OnlinePushRelayEntry( pName, TPush::kType, static_cast<int64>( TPush::kName ), &typeFqn<typename TPush::PushType>, &getBodyFqn<typename TPush::Body>,
                                     &convertBody<TMessageTypes, typename TPush::Body>, site )
         {
             static_assert( HasServerBusVersion<typename TPush::Body>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
@@ -137,7 +137,7 @@ namespace sw
         bool matches( const OnlinePushRelay& relay ) const;
 
         const utf8* getEntryName() const { return _pName; }
-        int32       getEntryOrder() const { return static_cast<int32>( _kind ); }
+        int32       getEntryOrder() const { return static_cast<int32>( _type ); }
         /** @brief 등록 표입니다(`NamedEntryRegistry<OnlinePushRelayEntry>` 가 올리고 내린다). 함수 정적이라 정적 초기화 순서와 상관없이 처음 쓸 때 선다. */
         static EntryList& getEntries();
 
@@ -150,7 +150,7 @@ namespace sw
         using FqnFunction     = hashed_string ( * )();
         using ConvertFunction = bool ( * )( const vector<uint8>& bodyBytes, BitWriter& outBody );
 
-        OnlinePushRelayEntry( const utf8* pName, uint16 kind, int64 pushValue, FqnFunction pGetPushEnumFqn, FqnFunction pGetBodyFqn, ConvertFunction pConvert, source_location site );
+        OnlinePushRelayEntry( const utf8* pName, uint16 type, int64 pushValue, FqnFunction pGetPushEnumFqn, FqnFunction pGetBodyFqn, ConvertFunction pConvert, source_location site );
 
         template <typename TBody>
         static hashed_string getBodyFqn()
@@ -177,7 +177,7 @@ namespace sw
         FqnFunction                                     _pGetBodyFqn;
         ConvertFunction                                 _pConvert;
         int64                                           _pushValue;
-        uint16                                          _kind;
+        uint16                                          _type;
         StaticAutoRegister<const OnlinePushRelayEntry*> _autoRegister; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
     };
 } // namespace sw

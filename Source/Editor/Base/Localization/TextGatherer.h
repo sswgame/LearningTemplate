@@ -23,7 +23,7 @@ namespace sw
     class XMLNode;
 
     /** @brief 모은 텍스트가 어디서 왔는지 나타냅니다. 합치는 규칙이 다릅니다. */
-    enum class GatheredTextKind : uint8
+    enum class GatheredTextType : uint8
     {
         Keyed = 0,    ///< 코드이며 키와 원문이 함께 있습니다.
         TextOrKey,    ///< 데이터이며 키이거나 텍스트 그대로입니다.
@@ -38,7 +38,7 @@ namespace sw
         string           _context;
         vector<string>   _listOrigin;
         uint32           _maxLength{ 0 };
-        GatheredTextKind _kind{ GatheredTextKind::Keyed };
+        GatheredTextType _type{ GatheredTextType::Keyed };
     };
 
     /** @brief 수집과 합치기에서 나온 문제입니다. */
@@ -120,7 +120,7 @@ namespace sw
         uint32                         getFileCount() const { return _fileCount; }
 
     private:
-        GatheredText& getOrAddText( string_view key, GatheredTextKind kind, string_view origin, bool& outbAdded );
+        GatheredText& getOrAddText( string_view key, GatheredTextType type, string_view origin, bool& outbAdded );
 
     private:
         vector<GatheredText>    _listText;

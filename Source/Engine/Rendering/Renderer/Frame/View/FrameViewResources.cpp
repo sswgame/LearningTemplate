@@ -33,7 +33,7 @@
 #include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/System/Config/EngineConfig.h"
 
@@ -174,7 +174,7 @@ namespace sw
             static bool isPassEnabledInView( const RenderGraphPassDesc& pass, const RenderViewSettings& settings, const RenderFrameSettings& frameSettings, const FrameViewResources::ViewPassSceneState& sceneState,
                                              bool bMotionStill )
             {
-                const RenderPassKindInfo& info     = RenderPassKindInfo::find( pass._type );
+                const RenderPassTypeInfo& info     = RenderPassTypeInfo::find( pass._type );
                 const bool                bPostOff = settings.usesPostProcess() == false || pass._minPostQuality > frameSettings._postQuality;
                 if ( info.shouldSkipWithoutPostProcess() && bPostOff )
                     return false;
@@ -194,7 +194,7 @@ namespace sw
                     return false;
                 // 하늘 패스와 같은 판정이다(값 보기는 하늘을 그리지 않는다).
                 const bool bShowsClouds = bShowsScene && sceneState._bVolumetricClouds == SW_TRUE;
-                // 조건은 패스 종류 표의 칸이다(`RenderPassKindInfo::getViewCondition`) — 종류를 더해도 여기를 고치지 않는다. `default` 가 없어 조건을 더하면 -Werror=switch 가 여기서 멈춘다.
+                // 조건은 패스 종류 표의 칸이다(`RenderPassTypeInfo::getViewCondition`) — 종류를 더해도 여기를 고치지 않는다. `default` 가 없어 조건을 더하면 -Werror=switch 가 여기서 멈춘다.
                 switch ( info.getViewCondition() )
                 {
                     case RenderPassViewCondition::Always:
@@ -387,7 +387,7 @@ namespace sw
             return; // 장면 깊이가 없는 파이프라인(2D) — 옮길 깊이가 없다
 
         // 복사 PSO 와 같은 포맷 한 곳
-        RHITextureDesc historyDesc      = RHITextureDesc::makeColorTarget( depth._width, depth._height, RenderPassKindInfo::find( "DepthHistory" ).getColorFormats()[0] );
+        RHITextureDesc historyDesc      = RHITextureDesc::makeColorTarget( depth._width, depth._height, RenderPassTypeInfo::find( "DepthHistory" ).getColorFormats()[0] );
         historyDesc._bIsUnorderedAccess = SW_TRUE;
         if ( view._depthHistory.ensure( *_pDevice, historyDesc, "DepthHistory" ) == RHITextureEnsureResult::Failed )
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateDepthHistory", "Failed to create the depth history (%#x%#, R32 float RT + UAV) - GPU particles do not collide with the scene depth", depth._width, depth._height );
@@ -647,9 +647,9 @@ namespace sw
         vector<uint8>& listNeededIfVisible = _listScratchNeededIfVisible;
         listNeededIfVisible                = listNeeded;
         PassSelectionResult result{};
-        const auto          isHiddenKind = [&sceneState]( RenderPassVisibility kind )
-        { return kind != RenderPassVisibility::None && ( sceneState._hiddenBatchMask & EnumUtil::bit<uint32>( kind ) ) != 0; };
-        const bool bRefractionHidden = isHiddenKind( RenderPassVisibility::Refraction );
+        const auto          isHiddenType = [&sceneState]( RenderPassVisibility type )
+        { return type != RenderPassVisibility::None && ( sceneState._hiddenBatchMask & EnumUtil::bit<uint32>( type ) ) != 0; };
+        const bool bRefractionHidden = isHiddenType( RenderPassVisibility::Refraction );
         // 남은 출력을 다시 읽는 패스(대기 LUT) — 읽는 값이 지난번과 같으면 패스는 기록하지 않고(빠진 패스 목록) 첨부는 도는 패스처럼 쥐어 읽는 쪽이 남은 내용을 건다.
         // 칸은 패스마다 읽고 바로 내린다. 아래에서 돌거나 다시 읽힌 패스만 올린다.
         const RenderPassCacheInputs unchangedInputs = Internal::findUnchangedCacheInputs( view, sceneState._skyLUTInputs, viewProj );
@@ -662,12 +662,12 @@ namespace sw
         for ( size_t passIndex = listPass.size(); passIndex-- > 0; )
         {
             const RenderGraphPassDesc&  pass        = listPass[passIndex];
-            const RenderPassKindInfo&   info        = RenderPassKindInfo::find( pass._type );
+            const RenderPassTypeInfo&   info        = RenderPassTypeInfo::find( pass._type );
             const RenderPassCacheInputs cacheInputs = info.getCacheInputs();
             // 나눠 쓰는 풀(추가 뷰)은 맵을 남기지 못해 매번 구워야 한다 — 그 뷰는 굽지 않고 구름 패스가 끝까지 걷는다.
             const bool bNeverCached   = cacheInputs == RenderPassCacheInputs::CloudLayer && pool.hasSharedPool();
             const bool bEffectOff     = bNeverCached || Internal::isPassEnabledInView( pass, view._settings, _frameSettings, sceneState, bMotionStill ) == false;
-            const bool bKindHidden    = bEffectOff == false && isHiddenKind( info.getRequiredVisibleBatches() );
+            const bool bTypeHidden    = bEffectOff == false && isHiddenType( info.getRequiredVisibleBatches() );
             const bool bTransparent   = info.usesTransparentBatch();
             const bool bSkipCopies    = bTransparent && sceneState._bRefractionBatches == SW_FALSE;
             const bool bSameInputs    = cacheInputs == RenderPassCacheInputs::CloudLayer ? view._cloudFarPendingSlices == 0 : cacheInputs <= unchangedInputs;
@@ -677,10 +677,10 @@ namespace sw
             if ( pass._bSelectable == SW_FALSE )
             {
                 // 비활성인 덧그리는 패스는 출력이 그대로라 입력을 필요로 하지 않는다 — 그것만 읽는 사본이 아래에서 빠진다.
-                if ( bEffectOff || bKindHidden )
+                if ( bEffectOff || bTypeHidden )
                 {
                     view._listPassDisabled[passIndex] = SW_TRUE;
-                    if ( bKindHidden )
+                    if ( bTypeHidden )
                     {
                         ++result._visibilitySkippedCount;
                         Internal::markReads( pass, true, listNeededIfVisible, bSkipCopies );
@@ -693,7 +693,7 @@ namespace sw
                 Internal::addWrites( pass, _listScratchWrittenAttachment );
                 continue;
             }
-            const bool bOff           = bEffectOff || bKindHidden;
+            const bool bOff           = bEffectOff || bTypeHidden;
             const auto isOutputNeeded = [&]( const vector<uint8>& listFlag )
             {
                 return ContainerUtil::containsIf( pass._listResolvedColorOutput, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
@@ -717,7 +717,7 @@ namespace sw
                     Internal::setFlag( pSource->_declaredIndex, listNeeded );
                 if ( bOutputNeededIfVisible )
                     Internal::setFlag( pSource->_declaredIndex, listNeededIfVisible );
-                result._visibilitySkippedCount += bKindHidden ? 1u : 0u;
+                result._visibilitySkippedCount += bTypeHidden ? 1u : 0u;
                 continue;
             }
             const bool bOutputUnused = bOutputNeeded == false && bConsumed;

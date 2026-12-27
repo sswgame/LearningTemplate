@@ -37,11 +37,11 @@ namespace sw
     };
 
     /**
-     * @enum VulkanWsiKind
-     * @brief 인스턴스 확장으로 고른, 서피스를 만드는 길입니다. `NativeSurfaceKind` 와 달리 같은 X11 창에서도 xlib 와 xcb 를 가릅니다.
+     * @enum VulkanWsiType
+     * @brief 인스턴스 확장으로 고른, 서피스를 만드는 길입니다. `NativeSurfaceType` 와 달리 같은 X11 창에서도 xlib 와 xcb 를 가릅니다.
      */
     ENUM()
-    enum class VulkanWsiKind : uint8
+    enum class VulkanWsiType : uint8
     {
         None,    ///< 아직 고르지 않았다(인스턴스 전)
         Win32,   ///< VK_KHR_win32_surface — HWND
@@ -79,9 +79,9 @@ namespace sw
          * @brief 창에 붙는 서피스를 만듭니다. 논리 디바이스보다 먼저 있어야 합니다.
          * @details 물리 디바이스를 고를 때 "이 큐 패밀리가 이 서피스에 present 할 수 있는가"를 묻기
          *          때문입니다. 그래서 서피스만 인스턴스 단계에서 먼저 만들어 둡니다.
-         * @param wsiKind 인스턴스를 만들 때 고른 서피스 확장입니다. 이 플랫폼에서 만들 수 없는 종류(`None` 포함)는 대신하지 않고 false 입니다.
+         * @param wsiType 인스턴스를 만들 때 고른 서피스 확장입니다. 이 플랫폼에서 만들 수 없는 종류(`None` 포함)는 대신하지 않고 false 입니다.
          */
-        [[nodiscard]] bool createSurface( VkInstance instance, void* pWindowHandle, void* pDisplayHandle, VulkanWsiKind wsiKind );
+        [[nodiscard]] bool createSurface( VkInstance instance, void* pWindowHandle, void* pDisplayHandle, VulkanWsiType wsiType );
 
         /** @brief 서피스를 파괴합니다. 스왑체인을 먼저 파괴한 뒤에 불러야 합니다(VUID-vkDestroySurfaceKHR-surface-01266). 인스턴스보다 먼저 부릅니다. */
         void destroySurface();
@@ -217,7 +217,7 @@ namespace sw
         /** @brief 프레임버퍼 · 이미지 뷰와 지금 스왑체인을 놓습니다(물려줄 옛 스왑체인은 남긴다). `destroy` · `retireForRecreate` 가 함께 쓴다. */
         void destroyCurrent();
         /** @brief 이 플랫폼의 창 시스템 호출로 서피스 핸들을 만듭니다. 소유는 `createSurface` 가 받습니다(플랫폼 갈래마다 돌아가는 자리가 여럿이라 만들기와 소유 받기를 나눈다). */
-        [[nodiscard]] static bool createSurfaceHandle( VkInstance instance, void* pWindowHandle, void* pDisplayHandle, VulkanWsiKind wsiKind, VkSurfaceKHR& outSurface );
+        [[nodiscard]] static bool createSurfaceHandle( VkInstance instance, void* pWindowHandle, void* pDisplayHandle, VulkanWsiType wsiType, VkSurfaceKHR& outSurface );
 
     private:
         // 소유 핸들은 먼저 만든 것(부모 쪽)이 위다 — 이 객체가 사라질 때 선언의 역순(렌더 패스 · 세마포어 · 프레임버퍼 · 뷰 · 스왑체인 · 서피스)으로 놓인다.

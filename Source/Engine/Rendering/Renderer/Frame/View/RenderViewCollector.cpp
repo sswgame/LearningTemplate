@@ -99,12 +99,12 @@ namespace sw
              * @brief Present 업샘플이 없는 뷰(렌더 텍스처 · 호스트 타깃)의 카메라 출력 배율이 1 인지 봅니다. 아니면 오류를 남기고 false 를 돌려준다.
              * @details 풀만 작아지고 이미지는 타깃 크기로 늘어나므로 조용히 1 로 바꾸지 않고 그 뷰를 거절한다(데이터 오류를 드러낸다).
              */
-            static bool validateUnitResolutionScale( const CameraComponent& camera, string_view viewKind )
+            static bool validateUnitResolutionScale( const CameraComponent& camera, string_view viewType )
             {
                 const float32 scale = camera.getRenderOutput()._resolutionScale;
                 if ( MathUtil::abs( scale - 1.0f ) <= MathUtil::kLooseEpsilon )
                     return true;
-                SW_LOG_ERROR_ID( "RenderViewCollector.CameraResolutionScaleView", "Camera %# has resolution scale %# on a %# view, which has no present upsample - the view is not drawn (use 1)", camera.getComponentID(), scale, viewKind );
+                SW_LOG_ERROR_ID( "RenderViewCollector.CameraResolutionScaleView", "Camera %# has resolution scale %# on a %# view, which has no present upsample - the view is not drawn (use 1)", camera.getComponentID(), scale, viewType );
                 return false;
             }
 
@@ -226,7 +226,7 @@ namespace sw
                     continue;
                 if ( RenderViewCollectorInternal::validateUnitResolutionScale( *pCamera, "render texture" ) == false )
                     continue;
-                request._outputKind            = RenderViewOutputKind::RenderTexture;
+                request._outputType            = RenderViewOutputType::RenderTexture;
                 request._renderTexture         = output._renderTexture;
                 request._outputWidth           = MathUtil::max( 1u, output._renderTextureWidth );
                 request._outputHeight          = MathUtil::max( 1u, output._renderTextureHeight );
@@ -237,7 +237,7 @@ namespace sw
             {
                 if ( outputWidth == 0 || outputHeight == 0 )
                     continue;
-                request._outputKind                = RenderViewOutputKind::ScreenRect;
+                request._outputType                = RenderViewOutputType::ScreenRect;
                 request._settings._resolutionScale = RenderViewCollectorInternal::applyScreenRenderScale( output._resolutionScale );
                 request._settings._rectScale       = autoScale;
                 request._outputWidth               = MathUtil::max( 1u, MathUtil::roundToInt<uint32>( static_cast<float32>( outputWidth ) * output._screenRect._z ) );
@@ -253,7 +253,7 @@ namespace sw
             candidate._updateRate                     = MathUtil::max( 0.0f, output._updateRate );
             candidate._pixelCount                     = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputWidth ), request._settings._resolutionScale, zoom ) *
                                                         FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputHeight ), request._settings._resolutionScale, zoom );
-            candidate._bBudgeted                      = request._outputKind == RenderViewOutputKind::RenderTexture ? SW_TRUE : SW_FALSE;
+            candidate._bBudgeted                      = request._outputType == RenderViewOutputType::RenderTexture ? SW_TRUE : SW_FALSE;
             listCameraOutput.push_back( &output );
             outListView.push_back( std::move( request ) );
         }
@@ -272,7 +272,7 @@ namespace sw
             listVisibilityView.push_back( LODView::make( mainViewProj, mainPosition ) );
             for ( const RenderViewRequest& request : outListView )
             {
-                if ( request._outputKind == RenderViewOutputKind::ScreenRect )
+                if ( request._outputType == RenderViewOutputType::ScreenRect )
                     listVisibilityView.push_back( LODView::make( request._viewProj, request._position ) );
             }
         }
@@ -324,7 +324,7 @@ namespace sw
         request._settings             = RenderViewCollectorInternal::consumeViewSettings( camera );
         request._settings._screenRect = float4{ 0.0f, 0.0f, 1.0f, 1.0f };
         request._settings._viewMode   = viewMode;
-        request._outputKind           = RenderViewOutputKind::ViewportTarget;
+        request._outputType           = RenderViewOutputType::ViewportTarget;
         request._viewportTarget       = target._renderTarget;
         request._outputWidth          = target._width;
         request._outputHeight         = target._height;

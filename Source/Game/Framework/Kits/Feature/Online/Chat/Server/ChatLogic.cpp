@@ -160,15 +160,15 @@ namespace sw
 
             static constexpr const utf8* kReportScope = "chat.report"; ///< 신고의 멱등 기록 범위(`ServiceIdempotency`). 주인은 신고자다
 
-            static bool isClientJoinable( ChatChannelKind kind ) { return kind == ChatChannelKind::World || kind == ChatChannelKind::Custom; }
+            static bool isClientJoinable( ChatChannelType type ) { return type == ChatChannelType::World || type == ChatChannelType::Custom; }
 
             /** @brief 클라이언트가 들어가고 나가는 채널 id 를 검사합니다. 읽지 못하는 id 는 잘못된 요청, 클라이언트가 드나들 수 없는 종류는 `NotJoinable` 이고, 받으면 nullopt 입니다. */
             static optional<ChatServiceResult> validateClientChannel( string_view channelID )
             {
-                ChatChannelKind kind = ChatChannelKind::World;
-                if ( ChatChannelID::tryParse( channelID, kind ) == false )
+                ChatChannelType type = ChatChannelType::World;
+                if ( ChatChannelID::tryParse( channelID, type ) == false )
                     return ChatServiceResult::fail( OnlineError::kInvalidRequest );
-                if ( isClientJoinable( kind ) == false )
+                if ( isClientJoinable( type ) == false )
                     return ChatServiceResult( ChatResult::NotJoinable );
                 return nullopt;
             }
@@ -667,8 +667,8 @@ namespace sw
 
     ChatServiceResult ChatLogic::addMember( AccountID accountID, string_view channelID, UnixMilliseconds now )
     {
-        ChatChannelKind kind = ChatChannelKind::World;
-        if ( ChatChannelID::tryParse( channelID, kind ) == false || kind == ChatChannelKind::Whisper )
+        ChatChannelType type = ChatChannelType::World;
+        if ( ChatChannelID::tryParse( channelID, type ) == false || type == ChatChannelType::Whisper )
             return ChatServiceResult::fail( OnlineError::kInvalidRequest );
         Member* pMember = ensureMember( accountID, now );
         if ( pMember == nullptr )
@@ -784,9 +784,9 @@ namespace sw
             return ChatServiceResult::fail( OnlineError::kInvalidRequest );
         // 전체 금지, 이 서버 범위 금지, 이 대화방(채널 포함) 금지 가운데 가장 늦게 끝나는 것이다. 귓속말은 서버 · 전체 금지만 걸린다
         const ServiceKey<ServiceServerScopeFormat> serverScope{ _dependencies._serverID };
-        UnixMilliseconds                           muteUntil = ServiceSanctionStore::getScopedUntil( member._sanction, ServiceScopedSanctionKind::ChatMute, channelID, serverScope.view(), now );
-        if ( ServiceSanctionStore::isActive( member._sanction, ServiceSanctionKind::ChatMute, now ) && muteUntil < member._sanction._arrUntil[ServiceSanctionKind::ChatMute] )
-            muteUntil = member._sanction._arrUntil[ServiceSanctionKind::ChatMute];
+        UnixMilliseconds                           muteUntil = ServiceSanctionStore::getScopedUntil( member._sanction, ServiceScopedSanctionType::ChatMute, channelID, serverScope.view(), now );
+        if ( ServiceSanctionStore::isActive( member._sanction, ServiceSanctionType::ChatMute, now ) && muteUntil < member._sanction._arrUntil[ServiceSanctionType::ChatMute] )
+            muteUntil = member._sanction._arrUntil[ServiceSanctionType::ChatMute];
         if ( muteUntil.count() != 0 )
         {
             outRetryAfter = muteUntil - now;
@@ -804,11 +804,11 @@ namespace sw
     {
         const bool      bWhisper = send._recipientID != kInvalidAccountID;
         const uint16    method   = ChatLogicInternal::toMethod( bWhisper );
-        ChatChannelKind kind     = ChatChannelKind::Whisper;
+        ChatChannelType type     = ChatChannelType::Whisper;
         if ( bWhisper == false )
         {
             const bool bMember = VectorUtil::contains( member._listChannel, send._channelID );
-            if ( ChatChannelID::tryParse( send._channelID, kind ) == false || bMember == false )
+            if ( ChatChannelID::tryParse( send._channelID, type ) == false || bMember == false )
             {
                 completeSimple( method, send._requestTag, ChatResult::NotMember );
                 return;
@@ -850,8 +850,8 @@ namespace sw
             return;
         }
         const Member&   member     = memberIt->second;
-        ChatChannelKind kind       = ChatChannelKind::Whisper;
-        const bool      bInChannel = bWhisper || ( ChatChannelID::tryParse( send._channelID, kind ) && VectorUtil::contains( member._listChannel, send._channelID ) );
+        ChatChannelType type       = ChatChannelType::Whisper;
+        const bool      bInChannel = bWhisper || ( ChatChannelID::tryParse( send._channelID, type ) && VectorUtil::contains( member._listChannel, send._channelID ) );
         if ( bInChannel == false )
         {
             completeSimple( method, send._requestTag, ChatResult::NotMember ); // 셈을 기다리는 사이 채널에서 빠졌다
@@ -872,7 +872,7 @@ namespace sw
 
         ChatMessage message;
         message._channelID   = send._channelID;
-        message._kind        = kind;
+        message._type        = type;
         message._senderID    = accountID;
         message._senderName  = member._displayName;
         message._recipientID = send._recipientID;
@@ -979,7 +979,7 @@ namespace sw
         const ServerBusReadResult result        = bChannelTopic ? ChatBus::kChannelTopic.read( bus, busMessage, message ) : ChatBus::kServerTopic.read( bus, busMessage, message );
         if ( result != ServerBusReadResult::Read || message._serverID == _dependencies._serverID )
             return;
-        if ( message._kind == ChatChannelKind::Whisper )
+        if ( message._type == ChatChannelType::Whisper )
         {
             const bool bDeliverWhisper = busMessage.getTopic() == _serverTopic && _dependencies._pDirectory != nullptr && _dependencies._pDirectory->isAccountOnline( message._recipientID );
             if ( bDeliverWhisper )
@@ -1246,15 +1246,15 @@ namespace sw
 
     void ChatLogic::readHistory( AccountID accountID, string_view channelID, string_view cursor, int32 maxCount, uint64 requestTag )
     {
-        ChatChannelKind kind                   = ChatChannelKind::World;
-        const bool      bInvalidHistoryRequest = ChatChannelID::tryParse( channelID, kind ) == false || maxCount < 1 || maxCount > ChatLimit::kMaxHistoryPage ||
+        ChatChannelType type                   = ChatChannelType::World;
+        const bool      bInvalidHistoryRequest = ChatChannelID::tryParse( channelID, type ) == false || maxCount < 1 || maxCount > ChatLimit::kMaxHistoryPage ||
                                                  cursor.size() > static_cast<size_t>( ChatProtocol::kMaxCursorSize );
         if ( bInvalidHistoryRequest )
         {
             completeSimple( ChatMethod::History::kID, requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
-        if ( canReadChannel( accountID, channelID, kind ) == false )
+        if ( canReadChannel( accountID, channelID, type ) == false )
         {
             completeSimple( ChatMethod::History::kID, requestTag, ChatResult::NotMember );
             return;
@@ -1295,9 +1295,9 @@ namespace sw
         _completionBuffer.push( std::move( completion ) );
     }
 
-    bool ChatLogic::canReadChannel( AccountID accountID, string_view channelID, ChatChannelKind kind ) const
+    bool ChatLogic::canReadChannel( AccountID accountID, string_view channelID, ChatChannelType type ) const
     {
-        if ( kind == ChatChannelKind::Whisper )
+        if ( type == ChatChannelType::Whisper )
             return isWhisperParticipant( accountID, channelID );
         const auto memberIt = _mapAccountToMember.find( accountID );
         if ( memberIt == _mapAccountToMember.end() )
@@ -1308,15 +1308,15 @@ namespace sw
 
     void ChatLogic::reportMessage( AccountID accountID, const ChatReportRequest& request, UnixMilliseconds now, uint64 requestTag )
     {
-        ChatChannelKind kind           = ChatChannelKind::World;
-        const bool      bInvalidReport = ChatChannelID::tryParse( request._channelID, kind ) == false || request._sent.count() < 0 ||
+        ChatChannelType type           = ChatChannelType::World;
+        const bool      bInvalidReport = ChatChannelID::tryParse( request._channelID, type ) == false || request._sent.count() < 0 ||
                                          ServiceReportStore::isValidCode( request._reason, ChatLimit::kMaxReasonSize ) == false;
         if ( bInvalidReport )
         {
             completeSimple( ChatMethod::Report::kID, requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
-        if ( canReadChannel( accountID, request._channelID, kind ) == false )
+        if ( canReadChannel( accountID, request._channelID, type ) == false )
         {
             completeSimple( ChatMethod::Report::kID, requestTag, ChatResult::NotMember );
             return;

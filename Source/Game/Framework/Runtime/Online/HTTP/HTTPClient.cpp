@@ -330,7 +330,7 @@ namespace sw
             if ( session._http1RequestID == 0 )
             {
                 session._http1RequestID = requestID;
-                session._parser.reset( HTTPMessageKind::Response, _settings->_maxResponseBodyBytes );
+                session._parser.reset( HTTPMessageType::Response, _settings->_maxResponseBodyBytes );
                 session._outBytes = std::move( pending._http1Bytes );
                 bSent             = flushOutLocked( session );
                 continue;

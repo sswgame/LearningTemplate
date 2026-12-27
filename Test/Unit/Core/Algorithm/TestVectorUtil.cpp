@@ -445,7 +445,7 @@ namespace
     struct VectorUtilMemberTestItem
     {
         int32 _id{ 0 };
-        int32 _kind{ 0 };
+        int32 _type{ 0 };
     };
 } // namespace
 
@@ -456,34 +456,34 @@ SW_TEST_CASE( VectorUtilTest, MemberSearchesLookAtTheMember )
         {2, 7},
         {1, 8}
     };
-    SW_EXPECT_EQUAL( sw::VectorUtil::countBy<&VectorUtilMemberTestItem::_kind>( listItem, 7 ), 2 );
-    SW_EXPECT_EQUAL( sw::VectorUtil::countBy<&VectorUtilMemberTestItem::_kind>( listItem, 9 ), 0 );
+    SW_EXPECT_EQUAL( sw::VectorUtil::countBy<&VectorUtilMemberTestItem::_type>( listItem, 7 ), 2 );
+    SW_EXPECT_EQUAL( sw::VectorUtil::countBy<&VectorUtilMemberTestItem::_type>( listItem, 9 ), 0 );
     SW_EXPECT_EQUAL( sw::ContainerUtil::countIf( listItem, []( const VectorUtilMemberTestItem& item )
-    { return item._id == 1 && item._kind == 7; } ),
+    { return item._id == 1 && item._type == 7; } ),
                      1 );
     SW_EXPECT_EQUAL( sw::ContainerUtil::countIf( listItem, []( const VectorUtilMemberTestItem& item )
-    { return item._kind > 9; } ),
+    { return item._type > 9; } ),
                      0 );
 
-    const sw::optional<uint32> kindIndex = sw::VectorUtil::findIndexIf<uint32>( listItem, []( const VectorUtilMemberTestItem& item )
-    { return item._kind == 8; } );
-    SW_REQUIRE_TRUE( kindIndex.has_value() );
-    SW_EXPECT_EQUAL( uint32{ 2 }, *kindIndex );
+    const sw::optional<uint32> typeIndex = sw::VectorUtil::findIndexIf<uint32>( listItem, []( const VectorUtilMemberTestItem& item )
+    { return item._type == 8; } );
+    SW_REQUIRE_TRUE( typeIndex.has_value() );
+    SW_EXPECT_EQUAL( uint32{ 2 }, *typeIndex );
     SW_EXPECT_FALSE( sw::VectorUtil::findIndexIf( listItem, []( const VectorUtilMemberTestItem& item )
-    { return item._kind == 9; } )
+    { return item._type == 9; } )
                          .has_value() );
 
     sw::vector<VectorUtilMemberTestItem> listRemove = listItem;
     SW_EXPECT_EQUAL( size_t{ 1 }, sw::VectorUtil::removeSingleBy<&VectorUtilMemberTestItem::_id>( listRemove, 1 ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listRemove.size() );
     SW_EXPECT_EQUAL( 2, listRemove[0]._id ); // 첫 일치만 지우고 남은 순서는 지킨다
-    SW_EXPECT_EQUAL( 8, listRemove[1]._kind );
+    SW_EXPECT_EQUAL( 8, listRemove[1]._type );
     SW_EXPECT_EQUAL( size_t{ 0 }, sw::VectorUtil::removeSingleBy<&VectorUtilMemberTestItem::_id>( listRemove, 9 ) );
 
     const VectorUtilMemberTestItem* pDuplicate = sw::VectorUtil::findDuplicateBy<&VectorUtilMemberTestItem::_id>( listItem );
     SW_REQUIRE_NOT_NULL( pDuplicate );
-    SW_EXPECT_EQUAL( pDuplicate->_kind, 8 );
-    SW_EXPECT_TRUE( sw::VectorUtil::findDuplicateBy<&VectorUtilMemberTestItem::_kind>( sw::vector<VectorUtilMemberTestItem>{
+    SW_EXPECT_EQUAL( pDuplicate->_type, 8 );
+    SW_EXPECT_TRUE( sw::VectorUtil::findDuplicateBy<&VectorUtilMemberTestItem::_type>( sw::vector<VectorUtilMemberTestItem>{
                         {1, 7},
                         {2, 8}
     } ) == nullptr );

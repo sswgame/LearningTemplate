@@ -92,14 +92,14 @@ namespace sw
                     SW_ASSERT( bKnown ); // `compileRule` 이 모르는 범주를 거절했다
                     if ( ruleSet.countSamples( category ) == 0 )
                     {
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a category has no @integer / @decimal samples - paste the whole CLDR rule text", pFieldName }
+                        return unexpected( Error{ ErrorType::InvalidArgument, "a category has no @integer / @decimal samples - paste the whole CLDR rule text", pFieldName }
                                                .appendDetail( ": " )
                                                .appendDetail( keyword ) );
                     }
                     bHasOther = bHasOther || category == PluralCategory::Other;
                 }
                 if ( mapRule.empty() == false && bHasOther == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "other samples are missing - paste every category of the CLDR rules, other included", pFieldName } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "other samples are missing - paste every category of the CLDR rules, other included", pFieldName } );
                 const expected<void> samplesMatch = ruleSet.verifySamples();
                 if ( samplesMatch.has_value() == false )
                     return unexpected( Error{ samplesMatch.error() }.prependDetail( ": " ).prependDetail( pFieldName ) );
@@ -138,13 +138,13 @@ namespace sw
                 const StrictReadResult read( type, softResult, std::move( listOrphan ), std::move( listMissing ) );
                 if ( read.isRead() == false )
                 {
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "a culture field is unknown, unreadable or missing - the root of the _base chain writes the required ones", info._code }
+                    return unexpected( Error{ ErrorType::InvalidArgument, "a culture field is unknown, unreadable or missing - the root of the _base chain writes the required ones", info._code }
                                            .appendDetail( ": " )
                                            .appendDetail( read.describe() ) );
                 }
                 const string code = CultureTable::normalizeCode( info._code );
                 if ( code != info._code )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "a culture code must be written in its normalized form", info._code }.appendDetail( " -> " ).appendDetail( code ) );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "a culture code must be written in its normalized form", info._code }.appendDetail( " -> " ).appendDetail( code ) );
                 expected<void> checked = compileRuleSet( info._pluralRules, "_pluralRules", info._pluralRuleSet );
                 if ( checked.has_value() )
                     checked = compileRuleSet( info._ordinalRules, "_ordinalRules", info._ordinalRuleSet );
@@ -152,13 +152,13 @@ namespace sw
                     return unexpected( Error{ checked.error() }.prependDetail( ": " ).prependDetail( code ) );
                 const auto systemIt = mapNumberingSystem.find( info._numberingSystem );
                 if ( systemIt == mapNumberingSystem.end() )
-                    return unexpected( Error{ ErrorKind::NotFound, "unknown _numberingSystem (declare it in <numberingSystems>)", code }.appendDetail( ": " ).appendDetail( info._numberingSystem ) );
+                    return unexpected( Error{ ErrorType::NotFound, "unknown _numberingSystem (declare it in <numberingSystems>)", code }.appendDetail( ": " ).appendDetail( info._numberingSystem ) );
                 info._listDigit = systemIt->second;
                 for ( const ListFieldRow& row : kArrListField )
                 {
                     const vector<string>& list = info.*row._pMember;
                     if ( list.empty() == false && list.size() != row._expectedCount )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, row._pError, code } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, row._pError, code } );
                 }
                 return info;
             }
@@ -574,12 +574,12 @@ namespace sw
         // 문화권의 부모 병합은 카탈로그 항목 상속이다(`data_catalog_inheritance.xml` 의 `CultureTable` 줄) — 순서 · 순환 · 없는 부모도 거기서 오류다.
         XMLDocument document;
         if ( document.parseData( xmlText, sourceName ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the culture table could not be read or its _base chain could not be flattened", document.getLastError() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the culture table could not be read or its _base chain could not be flattened", document.getLastError() } );
         const XMLNode root = document.getRoot( "CultureTable" );
         if ( root.isValid() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "root must be <CultureTable>", sourceName } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "root must be <CultureTable>", sourceName } );
         if ( AssetXMLFormat::upgradeToCurrentXMLVersion( kAssetType, root ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the culture table format version cannot be raised to the current one", sourceName } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the culture table format version cannot be raised to the current one", sourceName } );
         // 숫자 체계 · 통화 줄을 먼저 다 읽는다(표 순서 읽기). 문화권이 id 로 가리키고, 어느 하나라도 틀리면 표를 바꾸지 않는다.
         using Reader                           = CultureInfoInternal::TableReader;
         using Element                          = XMLElementRow<Reader>;

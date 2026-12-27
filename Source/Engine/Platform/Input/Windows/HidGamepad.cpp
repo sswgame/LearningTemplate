@@ -157,7 +157,7 @@ namespace sw
         , _sony{}
         , _slotIndex{ slotIndex }
         , _channelCount{ 0 }
-        , _kind{ Kind::Sony }
+        , _type{ Type::Sony }
         , _bSonyState{ SW_FALSE }
         , _bOpenFailureLogged{ SW_FALSE }
         , _bLost{ SW_FALSE }
@@ -172,7 +172,7 @@ namespace sw
 
     bool HidGamepad::isReady() const
     {
-        if ( _kind == Kind::Sony )
+        if ( _type == Type::Sony )
             return isOpen() && _bSonyState == SW_TRUE;
         for ( uint32 index = 0; index < _channelCount; ++index )
         {
@@ -186,7 +186,7 @@ namespace sw
     {
         if ( _channelCount == 0 )
             return false;
-        const bool bJoyCon = _kind == Kind::Switch && _arrChannel[0]._switch.getKind() != SwitchPadKind::Pro;
+        const bool bJoyCon = _type == Type::Switch && _arrChannel[0]._switch.getType() != SwitchPadType::Pro;
         return bJoyCon == false || _channelCount == kMaxChannelCount;
     }
 
@@ -252,17 +252,17 @@ namespace sw
         attributes.Size = sizeof( attributes );
 
         optional<SonyPadModel>  sonyModel;
-        optional<SwitchPadKind> switchKind;
+        optional<SwitchPadType> switchType;
         if ( api._pfnGetAttributes( device.get(), &attributes ) != FALSE )
         {
             if ( attributes.VendorID == SonyPadProtocol::kVendorID )
                 sonyModel = SonyPadProtocol::findModel( attributes.ProductID );
             if ( attributes.VendorID == SwitchPadProtocol::kVendorID )
-                switchKind = SwitchPadProtocol::findKind( attributes.ProductID );
+                switchType = SwitchPadProtocol::findType( attributes.ProductID );
         }
-        bool bWanted = sonyModel.has_value() || switchKind.has_value();
+        bool bWanted = sonyModel.has_value() || switchType.has_value();
         if ( _channelCount > 0 )
-            bWanted = switchKind.has_value() && SwitchPadProtocol::canPair( _arrChannel[0]._switch.getKind(), *switchKind );
+            bWanted = switchType.has_value() && SwitchPadProtocol::canPair( _arrChannel[0]._switch.getType(), *switchType );
 
         PHIDP_PREPARSED_DATA pReportData = nullptr;
         if ( bWanted == false || api._pfnGetPreparsedData( device.get(), &pReportData ) == FALSE )
@@ -316,8 +316,8 @@ namespace sw
         channel._state      = HidPadState{};
         channel._buffer.assign( caps.InputReportByteLength, 0 );
         channel._writeBuffer.assign( caps.OutputReportByteLength, 0 );
-        if ( switchKind.has_value() )
-            channel._switch.reset( *switchKind );
+        if ( switchType.has_value() )
+            channel._switch.reset( *switchType );
         const bool bEvents = channel._readEvent.isValid() && channel._writeEvent.isValid();
         if ( bEvents == false || requestRead( channel ) == false )
         {
@@ -326,7 +326,7 @@ namespace sw
         }
         channel._path = path;
         _pClaimTracker->addClaim( path );
-        _kind = sonyModel.has_value() ? Kind::Sony : Kind::Switch;
+        _type = sonyModel.has_value() ? Type::Sony : Type::Switch;
         ++_channelCount;
     }
 
@@ -366,7 +366,7 @@ namespace sw
     void HidGamepad::close()
     {
         // 뽑힌 장치에는 쓸 수 없다 — 살아 있는 Sony 패드만 진동 · 방아쇠 효과를 끄고 닫는다
-        const bool bSendReset = _kind == Kind::Sony && _channelCount > 0 && _bLost == SW_FALSE;
+        const bool bSendReset = _type == Type::Sony && _channelCount > 0 && _bLost == SW_FALSE;
         if ( bSendReset )
             writeResetReport( _arrChannel[0] );
         for ( Channel& channel : _arrChannel )
@@ -422,10 +422,10 @@ namespace sw
         static_assert( SonyPadProtocol::kMaxOutputReportSize >= SwitchPadProtocol::kMaxCommandSize, "명령 버퍼 하나가 두 프로토콜의 출력 보고를 받는다" );
         uint8             arrCommand[SonyPadProtocol::kMaxOutputReportSize];
         const span<uint8> command{ arrCommand, SonyPadProtocol::kMaxOutputReportSize };
-        const uint32      size = _kind == Kind::Sony ? _sony.takeOutputReport( command ) : channel._switch.takeCommand( deltaTime, command );
+        const uint32      size = _type == Type::Sony ? _sony.takeOutputReport( command ) : channel._switch.takeCommand( deltaTime, command );
         if ( size == 0 || startWrite( channel, span<const uint8>{ arrCommand, size } ) )
             return true;
-        if ( _kind == Kind::Sony )
+        if ( _type == Type::Sony )
         {
             // 진동 · 방아쇠를 못 내도 입력은 이어 읽는다. 뽑힌 패드라면 다음 읽기가 알린다
             SW_LOG_WARNING_ONCE_ID( "HidGamepad.OutputFailed", "HID 패드에 진동 · 방아쇠 보고를 쓰지 못했습니다(오류 %#)", static_cast<uint32>( GetLastError() ) );
@@ -452,16 +452,16 @@ namespace sw
             }
             channel._bReadPending = false;
             const span<const uint8> report{ channel._buffer.data(), byteCount };
-            if ( _kind == Kind::Sony && _sony.isPadAbsent( report ) )
+            if ( _type == Type::Sony && _sony.isPadAbsent( report ) )
                 return false;
-            const bool bState = _kind == Kind::Sony ? _sony.parseInput( report, channel._state ) : channel._switch.parseInput( report, channel._state );
+            const bool bState = _type == Type::Sony ? _sony.parseInput( report, channel._state ) : channel._switch.parseInput( report, channel._state );
             if ( bState )
             {
                 rateSum._x += channel._state._sensorGyro._x;
                 rateSum._y += channel._state._sensorGyro._y;
                 rateSum._z += channel._state._sensorGyro._z;
                 ++reportCount;
-                _bSonyState = _kind == Kind::Sony ? SW_TRUE : SW_FALSE;
+                _bSonyState = _type == Type::Sony ? SW_TRUE : SW_FALSE;
             }
             if ( requestRead( channel ) == false )
                 return false;
@@ -469,12 +469,12 @@ namespace sw
 
         if ( writeCommand( channel, deltaTime ) == false )
             return false;
-        if ( _kind == Kind::Switch && channel._switch.hasFailed() )
+        if ( _type == Type::Switch && channel._switch.hasFailed() )
         {
             // 다음 훑기가 이 장치를 건너뛰어야 뒤에 있는 패드와 그립의 다른 칸이 열린다
             _pClaimTracker->addRejected( channel._path );
             // 충전 그립의 답 없는 칸은 Joy-Con 이 빠진 자리라 오류가 아니다
-            if ( channel._switch.getKind() != SwitchPadKind::ChargingGrip )
+            if ( channel._switch.getType() != SwitchPadType::ChargingGrip )
                 logOpenFailureOnce( "Switch 패드가 초기화에 답하지 않습니다" );
             return false;
         }
@@ -507,7 +507,7 @@ namespace sw
             outState = arrState[0];
             return true;
         }
-        const uint32 leftIndex = _arrChannel[0]._switch.getKind() == SwitchPadKind::JoyConLeft ? 0 : 1;
+        const uint32 leftIndex = _arrChannel[0]._switch.getType() == SwitchPadType::JoyConLeft ? 0 : 1;
         outState               = SwitchPadProtocol::mergeJoyConStates( arrState[leftIndex], arrState[1 - leftIndex] );
         return true;
     }
@@ -525,7 +525,7 @@ namespace sw
 
     bool HidGamepad::setVibration( float32 lowFrequency, float32 highFrequency )
     {
-        if ( _kind == Kind::Sony )
+        if ( _type == Type::Sony )
         {
             _sony.setVibration( lowFrequency, highFrequency );
             return true;
@@ -535,7 +535,7 @@ namespace sw
             SwitchPadProtocol& protocol = _arrChannel[index]._switch;
             // 좌우 한 쌍이면 왼쪽은 저주파, 오른쪽은 고주파만 낸다(SDL)
             const bool bPair = _channelCount == kMaxChannelCount;
-            const bool bLeft = protocol.getKind() == SwitchPadKind::JoyConLeft;
+            const bool bLeft = protocol.getType() == SwitchPadType::JoyConLeft;
             protocol.setVibration( bPair && bLeft == false ? 0.0f : lowFrequency, bPair && bLeft ? 0.0f : highFrequency );
         }
         return true;
@@ -543,7 +543,7 @@ namespace sw
 
     bool HidGamepad::setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect )
     {
-        const bool bSony = isOpen() && _kind == Kind::Sony;
+        const bool bSony = isOpen() && _type == Type::Sony;
         return bSony && _sony.setTriggerEffect( trigger, effect );
     }
 } // namespace sw

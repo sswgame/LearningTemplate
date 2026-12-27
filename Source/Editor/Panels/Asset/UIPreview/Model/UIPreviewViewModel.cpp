@@ -400,7 +400,7 @@ namespace sw::editor
             return;
         for ( const PropertyInfo& prop : pType->getProperties() )
         {
-            if ( prop._container._kind != ContainerKind::None )
+            if ( prop._container._category != ContainerCategory::None )
                 continue; // 컨테이너는 텍스트 한 줄로 되돌릴 수 없다
             BaselineValue value{};
             value._name = prop._name.c_str();
@@ -423,7 +423,7 @@ namespace sw::editor
             return;
         pWidget->notifyPropertyWritten( prop ); // 인스펙터는 칸에 바로 쓴다 — 파생 상태 · 이름 표 · 무효화를 맞춘다
         setDirty( true );
-        if ( prop._container._kind != ContainerKind::None )
+        if ( prop._container._category != ContainerCategory::None )
         {
             captureBaseline( *pWidget ); // 컨테이너 편집은 되돌리기 항목을 남기지 못한다 — 그 뒤의 값을 기준으로 잡는다
             return;
@@ -789,11 +789,11 @@ namespace sw::editor
             return;
         UIPointerEvent event{};
         event._position = pFocused->getGeometry().computeScreenBounds().getCenter();
-        event._kind     = UIPointerEventKind::Move;
+        event._type     = UIPointerEventType::Move;
         (void)_pointer.process( tree, event );
-        event._kind = UIPointerEventKind::Down;
+        event._type = UIPointerEventType::Down;
         (void)_pointer.process( tree, event );
-        event._kind = UIPointerEventKind::Up;
+        event._type = UIPointerEventType::Up;
         (void)_pointer.process( tree, event );
         _pointerTracker.recordPosition( event._position );
         markPreviewMutated();
@@ -808,7 +808,7 @@ namespace sw::editor
         for ( const UIPointerEvent& event : plan._listEvent )
         {
             const UIPointerResult result = _pointer.process( tree, event );
-            if ( event._kind == UIPointerEventKind::Down && result._focusRequest != kInvalidWidgetID )
+            if ( event._type == UIPointerEventType::Down && result._focusRequest != kInvalidWidgetID )
                 (void)_focus.setFocus( tree, result._focusRequest );
         }
         if ( plan._bClearHover )

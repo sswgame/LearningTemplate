@@ -233,7 +233,7 @@ namespace sw
             outProject._contentHash     = Internal::foldFileText( outProject._contentHash, tablePath, bTextRead, text );
             const expected<void> read   = bTextRead
                                             ? table.loadFromDetachedText( text, tablePath )
-                                            : expected<void>{ unexpected( Error{ ErrorKind::NotFound, "cannot read the file", tablePath } ) };
+                                            : expected<void>{ unexpected( Error{ ErrorType::NotFound, "cannot read the file", tablePath } ) };
             if ( read.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationSubsystem.StringTableNotLoaded", "String table '%#' is not loaded: %#", tablePath.c_str(), read.error() );
@@ -506,7 +506,7 @@ namespace sw
     bool LocalizationSubsystem::loadLanguageFromDetachedText( string_view languageCode, string_view xmlText )
     {
         TranslationTable     table;
-        const expected<void> read = languageCode.empty() ? expected<void>{ unexpected( Error{ ErrorKind::InvalidArgument, "the language code is empty" } ) } : table.loadFromDetachedText( xmlText, "<memory>" );
+        const expected<void> read = languageCode.empty() ? expected<void>{ unexpected( Error{ ErrorType::InvalidArgument, "the language code is empty" } ) } : table.loadFromDetachedText( xmlText, "<memory>" );
         if ( read.has_value() == false )
         {
             SW_LOG_WARNING_ID( "LocalizationSubsystem.TranslationXMLNotLoaded", "Translation XML for '%#' is not loaded: %#", languageCode, read.error() );

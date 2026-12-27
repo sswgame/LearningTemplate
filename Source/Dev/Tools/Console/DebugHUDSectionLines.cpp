@@ -265,7 +265,7 @@ namespace sw
     expected<string> DebugHUDSectionLines::writeCSVFile( string_view sectionName, const CSVTable& table, string_view fileName )
     {
         if ( isPlainFileName( fileName ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "not a plain file name", string( fileName ) } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "not a plain file name", string( fileName ) } );
         const ProcessRoots&  roots  = ProcessRoots::get();
         const AbsolutePath   folder = ( roots._bRunFromParent == 1 ? roots._run : roots._output ).join( constant::path::kDebugStatsFolder );
         const expected<void> ready  = FileUtil::ensureFolderExists( folder );
@@ -273,7 +273,7 @@ namespace sw
             return unexpected( ready.error() );
         const AbsolutePath path = folder.join( fileName );
         if ( table.writeFile( path ) == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the CSV file", string( path.str() ) } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "could not write the CSV file", string( path.str() ) } );
         SW_LOG_INFO_ID( "DebugStats.CSVWritten", "debug stats: [%#] rows=%# %#", sectionName, table._listRow.size(), path.str() );
         return string( path.str() );
     }

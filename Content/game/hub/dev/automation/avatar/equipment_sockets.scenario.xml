@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  장비 어빌리티 칸(common.items.xml 의 sockets · socketKind) — 어빌리티 아이템을 끼우고 뺀다. 무대 maps/avatar/equipment_demo. 값으로 판정한다(골든 없음).
+  장비 어빌리티 칸(common.items.xml 의 sockets · socketType) — 어빌리티 아이템을 끼우고 뺀다. 무대 maps/avatar/equipment_demo. 값으로 판정한다(골든 없음).
   ① 끼운 동안만 어빌리티 · 태그가 있다 ② 벗으면 함께 거두고 다시 끼면 함께 돌아온다(장비 개체의 상태) ③ 저장한 뒤 새 판에서 불러와도 남는다 ④ 빼면 가방으로 돌아온다.
   실행: App -scenario=dev/game/automation/avatar/equipment_sockets.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->

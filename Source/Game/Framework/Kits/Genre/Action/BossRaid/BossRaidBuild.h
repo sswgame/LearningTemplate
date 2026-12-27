@@ -21,7 +21,7 @@ namespace sw
 
     /** @brief 스킬 칸에 끼운 보석입니다. */
     ENUM()
-    enum class BossRaidGemKind : uint8
+    enum class BossRaidGemType : uint8
     {
         None = 0,
         Damage,
@@ -55,7 +55,7 @@ namespace sw
         int32                        getClassIndex() const { return _classIndex; }
         const vector<hashed_string>& getSkillModifiers() const { return _listTripod; }
         int32                        getEngravingLevel( int32 index ) const;
-        BossRaidGemKind              getGem( int32 skillIndex ) const;
+        BossRaidGemType              getGem( int32 skillIndex ) const;
 
     private:
         PROPERTY( RuntimeState )
@@ -65,6 +65,6 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<int32> _listEngravingLevel{};
         PROPERTY( RuntimeState )
-        vector<BossRaidGemKind> _listGem{};
+        vector<BossRaidGemType> _listGem{};
     };
 } // namespace sw

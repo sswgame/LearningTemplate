@@ -51,7 +51,7 @@ SW_TEST_CASE( SplineVisualizerTest, GathersTheCurveInWorldSpace )
                                    float3{4.0f, 0.0f, 0.0f},
                                    float3{4.0f, 0.0f, 4.0f}
     },
-                               SplineKind::Linear, false );
+                               SplineType::Linear, false );
     pSpline->setLocalPosition( float3{ 10.0f, 1.0f, 0.0f } );
     manager.beginPlay();
     args._pObjectManager = &manager;

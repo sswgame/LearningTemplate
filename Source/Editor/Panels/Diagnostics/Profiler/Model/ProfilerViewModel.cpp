@@ -114,9 +114,9 @@ namespace sw::editor
         outState._summary               = tracker.makeSummary();
         outState._listRow.clear();
         // 로그 보고와 같은 순서(바이트가 큰 항목부터)와 같은 이름을 쓴다.
-        for ( const RHIMemoryKind kind : tracker.makeKindOrderByLiveBytes() )
+        for ( const RHIMemoryType type : tracker.makeTypeOrderByLiveBytes() )
         {
-            outState._listRow.push_back( ProfilerGPUMemoryRow{ kind, tracker.getStats( kind ) } );
+            outState._listRow.push_back( ProfilerGPUMemoryRow{ type, tracker.getStats( type ) } );
         }
         return true;
     }

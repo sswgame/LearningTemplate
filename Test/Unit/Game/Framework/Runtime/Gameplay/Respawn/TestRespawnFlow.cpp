@@ -31,10 +31,10 @@ namespace
 
     struct RespawnFlowTestUtil
     {
-        static sw::RespawnPolicyEntry makePolicy( sw::RespawnPolicyKind kind )
+        static sw::RespawnPolicyEntry makePolicy( sw::RespawnPolicyType type )
         {
             sw::RespawnPolicyEntry entry;
-            entry._kind = kind;
+            entry._type = type;
             return entry;
         }
 
@@ -153,9 +153,9 @@ SW_TEST_CASE( RespawnRulesTest, ReadsAttributesAndPolicies )
 {
     sw::XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( R"(<Respawn delay="2" invulnerableTime="1.5" penaltyCurrency="gold" penaltyCurrencyRatio="0.1" penaltyExperienceRatio="0.05">
-  <Policy kind="PlayerChoice" choiceTimeout="10"/>
-  <Policy kind="InPlace" maxUses="1" costCurrency="gold" costAmount="50" safeRadius="6" requestOnly="true"/>
-  <Policy kind="LastCheckpoint"/>
+  <Policy type="PlayerChoice" choiceTimeout="10"/>
+  <Policy type="InPlace" maxUses="1" costCurrency="gold" costAmount="50" safeRadius="6" requestOnly="true"/>
+  <Policy type="LastCheckpoint"/>
 </Respawn>)" ) );
     sw::ValidationContext context( "RespawnRulesTest" );
     auto [rules, bRead] = sw::RespawnRules::readXML( document.getRoot(), context );
@@ -165,12 +165,12 @@ SW_TEST_CASE( RespawnRulesTest, ReadsAttributesAndPolicies )
     SW_EXPECT_NEAR( 1.5f, rules._invulnerableTime.toSecondsFloat32(), kRespawnTolerance );
     SW_EXPECT_EQUAL( kGold, rules._penaltyCurrency );
     SW_REQUIRE_EQUAL( size_t( 3 ), rules._listPolicy.size() );
-    SW_EXPECT_TRUE( rules._listPolicy[0]._kind == sw::RespawnPolicyKind::PlayerChoice );
-    SW_EXPECT_TRUE( rules._listPolicy[1]._kind == sw::RespawnPolicyKind::InPlace );
+    SW_EXPECT_TRUE( rules._listPolicy[0]._type == sw::RespawnPolicyType::PlayerChoice );
+    SW_EXPECT_TRUE( rules._listPolicy[1]._type == sw::RespawnPolicyType::InPlace );
     SW_EXPECT_EQUAL( 50, rules._listPolicy[1]._costAmount );
     SW_EXPECT_TRUE( rules._listPolicy[1]._bRequestOnly );
-    SW_EXPECT_TRUE( rules.findPolicyIndex( sw::RespawnPolicyKind::InPlace ) == 1 );
-    SW_EXPECT_FALSE( rules.findPolicyIndex( sw::RespawnPolicyKind::TeamBase ).has_value() );
+    SW_EXPECT_TRUE( rules.findPolicyIndex( sw::RespawnPolicyType::InPlace ) == 1 );
+    SW_EXPECT_FALSE( rules.findPolicyIndex( sw::RespawnPolicyType::TeamBase ).has_value() );
 }
 
 /**
@@ -193,7 +193,7 @@ SW_TEST_CASE( RespawnRulesTest, InvalidRulesAreRejected )
     SW_EXPECT_FALSE( sw::RespawnRules::readXML( document.getRoot(), context )._bValid );
     // 틀린 자식 이름은 말없이 빠지지 않는다(정책 하나가 사라진 채 읽히지 않는다).
     sw::XMLDocument typo;
-    SW_REQUIRE_TRUE( typo.parse( R"(<Respawn><Polcy kind="InPlace"/><Policy kind="LastCheckpoint"/></Respawn>)" ) );
+    SW_REQUIRE_TRUE( typo.parse( R"(<Respawn><Polcy type="InPlace"/><Policy type="LastCheckpoint"/></Respawn>)" ) );
     SW_EXPECT_FALSE( sw::RespawnRules::readXML( typo.getRoot(), context )._bValid );
     (void)context.report();
 
@@ -202,30 +202,30 @@ SW_TEST_CASE( RespawnRulesTest, InvalidRulesAreRejected )
     SW_EXPECT_FALSE( flow.initialize( empty ) );
 
     sw::RespawnRules twice;
-    twice._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::LastCheckpoint ) );
-    twice._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::LastCheckpoint ) );
+    twice._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::LastCheckpoint ) );
+    twice._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::LastCheckpoint ) );
     SW_EXPECT_FALSE( flow.initialize( twice ) );
 
     sw::RespawnRules costWithoutCurrency;
-    costWithoutCurrency._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::InPlace ) );
+    costWithoutCurrency._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::InPlace ) );
     costWithoutCurrency._listPolicy[0]._costAmount = 10;
     SW_EXPECT_FALSE( flow.initialize( costWithoutCurrency ) );
 
     sw::RespawnRules onlyRequests;
-    onlyRequests._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::InPlace ) );
+    onlyRequests._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::InPlace ) );
     onlyRequests._listPolicy[0]._bRequestOnly = true;
     SW_EXPECT_FALSE( flow.initialize( onlyRequests ) );
 
     sw::RespawnRules negativeDelay;
-    negativeDelay._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::LastCheckpoint ) );
+    negativeDelay._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::LastCheckpoint ) );
     negativeDelay._delay = sw::Duration::fromSeconds( -1 );
     SW_EXPECT_FALSE( flow.initialize( negativeDelay ) );
 
     // 시한 있는 고르기 뒤에는 저절로 시도할 정책이 있어야 한다. 요청 전용만 있으면 시한 뒤 흐름이 Search 에서 멈춘다.
     sw::RespawnRules timedChoiceLast;
-    timedChoiceLast._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::LastCheckpoint ) );
-    timedChoiceLast._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::PlayerChoice ) );
-    timedChoiceLast._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::InPlace ) );
+    timedChoiceLast._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::LastCheckpoint ) );
+    timedChoiceLast._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::PlayerChoice ) );
+    timedChoiceLast._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::InPlace ) );
     timedChoiceLast._listPolicy[1]._choiceTimeout = sw::Duration::fromSeconds( 5 );
     timedChoiceLast._listPolicy[2]._bRequestOnly  = true;
     SW_EXPECT_FALSE( flow.initialize( timedChoiceLast ) );
@@ -241,8 +241,8 @@ SW_TEST_CASE( RespawnFlowTest, PoliciesAreTriedInOrderAfterTheDelay )
 {
     sw::RespawnRules rules;
     rules._delay = sw::Duration::fromSeconds( 1 );
-    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::LastCheckpoint ) );
-    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::NearestSpawnPoint ) );
+    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::LastCheckpoint ) );
+    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::NearestSpawnPoint ) );
     sw::RespawnFlow flow;
     SW_REQUIRE_TRUE( flow.initialize( rules ) );
 
@@ -274,7 +274,7 @@ SW_TEST_CASE( RespawnFlowTest, PoliciesAreTriedInOrderAfterTheDelay )
     // 체크포인트가 없어 다음 정책 — 내 팀 · 모든 팀 지점 가운데 가장 가까운 것(남의 팀 지점은 더 가까워도 고르지 않는다)
     const sw::optional<sw::RespawnResult> first = flow.update( sw::GameSeconds{ 0.5f }, context );
     SW_REQUIRE_TRUE( first.has_value() );
-    SW_EXPECT_TRUE( first->_policy == sw::RespawnPolicyKind::NearestSpawnPoint );
+    SW_EXPECT_TRUE( first->_policy == sw::RespawnPolicyType::NearestSpawnPoint );
     SW_EXPECT_EQUAL( sw::hashed_string( "near" ), first->_pointID );
     SW_EXPECT_TRUE( flow.getPhase() == sw::RespawnPhase::Alive );
     SW_EXPECT_TRUE( health.isAlive() );
@@ -285,12 +285,12 @@ SW_TEST_CASE( RespawnFlowTest, PoliciesAreTriedInOrderAfterTheDelay )
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{ 20.0f, 0.0f, 0.0f }, 0.0f ) );
     const sw::optional<sw::RespawnResult> second = flow.update( sw::GameSeconds{ 1.0f }, context );
     SW_REQUIRE_TRUE( second.has_value() );
-    SW_EXPECT_TRUE( second->_policy == sw::RespawnPolicyKind::LastCheckpoint );
+    SW_EXPECT_TRUE( second->_policy == sw::RespawnPolicyType::LastCheckpoint );
     SW_EXPECT_EQUAL( sw::hashed_string( "cp1" ), second->_pointID );
     SW_EXPECT_NEAR( 3.0f, second->_position._x, kRespawnTolerance );
     SW_EXPECT_NEAR( 1.0f, second->_yaw, kRespawnTolerance );
-    SW_EXPECT_EQUAL( 1, flow.getPolicyUses( sw::RespawnPolicyKind::LastCheckpoint ) );
-    SW_EXPECT_EQUAL( 1, flow.getPolicyUses( sw::RespawnPolicyKind::NearestSpawnPoint ) );
+    SW_EXPECT_EQUAL( 1, flow.getPolicyUses( sw::RespawnPolicyType::LastCheckpoint ) );
+    SW_EXPECT_EQUAL( 1, flow.getPolicyUses( sw::RespawnPolicyType::NearestSpawnPoint ) );
 }
 
 /**
@@ -299,10 +299,10 @@ SW_TEST_CASE( RespawnFlowTest, PoliciesAreTriedInOrderAfterTheDelay )
 SW_TEST_CASE( RespawnFlowTest, InPlaceUsesTheNearestSafeLocation )
 {
     sw::RespawnRules rules;
-    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::InPlace ) );
+    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::InPlace ) );
     rules._listPolicy[0]._safeRadius = 3.0f;
     rules._listPolicy[0]._maxUses    = 2;
-    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::TeamBase ) );
+    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::TeamBase ) );
     sw::RespawnFlow flow;
     SW_REQUIRE_TRUE( flow.initialize( rules ) );
 
@@ -319,7 +319,7 @@ SW_TEST_CASE( RespawnFlowTest, InPlaceUsesTheNearestSafeLocation )
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{ 5.0f, 1.0f, 0.0f }, 0.75f ) );
     const sw::optional<sw::RespawnResult> onGround = flow.update( sw::GameSeconds{ 0.016f }, context );
     SW_REQUIRE_TRUE( onGround.has_value() );
-    SW_EXPECT_TRUE( onGround->_policy == sw::RespawnPolicyKind::InPlace );
+    SW_EXPECT_TRUE( onGround->_policy == sw::RespawnPolicyType::InPlace );
     SW_EXPECT_TRUE( onGround->_pointID.empty() );
     SW_EXPECT_NEAR( 5.0f, onGround->_position._x, kRespawnTolerance );
     SW_EXPECT_NEAR( 1.0f, onGround->_position._y, kRespawnTolerance );
@@ -329,16 +329,16 @@ SW_TEST_CASE( RespawnFlowTest, InPlaceUsesTheNearestSafeLocation )
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{ 11.0f, -1.0f, 0.0f }, 0.0f ) );
     const sw::optional<sw::RespawnResult> fromPit = flow.update( sw::GameSeconds{ 0.016f }, context );
     SW_REQUIRE_TRUE( fromPit.has_value() );
-    SW_EXPECT_TRUE( fromPit->_policy == sw::RespawnPolicyKind::InPlace );
+    SW_EXPECT_TRUE( fromPit->_policy == sw::RespawnPolicyType::InPlace );
     SW_EXPECT_NEAR( 10.0f, fromPit->_position._x, kRespawnTolerance );
     SW_EXPECT_NEAR( 1.0f, fromPit->_position._y, kRespawnTolerance );
-    SW_EXPECT_EQUAL( 2, flow.getPolicyUses( sw::RespawnPolicyKind::InPlace ) );
+    SW_EXPECT_EQUAL( 2, flow.getPolicyUses( sw::RespawnPolicyType::InPlace ) );
 
     // 횟수가 끝났다 — 땅 위여도 팀 거점
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{ 20.0f, 1.0f, 0.0f }, 0.0f ) );
     const sw::optional<sw::RespawnResult> exhausted = flow.update( sw::GameSeconds{ 0.016f }, context );
     SW_REQUIRE_TRUE( exhausted.has_value() );
-    SW_EXPECT_TRUE( exhausted->_policy == sw::RespawnPolicyKind::TeamBase );
+    SW_EXPECT_TRUE( exhausted->_policy == sw::RespawnPolicyType::TeamBase );
     SW_EXPECT_EQUAL( sw::hashed_string( "base" ), exhausted->_pointID );
 
     // 반경 밖 낭떠러지 · 세계 질의 없음 — 제자리를 건너뛴다(죽은 자리에 세우지 않는다)
@@ -347,13 +347,13 @@ SW_TEST_CASE( RespawnFlowTest, InPlaceUsesTheNearestSafeLocation )
     SW_REQUIRE_TRUE( fresh.notifyDied( sw::float3{ 12.0f, -20.0f, 0.0f }, 0.0f ) );
     const sw::optional<sw::RespawnResult> tooDeep = fresh.update( sw::GameSeconds{ 0.016f }, context );
     SW_REQUIRE_TRUE( tooDeep.has_value() );
-    SW_EXPECT_TRUE( tooDeep->_policy == sw::RespawnPolicyKind::TeamBase );
+    SW_EXPECT_TRUE( tooDeep->_policy == sw::RespawnPolicyType::TeamBase );
     sw::RespawnContext noWorld = context;
     noWorld._pWorld            = nullptr;
     SW_REQUIRE_TRUE( fresh.notifyDied( sw::float3{ 5.0f, 1.0f, 0.0f }, 0.0f ) );
     const sw::optional<sw::RespawnResult> blind = fresh.update( sw::GameSeconds{ 0.016f }, noWorld );
     SW_REQUIRE_TRUE( blind.has_value() );
-    SW_EXPECT_TRUE( blind->_policy == sw::RespawnPolicyKind::TeamBase );
+    SW_EXPECT_TRUE( blind->_policy == sw::RespawnPolicyType::TeamBase );
 }
 
 /**
@@ -362,7 +362,7 @@ SW_TEST_CASE( RespawnFlowTest, InPlaceUsesTheNearestSafeLocation )
 SW_TEST_CASE( RespawnFlowTest, WaitsForALocationAndForItToBeReady )
 {
     sw::RespawnRules rules;
-    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::TeamBase ) );
+    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::TeamBase ) );
     sw::RespawnFlow flow;
     SW_REQUIRE_TRUE( flow.initialize( rules ) );
 
@@ -403,7 +403,7 @@ SW_TEST_CASE( RespawnFlowTest, SpawnRestoresHealthGrantsInvulnerabilityAndPenali
     rules._penaltyCurrencyAmount  = 5;
     rules._penaltyExperienceRatio = 0.25f;
     rules._penaltyDurabilityRatio = 0.1f;
-    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::NearestSpawnPoint ) );
+    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::NearestSpawnPoint ) );
     sw::RespawnFlow flow;
     SW_REQUIRE_TRUE( flow.initialize( rules ) );
 
@@ -449,11 +449,11 @@ SW_TEST_CASE( RespawnFlowTest, SpawnRestoresHealthGrantsInvulnerabilityAndPenali
 SW_TEST_CASE( RespawnFlowTest, CostIsChargedOnlyWhenAffordable )
 {
     sw::RespawnRules rules;
-    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::InPlace ) );
+    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::InPlace ) );
     rules._listPolicy[0]._costCurrency = kGold;
     rules._listPolicy[0]._costAmount   = 50;
     rules._listPolicy[0]._safeRadius   = 1.0f;
-    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::NearestSpawnPoint ) );
+    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::NearestSpawnPoint ) );
     sw::RespawnFlow flow;
     SW_REQUIRE_TRUE( flow.initialize( rules ) );
 
@@ -471,14 +471,14 @@ SW_TEST_CASE( RespawnFlowTest, CostIsChargedOnlyWhenAffordable )
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{ 5.0f, 1.0f, 0.0f }, 0.0f ) );
     const sw::optional<sw::RespawnResult> paid = flow.update( sw::GameSeconds{ 0.016f }, context );
     SW_REQUIRE_TRUE( paid.has_value() );
-    SW_EXPECT_TRUE( paid->_policy == sw::RespawnPolicyKind::InPlace );
+    SW_EXPECT_TRUE( paid->_policy == sw::RespawnPolicyType::InPlace );
     SW_EXPECT_EQUAL( int64( 50 ), paid->_costCharged );
     SW_EXPECT_EQUAL( int64( 20 ), wallet.getBalance( kGold ) );
 
     SW_REQUIRE_TRUE( flow.notifyDied( sw::float3{ 5.0f, 1.0f, 0.0f }, 0.0f ) );
     const sw::optional<sw::RespawnResult> broke = flow.update( sw::GameSeconds{ 0.016f }, context );
     SW_REQUIRE_TRUE( broke.has_value() );
-    SW_EXPECT_TRUE( broke->_policy == sw::RespawnPolicyKind::NearestSpawnPoint );
+    SW_EXPECT_TRUE( broke->_policy == sw::RespawnPolicyType::NearestSpawnPoint );
     SW_EXPECT_EQUAL( int64( 20 ), wallet.getBalance( kGold ) );
 }
 
@@ -488,12 +488,12 @@ SW_TEST_CASE( RespawnFlowTest, CostIsChargedOnlyWhenAffordable )
 SW_TEST_CASE( RespawnFlowTest, PlayerChoiceTimesOutToTheNextPolicy )
 {
     sw::RespawnRules rules;
-    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::PlayerChoice ) );
+    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::PlayerChoice ) );
     rules._listPolicy[0]._choiceTimeout = sw::Duration::fromSeconds( 5 );
-    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::InPlace ) );
+    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::InPlace ) );
     rules._listPolicy[1]._bRequestOnly = true;
     rules._listPolicy[1]._safeRadius   = 1.0f;
-    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::NearestSpawnPoint ) );
+    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::NearestSpawnPoint ) );
     sw::RespawnFlow flow;
     SW_REQUIRE_TRUE( flow.initialize( rules ) );
 
@@ -517,8 +517,8 @@ SW_TEST_CASE( RespawnFlowTest, PlayerChoiceTimesOutToTheNextPolicy )
     SW_EXPECT_NEAR( 1.0f, flow.getChoiceRemaining(), 1.0e-3f );
     const sw::optional<sw::RespawnResult> timedOut = flow.update( sw::GameSeconds{ 1.0f }, context );
     SW_REQUIRE_TRUE( timedOut.has_value() );
-    SW_EXPECT_TRUE( timedOut->_policy == sw::RespawnPolicyKind::NearestSpawnPoint );
-    SW_EXPECT_EQUAL( 0, flow.getPolicyUses( sw::RespawnPolicyKind::InPlace ) );
+    SW_EXPECT_TRUE( timedOut->_policy == sw::RespawnPolicyType::NearestSpawnPoint );
+    SW_EXPECT_EQUAL( 0, flow.getPolicyUses( sw::RespawnPolicyType::InPlace ) );
 }
 
 /**
@@ -532,7 +532,7 @@ SW_TEST_CASE( RespawnFlowTest, DownedAllyReviveDoesNotStartTheFlow )
     sw::HealthStateMachine health;
     SW_REQUIRE_TRUE( health.initialize( settings ) );
     sw::RespawnRules rules;
-    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::NearestSpawnPoint ) );
+    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::NearestSpawnPoint ) );
     sw::RespawnFlow flow;
     SW_REQUIRE_TRUE( flow.initialize( rules ) );
 
@@ -543,7 +543,7 @@ SW_TEST_CASE( RespawnFlowTest, DownedAllyReviveDoesNotStartTheFlow )
         health.pollEvents( listEvent );
         for ( const sw::HealthEvent& event : listEvent )
         {
-            if ( event._type == sw::HealthEventKind::Died )
+            if ( event._type == sw::HealthEventType::Died )
                 (void)flow.notifyDied( sw::float3{}, 0.0f );
         }
     };
@@ -573,7 +573,7 @@ SW_TEST_CASE( RespawnFlowTest, StateRoundTripContinuesTheFlow )
 {
     sw::RespawnRules rules;
     rules._delay = sw::Duration::fromSeconds( 3 );
-    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::NearestSpawnPoint ) );
+    rules._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::NearestSpawnPoint ) );
     rules._listPolicy[0]._maxUses = 5;
     sw::RespawnFlow original;
     SW_REQUIRE_TRUE( original.initialize( rules ) );
@@ -597,12 +597,12 @@ SW_TEST_CASE( RespawnFlowTest, StateRoundTripContinuesTheFlow )
     SW_EXPECT_TRUE( restored.getPhase() == sw::RespawnPhase::Waiting );
     SW_EXPECT_NEAR( 2.0f, sw::test::ReflectedFieldRead::readReference<sw::Countdown>( restored, "_delay" ).getRemaining(), kRespawnTolerance );
     SW_EXPECT_NEAR( 4.0f, restored.getDeathPosition()._x, kRespawnTolerance );
-    SW_EXPECT_EQUAL( 1, restored.getPolicyUses( sw::RespawnPolicyKind::NearestSpawnPoint ) );
+    SW_EXPECT_EQUAL( 1, restored.getPolicyUses( sw::RespawnPolicyType::NearestSpawnPoint ) );
     SW_EXPECT_FALSE( restored.update( sw::GameSeconds{ 1.0f }, context ).has_value() );
     SW_EXPECT_TRUE( restored.update( sw::GameSeconds{ 1.0f }, context ).has_value() );
 
     sw::RespawnRules longer = rules;
-    longer._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::TeamBase ) );
+    longer._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyType::TeamBase ) );
     sw::RespawnFlow otherRules;
     SW_REQUIRE_TRUE( otherRules.initialize( longer ) );
     sw::Archive otherReading( written.getData(), written.getSize() );

@@ -124,10 +124,10 @@ namespace sw
                 }
                 for ( const FunctionParameterInfo& parameter : function._listParameter )
                 {
-                    const RemoteCallCodec::ArgumentKind kind  = RemoteCallCodec::findArgumentKind( parameter );
-                    const bool                          bWire = kind == RemoteCallCodec::ArgumentKind::Enum
-                                                                  ? game::getSubsystem<TypeRegistry>().findEnum( parameter._pType->_pGetTypeName() ) != nullptr
-                                                                  : kind != RemoteCallCodec::ArgumentKind::None;
+                    const RemoteCallCodec::ArgumentType argumentType = RemoteCallCodec::findArgumentType( parameter );
+                    const bool                          bWire        = argumentType == RemoteCallCodec::ArgumentType::Enum
+                                                                         ? game::getSubsystem<TypeRegistry>().findEnum( parameter._pType->_pGetTypeName() ) != nullptr
+                                                                         : argumentType != RemoteCallCodec::ArgumentType::None;
                     // 서버가 받는 이름 인자(`hashed_string`)는 받은 글을 전역 이름 풀에 넣는다 — 풀은 지우지 않으므로 클라이언트가 고른 글마다 메모리가 영영 는다.
                     const bool bInternedFromClient = function._metadata->_netRole == FunctionNetRole::Server && parameter._pType->_builtinIndex == ReflectBuiltinIndex::khashed_string;
                     if ( bInternedFromClient )
@@ -281,7 +281,7 @@ namespace sw
     {
         const FunctionInfo*                pFunction       = pTarget != nullptr ? RemoteCallCodec::findFunction( *pTarget->_pType, functionName ) : nullptr;
         const bool                         bClientFunction = pFunction != nullptr && RemoteCallCodec::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Client );
-        NetChannelKind                     channel         = NetChannelKind::ReliableOrdered;
+        NetChannelType                     channel         = NetChannelType::ReliableOrdered;
         const bool                         bWritable       = _pPeers != nullptr && bClientFunction;
         const RemoteCallCodec::WriteResult written =
             bWritable ? RemoteCallCodec::writeCall( _messageWriter, 0, targetID, RemoteCallCodec::getWorldGeneration( *_pRouter ), *pFunction, listCallArgument, channel ) : RemoteCallCodec::WriteResult::BadArgument;
@@ -305,7 +305,7 @@ namespace sw
         return sentCount > 0 || ( bMulticast && _pPeers->getConnectedCount() == 0 ); // 받을 클라이언트가 없는 멀티캐스트는 보낼 것이 없어 실패가 아니다
     }
 
-    void RemoteCallServer::onMessageDeliveryFailed( int32 connectionID, uint8 /*kind*/, uint64 key, NetDeliveryFailure reason )
+    void RemoteCallServer::onMessageDeliveryFailed( int32 connectionID, uint8 /*type*/, uint64 key, NetDeliveryFailure reason )
     {
         // 보류를 선언한 종류는 호출 하나다
         ++_stats._deliveryFailedCount;
@@ -347,7 +347,7 @@ namespace sw
             disconnectViolator( context._connectionID, call._functionID, "the function is not a Server function" );
             return NetHandleResult::Handled;
         }
-        if ( pFunction->_metadata->hasFlag( FunctionMetadataFlag::kReliable ) && context._channel != NetChannelKind::ReliableOrdered )
+        if ( pFunction->_metadata->hasFlag( FunctionMetadataFlag::kReliable ) && context._channel != NetChannelType::ReliableOrdered )
         {
             disconnectViolator( context._connectionID, call._functionID, "a Reliable function arrived on an unreliable channel" );
             return NetHandleResult::Handled;

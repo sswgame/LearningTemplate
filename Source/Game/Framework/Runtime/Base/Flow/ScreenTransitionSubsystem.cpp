@@ -85,7 +85,7 @@ namespace sw
     expected<void> ScreenTransitionSubsystem::beginTransition( Delegate<void()> onExecute, Duration fadeOutDuration, Duration fadeInDuration )
     {
         if ( _phase == Phase::FadeOut )
-            return unexpected( Error{ ErrorKind::AlreadyExists, "a screen transition is fading out and its action has not run yet" } );
+            return unexpected( Error{ ErrorType::AlreadyExists, "a screen transition is fading out and its action has not run yet" } );
         _pendingAction         = std::move( onExecute );
         _pendingFadeInDuration = fadeInDuration;
         _phase                 = Phase::FadeOut;

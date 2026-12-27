@@ -23,7 +23,7 @@ namespace sw
     {
         uint64           _nanos{ 0 }; ///< 단조 시계 나노초
         uint64           _id{ 0 };
-        uint8            _kind{ 0 }; ///< 메시지 종류(첫 바이트)
+        uint8            _type{ 0 }; ///< 메시지 종류(첫 바이트)
         NetFlowDirection _direction{ NetFlowDirection::Send };
     };
 
@@ -42,10 +42,10 @@ namespace sw
          * @details 번호는 채널마다 다르다(`NetConnection::recordFlow`): 신뢰 순서는 넣은 · 꺼낸 순번, 신뢰 순서 없음은 신뢰 ID, 비신뢰 · 순서만은 (패킷 번호 << 8 | 패킷 안 자리).
          *          값은 53 비트 안이다(트레이스 뷰어가 JSON 수를 배정밀도로 읽는다). 위 27 비트가 연결과 방향, 2 비트가 채널, 아래 24 비트가 번호(돌면 겹친다 — 트레이스 한 판은 몇 초다).
          */
-        static uint64 makeFlowID( uint64 connectionToken, NetPeerRole sender, NetChannelKind channel, uint64 wireIndex );
+        static uint64 makeFlowID( uint64 connectionToken, NetPeerRole sender, NetChannelType channel, uint64 wireIndex );
 
         /** @brief 사건 하나를 남깁니다(`NetEndpoint` 가 신뢰 순서 메시지를 큐에 넣을 때와 꺼낼 때). 기록하는 쪽이 없으면 원자 하나 읽고 돌아옵니다. */
-        static void record( uint64 id, uint8 kind, NetFlowDirection direction );
+        static void record( uint64 id, uint8 type, NetFlowDirection direction );
 
         /** @brief [@p beginNanos, @p endNanos] 안의 사건을 시각 순으로 담습니다. 복사하는 동안 덮인 칸은 버립니다. */
         static void collect( uint64 beginNanos, uint64 endNanos, vector<NetFlowEvent>& outListFlow );

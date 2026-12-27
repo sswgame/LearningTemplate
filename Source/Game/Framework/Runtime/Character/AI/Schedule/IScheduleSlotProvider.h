@@ -24,7 +24,7 @@ namespace sw
     struct ScheduleReserveRequest
     {
         hashed_string _npc{};
-        hashed_string _objectKind{};
+        hashed_string _objectType{};
         hashed_string _area{}; ///< 이 지역의 슬롯을 먼저 고른다. 비면 아무 지역
         float3        _near{}; ///< 같은 조건이면 여기서 가까운 슬롯을 고른다
         int32         _day{ 0 };
@@ -75,7 +75,7 @@ namespace sw
     struct ScheduleReservation
     {
         hashed_string   _npc{};
-        hashed_string   _kind{};
+        hashed_string   _type{};
         uint32          _id{ 0 };
         ScheduleSlotKey _slot{};
         float3          _position{}; ///< 예약할 때의 슬롯 자리(절대). 오브젝트가 내려가 있는 동안 제공자가 이 자리로 답한다
@@ -88,7 +88,7 @@ namespace sw
         /** @brief 요청한 NPC · 종류 · 날의 겹치는 창이면(멱등 예약이 돌려줄 그 예약이면) true 입니다. */
         bool isHeldFor( const ScheduleReserveRequest& request ) const noexcept
         {
-            return _npc == request._npc && _kind == request._objectKind && _day == request._day && overlaps( request._startMinute, request._endMinute );
+            return _npc == request._npc && _type == request._objectType && _day == request._day && overlaps( request._startMinute, request._endMinute );
         }
     };
 

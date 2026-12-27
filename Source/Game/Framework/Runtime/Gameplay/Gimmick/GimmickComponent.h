@@ -133,7 +133,7 @@ namespace sw
         void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 노드를 추가합니다. 코드로 만드는 회로와 테스트에 씁니다. @p target 이 비어 있으면 소유자입니다. 다음 `rebuild` 부터 반영됩니다. */
-        void addNode( const hashed_string& id, const hashed_string& kind, string_view params, GameObjectHandle target = GameObjectHandle{} );
+        void addNode( const hashed_string& id, const hashed_string& type, string_view params, GameObjectHandle target = GameObjectHandle{} );
         /** @brief 배선을 추가합니다("node.Output", "node.Input"). */
         void addWire( string_view from, string_view to, bool bInvert = false );
         void clearCircuit();
@@ -207,7 +207,7 @@ namespace sw
         /** @brief 종류 이름 하나의 바인딩과 그 바인딩이 읽는 매개변수 이름(빈 칸은 nullptr), 작동기가 읽는 출력 이름(없으면 nullptr)입니다. */
         struct BindingInfo
         {
-            const utf8* _pKind;
+            const utf8* _pType;
             Binding     _binding;
             const utf8* _arrParamName[kMaxBoundParam];
             const utf8* _pOutput;
@@ -269,7 +269,7 @@ namespace sw
         float32           computeProximity( const GameObjectManager& manager, int32 node, const GameObject& target );
         float32           computeLaserBlocked( const GameObjectManager& manager, int32 node, const GameObject& target ) const;
         /** @brief 종류 이름의 바인딩 줄입니다. 게임이 추가한 종류는 nullptr(바인딩 None)입니다. */
-        static const BindingInfo* findBinding( const hashed_string& kind );
+        static const BindingInfo* findBinding( const hashed_string& type );
         /**
          * @brief 노드마다 바인딩이 읽는 매개변수를 칸으로, 출력을 포트 번호로 바꿔 `_listBoundParam` 에 둡니다. 종류가 선언하지 않은 이름이 있으면 `_issues` 에 오류를 적고 false 입니다.
          * @details `rebuild` 가 회로를 만든 직후 부른다(핫 리로드 · 속성 변경도 `rebuild` 를 거친다). 이름은 여기서 한 번만 대조하고, 그 뒤에는 칸 · 번호로만 읽으므로 오타가 기본값으로 바뀌지 않는다.

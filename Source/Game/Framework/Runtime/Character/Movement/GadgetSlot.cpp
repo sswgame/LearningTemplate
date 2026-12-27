@@ -9,21 +9,21 @@ namespace sw
     GadgetSlot::GadgetSlot()
         : _armCooldown{}
         , _fuel{ 0.0f }
-        , _kind{ GadgetKind::None }
+        , _type{ GadgetType::None }
     {
     }
 
-    void GadgetSlot::equip( GadgetKind kind, const GadgetRules& rules )
+    void GadgetSlot::equip( GadgetType type, const GadgetRules& rules )
     {
-        _kind = kind;
-        _fuel = kind == GadgetKind::Jet ? static_cast<float32>( rules._jetFuel.toSeconds() ) : 0.0f;
+        _type = type;
+        _fuel = type == GadgetType::Jet ? static_cast<float32>( rules._jetFuel.toSeconds() ) : 0.0f;
         _armCooldown.clear();
     }
 
     float32 GadgetSlot::updateJet( const GadgetRules& rules, GameSeconds deltaTime, bool bHeld, bool bGrounded )
     {
         (void)_armCooldown.update( deltaTime );
-        if ( _kind != GadgetKind::Jet )
+        if ( _type != GadgetType::Jet )
             return 0.0f;
         if ( bHeld && _fuel > 0.0f )
         {
@@ -37,7 +37,7 @@ namespace sw
 
     bool GadgetSlot::punch( const GadgetRules& rules, float32 distance )
     {
-        const bool bReady = _kind == GadgetKind::ExtendArm && _armCooldown.isActive() == false;
+        const bool bReady = _type == GadgetType::ExtendArm && _armCooldown.isActive() == false;
         if ( bReady == false || distance > rules._armReach )
             return false;
         _armCooldown.start( rules._armCooldown );

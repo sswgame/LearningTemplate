@@ -3,12 +3,12 @@
 <QuestCatalog>
 	<Quest id="herbs">
 		<!-- 첫 단계 -->
-		<Stage id="talk" next="bring"><Objective kind="Talk" target="sprout"/></Stage>
-		<Stage id="bring" next="done"><Objective kind="Reach" target="garden"/></Stage>
+		<Stage id="talk" next="bring"><Objective type="Talk" target="sprout"/></Stage>
+		<Stage id="bring" next="done"><Objective type="Reach" target="garden"/></Stage>
 		<Stage id="done" complete="true"/>
 	</Quest>
 	<Quest id="weeds">
-		<Stage id="weed" next="done"><Objective kind="Reach" target="field"/></Stage>
+		<Stage id="weed" next="done"><Objective type="Reach" target="field"/></Stage>
 		<Stage id="done" complete="true"/>
 	</Quest>
 </QuestCatalog>

@@ -151,7 +151,7 @@ namespace sw
                 {
                     const RenderViewCullStats&             view = listView[index];
                     fixed_string<constant::buffer::kMax64> label;
-                    formatTruncated( label, "%# %#", getEnumName( view._kind ), view._index );
+                    formatTruncated( label, "%# %#", getEnumName( view._type ), view._index );
                     writer.addLineFormat( label.view(), "%# drawn, %# frustum, %# occluded", view._visibleInstances, view._frustumCulled, view._occluded );
                 }
             }
@@ -175,11 +175,11 @@ namespace sw
                 }
                 if ( summary._bOutsideKnown != SW_FALSE )
                     writer.addLineFormat( "outside engine", "%.1f MB", static_cast<float64>( summary._outsideBytes ) / kBytesPerMegabyte );
-                for ( const RHIMemoryKind kind : tracker.makeKindOrderByLiveBytes() )
+                for ( const RHIMemoryType type : tracker.makeTypeOrderByLiveBytes() )
                 {
-                    const RHIMemoryKindStats stats = tracker.getStats( kind );
+                    const RHIMemoryTypeStats stats = tracker.getStats( type );
                     if ( stats._liveCount + stats._unknownSizeCount > 0 )
-                        writer.addLineFormat( getEnumName( kind ), "%.1f MB (%#)", toMegabytes( stats._liveBytes ), stats._liveCount + stats._unknownSizeCount );
+                        writer.addLineFormat( getEnumName( type ), "%.1f MB (%#)", toMegabytes( stats._liveBytes ), stats._liveCount + stats._unknownSizeCount );
                 }
                 vector<RHIMemoryResourceEntry> listAllocation;
                 tracker.collectResources( listAllocation );
@@ -187,7 +187,7 @@ namespace sw
                 for ( size_t index = 0; index < writer.getShownCount( listAllocation.size(), kMaxGPUAllocations ); ++index )
                 {
                     const RHIMemoryResourceEntry& allocation = listAllocation[index];
-                    writer.addLineFormat( allocation._label.empty() ? string_view{ "(unnamed)" } : string_view{ allocation._label }, "%.1f MB %#", toMegabytes( allocation._bytes ), getEnumName( allocation._kind ) );
+                    writer.addLineFormat( allocation._label.empty() ? string_view{ "(unnamed)" } : string_view{ allocation._label }, "%.1f MB %#", toMegabytes( allocation._bytes ), getEnumName( allocation._type ) );
                 }
             }
 
@@ -220,7 +220,7 @@ namespace sw
                 {
                     const MaterialChangeRecord&             record = listRecord[index];
                     fixed_string<constant::buffer::kMax128> label;
-                    formatTruncated( label, "%# %# %#", getEnumName( record._kind ), record._ownerName.c_str(), record._name.c_str() );
+                    formatTruncated( label, "%# %# %#", getEnumName( record._type ), record._ownerName.c_str(), record._name.c_str() );
                     writer.addLineFormat( label.view(), "%# -> %# x%#", record._previous.c_str(), record._current.c_str(), record._count );
                     writer.addLine( "  by", pHistory->findCaller( record._stack ) );
                 }

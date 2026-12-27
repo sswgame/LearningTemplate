@@ -11,8 +11,8 @@
 	<Dungeon id="sluice" region="shrine_inner">
 		<Device id="sluice_wheel" at="28,4" needs="sunkenshrine.tool.tide_fork"/>
 		<Gimmick stepTime="0.25">
-			<Node id="drain" kind="Pulse" seconds="20"/>
-			<Node id="drained" kind="Flag" flag="sunkenshrine.device.drained"/>
+			<Node id="drain" type="Pulse" seconds="20"/>
+			<Node id="drained" type="Flag" flag="sunkenshrine.device.drained"/>
 			<Wire from="sluice_wheel.OnUsed" to="drain.In"/>
 			<Wire from="drain.Out" to="drained.In"/>
 		</Gimmick>

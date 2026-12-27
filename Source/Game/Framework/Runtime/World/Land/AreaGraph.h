@@ -60,7 +60,7 @@ namespace sw
         float2 clamp( const float2& position, float32 margin ) const;
     };
 
-    /** @brief 방 사이 연결 한 줄(`<Link from to kind oneWay requires/>`)의 칸입니다. 조건(`requires`)은 조건 글이라 그래프가 푼다. */
+    /** @brief 방 사이 연결 한 줄(`<Link from to type oneWay requires/>`)의 칸입니다. 조건(`requires`)은 조건 글이라 그래프가 푼다. */
     REFLECT()
     struct SW_GAME_API AreaLinkParams
     {
@@ -71,7 +71,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _to{};
         PROPERTY()
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY()
         bool _bOneWay{ false }; ///< 적지 않으면 양방향이다
         PROPERTY()
@@ -98,7 +98,7 @@ namespace sw
     {
         hashed_string _from{};
         hashed_string _to{};
-        hashed_string _kind{};                        ///< `Door`, `Passage`, `Vent` … 게임이 정한다
+        hashed_string _type{};                        ///< `Door`, `Passage`, `Vent` … 게임이 정한다
         ConditionExpr _requires{};                    ///< 읽을 때 컴파일한 플래그 조건식. 비면 늘 열려 있다
         int32         _fromIndex{ 0 };                ///< `_from` 의 방 번호. 두 방이 모두 표에 있는 연결만 남아 없음이 없다(`addLink`)
         int32         _toIndex{ 0 };                  ///< `_to` 의 방 번호
@@ -149,7 +149,7 @@ namespace sw
      * @brief `<AreaGraph>` 를 읽고 탐색 상태를 보관합니다.
      * @code
      *     <AreaGraph><Area id="hall" name="Hall" x="0" y="0" w="10" h="8" region="Mansion1F"/>
-     *         <Link from="hall" to="kitchen" requires="hasKey_red" oneWay="false" kind="Door"/></AreaGraph>
+     *         <Link from="hall" to="kitchen" requires="hasKey_red" oneWay="false" type="Door"/></AreaGraph>
      * @endcode
      *          연결 조건은 팩의 플래그 표(`*.flags.xml`)에 선언한 플래그만 읽는다(`GameFlags::makeNameResolver`). 선언하지 않은 이름은 읽기 오류다.
      * @details 방에 들어가면 방문과 발견이 되고, 그 방에서 나가는 연결의 반대편 방도 발견된다. 문이 잠겨 있어도 문 너머가 지도에 보인다.
@@ -179,11 +179,11 @@ namespace sw
          */
         [[nodiscard]] bool addArea( const AreaDef& area );
         /**
-         * @brief 두 방을 잇습니다. 모르는 방이거나 같은 방이면 더하지 않고 `ErrorKind::NotFound` 입니다.
-         * @details 조건식이 문법에 맞지 않거나 선언하지 않은 그냥 이름을 쓰면 늘 잠긴 채로 더하고 컴파일 오류(`ErrorKind::InvalidArgument`, 대상에 까닭)를 돌려준다.
+         * @brief 두 방을 잇습니다. 모르는 방이거나 같은 방이면 더하지 않고 `ErrorType::NotFound` 입니다.
+         * @details 조건식이 문법에 맞지 않거나 선언하지 않은 그냥 이름을 쓰면 늘 잠긴 채로 더하고 컴파일 오류(`ErrorType::InvalidArgument`, 대상에 까닭)를 돌려준다.
          * @param condition `GameFlags` 조건식이다. 팩의 플래그 표에 선언한 플래그만 읽는다. 비면 늘 열려 있다.
          */
-        [[nodiscard]] expected<void> addLink( const hashed_string& from, const hashed_string& to, const hashed_string& kind, string_view condition, bool bOneWay );
+        [[nodiscard]] expected<void> addLink( const hashed_string& from, const hashed_string& to, const hashed_string& type, string_view condition, bool bOneWay );
         /** @brief 방에 들어갑니다. 방문과 발견이 되고 이웃 방도 발견됩니다. 처음 방문이면 true 이고, 없는 방은 false 입니다. */
         bool enterArea( const hashed_string& areaID );
         /** @brief 방을 지도에 드러냅니다. 지도 아이템과 힌트가 씁니다. 새로 드러났으면 true 입니다. */

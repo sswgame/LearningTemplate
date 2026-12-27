@@ -74,7 +74,7 @@ namespace sw
             if ( bExpired )
             {
                 PartyItemEvent event;
-                event._kind     = PartyItemEvent::Kind::Expired;
+                event._type     = PartyItemEvent::Type::Expired;
                 event._position = instance._position;
                 event._itemID   = instance._itemID;
                 event._spawnID  = instance._spawnID;
@@ -90,7 +90,7 @@ namespace sw
         (void)_director.update( deltaTime );
         for ( const SpawnEvent& event : _director.takeEvents() )
         {
-            if ( event._kind == SpawnEvent::Kind::Spawned )
+            if ( event._type == SpawnEvent::Type::Spawned )
                 place( event );
         }
     }
@@ -107,7 +107,7 @@ namespace sw
         _listInstance.push_back( instance );
 
         PartyItemEvent event;
-        event._kind     = PartyItemEvent::Kind::Spawned;
+        event._type     = PartyItemEvent::Type::Spawned;
         event._position = instance._position;
         event._itemID   = instance._itemID;
         event._spawnID  = instance._spawnID;

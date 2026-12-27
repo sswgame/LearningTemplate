@@ -48,27 +48,27 @@ namespace
   <Class id="Near" modifier="melee:2 shot:0.5"/>
   <Class id="Far" modifier="down:2"/>
   <Mech id="gunner" name="Gunner" cost="300" hp="100" down="100" downRecovery="0" downTime="1" wakeInvulnerable="1" boostRegen="0" overheatPenalty="0" dashSpeed="20" dashTime="0.1" dashCost="25" jumpCost="15" jumpSpeed="10" hoverPerSecond="30" lockOnBreak="1.2">
-    <Weapon id="rifle" kind="Shot" weapon="rifle" down="10" stagger="0.2" knockback="1"/>
-    <Weapon id="missile" kind="Special" projectile="missile" homing="90" cooldown="1" down="0" stagger="0"/>
-    <Weapon id="saber" kind="Melee" combo="saber" range="2" down="0"/>
+    <Weapon id="rifle" type="Shot" weapon="rifle" down="10" stagger="0.2" knockback="1"/>
+    <Weapon id="missile" type="Special" projectile="missile" homing="90" cooldown="1" down="0" stagger="0"/>
+    <Weapon id="saber" type="Melee" combo="saber" range="2" down="0"/>
   </Mech>
   <Mech id="brawler" name="Brawler" class="Near" cost="300" hp="100" down="100" downTime="1" boostRegen="0" lockOnBreak="1.2">
-    <Weapon id="saber" kind="Melee" combo="saber" range="2" down="0"/>
+    <Weapon id="saber" type="Melee" combo="saber" range="2" down="0"/>
   </Mech>
   <Mech id="sniper" name="Sniper" class="Far" cost="300" hp="100" down="100" downRecovery="0" boostRegen="0" lockOnBreak="1.2"/>
   <Mech id="plain" name="Plain" cost="200" hp="100" boostRegen="0" lockOnBreak="1.2"/>
   <Mech id="heavy" name="Heavy" cost="900" hp="300" boostRegen="0" lockOnBreak="1.2">
-    <Weapon id="rifle" kind="Shot" weapon="rifle"/>
+    <Weapon id="rifle" type="Shot" weapon="rifle"/>
   </Mech>
   <Mech id="flyer" name="Flyer" cost="300" hp="100" transformTime="1" skillSlots="1" boostRegen="0" lockOnBreak="1.2">
-    <Mode id="ms" speed="9"><Weapon id="rifle" kind="Shot" weapon="rifle"/></Mode>
-    <Mode id="jet" speed="20"><Weapon id="missile" kind="Special" projectile="missile" down="0"/></Mode>
+    <Mode id="ms" speed="9"><Weapon id="rifle" type="Shot" weapon="rifle"/></Mode>
+    <Mode id="jet" speed="20"><Weapon id="missile" type="Special" projectile="missile" down="0"/></Mode>
   </Mech>
-  <Mech id="ghostspecial" name="GhostSpecial" cost="100" lockOnBreak="1.2"><Weapon id="x" kind="Special" projectile="ghost"/></Mech>
-  <Mech id="flatspecial" name="FlatSpecial" cost="100" lockOnBreak="1.2"><Weapon id="x" kind="Special" projectile="flat"/></Mech>
-  <Mech id="ghostgun" name="GhostGun" cost="100" lockOnBreak="1.2"><Weapon id="x" kind="Shot" weapon="ghost"/></Mech>
-  <Mech id="ghostmove" name="GhostMove" cost="100" lockOnBreak="1.2"><Weapon id="x" kind="Melee" combo="ghost" range="1"/></Mech>
-  <Mech id="nomoves" name="NoMoves" cost="100" lockOnBreak="1.2"><Weapon id="x" kind="Melee" range="1"/></Mech>
+  <Mech id="ghostspecial" name="GhostSpecial" cost="100" lockOnBreak="1.2"><Weapon id="x" type="Special" projectile="ghost"/></Mech>
+  <Mech id="flatspecial" name="FlatSpecial" cost="100" lockOnBreak="1.2"><Weapon id="x" type="Special" projectile="flat"/></Mech>
+  <Mech id="ghostgun" name="GhostGun" cost="100" lockOnBreak="1.2"><Weapon id="x" type="Shot" weapon="ghost"/></Mech>
+  <Mech id="ghostmove" name="GhostMove" cost="100" lockOnBreak="1.2"><Weapon id="x" type="Melee" combo="ghost" range="1"/></Mech>
+  <Mech id="nomoves" name="NoMoves" cost="100" lockOnBreak="1.2"><Weapon id="x" type="Melee" range="1"/></Mech>
   <Skill id="iron" trigger="Manual" duration="1" cooldown="5"><Stats defense="2"/></Skill>
   <Skill id="rage" trigger="HealthBelow" threshold="0.5" duration="100"><Stats attack="2"/></Skill>
   <Skill id="revenge" trigger="OnDown" duration="100"><Stats speed="2"/></Skill>
@@ -173,7 +173,7 @@ namespace
 
         void kill( int32 attacker, int32 victim ) { _world->applyDamage( attacker, victim, 1.0e6f, 0.0f, sw::Duration::zero() ); }
 
-        int32 countEvents( MechArenaEvent::Kind kind )
+        int32 countEvents( MechArenaEvent::Type type )
         {
             vector<MechArenaEvent> listNew;
             _world->pollEvents( listNew );
@@ -184,18 +184,18 @@ namespace
             int32 count = 0;
             for ( const MechArenaEvent& event : _listEvent )
             {
-                count += event._kind == kind ? 1 : 0;
+                count += event._type == type ? 1 : 0;
             }
             return count;
         }
 
         /** @brief 그 종류의 마지막 알림입니다(없으면 nullptr). */
-        const MechArenaEvent* findLastEvent( MechArenaEvent::Kind kind )
+        const MechArenaEvent* findLastEvent( MechArenaEvent::Type type )
         {
-            (void)countEvents( kind );
+            (void)countEvents( type );
             for ( auto it = _listEvent.rbegin(); it != _listEvent.rend(); ++it )
             {
-                if ( it->_kind == kind )
+                if ( it->_type == type )
                     return &*it;
             }
             return nullptr;
@@ -266,8 +266,8 @@ SW_TEST_CASE_F( MechArenaRulesTest, ShotLocksOnAndHits )
     fire._bFire = SW_TRUE;
     _world->setInput( 0, fire );
     step( 1 );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Fired ) );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Hit ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::Fired ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::Hit ) );
     SW_EXPECT_NEAR( 90.0f, pilot( 1 )._healthStateMachine.getHealth(), kMechTolerance );
     SW_EXPECT_NEAR( 90.0f, pilot( 1 )._healthStateMachine.getPoise(), kMechTolerance );
     SW_EXPECT_NEAR( 11.0f, pilot( 1 )._position._z, kMechTolerance );
@@ -286,7 +286,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, MagazineEmptiesThenReloads )
     fire._bFire = SW_TRUE;
     _world->setInput( 0, fire );
     step( 6 ); // 0.1 초 간격이면 1, 3, 5 걸음째에 쏜다
-    SW_EXPECT_EQUAL( 3, countEvents( MechArenaEvent::Kind::Fired ) );
+    SW_EXPECT_EQUAL( 3, countEvents( MechArenaEvent::Type::Fired ) );
     SW_EXPECT_EQUAL( 0, pilot( 0 )._listWeaponState[0].getMagazineAmmo() );
     step( 1 ); // 빈 탄창으로 당겼다
     SW_EXPECT_TRUE( pilot( 0 )._listWeaponState[0].isReloading() );
@@ -310,8 +310,8 @@ SW_TEST_CASE_F( MechArenaRulesTest, TeammatesAreNeitherLockedNorHit )
     fire._bFire = SW_TRUE;
     _world->setInput( 0, fire );
     step( 1 );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Fired ) );
-    SW_EXPECT_EQUAL( 0, countEvents( MechArenaEvent::Kind::Hit ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::Fired ) );
+    SW_EXPECT_EQUAL( 0, countEvents( MechArenaEvent::Type::Hit ) );
     SW_EXPECT_FALSE( pilot( 0 )._lockOn.hasTarget() );
 }
 
@@ -350,7 +350,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, HomingSpecialFollowsItsTarget )
     step( 1 );
     SW_REQUIRE_EQUAL( size_t( 1 ), _world->getProjectiles().size() );
     SW_EXPECT_EQUAL( 1, _world->getProjectiles()[0]._target.toIndex() );
-    const MechArenaEvent* pFired = findLastEvent( MechArenaEvent::Kind::Fired );
+    const MechArenaEvent* pFired = findLastEvent( MechArenaEvent::Type::Fired );
     SW_REQUIRE_TRUE( pFired != nullptr );
     SW_EXPECT_EQUAL( 1, pFired->_other.value() ); // 알림의 대상은 탄의 대상과 같다
     SW_EXPECT_TRUE( pilot( 0 )._listSpecialCooldown[1].isActive() );
@@ -359,7 +359,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, HomingSpecialFollowsItsTarget )
     step( 1 );
     _world->setInput( 0, special ); // 쿨다운 중이라 나가지 않는다
     step( 1 );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Fired ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::Fired ) );
     _world->setInput( 0, MechInput{} );
 
     _world->teleport( 1, float3{ 5.0f, 0.0f, 10.0f } );
@@ -384,12 +384,12 @@ SW_TEST_CASE_F( MechArenaRulesTest, ProjectileExpiresAtRange )
     step( 1 );
     SW_REQUIRE_EQUAL( size_t( 1 ), _world->getProjectiles().size() );
     SW_EXPECT_EQUAL( -1, _world->getProjectiles()[0]._target.toIndex() );
-    const MechArenaEvent* pFired = findLastEvent( MechArenaEvent::Kind::Fired );
+    const MechArenaEvent* pFired = findLastEvent( MechArenaEvent::Type::Fired );
     SW_REQUIRE_TRUE( pFired != nullptr );
     SW_EXPECT_FALSE( pFired->_other.has_value() ); // 결함: 대상 없음 -1 이 값으로 실렸다
     step( 10 );
     SW_EXPECT_TRUE( _world->getProjectiles().empty() );
-    SW_EXPECT_EQUAL( 0, countEvents( MechArenaEvent::Kind::Hit ) );
+    SW_EXPECT_EQUAL( 0, countEvents( MechArenaEvent::Type::Hit ) );
 }
 
 /**
@@ -416,13 +416,13 @@ SW_TEST_CASE_F( MechArenaRulesTest, MeleeComboAdvancesAndKnocksDown )
     _world->setInput( 0, melee );
     step( 1 );
     SW_EXPECT_EQUAL( 1, pilot( 0 )._comboStage );
-    SW_EXPECT_EQUAL( 2, countEvents( MechArenaEvent::Kind::ComboAdvanced ) );
+    SW_EXPECT_EQUAL( 2, countEvents( MechArenaEvent::Type::ComboAdvanced ) );
 
     _world->setInput( 0, hold );
     step( 1 );
     SW_EXPECT_NEAR( 30.0f, pilot( 1 )._healthStateMachine.getHealth(), kMechTolerance ); // 20 x 2
     SW_EXPECT_TRUE( pilot( 1 )._state == MechPilotState::Down );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Downed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::Downed ) );
     SW_EXPECT_NEAR( 0.0f, pilot( 0 )._position._x, kMechTolerance );
 
     step( 4 );
@@ -441,19 +441,19 @@ SW_TEST_CASE_F( MechArenaRulesTest, DownThenWakeWithInvulnerability )
     _world->applyDamage( 0, 1, 1.0f, 100.0f, sw::Duration::zero() );
     SW_EXPECT_TRUE( pilot( 1 )._state == MechPilotState::Down );
     SW_EXPECT_FALSE( pilot( 1 ).canAct() );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Downed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::Downed ) );
     _world->applyDamage( 0, 1, 1.0f, 100.0f, sw::Duration::zero() ); // 누운 채 맞아도 다시 쓰러지지 않는다
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Downed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::Downed ) );
     SW_EXPECT_NEAR( 98.0f, pilot( 1 )._healthStateMachine.getHealth(), kMechTolerance );
 
     step( 21 );
     SW_EXPECT_TRUE( pilot( 1 )._state == MechPilotState::Active );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::WokeUp ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::WokeUp ) );
     SW_EXPECT_TRUE( pilot( 1 )._healthStateMachine.isInvulnerable() );
     SW_EXPECT_NEAR( 100.0f, pilot( 1 )._healthStateMachine.getPoise(), kMechTolerance );
     _world->applyDamage( 0, 1, 10.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_NEAR( 98.0f, pilot( 1 )._healthStateMachine.getHealth(), kMechTolerance );
-    SW_EXPECT_EQUAL( 2, countEvents( MechArenaEvent::Kind::Hit ) );
+    SW_EXPECT_EQUAL( 2, countEvents( MechArenaEvent::Type::Hit ) );
 
     SW_REQUIRE_TRUE( openDuel( "gunner", "sniper" ) );
     _world->applyDamage( 0, 1, 0.0f, 30.0f, sw::Duration::zero() );
@@ -477,7 +477,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, DashesOverheatTheBoost )
     }
     SW_EXPECT_NEAR( 100.0f, pilot( 0 )._boost.getValue(), kMechTolerance );
     SW_EXPECT_TRUE( pilot( 0 )._boost.isOverheated() );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Overheated ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::Overheated ) );
 
     step( 3 ); // 남은 대시가 끝난다
     const float32 before = pilot( 0 )._position._z;
@@ -546,7 +546,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, TransformSwapsSpeedAndWeapons )
     _world->setInput( 0, transform );
     step( 1 );
     SW_EXPECT_EQUAL( 1, pilot( 0 )._mode );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Transformed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::Transformed ) );
     SW_EXPECT_NEAR( 20.0f, pilot( 0 )._velocity._x, kMechTolerance );
 
     _world->setInput( 0, MechInput{} );
@@ -585,19 +585,19 @@ SW_TEST_CASE_F( MechArenaRulesTest, ManualSkillAppliesThenEndsAndCoolsDown )
     useSkill._skillSlot = 0;
     _world->setInput( 0, useSkill );
     step( 1 );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::SkillStarted ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::SkillStarted ) );
     SW_EXPECT_NEAR( 2.0f, _world->computeModifier( 0, defense ), kMechTolerance );
     _world->applyDamage( 1, 0, 10.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_NEAR( 95.0f, pilot( 0 )._healthStateMachine.getHealth(), kMechTolerance );
 
     _world->setInput( 0, MechInput{} );
     step( 21 );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::SkillEnded ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::SkillEnded ) );
     SW_EXPECT_NEAR( 1.0f, _world->computeModifier( 0, defense ), kMechTolerance );
 
     _world->setInput( 0, useSkill );
     step( 1 );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::SkillStarted ) );       // 쿨다운 중
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::SkillStarted ) );       // 쿨다운 중
     SW_EXPECT_NEAR( 1.0f, _world->computeModifier( 99, defense ), kMechTolerance ); // 없는 조종사는 보정이 없다
 }
 
@@ -613,15 +613,15 @@ SW_TEST_CASE_F( MechArenaRulesTest, TriggeredSkillsAndSlotLimit )
     _world->start();
 
     _world->applyDamage( 1, 0, 40.0f, 0.0f, sw::Duration::zero() );
-    SW_EXPECT_EQUAL( 0, countEvents( MechArenaEvent::Kind::SkillStarted ) ); // 아직 문턱 위(0.6)
+    SW_EXPECT_EQUAL( 0, countEvents( MechArenaEvent::Type::SkillStarted ) ); // 아직 문턱 위(0.6)
     _world->applyDamage( 1, 0, 20.0f, 0.0f, sw::Duration::zero() );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::SkillStarted ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::SkillStarted ) );
     SW_EXPECT_NEAR( 2.0f, _world->computeModifier( 0, hashed_string( "attack" ) ), kMechTolerance );
     _world->applyDamage( 0, 1, 10.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_NEAR( 80.0f, pilot( 1 )._healthStateMachine.getHealth(), kMechTolerance ); // 10 x 2
 
     _world->applyDamage( 1, 0, 1.0f, 100.0f, sw::Duration::zero() );
-    SW_EXPECT_EQUAL( 2, countEvents( MechArenaEvent::Kind::SkillStarted ) ); // 다운 스킬
+    SW_EXPECT_EQUAL( 2, countEvents( MechArenaEvent::Type::SkillStarted ) ); // 다운 스킬
     SW_EXPECT_NEAR( 2.0f, _world->computeModifier( 0, hashed_string( "speed" ) ), kMechTolerance );
 
     // 비행기는 슬롯이 하나라 둘째 스킬은 없는 것과 같다.
@@ -646,16 +646,16 @@ SW_TEST_CASE_F( MechArenaRulesTest, GaugeRespawnsThenEndsTheMatch )
     SW_EXPECT_EQUAL( 300, _world->getTeamGauge( 1 ) );
     SW_EXPECT_EQUAL( 1, pilot( 0 )._kills );
     SW_EXPECT_EQUAL( 1, pilot( 1 )._deaths );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Destroyed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::Destroyed ) );
     _world->applyDamage( 0, 1, 10.0f, 0.0f, sw::Duration::zero() ); // 격추된 쪽은 맞지 않는다
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Hit ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::Hit ) );
 
     step( 12 );
     SW_EXPECT_TRUE( pilot( 1 )._state == MechPilotState::Active );
     SW_EXPECT_NEAR( 100.0f, pilot( 1 )._healthStateMachine.getHealth(), kMechTolerance );
     SW_EXPECT_NEAR( 0.0f, pilot( 1 )._position._x, kMechTolerance );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::Respawned ) );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::SkillStarted ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::Respawned ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::SkillStarted ) );
 
     kill( 0, 1 );
     step( 1 );
@@ -663,11 +663,11 @@ SW_TEST_CASE_F( MechArenaRulesTest, GaugeRespawnsThenEndsTheMatch )
     SW_EXPECT_TRUE( _world->getMatch().getWinningTeam() == 0 );
     SW_EXPECT_TRUE( pilot( 0 )._state == MechPilotState::Retired );
     SW_EXPECT_TRUE( pilot( 1 )._state == MechPilotState::Retired );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::MatchEnded ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::MatchEnded ) );
     const uint32 tick = getTick( *_world );
     step( 2 );
     SW_EXPECT_EQUAL( tick + 2, getTick( *_world ) ); // 걸음은 돌지만 아무도 움직이지 않는다
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::MatchEnded ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::MatchEnded ) );
 }
 
 /**
@@ -688,8 +688,8 @@ SW_TEST_CASE_F( MechArenaRulesTest, TimeLimitComparesGauges )
     SW_EXPECT_TRUE( _world->isMatchEnded() );
     SW_EXPECT_FALSE( _world->getMatch().getWinningTeam().has_value() );
     // 무승부는 알림에서 팀이 없고, 와이어 칸(스냅샷)에서만 -1 이다
-    SW_REQUIRE_EQUAL( 1, countEvents( MechArenaEvent::Kind::MatchEnded ) );
-    const MechArenaEvent* pEnded = findLastEvent( MechArenaEvent::Kind::MatchEnded );
+    SW_REQUIRE_EQUAL( 1, countEvents( MechArenaEvent::Type::MatchEnded ) );
+    const MechArenaEvent* pEnded = findLastEvent( MechArenaEvent::Type::MatchEnded );
     SW_REQUIRE_TRUE( pEnded != nullptr );
     SW_EXPECT_FALSE( pEnded->_other.has_value() );
     MechArenaSnapshot snapshot;
@@ -742,7 +742,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, MechSwapWaitsForTheNextSortie )
     SW_EXPECT_TRUE( _world->requestMechSwap( 0, -1 ) == MechSwapResult::InvalidSlot );
     SW_EXPECT_TRUE( _world->requestMechSwap( 0, 2 ) == MechSwapResult::OverCost ); // 900 > 남은 300
     SW_EXPECT_TRUE( _world->requestMechSwap( 0, 1 ) == MechSwapResult::Ok );
-    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::MechSwapped ) );
+    SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Type::MechSwapped ) );
     SW_EXPECT_EQUAL( 0, pilot( 0 )._deckIndex );
     SW_EXPECT_EQUAL( 1, pilot( 0 )._nextDeckIndex );
 
@@ -795,7 +795,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, NothingRunsBeforeStartAndUnknownPilotsAreIgn
     _world->teleport( 99, float3{} );
     _world->applyDamage( 0, 99, 10.0f, 0.0f, sw::Duration::zero() );
     SW_EXPECT_EQUAL( 0, _world->getTeamGauge( 99 ) );
-    SW_EXPECT_EQUAL( 0, countEvents( MechArenaEvent::Kind::Hit ) );
+    SW_EXPECT_EQUAL( 0, countEvents( MechArenaEvent::Type::Hit ) );
 }
 
 /**
@@ -1034,7 +1034,7 @@ SW_TEST_CASE( MechArenaTest, CatalogReadsMechsAndSkills )
     SW_EXPECT_TRUE( pGunner->_listMode[0]._id == hashed_string( "default" ) );
     const vector<MechWeaponSlotDef>& listWeapon = pGunner->_listMode[0]._listWeapon;
     SW_REQUIRE_EQUAL( size_t( 3 ), listWeapon.size() );
-    SW_EXPECT_TRUE( listWeapon[1]._kind == MechWeaponKind::Special );
+    SW_EXPECT_TRUE( listWeapon[1]._type == MechWeaponType::Special );
     SW_EXPECT_TRUE( listWeapon[1]._projectileID.key() == hashed_string( "missile" ) );
     SW_EXPECT_TRUE( listWeapon[2]._combo.key() == hashed_string( "saber" ) );
 
@@ -1057,7 +1057,7 @@ SW_TEST_CASE( MechArenaTest, CatalogReadsMechsAndSkills )
  */
 SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
 {
-    SW_EXPECT_LOG( "MechCatalog.WeaponIdKindMelee" );
+    SW_EXPECT_LOG( "MechCatalog.WeaponIdTypeMelee" );
     SW_EXPECT_LOG( "MechCatalog.SpecialNeedsProjectile" );
     SW_EXPECT_LOG( "MechCatalog.MechIdErrorsNot" );
     SW_EXPECT_LOG( "MechCatalog.MechIdSpeedBelongs" );
@@ -1068,10 +1068,10 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
     MechCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MechCatalog>
   <Mech id="good" name="Good" lockOnBreak="1.2"/>
-  <Mech id="norange" name="A" lockOnBreak="1.2"><Weapon id="x" kind="Melee" combo="m"/></Mech>
-  <Mech id="noprojectile" name="D" lockOnBreak="1.2"><Weapon id="x" kind="Special" cooldown="1"/></Mech>
+  <Mech id="norange" name="A" lockOnBreak="1.2"><Weapon id="x" type="Melee" combo="m"/></Mech>
+  <Mech id="noprojectile" name="D" lockOnBreak="1.2"><Weapon id="x" type="Special" cooldown="1"/></Mech>
   <Mech id="speedy" name="B" speed="3" lockOnBreak="1.2"><Mode id="ms"/></Mech>
-  <Mech id="mixed" name="C" lockOnBreak="1.2"><Mode id="ms"/><Weapon id="x" kind="Shot"/></Mech>
+  <Mech id="mixed" name="C" lockOnBreak="1.2"><Mode id="ms"/><Weapon id="x" type="Shot"/></Mech>
   <Class id="Space" modifier="melee:2"/>
   <Pilot id="who"/>
 </MechCatalog>)",

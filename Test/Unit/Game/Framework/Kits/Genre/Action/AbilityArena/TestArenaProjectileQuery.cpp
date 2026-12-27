@@ -19,7 +19,7 @@ namespace
             float3{ x, 0.0f, 0.0f }
         };
         view._team   = ArenaUnitSnapshot::kEnemyTeam;
-        view._kind   = ArenaUnitKind::Grunt;
+        view._type   = ArenaUnitType::Grunt;
         view._bAlive = SW_TRUE;
         return view;
     }
@@ -39,7 +39,7 @@ SW_TEST_CASE( ArenaProjectileQueryTest, PierceMemoryFollowsUnitIDNotSnapshotInde
     const ArenaProjectileQuery  query( listView, 0.5f, 100.0f );
     ProjectileHit               hit;
     SW_REQUIRE_TRUE( query.sweep( bullet, float3{ 0.0f, 0.0f, 0.0f }, float3{ 10.0f, 0.0f, 0.0f }, hit ) );
-    SW_EXPECT_TRUE( hit._kind == ProjectileHitKind::Target );
+    SW_EXPECT_TRUE( hit._type == ProjectileHitType::Target );
     SW_EXPECT_EQUAL( 3u, hit._other._value );
     const ArenaUnitSnapshot* pVictim = query.findView( hit._other );
     SW_REQUIRE_TRUE( pVictim != nullptr );

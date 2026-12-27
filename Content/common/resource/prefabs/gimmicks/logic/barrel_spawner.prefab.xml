@@ -11,9 +11,9 @@
 			                _attachComponent="None" />
 			<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
 				<_listNode>
-					<GimmickNodeDesc _id="every" _kind="Timer" _params="interval=5" />
+					<GimmickNodeDesc _id="every" _type="Timer" _params="interval=5" />
 					<GimmickNodeDesc _id="spawn"
-					                 _kind="Spawner"
+					                 _type="Spawner"
 					                 _params="maxCount=3; prefab=guid:802bc35d5a111d00dd9f57b486818b99; offset=0 1 0" />
 				</_listNode>
 				<_listNodeTarget>

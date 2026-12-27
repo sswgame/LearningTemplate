@@ -138,7 +138,7 @@ namespace
 
         void               addToHostScope( SubsystemCollection& /*host*/, Engine& /*engine*/ ) override {}
         void               pollShellActions( RealSeconds /*deltaTime*/ ) override {}
-        [[nodiscard]] bool initializeModuleReload( uint8 /*targetMask*/, HostKind /*hostKind*/, const ProgramModule* /*pProgram*/, SubsystemCollection& /*host*/,
+        [[nodiscard]] bool initializeModuleReload( uint8 /*targetMask*/, HostType /*hostType*/, const ProgramModule* /*pProgram*/, SubsystemCollection& /*host*/,
                                                    ModuleLoaderSubsystem& /*moduleLibraryHost*/, ModuleCatalog& /*outCatalog*/, ModuleResolution& /*outResolution*/ ) override
         {
             return true;

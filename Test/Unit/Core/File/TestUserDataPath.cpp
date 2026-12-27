@@ -26,11 +26,11 @@ SW_TEST_CASE( UserDataPathTest, GameFolderIsLowercaseAndRelativePathsResolveUnde
  * @brief [UserDataPathTest] 데이터 폴더 아래 자리는 상대 경로만 받고(절대 꼴 · 드라이브 상대 · `..` · 빈 글은 거절), 절대 자리는 그대로, 메모리 자리는 디스크가 없다
  * @details 변이: 거절 검사를 `AbsolutePath::isStrictAbsolute` 로 바꾸면 `C:foo` 가 통과해 진다. `..` 마디 검사를 지우면 `../escape` 가 통과해 진다.
  */
-SW_TEST_CASE( UserDataPathTest, LocalStoreLocationKeepsTheChosenKind )
+SW_TEST_CASE( UserDataPathTest, LocalStoreLocationKeepsTheChosenType )
 {
     const optional<LocalStoreLocation> saves = LocalStoreLocation::tryUnderUserData( "SaveGames" );
     SW_REQUIRE_TRUE( saves.has_value() );
-    SW_EXPECT_TRUE( saves->getKind() == LocalStoreLocation::Kind::UnderUserData );
+    SW_EXPECT_TRUE( saves->getType() == LocalStoreLocation::Type::UnderUserData );
     SW_EXPECT_TRUE( saves->resolveDiskPath( "Hub" ) == UserDataPath::getDataFolder( "Hub" ).join( "SaveGames" ) );
 
     SW_EXPECT_FALSE( LocalStoreLocation::tryUnderUserData( "" ).has_value() );
@@ -42,9 +42,9 @@ SW_TEST_CASE( UserDataPathTest, LocalStoreLocationKeepsTheChosenKind )
 
     const AbsolutePath       absolutePath = test::makeScratchPath( "elsewhere/SaveGames" );
     const LocalStoreLocation absolute     = LocalStoreLocation::absolute( absolutePath );
-    SW_EXPECT_TRUE( absolute.getKind() == LocalStoreLocation::Kind::Absolute );
+    SW_EXPECT_TRUE( absolute.getType() == LocalStoreLocation::Type::Absolute );
     SW_EXPECT_TRUE( absolute.resolveDiskPath( "Hub" ) == absolutePath );
-    SW_EXPECT_TRUE( LocalStoreLocation::memory().getKind() == LocalStoreLocation::Kind::Memory );
+    SW_EXPECT_TRUE( LocalStoreLocation::memory().getType() == LocalStoreLocation::Type::Memory );
 }
 
 /**

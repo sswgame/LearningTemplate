@@ -344,9 +344,9 @@ namespace sw
         damage *= _defense.takeRiposte( _pCatalog->getDefense() );
 
         const RuinTrialStanceDef& stance = _pCatalog->getStances()[static_cast<size_t>( _stance )];
-        const hashed_string&      kind   = target < 0 ? _pCatalog->getBoss()._kind : findFoeDef( target )._kind;
+        const hashed_string&      type   = target < 0 ? _pCatalog->getBoss()._type : findFoeDef( target )._type;
         damage *= stance._damageScale;
-        if ( stance._strongAgainst == kind )
+        if ( stance._strongAgainst == type )
             poise *= stance._poiseScale;
 
         _focus = MathUtil::min( rules._focusMax, _focus + rules._focusPerHit );
@@ -416,12 +416,12 @@ namespace sw
         DefenseAttack attack;
         attack._damage             = damage;
         const DefenseResult result = _defense.resolve( _pCatalog->getDefense(), attack, nullptr );
-        if ( result._kind == DefenseKind::Parried )
+        if ( result._type == DefenseType::Parried )
         {
             ++_stats._parries;
             return;
         }
-        const bool bBlocked = result._kind == DefenseKind::Blocked || result._kind == DefenseKind::JustBlocked;
+        const bool bBlocked = result._type == DefenseType::Blocked || result._type == DefenseType::JustBlocked;
         if ( bBlocked )
             _counterTimer.start( rules._guardCounterWindow );
         applyPlayerDamage( damage * result._damageScale );

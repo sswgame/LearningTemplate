@@ -1,6 +1,6 @@
 /**
  * @file WebWindow.h
- * @brief 브라우저 캔버스 창입니다(Emscripten). 캔버스가 표면이고(`NativeSurfaceKind::WebCanvas` — 핸들은 CSS 선택자), 입력 · 크기 · 보임은 DOM 콜백으로 옵니다.
+ * @brief 브라우저 캔버스 창입니다(Emscripten). 캔버스가 표면이고(`NativeSurfaceType::WebCanvas` — 핸들은 CSS 선택자), 입력 · 크기 · 보임은 DOM 콜백으로 옵니다.
  * @details 캔버스 물리 크기 = CSS 크기 × devicePixelRatio 로 맞춘다(흐린 화면을 막는다). 안전 여백은 셸 HTML 이 CSS 변수(`--sw-safe-top` 등 — `env(safe-area-inset-*)`)로 낸다.
  *          탭이 숨으면 앱 멈춤, 보이면 돌아옴이다(`visibilitychange` — 브라우저는 숨은 탭의 프레임 콜백을 멈춘다).
  */
@@ -27,7 +27,7 @@ namespace sw
         void               destroy() override;
         /** @brief DOM 콜백이 적어 둔 캔버스 크기 · 보임을 먼저 적용한 뒤 모은 입력을 넘깁니다. */
         bool              processMessages() override;
-        NativeSurfaceKind getSurfaceKind() const override { return NativeSurfaceKind::WebCanvas; }
+        NativeSurfaceType getSurfaceType() const override { return NativeSurfaceType::WebCanvas; }
         /** @brief 캔버스는 Pointer Lock API 로 포인터를 잠근다(https://developer.mozilla.org/docs/Web/API/Pointer_Lock_API). 가두기(Confined)는 브라우저에 없다. */
         [[nodiscard]] bool supportsPointerLock() const override { return true; }
         /**
@@ -83,8 +83,8 @@ namespace sw
         static EM_BOOL onPointerLockChange( int eventType, const EmscriptenPointerlockChangeEvent* pEvent, void* pUserData );
         /** @brief `devicemotion` 의 회전율을 `DeviceGyro` 입력으로 싣습니다. */
         static EM_BOOL onDeviceMotion( int eventType, const EmscriptenDeviceMotionEvent* pEvent, void* pUserData );
-        /** @brief 숨은 글 칸이 낸 조합(@p kind 0) · 확정(1) 글입니다(WebTextInput.js 가 부른다). */
-        static void onTextInput( void* pUserData, int kind, const char* pText );
+        /** @brief 숨은 글 칸이 낸 조합(@p type 0) · 확정(1) 글입니다(WebTextInput.js 가 부른다). */
+        static void onTextInput( void* pUserData, int type, const char* pText );
 
     private:
         float32                _devicePixelRatio;

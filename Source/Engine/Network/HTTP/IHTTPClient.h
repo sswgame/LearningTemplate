@@ -26,7 +26,7 @@ namespace sw
         IHTTPClient& operator=( const IHTTPClient& ) = default;
         virtual ~IHTTPClient()                       = default;
 
-        /** @brief 보내지 못하면 전송 실패 응답(`HTTPResponseKind::TransportFailed`, 상태 0)입니다. */
+        /** @brief 보내지 못하면 전송 실패 응답(`HTTPResponseType::TransportFailed`, 상태 0)입니다. */
         virtual HTTPClientResponse send( const HTTPClientRequest& request ) = 0;
     };
 

@@ -225,9 +225,9 @@ SW_TEST_CASE( RHIResourceFrontTest, ConstantSliceMustLieInsideThePage )
     SW_EXPECT_LOG( "RHI.BadConstantBufferSlice" );
     test::FakeRHIDevice factory;
     factory._bufferAccessBytes = kPageBytes;
-    factory.recordBufferKind( kPage, RHIBufferKind::Structured );
+    factory.recordBufferType( kPage, RHIBufferType::Structured );
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, 256 } ) == kInvalidDescriptorIndex ); // 상수 버퍼가 아니면 페이지가 아니다
-    factory.recordBufferKind( kPage, RHIBufferKind::Constant );
+    factory.recordBufferType( kPage, RHIBufferType::Constant );
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 256, 768 } ) != kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 128, 256 } ) == kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 512, 768 } ) == kInvalidDescriptorIndex );
@@ -266,7 +266,7 @@ SW_TEST_CASE( RHIResourceFrontTest, CreationOverDeviceLimitIsRejected )
     constant.release( &device );
 
     device._bufferAccessBytes = static_cast<uint64>( kPageBytes ) * 2;
-    device.recordBufferKind( kPage, RHIBufferKind::Constant );
+    device.recordBufferType( kPage, RHIBufferType::Constant );
     SW_EXPECT_TRUE( device.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, kPageBytes } ) != kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( device.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, kPageBytes + 256 } ) == kInvalidDescriptorIndex );
 

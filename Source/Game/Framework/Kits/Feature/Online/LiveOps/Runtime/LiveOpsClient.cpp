@@ -30,9 +30,9 @@ namespace sw
         return call<LiveOpsMethod::GetLiveState>( request, onReply );
     }
 
-    bool LiveOpsClient::hasEventKind( string_view kind ) const
+    bool LiveOpsClient::hasEventType( string_view type ) const
     {
-        return VectorUtil::containsBy<&LiveEventState::_kind>( _listEvent, kind );
+        return VectorUtil::containsBy<&LiveEventState::_type>( _listEvent, type );
     }
 
     void LiveOpsClient::onPush( LiveOpsMethod::LiveState, const OnlineNoBody& /*body*/ )

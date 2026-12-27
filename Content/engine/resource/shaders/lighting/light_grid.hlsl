@@ -157,10 +157,10 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
     {
         uint3      minimum;
         uint3      maximum;
-        const uint kind = classifyLight( view, g_LightGridLights[countLight], minimum, maximum );
-        if ( kind == 1u )
+        const uint lightClass = classifyLight( view, g_LightGridLights[countLight], minimum, maximum );
+        if ( lightClass == 1u )
             InterlockedAdd( s_globalCount, 1u );
-        if ( kind == 2u )
+        if ( lightClass == 2u )
         {
             for ( uint countZ = minimum.z; countZ <= maximum.z; ++countZ )
             {
@@ -229,15 +229,15 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
     {
         uint3      minimum;
         uint3      maximum;
-        const uint kind = classifyLight( view, g_LightGridLights[fillLight], minimum, maximum );
-        if ( kind == 1u )
+        const uint lightClass = classifyLight( view, g_LightGridLights[fillLight], minimum, maximum );
+        if ( lightClass == 1u )
         {
             uint globalSlot = 0u;
             InterlockedAdd( s_globalCursor, 1u, globalSlot );
             if ( globalSlot < SW_LIGHT_GRID_GPU_MAX_ENTRY_COUNT )
                 g_LightGridRW[indexWord + globalSlot] = fillLight;
         }
-        if ( kind == 2u )
+        if ( lightClass == 2u )
         {
             for ( uint fillZ = minimum.z; fillZ <= maximum.z; ++fillZ )
             {

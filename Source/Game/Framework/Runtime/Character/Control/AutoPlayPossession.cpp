@@ -34,8 +34,8 @@ namespace sw
     {
         // 끌 때 `returnPawnToPlayer` 가 남의 조종자를 건드리지 않는 것과 짝이다. 컷신 트랙 · 다른 AI 가 쥔 폰을 켠 채 빼앗으면
         // 트랙에는 돌려줄 자리(`_returnController`)만 남고 연출이 끊긴다. 그 조종자가 폰을 놓으면 다음 플러시가 쥔다.
-        const PawnControllerKind kind = ControlSystem::findControllerKind( manager, pawn );
-        return kind == PawnControllerKind::None || kind == PawnControllerKind::Player;
+        const PawnControllerType type = ControlSystem::findControllerType( manager, pawn );
+        return type == PawnControllerType::None || type == PawnControllerType::Player;
     }
 
     bool AutoPlayPossession::isDriving( const GameObjectManager& manager, const PawnComponent& pawn ) const

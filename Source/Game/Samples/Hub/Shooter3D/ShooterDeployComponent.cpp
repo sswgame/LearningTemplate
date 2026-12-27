@@ -35,7 +35,7 @@ namespace sw
 
             static constexpr float32 kCorpseHeight = 0.3f; ///< 누운 몸의 높이(시선이 닿는 점)
 
-            static const hashed_string& getTripKind()
+            static const hashed_string& getTripType()
             {
                 static const hashed_string s_name( "Trap" );
                 return s_name;
@@ -162,7 +162,7 @@ namespace sw
                 if ( pTrap->trigger() )
                 {
                     pBarrel->setInstigator( getOwner().getHandle() );
-                    GimmickUtil::applyDamage( *pObject, &getOwner(), ShooterDeployComponentInternal::getTripKind(), pTrap->getDamage() );
+                    GimmickUtil::applyDamage( *pObject, &getOwner(), ShooterDeployComponentInternal::getTripType(), pTrap->getDamage() );
                 }
                 break;
             }

@@ -48,7 +48,7 @@ namespace sw
                 {
                     bool bOn = false;
                     if ( StringUtil::tryParseBool( value, bOn ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: tls must be a boolean (0, 1, true or false)" } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "cache endpoint: tls must be a boolean (0, 1, true or false)" } );
                     outEndpoint._bTLS = bOn ? SW_TRUE : SW_FALSE;
                     return {};
                 }
@@ -57,10 +57,10 @@ namespace sw
                     int64      timeoutMs = 0;
                     const bool bRead     = StringUtil::parseInt64( value, timeoutMs ) && timeoutMs > 0 && Duration::fromKeyUnit( timeoutMs, constant::time::kNanosecondsPerMillisecond, outEndpoint._timeout );
                     if ( bRead == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: timeout must be a positive integer that fits int64 nanoseconds" } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "cache endpoint: timeout must be a positive integer that fits int64 nanoseconds" } );
                     return {};
                 }
-                return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: unknown argument", name } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "cache endpoint: unknown argument", name } );
             }
         };
     } // namespace
@@ -100,9 +100,9 @@ namespace sw
     {
         const bool bDelayLink = linkDelay > Duration::zero();
         if ( bDelayLink && build::kShipping )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "_linkDelay is a development setting; shipping builds need 0", driverName } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "_linkDelay is a development setting; shipping builds need 0", driverName } );
         if ( driverName != CacheEndpoint::kRESPDriverName )
-            return unexpected( Error{ ErrorKind::Unsupported, "the cache driver is not in this build (resp; the server runtime makes 'memory' itself)", driverName } );
+            return unexpected( Error{ ErrorType::Unsupported, "the cache driver is not in this build (resp; the server runtime makes 'memory' itself)", driverName } );
         CacheEndpoint  parsed;
         expected<void> endpointRead = CacheEndpoint::parseEndpoint( endpoint, parsed );
         if ( endpointRead.has_value() == false )
@@ -120,7 +120,7 @@ namespace sw
         }
         unique_ptr<IStreamTransport> transport = StreamTransportFactory::createPlatformTransport();
         if ( transport == nullptr )
-            return unexpected( Error{ ErrorKind::Unsupported, "cache driver resp: this platform has no stream transport" } );
+            return unexpected( Error{ ErrorType::Unsupported, "cache driver resp: this platform has no stream transport" } );
         if ( bDelayLink )
             transport = make_unique<DelayedStreamTransport>( std::move( transport ), linkDelay, ClockReference::realTime() ); // 서버 버스(`CacheServerBus`)도 이 링크를 지난다
         RESPCacheStoreDesc settings;
@@ -145,10 +145,10 @@ namespace sw
         const string_view address = endpoint.substr( 0, query );
         NetHostPortText   parts;
         if ( NetAddress::splitHostPort( address, parts ) == false || parts._host.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint needs host:port" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "cache endpoint needs host:port" } );
         outEndpoint._host = string( parts._host ); // TLS 서버 이름으로 쓰인다
         if ( PlatformSocketUtil::resolveAddress( address, kDefaultRESPPort, outEndpoint._address ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the cache endpoint is not a host:port that resolves to an IP address", address } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the cache endpoint is not a host:port that resolves to an IP address", address } );
         const string_view arguments = query == string_view::npos ? string_view{} : endpoint.substr( query + 1 );
         expected<void>    result;
         if ( arguments.empty() == false )
@@ -159,9 +159,9 @@ namespace sw
                 string_view key;
                 string_view value;
                 if ( StringUtil::trySplitKeyValue( argument, key, value ) == false )
-                    result = unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: an argument is not key=value", argument } );
+                    result = unexpected( Error{ ErrorType::InvalidArgument, "cache endpoint: an argument is not key=value", argument } );
                 else if ( uniqueSetName.insert( string( key ) ).second == false )
-                    result = unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: an argument is given twice", key } );
+                    result = unexpected( Error{ ErrorType::InvalidArgument, "cache endpoint: an argument is given twice", key } );
                 else
                     result = CacheEndpointInternal::applyQueryArgument( key, value, outEndpoint );
                 return result.has_value();
@@ -171,7 +171,7 @@ namespace sw
             return result;
         // 신뢰 파일은 TLS 에서만 쓰인다 — tls=1 없이 적으면 고정했다고 믿은 인증서가 말없이 무시된다
         if ( outEndpoint._trustFile.empty() == false && outEndpoint._bTLS == SW_FALSE )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: ca needs tls=1, the trust file is ignored without TLS" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "cache endpoint: ca needs tls=1, the trust file is ignored without TLS" } );
         const TransportProtection protection = outEndpoint._bTLS == SW_TRUE ? TransportProtection::VerifiedTLS : TransportProtection::Plaintext;
         return TransportSecurity::validate( outEndpoint._host, protection, "a cache host off this machine needs tls=1 in the cache endpoint" );
     }
@@ -179,7 +179,7 @@ namespace sw
     expected<void> CacheEndpoint::validateSecret( string_view secret ) const
     {
         if ( secret.empty() && TransportSecurity::isLocalHost( _host ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a cache host off this machine needs an AUTH password (the cache secret is empty)", _host } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a cache host off this machine needs an AUTH password (the cache secret is empty)", _host } );
         return {};
     }
 } // namespace sw

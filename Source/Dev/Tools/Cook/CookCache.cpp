@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Base/PathRemovalKind.h"
+#include "Engine/Base/PathRemovalType.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -53,7 +53,7 @@ namespace sw
             /** @brief 내용 입력 @p input 의 지금 바이트를 읽습니다(`CookInput::computeCurrentHash` 가 해시하는 그 파일). 찾거나 읽지 못하면 false 입니다. */
             [[nodiscard]] static bool readInputBytes( const CookInput& input, vector<uint8>& outBytes )
             {
-                if ( input._kind == CookInputKind::DiskFile )
+                if ( input._type == CookInputType::DiskFile )
                     return FileUtil::readFile( FileUtil::toDiskPath( input._source ), outBytes ).has_value();
                 const optional<DiskPath> loosePath = engine::getSubsystem<AssetPaths>().findLooseFile( input._source );
                 return loosePath.has_value() && FileUtil::readFile( *loosePath, outBytes ).has_value();
@@ -71,7 +71,7 @@ namespace sw
                 vector<uint8> bytes;
                 for ( const CookInput& input : listInput )
                 {
-                    const bool bListing = input._kind == CookInputKind::Listing;
+                    const bool bListing = input._type == CookInputType::Listing;
                     // 목록은 확장자가, 파일은 경로가 종류를 정한다.
                     if ( AssetTypeRegistry::findExcludeGroup( bListing ? string_view( input._extension ) : string_view( input._source ) ).empty() == false )
                         return true;
@@ -351,7 +351,7 @@ namespace sw
             listOutputPath.push_back( outputPath );
         }
         vector<uint8> listRemoved;
-        const uint32  removedCount = engine::PathRemovalUtil::removePaths( listOutputPath, engine::PathRemovalKind::File, listRemoved );
+        const uint32  removedCount = engine::PathRemovalUtil::removePaths( listOutputPath, engine::PathRemovalType::File, listRemoved );
         for ( size_t index = 0; index < listOutputPath.size(); ++index )
         {
             if ( listRemoved[index] == SW_TRUE )

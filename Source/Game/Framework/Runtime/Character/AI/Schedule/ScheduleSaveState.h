@@ -78,7 +78,7 @@ namespace sw
         PROPERTY()
         hashed_string _npc{};
         PROPERTY()
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY()
         uint32 _id{ 0 };
         PROPERTY()

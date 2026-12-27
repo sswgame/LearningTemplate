@@ -100,7 +100,7 @@ namespace
         void setConfigText( string_view key, string_view text, uint8 bClientVisible = SW_TRUE )
         {
             RemoteConfigValue value;
-            value._type           = RemoteConfigValueKind::Text;
+            value._type           = RemoteConfigValueType::Text;
             value._text           = string( text );
             value._bClientVisible = bClientVisible;
             submit( key, value );
@@ -109,7 +109,7 @@ namespace
         void setKillSwitch( bool bEnabled )
         {
             RemoteConfigValue value;
-            value._type               = RemoteConfigValueKind::Flag;
+            value._type               = RemoteConfigValueType::Flag;
             value._integer            = 1; // 켜진 플래그이고 대상 비율로 끈다
             value._rolloutBasisPoints = bEnabled ? 10000 : 0;
             submit( LiveOpsBus::kKillSwitchFlag, value );
@@ -133,7 +133,7 @@ namespace
         {
             LiveEventDef definition;
             definition._eventID = string( eventID );
-            definition._kind    = "shop_sale";
+            definition._type    = "shop_sale";
             definition._start   = kStart;
             definition._end     = kEnd;
             return definition;
@@ -363,13 +363,13 @@ SW_TEST_CASE( LiveOpsLogicTest, DeviceReplyKeepsTheEventCache )
 {
     LiveOpsClient     client;
     LiveOpsStateReply stateReply;
-    stateReply._listEvent.emplace_back()._kind = "double_xp";
+    stateReply._listEvent.emplace_back()._type = "double_xp";
     client.onCallSucceeded( LiveOpsMethod::GetLiveState{}, LiveOpsStateRequest{}, stateReply );
-    SW_EXPECT_TRUE( client.hasEventKind( "double_xp" ) );
+    SW_EXPECT_TRUE( client.hasEventType( "double_xp" ) );
     const uint64 revision = getRevision( client );
 
     client.onCallSucceeded( LiveOpsMethod::RegisterDevice{}, PushDeviceRegistration{}, OnlineNoBody{} );
-    SW_EXPECT_TRUE( client.hasEventKind( "double_xp" ) );
+    SW_EXPECT_TRUE( client.hasEventType( "double_xp" ) );
     SW_EXPECT_EQUAL( revision, getRevision( client ) );
 }
 

@@ -189,9 +189,9 @@ SW_TEST_CASE( StringTest, HashedString )
 SW_TEST_CASE( StringTest, ErrorFormatsAsMessageAndDetail )
 {
     sw::fixed_string<sw::constant::buffer::kMax64> text;
-    formatTruncated( text, "[%#]", sw::Error{ sw::ErrorKind::NotFound, "no such file", "a/b.xml" } );
+    formatTruncated( text, "[%#]", sw::Error{ sw::ErrorType::NotFound, "no such file", "a/b.xml" } );
     SW_EXPECT_EQUAL( sw::string_view( "[no such file: a/b.xml]" ), text.view() );
-    formatTruncated( text, "[%#]", sw::Error{ sw::ErrorKind::InvalidArgument, "not a boolean" } );
+    formatTruncated( text, "[%#]", sw::Error{ sw::ErrorType::InvalidArgument, "not a boolean" } );
     SW_EXPECT_EQUAL( sw::string_view( "[not a boolean]" ), text.view() );
 }
 

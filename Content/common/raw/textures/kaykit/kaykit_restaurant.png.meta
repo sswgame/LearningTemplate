@@ -1,6 +1,6 @@
 <AssetMeta _guid="9763ceb63999db92b9101348e54ebee3" _source="kaykit_restaurant.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
+		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="66b8bfc669f527b08fc3547b3f016edd" />

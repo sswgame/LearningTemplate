@@ -255,7 +255,7 @@ SW_TEST_CASE( PokerTableTest, RefusedStartKeepsEveryChip )
     SW_REQUIRE_TRUE( pot > 0 );
     SW_EXPECT_FALSE( table.startHand( random ) );
     SW_EXPECT_EQUAL( pot, table.computePotTotal() );
-    SW_REQUIRE_TRUE( table.act( table.getCurrentSeat(), sw::PokerActionKind::Fold ) );
+    SW_REQUIRE_TRUE( table.act( table.getCurrentSeat(), sw::PokerActionType::Fold ) );
     SW_EXPECT_EQUAL( 200, countChips() );
 }
 
@@ -274,7 +274,7 @@ SW_TEST_CASE( PokerTableTest, ShortBigBlindStillCostsAFullCall )
     SW_EXPECT_EQUAL( 20, sw::test::ReflectedFieldRead::read<int32>( table, kFieldCurrentBet ) );
     SW_EXPECT_EQUAL( 40, table.getMinRaiseTo() );
     SW_REQUIRE_EQUAL( 0, table.getCurrentSeat() );
-    SW_REQUIRE_TRUE( table.act( 0, sw::PokerActionKind::Call ) );
+    SW_REQUIRE_TRUE( table.act( 0, sw::PokerActionType::Call ) );
     SW_EXPECT_EQUAL( 20, table.getSeat( 0 )._committed );
 
     sw::PokerTable poor; // 셋 다 블라인드보다 적다 — 맞춰야 할 값이 판의 칩보다 크다
@@ -312,24 +312,24 @@ SW_TEST_CASE( PokerTableTest, ShortAllInDoesNotReopenTheBetting )
         SW_REQUIRE_TRUE( table.initialize( settings, { 35, 1000, 1000, 1000 } ) ); // 버튼 0, 스몰 1, 빅 2, 첫 차례 3
         sw::DeterministicRandom32 random( 7u );
         SW_REQUIRE_TRUE( table.startHand( random ) );
-        SW_REQUIRE_TRUE( table.act( 3, sw::PokerActionKind::Call ) );
-        SW_REQUIRE_TRUE( table.act( 0, sw::PokerActionKind::AllIn ) ); // 35 — 증액 15 는 레이즈 20 에 모자란다
-        SW_REQUIRE_TRUE( table.act( 1, sw::PokerActionKind::Fold ) );
+        SW_REQUIRE_TRUE( table.act( 3, sw::PokerActionType::Call ) );
+        SW_REQUIRE_TRUE( table.act( 0, sw::PokerActionType::AllIn ) ); // 35 — 증액 15 는 레이즈 20 에 모자란다
+        SW_REQUIRE_TRUE( table.act( 1, sw::PokerActionType::Fold ) );
         SW_EXPECT_TRUE( table.canRaise( 2 ) ); // 빅 블라인드는 아직 행동하지 않았다
         SW_EXPECT_EQUAL( 55, table.getMinRaiseTo() );
         if ( bBigBlindRaises )
         {
-            SW_REQUIRE_TRUE( table.act( 2, sw::PokerActionKind::Raise, 55 ) );
+            SW_REQUIRE_TRUE( table.act( 2, sw::PokerActionType::Raise, 55 ) );
             SW_EXPECT_TRUE( table.canRaise( 3 ) );
-            SW_EXPECT_TRUE( table.act( 3, sw::PokerActionKind::Raise, 75 ) );
+            SW_EXPECT_TRUE( table.act( 3, sw::PokerActionType::Raise, 75 ) );
             continue;
         }
-        SW_REQUIRE_TRUE( table.act( 2, sw::PokerActionKind::Call ) );
+        SW_REQUIRE_TRUE( table.act( 2, sw::PokerActionType::Call ) );
         SW_REQUIRE_EQUAL( 3, table.getCurrentSeat() );
         SW_EXPECT_FALSE( table.canRaise( 3 ) );
-        SW_EXPECT_FALSE( table.act( 3, sw::PokerActionKind::Raise, 55 ) );
-        SW_EXPECT_FALSE( table.act( 3, sw::PokerActionKind::AllIn ) );
-        SW_EXPECT_TRUE( table.act( 3, sw::PokerActionKind::Call ) );
+        SW_EXPECT_FALSE( table.act( 3, sw::PokerActionType::Raise, 55 ) );
+        SW_EXPECT_FALSE( table.act( 3, sw::PokerActionType::AllIn ) );
+        SW_EXPECT_TRUE( table.act( 3, sw::PokerActionType::Call ) );
         SW_EXPECT_TRUE( table.getStreet() == sw::PokerStreet::Flop );
     }
 }
@@ -346,15 +346,15 @@ SW_TEST_CASE( PokerTableTest, CumulativeShortAllInsReopenTheBetting )
     SW_REQUIRE_TRUE( table.initialize( settings, { 45, 1000, 1000, 1000, 32 } ) ); // 버튼 0, 스몰 1, 빅 2, 첫 차례 3, 다음 4
     sw::DeterministicRandom32 random( 7u );
     SW_REQUIRE_TRUE( table.startHand( random ) );
-    SW_REQUIRE_TRUE( table.act( 3, sw::PokerActionKind::Call ) );
-    SW_REQUIRE_TRUE( table.act( 4, sw::PokerActionKind::AllIn ) ); // 32(+12)
-    SW_REQUIRE_TRUE( table.act( 0, sw::PokerActionKind::AllIn ) ); // 45(+13)
-    SW_REQUIRE_TRUE( table.act( 1, sw::PokerActionKind::Fold ) );
-    SW_REQUIRE_TRUE( table.act( 2, sw::PokerActionKind::Call ) );
+    SW_REQUIRE_TRUE( table.act( 3, sw::PokerActionType::Call ) );
+    SW_REQUIRE_TRUE( table.act( 4, sw::PokerActionType::AllIn ) ); // 32(+12)
+    SW_REQUIRE_TRUE( table.act( 0, sw::PokerActionType::AllIn ) ); // 45(+13)
+    SW_REQUIRE_TRUE( table.act( 1, sw::PokerActionType::Fold ) );
+    SW_REQUIRE_TRUE( table.act( 2, sw::PokerActionType::Call ) );
     SW_REQUIRE_EQUAL( 3, table.getCurrentSeat() );
     SW_EXPECT_TRUE( table.canRaise( 3 ) ); // 25 를 맞춰야 한다 — 레이즈 20 이상이다
     SW_EXPECT_EQUAL( 65, table.getMinRaiseTo() );
-    SW_EXPECT_TRUE( table.act( 3, sw::PokerActionKind::Raise, 65 ) );
+    SW_EXPECT_TRUE( table.act( 3, sw::PokerActionType::Raise, 65 ) );
 }
 
 /**
@@ -366,8 +366,8 @@ SW_TEST_CASE( PokerTableTest, ReinitializedTableMatchesAFreshOne )
     SW_REQUIRE_TRUE( table.initialize( sw::PokerRules{}, { 5000, 5000 } ) );
     sw::DeterministicRandom32 random( 7u );
     SW_REQUIRE_TRUE( table.startHand( random ) );
-    SW_REQUIRE_TRUE( table.act( table.getCurrentSeat(), sw::PokerActionKind::AllIn ) );
-    SW_REQUIRE_TRUE( table.act( table.getCurrentSeat(), sw::PokerActionKind::Fold ) );
+    SW_REQUIRE_TRUE( table.act( table.getCurrentSeat(), sw::PokerActionType::AllIn ) );
+    SW_REQUIRE_TRUE( table.act( table.getCurrentSeat(), sw::PokerActionType::Fold ) );
 
     sw::PokerTable fresh;
     sw::PokerTable restored;
@@ -394,10 +394,10 @@ SW_TEST_CASE( PokerTableTest, MinimumIntRaiseIsRefused )
     SW_REQUIRE_TRUE( table.getSeat( seat )._committed > 0 );
     const int32 stack = table.getSeat( seat )._stack;
 
-    SW_EXPECT_FALSE( table.act( seat, sw::PokerActionKind::Raise, std::numeric_limits<int32>::min() ) );
+    SW_EXPECT_FALSE( table.act( seat, sw::PokerActionType::Raise, std::numeric_limits<int32>::min() ) );
     SW_EXPECT_EQUAL( seat, table.getCurrentSeat() );
     SW_EXPECT_EQUAL( stack, table.getSeat( seat )._stack );
-    SW_EXPECT_TRUE( table.act( seat, sw::PokerActionKind::Raise, table.getMinRaiseTo() ) );
+    SW_EXPECT_TRUE( table.act( seat, sw::PokerActionType::Raise, table.getMinRaiseTo() ) );
 }
 
 SW_TEST_FILE_END()

@@ -72,7 +72,7 @@ namespace sw
         }
         expected<void> loaded = {};
         if ( pResult->_bSuccess == false )
-            loaded = unexpected( Error{ ErrorKind::ExternalFailure, "the shader could not be compiled or found", pResult->_errorMessage } ); // 컴파일러 글은 대상(앞 `Error::kDetailCapacity` 바이트)
+            loaded = unexpected( Error{ ErrorType::ExternalFailure, "the shader could not be compiled or found", pResult->_errorMessage } ); // 컴파일러 글은 대상(앞 `Error::kDetailCapacity` 바이트)
         _pResult = std::move( pResult );
         return loaded;
     }
@@ -494,7 +494,7 @@ namespace sw
             return;
         // 실행마다 새 파일이다. 여러 백엔드가 함께 돌고, 굽기가 읽은 파일만 지운다.
         if ( _requestLogPath.empty() )
-            _requestLogPath = FileUtil::reserveUniquePath( ShaderRequestLog::getFolderPath().join( to_string( Process::getCurrentProcessID() ) ), ShaderRequestLog::kFileExtension, FileEntryKind::File );
+            _requestLogPath = FileUtil::reserveUniquePath( ShaderRequestLog::getFolderPath().join( to_string( Process::getCurrentProcessID() ) ), ShaderRequestLog::kFileExtension, FileEntryType::File );
         if ( FileUtil::writeFile( _requestLogPath, ShaderRequestLog::makeAppendText( desc, dependencyKey ), FileWriteParams{ FileWriteMode::Append } ).has_value() == false )
             SW_LOG_WARNING_ID( "ShaderCacheSubsystem.RequestLogNotWritten", "Could not write the shader request log '%#' - the next bake does not cover this run", _requestLogPath.str() );
     }

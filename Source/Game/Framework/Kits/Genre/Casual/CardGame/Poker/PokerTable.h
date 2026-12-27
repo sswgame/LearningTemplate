@@ -74,9 +74,9 @@ namespace sw
         HandOver, ///< 판이 끝났다(쇼다운이거나 한 명만 남음). 다음 `startHand` 를 기다린다
     };
 
-    /** @brief 행동의 종류입니다(`CardAction::_kind`). */
+    /** @brief 행동의 종류입니다(`CardAction::_type`). */
     ENUM()
-    enum class PokerActionKind : uint8
+    enum class PokerActionType : uint8
     {
         Fold = 0,
         Check,
@@ -152,7 +152,7 @@ namespace sw
     struct PokerEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Blind = 0, ///< `_seat` 와 `_amount` 를 쓴다
             Fold,
@@ -165,7 +165,7 @@ namespace sw
         };
         optional<int32> _seat{};
         int32           _amount{ 0 };
-        Kind            _kind{ Kind::Blind };
+        Type            _type{ Type::Blind };
     };
 
     /** @brief `PokerTable` 이 다음 자리를 찾을 때 거르는 조건입니다. */
@@ -205,8 +205,8 @@ namespace sw
         [[nodiscard]] bool startHandWithDeck( const CardPile& deck );
 
         /** @brief 차례인 @p seat 의 행동을 처리합니다. 규칙에 어긋나면(차례가 아님, 체크 불가, 최소 레이즈 미달, 다시 열리지 않은 레이즈, 칩 부족) false 를 반환하고 아무것도 바꾸지 않습니다. */
-        [[nodiscard]] bool act( int32 seat, PokerActionKind kind, int32 amount = 0 );
-        /** @brief 중계로 받은 행동을 적용합니다(`_kind` 는 PokerActionKind 이고 `_amount` 를 함께 씁니다). */
+        [[nodiscard]] bool act( int32 seat, PokerActionType type, int32 amount = 0 );
+        /** @brief 중계로 받은 행동을 적용합니다(`_type` 는 PokerActionType 이고 `_amount` 를 함께 씁니다). */
         [[nodiscard]] bool applyAction( int32 seat, const CardAction& action );
 
         /**

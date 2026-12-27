@@ -129,7 +129,7 @@ namespace sw
             const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( index )];
             if ( entry._bRequestOnly )
                 continue;
-            if ( entry._kind == RespawnPolicyKind::PlayerChoice )
+            if ( entry._type == RespawnPolicyType::PlayerChoice )
             {
                 _choiceEntry = index;
                 _choice.start( entry._choiceTimeout );
@@ -160,9 +160,9 @@ namespace sw
         if ( available != RespawnRequestResult::Accepted )
             return available;
         const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( entryIndex )];
-        switch ( entry._kind )
+        switch ( entry._type )
         {
-            case RespawnPolicyKind::LastCheckpoint:
+            case RespawnPolicyType::LastCheckpoint:
             {
                 const CheckpointRecord* pCurrent = context._pCheckpoints != nullptr ? context._pCheckpoints->getCurrent() : nullptr;
                 if ( pCurrent == nullptr )
@@ -170,7 +170,7 @@ namespace sw
                 outCandidate = RespawnFlowInternal::makeCandidate( pCurrent->_id, pCurrent->_position, pCurrent->_yaw );
                 return RespawnRequestResult::Accepted;
             }
-            case RespawnPolicyKind::InPlace:
+            case RespawnPolicyType::InPlace:
             {
                 // 안전한지는 세계만 안다 — 세계 질의가 없으면 죽은 자리(낭떠러지 · 용암일 수 있다)에 세우지 않는다.
                 if ( context._pWorld == nullptr )
@@ -181,10 +181,10 @@ namespace sw
                 outCandidate = RespawnFlowInternal::makeCandidate( hashed_string{}, *safe, _deathYaw );
                 return RespawnRequestResult::Accepted;
             }
-            case RespawnPolicyKind::NearestSpawnPoint:
-            case RespawnPolicyKind::TeamBase:
+            case RespawnPolicyType::NearestSpawnPoint:
+            case RespawnPolicyType::TeamBase:
             {
-                const bool               bTeamBase = entry._kind == RespawnPolicyKind::TeamBase;
+                const bool               bTeamBase = entry._type == RespawnPolicyType::TeamBase;
                 const RespawnSpawnPoint* pBest     = nullptr;
                 float32                  bestDistance{ 0.0f };
                 for ( size_t index = 0; context._pSpawnPoints != nullptr && index < context._pSpawnPoints->size(); ++index )
@@ -210,8 +210,8 @@ namespace sw
                 outCandidate = RespawnFlowInternal::makeCandidate( pBest->_id, pBest->_position, pBest->_yaw );
                 return RespawnRequestResult::Accepted;
             }
-            case RespawnPolicyKind::PlayerChoice:
-            case RespawnPolicyKind::Count:
+            case RespawnPolicyType::PlayerChoice:
+            case RespawnPolicyType::Count:
             {
                 break;
             }
@@ -219,13 +219,13 @@ namespace sw
         return RespawnRequestResult::PolicyNotAllowed;
     }
 
-    RespawnRequestResult RespawnFlow::request( RespawnPolicyKind kind, uint32 pointHash, const RespawnContext& context )
+    RespawnRequestResult RespawnFlow::request( RespawnPolicyType type, uint32 pointHash, const RespawnContext& context )
     {
         if ( _phase != RespawnPhase::Selection )
             return RespawnRequestResult::NotInSelection;
-        if ( kind != RespawnPolicyKind::PlayerChoice )
+        if ( type != RespawnPolicyType::PlayerChoice )
         {
-            const optional<int32> found = _rules.findPolicyIndex( kind );
+            const optional<int32> found = _rules.findPolicyIndex( type );
             if ( found.has_value() == false )
                 return RespawnRequestResult::PolicyNotAllowed;
             const int32                entryIndex = *found;
@@ -301,7 +301,7 @@ namespace sw
         result._pointID                = _pendingPointID;
         result._position               = _pendingPosition;
         result._yaw                    = _pendingYaw;
-        result._policy                 = entry._kind;
+        result._policy                 = entry._type;
         result._experiencePenaltyRatio = _rules._penaltyExperienceRatio;
         result._durabilityPenaltyRatio = _rules._penaltyDurabilityRatio;
         ++_listUses[static_cast<size_t>( _pendingEntry )];
@@ -339,9 +339,9 @@ namespace sw
         return result;
     }
 
-    int32 RespawnFlow::getPolicyUses( RespawnPolicyKind kind ) const
+    int32 RespawnFlow::getPolicyUses( RespawnPolicyType type ) const
     {
-        const optional<int32> index = _rules.findPolicyIndex( kind );
+        const optional<int32> index = _rules.findPolicyIndex( type );
         return index.has_value() ? _listUses[static_cast<size_t>( *index )] : 0;
     }
 
@@ -356,7 +356,7 @@ namespace sw
             if ( uses < 0 )
                 return false;
         }
-        const bool bChoiceValid = _choiceEntry < 0 || _rules._listPolicy[static_cast<size_t>( _choiceEntry )]._kind == RespawnPolicyKind::PlayerChoice;
+        const bool bChoiceValid = _choiceEntry < 0 || _rules._listPolicy[static_cast<size_t>( _choiceEntry )]._type == RespawnPolicyType::PlayerChoice;
         switch ( _phase )
         {
             case RespawnPhase::Alive:

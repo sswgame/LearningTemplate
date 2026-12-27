@@ -36,7 +36,7 @@ namespace sw
         expected<AssetReferenceTarget> target   = AssetIndex::readReferenceText( text );
         const bool                     bHasPath = target.has_value() && target->_path.empty() == false;
         if ( bHasPath && isPathOfTarget( target->_path, type ) == false )
-            return unexpected( Error{ ErrorKind::Unsupported, "not an asset of the expected type", target->_path } );
+            return unexpected( Error{ ErrorType::Unsupported, "not an asset of the expected type", target->_path } );
         return target;
     }
 
@@ -51,9 +51,9 @@ namespace sw
         expected<AssetReferenceTarget> target = readTarget( text, *_pTargetType );
         if ( target.has_value() == false )
         {
-            if ( target.error().kind() == ErrorKind::Unsupported )
+            if ( target.error().type() == ErrorType::Unsupported )
                 SW_LOG_ERROR_ID( "AssetRef.WrongType", "'%#' is not a %# asset - the reference keeps '%#'", target.error().detail(), _pTargetType->_name, _path );
-            else if ( target.error().kind() == ErrorKind::InvalidArgument )
+            else if ( target.error().type() == ErrorType::InvalidArgument )
                 SW_LOG_ERROR_ID( "AssetRef.InvalidGUID", "'%#' (%# asset) is %# - the reference keeps '%#'", target.error().detail(), _pTargetType->_name, target.error().message(), _path );
             else
                 SW_LOG_ERROR_ID( "AssetRef.UnknownGUID", "'%#' (%# asset) is %#; the reference keeps '%#'", target.error().detail(), _pTargetType->_name, target.error().message(), _path );

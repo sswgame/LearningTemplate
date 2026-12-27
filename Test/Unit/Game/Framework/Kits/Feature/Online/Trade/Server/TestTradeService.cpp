@@ -144,16 +144,16 @@ namespace
     class TradePushSink final : public OnlineClientService
     {
     public:
-        vector<uint16>            _listKind{};
+        vector<uint16>            _listType{};
         vector<TradeNotification> _listReply{};
 
         const OnlineProtocolEntry& getProtocol() const override { return TradeProtocol::kOnlineEntry; }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
-        void                       onServicePush( uint16 kind, BitReader& body ) override
+        void                       onServicePush( uint16 type, BitReader& body ) override
         {
             TradeNotification reply;
             SW_EXPECT_TRUE( TradeProtocol::MessageTypes::read( body, reply ) == LayoutReadResult::Ok );
-            _listKind.push_back( kind );
+            _listType.push_back( type );
             _listReply.push_back( std::move( reply ) );
         }
     };
@@ -353,7 +353,7 @@ namespace
         {
             for ( TradePushSink& sink : _arrSink )
             {
-                sink._listKind.clear();
+                sink._listType.clear();
                 sink._listReply.clear();
             }
         }
@@ -386,11 +386,11 @@ SW_TEST_CASE( TradeServiceTest, InvitePushesOnlyToThePeer )
     SW_EXPECT_EQUAL( kAlice, reply._snapshot._arrSide[0]._accountID );
     SW_EXPECT_EQUAL( kBob, reply._snapshot._arrSide[1]._accountID );
 
-    SW_EXPECT_TRUE( rig._arrSink[kAliceSlot]._listKind.empty() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._arrSink[kBobSlot]._listKind.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Invited::kKind, rig._arrSink[kBobSlot]._listKind[0] );
+    SW_EXPECT_TRUE( rig._arrSink[kAliceSlot]._listType.empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._arrSink[kBobSlot]._listType.size() );
+    SW_EXPECT_EQUAL( TradeMethod::Invited::kType, rig._arrSink[kBobSlot]._listType[0] );
     SW_EXPECT_EQUAL( reply._snapshot._tradeID, rig._arrSink[kBobSlot]._listReply[0]._snapshot._tradeID );
-    SW_EXPECT_TRUE( rig._arrSink[kCarolSlot]._listKind.empty() );
+    SW_EXPECT_TRUE( rig._arrSink[kCarolSlot]._listType.empty() );
 }
 
 /** @brief [TradeServiceTest] 찾지 못한 상대: 서버 한 대(접속 상태 없음)면 바로 PeerOffline 이다. 자기 자신 신청은 Invalid 다 */
@@ -420,7 +420,7 @@ SW_TEST_CASE( TradeServiceTest, MalformedBodiesAreRefused )
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.send( kBobSlot, TradeMethod::Respond::kID, idRequest )._errorCode ); // 수락 칸이 없는 다른 메시지
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( kBobSlot, static_cast<uint16>( OnlineMethodRange::kTrade + 0x70 ), BitWriter{} )._errorCode );
 
-    SW_EXPECT_TRUE( rig._arrSink[kAliceSlot]._listKind.empty() );
+    SW_EXPECT_TRUE( rig._arrSink[kAliceSlot]._listType.empty() );
     SW_EXPECT_TRUE( rig.respond( kBobSlot, tradeID )._snapshot._state == TradeState::Open ); // 앞의 어느 요청도 초대를 건드리지 않았다
 }
 
@@ -523,16 +523,16 @@ SW_TEST_CASE( TradeServiceTest, SettlementCarriesOwnBalances )
     SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( settled._listBalance, "cur.gold" ) == int64( 40 ) );
     SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( settled._listBalance, "cur.gem" ) == int64( 30 ) );
 
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._arrSink[kAliceSlot]._listKind.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Closed::kKind, rig._arrSink[kAliceSlot]._listKind[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._arrSink[kAliceSlot]._listType.size() );
+    SW_EXPECT_EQUAL( TradeMethod::Closed::kType, rig._arrSink[kAliceSlot]._listType[0] );
     const TradeNotification& alicePush = rig._arrSink[kAliceSlot]._listReply[0];
     SW_EXPECT_TRUE( alicePush._snapshot._state == TradeState::Settled );
     SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( alicePush._listBalance, "cur.gold" ) == int64( 60 ) );
     SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( alicePush._listBalance, "cur.gem" ) == int64( 20 ) );
 
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._arrSink[kBobSlot]._listKind.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._arrSink[kBobSlot]._listType.size() );
     SW_EXPECT_TRUE( TradeServiceTestUtil::findBalance( rig._arrSink[kBobSlot]._listReply[0]._listBalance, "cur.gold" ) == int64( 40 ) );
-    SW_EXPECT_TRUE( rig._arrSink[kCarolSlot]._listKind.empty() );
+    SW_EXPECT_TRUE( rig._arrSink[kCarolSlot]._listType.empty() );
 
     SW_EXPECT_EQUAL( int64( 60 ), rig.getBalanceOf( kAlice, "cur.gold" ) );
     SW_EXPECT_EQUAL( int64( 40 ), rig.getBalanceOf( kBob, "cur.gold" ) );
@@ -548,17 +548,17 @@ SW_TEST_CASE( TradeServiceTest, UpdatesAndClosePush )
     rig.clearPushes();
 
     SW_EXPECT_TRUE( rig.offer( kAliceSlot, tradeID, "cur.gold", 10 )._result == TradeResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._arrSink[kBobSlot]._listKind.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Update::kKind, rig._arrSink[kBobSlot]._listKind[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._arrSink[kBobSlot]._listType.size() );
+    SW_EXPECT_EQUAL( TradeMethod::Update::kType, rig._arrSink[kBobSlot]._listType[0] );
     SW_EXPECT_EQUAL( size_t( 1 ), rig._arrSink[kBobSlot]._listReply[0]._snapshot._arrSide[0]._listLeg.size() );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig._arrSink[kAliceSlot]._listKind.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._arrSink[kAliceSlot]._listType.size() );
     rig.clearPushes();
 
     TradeIDRequest cancel;
     cancel._tradeID = tradeID;
     SW_EXPECT_TRUE( rig.call( kBobSlot, TradeMethod::Cancel::kID, cancel )._result == TradeResult::Ok );
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._arrSink[kAliceSlot]._listKind.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Closed::kKind, rig._arrSink[kAliceSlot]._listKind[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._arrSink[kAliceSlot]._listType.size() );
+    SW_EXPECT_EQUAL( TradeMethod::Closed::kType, rig._arrSink[kAliceSlot]._listType[0] );
     SW_EXPECT_TRUE( rig._arrSink[kAliceSlot]._listReply[0]._snapshot._closeReason == TradeCloseReason::CancelledByParty );
 }
 
@@ -572,8 +572,8 @@ SW_TEST_CASE( TradeServiceTest, LeavingClosesTheTrade )
 
     rig._pRig->_clients.drop( kBobSlot );
     rig.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), rig._arrSink[kAliceSlot]._listKind.size() );
-    SW_EXPECT_EQUAL( TradeMethod::Closed::kKind, rig._arrSink[kAliceSlot]._listKind[0] );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._arrSink[kAliceSlot]._listType.size() );
+    SW_EXPECT_EQUAL( TradeMethod::Closed::kType, rig._arrSink[kAliceSlot]._listType[0] );
     SW_EXPECT_TRUE( rig._arrSink[kAliceSlot]._listReply[0]._snapshot._closeReason == TradeCloseReason::PartyLeft );
     SW_EXPECT_EQUAL( 0, rig._tradeLogic.getOpenTradeCount() );
 }
@@ -622,7 +622,7 @@ SW_TEST_CASE( TradeServiceTest, LookupOfADepartedAccountOpensNothing )
     rig._presence.answerFront( kBob );
     rig.poll();
     SW_EXPECT_EQUAL( 0, rig._tradeLogic.getOpenTradeCount() );
-    SW_EXPECT_TRUE( rig._arrSink[kBobSlot]._listKind.empty() );
+    SW_EXPECT_TRUE( rig._arrSink[kBobSlot]._listType.empty() );
 
     SW_EXPECT_TRUE( rig.invite( kBobSlot, "carol" )._result == TradeResult::Ok ); // 밥은 묶이지 않았다
 }
@@ -657,7 +657,7 @@ SW_TEST_CASE( TradeServiceTest, FeatureFlagBlocksRequests )
     SW_EXPECT_TRUE( rig.invite( kAliceSlot, "bob" )._result == TradeResult::Ok ); // 플래그 없음 = 켬
 
     RemoteConfigValue value;
-    value._type    = RemoteConfigValueKind::Flag;
+    value._type    = RemoteConfigValueType::Flag;
     value._integer = 0;
     ServiceAuditEntry audit;
     audit._instigator = "gm.0000000000000001";

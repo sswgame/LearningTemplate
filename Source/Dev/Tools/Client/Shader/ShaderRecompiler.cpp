@@ -162,7 +162,7 @@ namespace sw
                 }
                 if ( bPathListed == false )
                     listFailure.push_back( ShaderReloadFailure{ desc._source.str(), newResult._errorMessage } );
-                listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), newResult._errorMessage, ReloadBatchResultKind::Failed } );
+                listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), newResult._errorMessage, ReloadBatchResultType::Failed } );
                 SW_LOG_ERROR_ID( "ShaderRecompiler.ShaderReloadFailedEntry", "Shader reload failed for %# (Entry: %#):\n%#",
                                  desc._source.c_str(), desc._entryPoint.c_str(), newResult._errorMessage.c_str() );
                 continue;
@@ -174,7 +174,7 @@ namespace sw
             const bool    bBytesChanged = shaderCache.findCachedBytecode( desc, previousBytecode ) == false || previousBytecode != newResult._bytecode;
             if ( bBytesChanged == false )
             {
-                listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), {}, ReloadBatchResultKind::Unchanged } );
+                listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), {}, ReloadBatchResultType::Unchanged } );
                 continue;
             }
 
@@ -182,11 +182,11 @@ namespace sw
             if ( shaderCache.replaceCompiled( desc, newResult ) == false )
             {
                 ++failed;
-                listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), "the shader cache did not take the new bytecode", ReloadBatchResultKind::Failed } );
+                listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), "the shader cache did not take the new bytecode", ReloadBatchResultType::Failed } );
                 continue;
             }
             ++changed;
-            listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), {}, ReloadBatchResultKind::Reloaded } );
+            listReloadResult.push_back( ReloadBatchResult{ desc._source.str(), {}, ReloadBatchResultType::Reloaded } );
             listChangedPath.emplace_back( desc._source.str() );
         }
 
@@ -202,8 +202,8 @@ namespace sw
 
         if ( pTracker != nullptr )
         {
-            pTracker->recordBatch( HotReloadKind::Shader, listReloadResult );
-            pTracker->recordElapsed( HotReloadKind::Shader, stopwatch.getElapsed() );
+            pTracker->recordBatch( HotReloadType::Shader, listReloadResult );
+            pTracker->recordElapsed( HotReloadType::Shader, stopwatch.getElapsed() );
         }
         {
             UniqueLock<shared_mutex> lock{ _mutex };

@@ -74,7 +74,7 @@ namespace sw
         void reset();
 
     private:
-        /** @brief @p pawn 을 지금 이 칸의 AI 조종자가 쥐었으면 true 입니다. 감시 값(`*.ControllerKind`)은 `ControlSystem::findControllerKind` 를 읽는다. */
+        /** @brief @p pawn 을 지금 이 칸의 AI 조종자가 쥐었으면 true 입니다. 감시 값(`*.ControllerType`)은 `ControlSystem::findControllerType` 를 읽는다. */
         [[nodiscard]] bool     isDriving( const GameObjectManager& manager, const PawnComponent& pawn ) const;
         AIControllerComponent* findController( GameObjectManager& manager ) const;
         AIControllerComponent* acceptSpawned( GameObjectManager& manager, GameObject* pSpawned );

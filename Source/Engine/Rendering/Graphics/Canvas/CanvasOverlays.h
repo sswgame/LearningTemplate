@@ -85,7 +85,7 @@ namespace sw
     /** @struct CanvasOverlayRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct CanvasOverlayRegistration
     {
-        static constexpr const utf8* kEntryKind = "canvas overlay";
+        static constexpr const utf8* kEntryType = "canvas overlay";
 
         const utf8*                _pName; ///< 겹치기 이름(예: `DebugDraw`)
         int32                      _order; ///< 칠하는 순서(작을수록 먼저 — 같은 층에서 뒤의 것이 위에 그려진다)

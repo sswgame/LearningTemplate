@@ -183,7 +183,7 @@ namespace sw::editor
         return column0.dot( column1.cross( column2 ) );
     }
 
-    float3 ModelImportGeometry::transformNormal( const float32 ( &arrMatrix )[16], const float3& normal, NormalVector kind )
+    float3 ModelImportGeometry::transformNormal( const float32 ( &arrMatrix )[16], const float3& normal, NormalVector type )
     {
         const float3  column0{ arrMatrix[0], arrMatrix[1], arrMatrix[2] };
         const float3  column1{ arrMatrix[4], arrMatrix[5], arrMatrix[6] };
@@ -194,7 +194,7 @@ namespace sw::editor
         const float32 determinant = column0.dot( cofactor0 );
         const float32 sign        = determinant < 0.0f ? -1.0f : 1.0f;
         const float3  transformed = ( cofactor0 * normal._x + cofactor1 * normal._y + cofactor2 * normal._z ) * sign;
-        switch ( kind )
+        switch ( type )
         {
             case NormalVector::Unit:
             {

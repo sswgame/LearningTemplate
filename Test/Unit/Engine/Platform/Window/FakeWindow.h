@@ -20,9 +20,9 @@ namespace sw
         [[nodiscard]] WindowFileDropSupport getFileDropSupport() const override { return WindowFileDropSupport::None; }
 
     public:
-        explicit FakeWindow( NativeSurfaceKind surfaceKind = NativeSurfaceKind::Win32 )
+        explicit FakeWindow( NativeSurfaceType surfaceType = NativeSurfaceType::Win32 )
             : GenericWindow{}
-            , _surfaceKind{ surfaceKind }
+            , _surfaceType{ surfaceType }
         {
         }
 
@@ -37,7 +37,7 @@ namespace sw
         }
         bool              canPlaceWindow() const override { return false; }
         bool              setFramePosition( int32 /*x*/, int32 /*y*/ ) override { return false; }
-        NativeSurfaceKind getSurfaceKind() const override { return _surfaceKind; }
+        NativeSurfaceType getSurfaceType() const override { return _surfaceType; }
         float32           getContentScale() const override { return 1.0f; }
         float4            getSafeAreaInsets() const override { return float4{}; }
         bool              tryGetMonitors( vector<WindowMonitor>& outListMonitor ) const override
@@ -79,6 +79,6 @@ namespace sw
         void  applyMotionSensorWanted( bool /*bWanted*/ ) override {}
 
     private:
-        NativeSurfaceKind _surfaceKind;
+        NativeSurfaceType _surfaceType;
     };
 } // namespace sw

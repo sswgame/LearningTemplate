@@ -53,7 +53,7 @@ namespace sw
         onPropertyChanged( SW_PROPERTY_NAME( RectLightComponent, _bTwoSided ) );
     }
 
-    void RectLightComponent::writeGPULightKindProperties( GPULight& outLight ) const
+    void RectLightComponent::writeGPULightTypeProperties( GPULight& outLight ) const
     {
         const float3 position = getLightPosition();
         const float3 normal   = getLightDirection();

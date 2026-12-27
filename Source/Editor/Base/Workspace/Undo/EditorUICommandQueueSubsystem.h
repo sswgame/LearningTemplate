@@ -20,7 +20,7 @@
 namespace sw::editor
 {
     /** @brief UI 가 보내는 명령의 종류입니다. */
-    enum class EditorUICommandKind : uint8
+    enum class EditorUICommandType : uint8
     {
         None = 0,          ///< 종류를 정하지 않은 명령(만들기 함수가 늘 채운다). 큐(`ConcurrentQueue`)가 그대로 복사하는 값만 받아 `optional` 대신 열거자로 둔다
         FitViewTarget,     ///< 뷰 렌더 타깃을 `_width` x `_height` 로 맞춘다(`EditorRenderViewSubsystem::ensureViewTargetSize`)
@@ -45,24 +45,24 @@ namespace sw::editor
         Count,
     };
 
-    /** @brief UI 명령 하나입니다 — 값만 든다(포인터 없음). 종류마다 쓰는 칸은 `EditorUICommandKind` 에 적었다. */
+    /** @brief UI 명령 하나입니다 — 값만 든다(포인터 없음). 종류마다 쓰는 칸은 `EditorUICommandType` 에 적었다. */
     struct EditorUICommand
     {
-        EditorUICommandKind _kind{ EditorUICommandKind::None };
-        EditorViewKind      _view{ EditorViewKind::Scene };
+        EditorUICommandType _type{ EditorUICommandType::None };
+        EditorViewType      _view{ EditorViewType::Scene };
         uint8               _bStartAtCamera{ SW_FALSE };
         uint32              _width{ 0 };
         uint32              _height{ 0 };
         uint32              _stepFrameCount{ 0 };
         uint32              _targetID{ 0 }; ///< 미리보기 타깃 id(`EditorRenderViewSubsystem::allocatePreviewTarget`)
 
-        static EditorUICommand makeFitViewTarget( EditorViewKind view, uint32 width, uint32 height );
+        static EditorUICommand makeFitViewTarget( EditorViewType view, uint32 width, uint32 height );
         static EditorUICommand makeFitPreviewTarget( uint32 targetID, uint32 width, uint32 height );
         static EditorUICommand makeFreePreviewTarget( uint32 targetID );
         static EditorUICommand makeStart( bool bSimulate, bool bStartAtCamera );
         static EditorUICommand makeStep( uint32 frameCount );
         /** @brief 칸이 없는 종류(Pause · Resume · Stop · ToggleEject · KeepSelectedChanges)입니다. */
-        static EditorUICommand make( EditorUICommandKind kind );
+        static EditorUICommand make( EditorUICommandType type );
 
         /**
          * @brief 이 명령을 엔진 상태에 적용합니다 — 게임 스레드만 부른다(`EditorUICommandQueueSubsystem::applyDue`).

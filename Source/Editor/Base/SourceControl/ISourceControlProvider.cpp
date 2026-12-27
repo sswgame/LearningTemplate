@@ -116,27 +116,27 @@ namespace sw::editor
             const bool bModified = indexState == 'M' || worktreeState == 'M' || indexState == 'T' || worktreeState == 'T';
             if ( indexState == '?' && worktreeState == '?' )
             {
-                change._kind = SourceControlChangeKind::Untracked;
+                change._type = SourceControlChangeType::Untracked;
             }
             else if ( bConflict )
             {
-                change._kind = SourceControlChangeKind::Conflicted;
+                change._type = SourceControlChangeType::Conflicted;
             }
             else if ( indexState == 'R' || indexState == 'C' )
             {
-                change._kind = SourceControlChangeKind::Renamed;
+                change._type = SourceControlChangeType::Renamed;
             }
             else if ( indexState == 'A' )
             {
-                change._kind = SourceControlChangeKind::Added;
+                change._type = SourceControlChangeType::Added;
             }
             else if ( indexState == 'D' || worktreeState == 'D' )
             {
-                change._kind = SourceControlChangeKind::Deleted;
+                change._type = SourceControlChangeType::Deleted;
             }
             else if ( bModified )
             {
-                change._kind = SourceControlChangeKind::Modified;
+                change._type = SourceControlChangeType::Modified;
             }
             else
             {
@@ -167,6 +167,6 @@ namespace sw::editor
     bool GitChangeCommands::canRevert( const SourceControlChange& change )
     {
         // 추적 밖 파일을 "되돌리면" 지워진다 — 되돌리기 어려운 삭제라 하지 않는다. 충돌은 손으로 푼다.
-        return change._kind != SourceControlChangeKind::Untracked && change._kind != SourceControlChangeKind::Conflicted;
+        return change._type != SourceControlChangeType::Untracked && change._type != SourceControlChangeType::Conflicted;
     }
 } // namespace sw::editor

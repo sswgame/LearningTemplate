@@ -22,7 +22,7 @@ namespace sw
     struct BattleRoyaleLootSpawnPoint
     {
         float2        _position{};
-        hashed_string _kind{}; ///< `BattleRoyaleLootSpawnPointDef` id
+        hashed_string _type{}; ///< `BattleRoyaleLootSpawnPointDef` id
     };
 
     /** @brief 바닥에 놓인 아이템 한 무더기입니다. */

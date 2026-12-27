@@ -123,7 +123,7 @@ namespace sw
     namespace
     {
         /** @brief `ModuleHotReloadController` 가 예약한 일의 종류입니다(교체만 · 다시 지은 뒤 교체). */
-        enum class ReloadRequestKind : uint8
+        enum class ReloadRequestType : uint8
         {
             Reload,  ///< `queueReload` — 이미 지은 이미지를 갈아 끼운다
             Rebuild, ///< `queueRebuild` — 다시 짓고, 빌드가 성공하면 갈아 끼운다
@@ -145,7 +145,7 @@ namespace sw
         /** @brief `queueRebuild` 가 처음 부를 때 만드는 컴파일러입니다(빌드 시작 · 끝을 매니저의 빌드 감시에 알린다). 매니저보다 먼저 놓는다(소멸이 도는 빌드를 기다린다). */
         unique_ptr<IModuleCompiler> _rebuildCompiler;
         /** @brief 마지막 예약의 종류입니다 — 다시 짓기(`queueRebuild`)면 컴파일러의 빌드 상태가 끝을 정한다. */
-        ReloadRequestKind _requestKind = ReloadRequestKind::Reload;
+        ReloadRequestType _requestType = ReloadRequestType::Reload;
     };
 
     ModuleHotReloadController::ModuleHotReloadController()
@@ -210,7 +210,7 @@ namespace sw
             _pState->_moduleHotReloadManager->queueReload( pModuleName );
     }
 
-    void ModuleHotReloadController::pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, HostKind hostKind )
+    void ModuleHotReloadController::pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, HostType hostType )
     {
         // 디버그 키는 개발 계층(`DevToolsModule::pollShellActions`)이 이번 프레임 것으로 갱신했다. 모듈을 다시 로드하는 장치는 호스트에 있다. 디버그 키 맵에는 "이 액션이 눌렸나"만 묻는다.
         if ( debugKeys.wasActionTriggered( DebugKeyAction::ReloadGame ) )
@@ -218,7 +218,7 @@ namespace sw
             requestReload( config::kTargetGameModule );
             SW_LOG_INFO_ID( "App.ForceSWGameReload", "%#: force SWGame reload", DefaultInputActions::kReloadGame );
         }
-        if ( hostKind == HostKind::Editor && debugKeys.wasActionTriggered( DebugKeyAction::ReloadEditor ) ) // 에디터를 올리는 App 만 — 배포본엔 리로드가 없다
+        if ( hostType == HostType::Editor && debugKeys.wasActionTriggered( DebugKeyAction::ReloadEditor ) ) // 에디터를 올리는 App 만 — 배포본엔 리로드가 없다
         {
             requestReload( config::kTargetEditorModule );
             SW_LOG_INFO_ID( "App.ForceEditorModuleReload", "%#: force EditorModule reload", DefaultInputActions::kReloadEditor );
@@ -242,7 +242,7 @@ namespace sw
         if ( pManager == nullptr || pManager->getModuleHandle( pModuleName ).isValid() == false )
             return false;
         _pState->_reloadTargetCount = pManager->getFinishedReloadCount() + 1;
-        _pState->_requestKind       = ReloadRequestKind::Reload;
+        _pState->_requestType       = ReloadRequestType::Reload;
         pManager->queueReload( pModuleName );
         return true;
     }
@@ -259,7 +259,7 @@ namespace sw
         if ( _pState->_rebuildCompiler->compileModule( pModuleName ) == false )
             return false; // 이미 빌드 중이다 — 예약을 바꾸지 않는다
         _pState->_reloadTargetCount = targetCount;
-        _pState->_requestKind       = ReloadRequestKind::Rebuild;
+        _pState->_requestType       = ReloadRequestType::Rebuild;
         return true;
     }
 
@@ -268,7 +268,7 @@ namespace sw
         const ModuleHotReloadManager* const pManager = _pState->_moduleHotReloadManager.get();
         if ( pManager == nullptr || _pState->_reloadTargetCount == 0 )
             return false;
-        if ( _pState->_requestKind == ReloadRequestKind::Rebuild && _pState->_rebuildCompiler != nullptr )
+        if ( _pState->_requestType == ReloadRequestType::Rebuild && _pState->_rebuildCompiler != nullptr )
         {
             if ( _pState->_rebuildCompiler->isCompiling() )
                 return true;

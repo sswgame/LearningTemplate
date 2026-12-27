@@ -359,7 +359,7 @@ namespace sw::editor
         /** @brief 키 @p key 의 잰 높이입니다. 잰 적 없으면 @p defaultHeight 입니다. */
         float32 findRowHeight( uint64 key, float32 defaultHeight ) const;
         /** @brief 행 하나를 더하고 그 행을 돌려줍니다(저장 공간을 다시 쓴다 — 값은 기본으로 되돌린다). 행 표에도 줄을 더합니다. */
-        PropertyValueRow& appendRow( PropertyGridViewState& outState, PropertyRowKind kind, uint16 depth, uint64 key );
+        PropertyValueRow& appendRow( PropertyGridViewState& outState, PropertyRowType type, uint16 depth, uint64 key );
         /**
          * @brief 프로퍼티 @p prop 의 값 행(과 펼친 자식)을 채웁니다.
          * @param rootRowID 깊이 0 조상 행. 깊이 0 행이면 `constant::invalid_index::kUint32` 를 넘긴다(자신이 된다).
@@ -411,8 +411,8 @@ namespace sw::editor
          *        비면 프로퍼티 표시 이름) 게임 단계에 넘기며, 씬 밖 대상은 바로 적용하고 알린다.
          */
         void submitEdit( uint32 rowID, PropertyEditRequest&& request, string_view undoLabel );
-        /** @brief 컨테이너 행 @p rowID 의 편집 하나(종류 @p kind, 자리 @p ordinal, 글 @p text)를 냅니다. 컨테이너 행이 아니면 아무것도 하지 않습니다. */
-        void submitContainerEdit( uint32 rowID, PropertyEditKind kind, uint32 ordinal, string_view text, string_view undoLabel );
+        /** @brief 컨테이너 행 @p rowID 의 편집 하나(종류 @p type, 자리 @p ordinal, 글 @p text)를 냅니다. 컨테이너 행이 아니면 아무것도 하지 않습니다. */
+        void submitContainerEdit( uint32 rowID, PropertyEditType type, uint32 ordinal, string_view text, string_view undoLabel );
 
     private:
         Component*                                  _pComponent;           ///< 묶은 컴포넌트 대상. `onPropertyChanged` 를 받는다

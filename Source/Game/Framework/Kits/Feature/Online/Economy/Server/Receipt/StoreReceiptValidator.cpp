@@ -147,14 +147,14 @@ namespace sw
         return CharUtil::isBoundedText( text, StoreReceiptValidatorInternal::kMaxNumericIDSize, &CharUtil::isDigit<utf8> );
     }
 
-    ReceiptResponseKind StoreReceiptValidator::classifyResponse( const HTTPClientResponse& response )
+    ReceiptResponseType StoreReceiptValidator::classifyResponse( const HTTPClientResponse& response )
     {
         // 리다이렉트는 스토어 주소나 앞단 장비의 상태라 영수증을 버리지 않고 다시 묻는다. 스토어의 영수증 판단은 2xx 본문이나 4xx 로만 온다.
-        if ( response.isTransientFailure() || response.getKind() == HTTPResponseKind::Unexpected )
-            return ReceiptResponseKind::Unreachable;
-        if ( response.getKind() == HTTPResponseKind::Denied )
-            return ReceiptResponseKind::CredentialRejected;
-        return response.isSuccess() ? ReceiptResponseKind::Answered : ReceiptResponseKind::Refused;
+        if ( response.isTransientFailure() || response.getType() == HTTPResponseType::Unexpected )
+            return ReceiptResponseType::Unreachable;
+        if ( response.getType() == HTTPResponseType::Denied )
+            return ReceiptResponseType::CredentialRejected;
+        return response.isSuccess() ? ReceiptResponseType::Answered : ReceiptResponseType::Refused;
     }
 
     void StoreReceiptValidator::applyOrderInfo( const ReceiptQuery& query, const ReceiptOrderInfo& info, ReceiptValidationResult& inoutResult )
@@ -255,7 +255,7 @@ namespace sw
     void StoreReceiptValidator::submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds now )
     {
         ReceiptCall call;
-        call._kind                = ReceiptCall::Kind::Validate;
+        call._type                = ReceiptCall::Type::Validate;
         call._request             = request;
         const expected<void> read = readPayload( request._payload, call._query );
         if ( read.has_value() == false )
@@ -312,19 +312,19 @@ namespace sw
     void StoreReceiptValidator::failCall( const ReceiptCall& call, string_view reason )
     {
         // 보내지 못했다. 검증은 같은 영수증으로 다시 시도하게 하고, 지급 알림은 저장소의 레코드로 다시 보내고, 조회는 다음 주기에 맡긴다.
-        switch ( call._kind )
+        switch ( call._type )
         {
-            case ReceiptCall::Kind::Validate:
+            case ReceiptCall::Type::Validate:
             {
                 completeRetry( call, reason );
                 break;
             }
-            case ReceiptCall::Kind::ConfirmDelivery:
+            case ReceiptCall::Type::ConfirmDelivery:
             {
                 completeDelivery( call, ReceiptDeliveryStatus::Retry );
                 break;
             }
-            case ReceiptCall::Kind::RefundPage:
+            case ReceiptCall::Type::RefundPage:
             {
                 _refundPollSpan.finishFailed();
                 break;
@@ -351,9 +351,9 @@ namespace sw
     {
         switch ( classifyResponse( response ) )
         {
-            case ReceiptResponseKind::Unreachable:
+            case ReceiptResponseType::Unreachable:
             {
-                if ( response.getKind() == HTTPResponseKind::TransportFailed )
+                if ( response.getType() == HTTPResponseType::TransportFailed )
                 {
                     completeRetry( call, response.getFailureText() );
                     return;
@@ -363,7 +363,7 @@ namespace sw
                 completeRetry( call, reason.view() );
                 return;
             }
-            case ReceiptResponseKind::CredentialRejected:
+            case ReceiptResponseType::CredentialRejected:
             {
                 onCredentialRejected( response );
                 StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -371,7 +371,7 @@ namespace sw
                 completeRetry( call, textBuilder.view() );
                 return;
             }
-            case ReceiptResponseKind::Refused:
+            case ReceiptResponseType::Refused:
             {
                 ReceiptValidationResult result = makeResult( call );
                 result._status                 = ReceiptStatus::Invalid; // 모르는 영수증이면 스토어가 4xx 로 답한다
@@ -381,7 +381,7 @@ namespace sw
                 _completionBuffer.push( std::move( result ) );
                 return;
             }
-            case ReceiptResponseKind::Answered:
+            case ReceiptResponseType::Answered:
             {
                 break;
             }
@@ -411,7 +411,7 @@ namespace sw
     void StoreReceiptValidator::confirmDelivery( const ReceiptDeliveryTask& task, UnixMilliseconds now )
     {
         ReceiptCall call;
-        call._kind                = ReceiptCall::Kind::ConfirmDelivery;
+        call._type                = ReceiptCall::Type::ConfirmDelivery;
         call._recordKey           = task._recordKey;
         call._request._storeName  = task._storeName;
         call._request._payload    = task._deliveryKey;
@@ -435,25 +435,25 @@ namespace sw
     {
         switch ( classifyResponse( response ) )
         {
-            case ReceiptResponseKind::Answered:
+            case ReceiptResponseType::Answered:
             {
                 completeDelivery( call, ReceiptDeliveryStatus::Confirmed );
                 break;
             }
-            case ReceiptResponseKind::Refused:
+            case ReceiptResponseType::Refused:
             {
                 // 이미 확인했거나 소비했거나 없어진 구매다. 다시 보내도 같고, 정말 확인되지 않았으면 스토어가 환불하고 환불 조회가 회수한다.
                 SW_LOG_WARNING_ID( "StoreReceiptValidator.DeliveryRefused", "%# refused a delivery confirmation (status %#) - it is not sent again", getStoreName(), response.getStatusCode() );
                 completeDelivery( call, ReceiptDeliveryStatus::Refused );
                 break;
             }
-            case ReceiptResponseKind::CredentialRejected:
+            case ReceiptResponseType::CredentialRejected:
             {
                 onCredentialRejected( response );
                 completeDelivery( call, ReceiptDeliveryStatus::Retry );
                 break;
             }
-            case ReceiptResponseKind::Unreachable:
+            case ReceiptResponseType::Unreachable:
             {
                 completeDelivery( call, ReceiptDeliveryStatus::Retry );
                 break;
@@ -473,7 +473,7 @@ namespace sw
 
     void StoreReceiptValidator::finishRefundPage( const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds now )
     {
-        if ( classifyResponse( response ) == ReceiptResponseKind::CredentialRejected )
+        if ( classifyResponse( response ) == ReceiptResponseType::CredentialRejected )
             onCredentialRejected( response );
         JSONDocument document{ TextCase::Exact };
         if ( response.isSuccess() == false || document.tryParse( response.getBodyText() ) == false )
@@ -533,7 +533,7 @@ namespace sw
             if ( lost > Duration::zero() )
                 SW_LOG_WARNING_ID( "StoreReceiptValidator.RefundGapBeyondStoreLimit", "The %# refund query cannot reach far enough back: %# minutes older than the store keeps were never read (polling stopped or failed for too long) - refunds in that span are missed, check them by hand", getStoreName(), lost.toMilliseconds() / ( constant::time::kSecondsPerMinute * constant::time::kMillisecondsPerSecond ) );
             ReceiptCall call;
-            call._kind = ReceiptCall::Kind::RefundPage;
+            call._type = ReceiptCall::Type::RefundPage;
             dispatch( std::move( call ), now );
         }
         vector<HTTPClientResponse> listResponse;
@@ -547,19 +547,19 @@ namespace sw
                 continue;
             const ReceiptCall call = std::move( callIt->second );
             _mapRequestToCall.erase( callIt );
-            switch ( call._kind )
+            switch ( call._type )
             {
-                case ReceiptCall::Kind::Validate:
+                case ReceiptCall::Type::Validate:
                 {
                     finishValidation( call, response, now );
                     break;
                 }
-                case ReceiptCall::Kind::ConfirmDelivery:
+                case ReceiptCall::Type::ConfirmDelivery:
                 {
                     finishDelivery( call, response );
                     break;
                 }
-                case ReceiptCall::Kind::RefundPage:
+                case ReceiptCall::Type::RefundPage:
                 {
                     finishRefundPage( call, response, now );
                     break;
@@ -585,12 +585,12 @@ namespace sw
         textBuilder.appendFormat( "%# validation was interrupted by shutdown", getStoreName() );
         for ( const auto& [requestID, call] : _mapRequestToCall )
         {
-            if ( call._kind == ReceiptCall::Kind::Validate )
+            if ( call._type == ReceiptCall::Type::Validate )
                 completeRetry( call, textBuilder.view() );
         }
         for ( const ReceiptCall& call : _listWaiting )
         {
-            if ( call._kind == ReceiptCall::Kind::Validate )
+            if ( call._type == ReceiptCall::Type::Validate )
                 completeRetry( call, textBuilder.view() );
         }
         _mapRequestToCall.clear();

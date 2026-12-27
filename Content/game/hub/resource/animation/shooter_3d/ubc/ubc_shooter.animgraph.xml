@@ -5,11 +5,11 @@
      두 손의 자리는 무기마다 리그(ubc_player_body.rig.xml)가 IK 로 맞춘다. -->
 <AnimationGraphAsset entry="idle_loop">
 	<parameters>
-		<parameter name="Move" kind="Float" />
-		<parameter name="Dead" kind="Bool" />
-		<parameter name="Hit" kind="Trigger" />
-		<parameter name="AimWeight" kind="Float" />
-		<parameter name="ShootWeight" kind="Float" />
+		<parameter name="Move" type="Float" />
+		<parameter name="Dead" type="Bool" />
+		<parameter name="Hit" type="Trigger" />
+		<parameter name="AimWeight" type="Float" />
+		<parameter name="ShootWeight" type="Float" />
 	</parameters>
 	<nodes>
 		<node id="1" name="idle_loop" x="40.0" y="40.0" loopMode="Loop" />

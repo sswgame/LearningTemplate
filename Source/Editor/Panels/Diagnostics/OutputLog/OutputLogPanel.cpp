@@ -88,7 +88,7 @@ namespace sw::editor
                     ScopedEditorStyle textColor;
                     if ( pSignalColor != nullptr )
                         textColor.push( EditorStyleColor{ ImGuiCol_Text, *pSignalColor } );
-                    bClicked = EditorWidgets::drawInlineButton( { EditorButtonKind::Chip, label.c_str(), inoutbEnabled } );
+                    bClicked = EditorWidgets::drawInlineButton( { EditorButtonType::Chip, label.c_str(), inoutbEnabled } );
                 }
                 if ( bClicked )
                     inoutbEnabled = ( inoutbEnabled == false );
@@ -301,7 +301,7 @@ namespace sw::editor
 
     void OutputLogPanel::drawToolbarToggles( bool& bNewLogs )
     {
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
         {
             clearEntries();
             bNewLogs = false;
@@ -309,7 +309,7 @@ namespace sw::editor
         EditorAutomationTags::record( "console.clear" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "Clear" ) );
 
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Collapse" ), "Collapse" ), _bCollapse == SW_TRUE } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Collapse" ), "Collapse" ), _bCollapse == SW_TRUE } ) )
             _bCollapse = _bCollapse == SW_TRUE ? SW_FALSE : SW_TRUE;
         EditorAutomationTags::record( "console.collapse" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "Collapse" ) );
@@ -348,13 +348,13 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "FilterTooltip" ) );
 
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, tagLabel.c_str() } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, tagLabel.c_str() } ) )
             EditorInputGUI::openPopup( "##LogTagFilter" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "TagFilter" ) );
         drawTagFilterPopup();
 
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##consoleOptions", false, SW_EDITOR_ICON( "Settings" ), SW_LOCKEY( "EditorConsole", "Options" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##consoleOptions", false, SW_EDITOR_ICON( "Settings" ), SW_LOCKEY( "EditorConsole", "Options" ) } ) )
             EditorInputGUI::openPopup( "##ConsoleOptions" );
         EditorAutomationTags::record( "console.options" );
         drawOptionsPopup();
@@ -673,7 +673,7 @@ namespace sw::editor
         for ( const string& tag : getSnapshotTags() )
         {
             bool bVisible = _tagFilter.isTagVisible( tag );
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, tag.empty() ? "(none)" : tag.c_str(), &bVisible } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, tag.empty() ? "(none)" : tag.c_str(), &bVisible } ) )
                 _tagFilter.setTagVisible( tag, bVisible );
         }
     }

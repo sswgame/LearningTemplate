@@ -16,7 +16,7 @@ namespace sw
 {
     unique_ptr<IPlatformLoginProvider> ProfileAPILoginProvider::create( const PlatformLoginProviderConfig& settings, HTTPClient* pHTTPClient )
     {
-        if ( settings._kind != PlatformLoginProviderKind::TicketQuery )
+        if ( settings._type != PlatformLoginProviderType::TicketQuery )
             return sw::make_unique<ProfileAPILoginProvider>( settings, pHTTPClient );
         SecretText key;
         if ( ServerSecret::read( settings._keySecretEnvironment, Requirement::Required, key ) == false )
@@ -66,7 +66,7 @@ namespace sw
         const string_view ticket         = ticketBytes.revealText();
         HTTPClientRequest request;
         request._timeout = _settings._requestTimeout;
-        if ( _settings._kind == PlatformLoginProviderKind::TicketQuery )
+        if ( _settings._type == PlatformLoginProviderType::TicketQuery )
         {
             if ( isQuerySafe( ticket ) == false )
             {
@@ -127,7 +127,7 @@ namespace sw
 
     void ProfileAPILoginProvider::readVerification( const HTTPClientResponse& response, PlatformLoginVerification& outVerification ) const
     {
-        if ( response.getKind() == HTTPResponseKind::Denied )
+        if ( response.getType() == HTTPResponseType::Denied )
         {
             outVerification._bRejected = SW_TRUE;
             return;
@@ -139,7 +139,7 @@ namespace sw
             return;
         }
         bool bResultOk = true;
-        if ( _settings._kind == PlatformLoginProviderKind::TicketQuery )
+        if ( _settings._type == PlatformLoginProviderType::TicketQuery )
         {
             string result;
             bResultOk = document.getRoot().findPathText( _settings._resultPath, result ) && result == _settings._resultValue;

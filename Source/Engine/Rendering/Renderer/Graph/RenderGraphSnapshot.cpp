@@ -30,7 +30,7 @@ namespace sw
             resource._name               = life._name.c_str();
             resource._firstPass          = static_cast<uint32>( life._firstPassIndex );
             resource._lastPass           = static_cast<uint32>( life._lastPassIndex );
-            resource._kind               = life._kind;
+            resource._type               = life._type;
             mapResourceIndex[life._name] = static_cast<uint32>( snapshot._listResource.size() );
             snapshot._listResource.push_back( std::move( resource ) );
         }
@@ -48,12 +48,12 @@ namespace sw
         {
             const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr };
             uint32                                   _transitionCount{ 0 };
-            RHIQueueKind                             _queue{ RHIQueueKind::Graphics };
+            RHIQueueType                             _queue{ RHIQueueType::Graphics };
         };
         unordered_map<hashed_string, PlannedPass> mapPlanned;
         RenderGraphExecutionContext               context{};
         graph.beginExecution( context );
-        graph.forEachActivePlanPass( [&context, &mapPlanned]( const RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, RHIQueueKind queue )
+        graph.forEachActivePlanPass( [&context, &mapPlanned]( const RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, RHIQueueType queue )
         {
             const uint32 transitionsBefore = context._lastTransitionCount;
             for ( const RenderGraphResourceAccess& access : listAccess )
@@ -82,7 +82,7 @@ namespace sw
             const vector<RenderGraphResourceAccess>& listAccess = bPlanned ? *itPlanned->second._pListAccess : node._listAccess;
             pass._bSkipped                                      = bPlanned ? SW_FALSE : SW_TRUE;
             pass._transitionCount                               = bPlanned ? itPlanned->second._transitionCount : 0u;
-            pass._queue                                         = bPlanned ? itPlanned->second._queue : RHIQueueKind::Graphics;
+            pass._queue                                         = bPlanned ? itPlanned->second._queue : RHIQueueType::Graphics;
             for ( const RenderGraphResourceAccess& access : listAccess )
             {
                 const auto it = mapResourceIndex.find( access._resource );
