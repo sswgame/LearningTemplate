@@ -18,11 +18,16 @@ SW_TEST_FILE_BEGIN( TestAutomationLogCapture )
 using namespace sw;
 
 // `Log.Count` 를 기다리는 `<WaitUntil>` 은 그리며 기다린다. 기다리는 줄을 렌더 스레드가 그린 프레임에서 남길 수 있어(`RHIContractCheck.Done`), 그리지 않는 프레임으로 기다리면 오지 않는다.
+// 줄 수는 CPU 가 세므로 백엔드 판정(`Render`)은 아니다 — `Render` 로 되돌리면 이 값만 보는 게임 규칙 시나리오가 네 백엔드에서 돈다.
 SW_TEST_CASE( AutomationLogCaptureTest, LogCountWatchFollowsRenderedFrames )
 {
     const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( "Log.Count" );
     SW_REQUIRE_NOT_NULL( pRegistration );
-    SW_EXPECT_TRUE( pRegistration->_source == AutomationReadSource::Render );
+    SW_EXPECT_TRUE( pRegistration->_source == AutomationReadSource::DrawnFrame );
+    SW_EXPECT_TRUE( needsDrawnFrame( pRegistration->_source ) );
+    SW_EXPECT_TRUE( needsDrawnFrame( AutomationReadSource::Render ) );
+    SW_EXPECT_FALSE( needsDrawnFrame( AutomationReadSource::Simulation ) );
+    SW_EXPECT_FALSE( needsDrawnFrame( AutomationReadSource::HostFrame ) );
 }
 
 // `Log.SimulationCount` 는 `Log.Count` 와 같은 줄을 세되 Simulation 으로 등록돼, 게임 스레드가 남기는 줄의 대기가 그리지 않고 배속을 받는다.

@@ -401,6 +401,11 @@ class VerifyHistoryTest(unittest.TestCase):
         list_small = make_scenario_runs([item], map_changed, Path("B"), Path("O"), lambda path: "w", batch_size=3)[1]
         assert list_split(list_small) == [(",".join(list_path[:3]), "independent"), (list_path[3], "independent")] and len({batch.folder for batch in list_small}) == 2, "묶음마다 제 폴더"
         assert list_split(make_batches(Path("O"), map_changed, every_backend=True)) == [(",".join(list_path), None)], "--full · 주기 검증은 나누지 않는다"
+        # 체인을 두 몫(모든 백엔드 · 하나씩)의 ctest 항목으로 가른 구성: 같은 목록을 든 항목이 둘이어도 묶음은 하나이고 두 몫을 다 돈다
+        every_part = CtestItem("Scenario.s", (*item.command[:-2], "-scenario-backend-split=every-backend", "-unattended"), "B/Bin", 900, slots=4)
+        one_part = CtestItem("Scenario.s.onebackend", (*item.command[:-2], "-scenario-backend-split=one-backend", "-scenario-backend-slots=2", "-unattended"), "B/Bin", 900, slots=2)
+        list_part_batch = make_scenario_runs([every_part, one_part], map_changed, Path("B"), Path("O"), lambda path: "w", batch_size=4)[1]
+        assert list_split(list_part_batch) == [(",".join(list_path), "independent")] and list_part_batch[0].item is every_part, "먼저 등록한 항목 하나로 묶고 나누기는 independent 다"
 
         def write_stage(path: Path, name: str, backend: str, result: str = "Passed") -> None:
             write_fixture_json(path, make_scenario_report({"name": name, "backend": backend, "result": result, "startedAtUnixMs": 1, "failureKind": "", "step": "", "reason": ""}))

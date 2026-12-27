@@ -1375,7 +1375,7 @@ namespace sw
     bool AutomationRunner::canWaitWithoutDrawing( const AutomationStep& step ) const
     {
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findRegistrationForStep( step );
-        const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source != AutomationReadSource::Render;
+        const bool                         bReadsState   = pRegistration != nullptr && needsDrawnFrame( pRegistration->_source ) == false;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 측정은 그린 프레임의 시간을 잰다.
         const bool bWallClockOrLoad = DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || isLoadMeasured();
         if ( bReadsState == false || bWallClockOrLoad )

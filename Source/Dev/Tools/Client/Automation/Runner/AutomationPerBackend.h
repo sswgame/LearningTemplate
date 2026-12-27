@@ -32,15 +32,19 @@ namespace sw
     using AutomationScenarioTable = unordered_map<string, shared_ptr<const AutomationScenario>>;
 
     /**
-     * @enum AutomationBackendSplit @brief 체인의 시나리오를 백엔드에 어떻게 나눠 줄지입니다(`-scenario-backend-split=independent|all`).
+     * @enum AutomationBackendSplit @brief 체인의 시나리오를 백엔드에 어떻게 나눠 줄지입니다(`-scenario-backend-split=independent|all|every-backend|one-backend`).
      * @details Independent 는 판정이 백엔드에 달린 시나리오만 모두에게 주고, All 은 모든 시나리오를 돌아가며 하나에게 준다 — 그림 · 기록 대조는 모든 백엔드를 도는
      *          구성(Release)이 맡고, 검사 빌드(Debug)는 단언 · 검사를 시나리오마다 한 번 지나는 것이 목적이라 All 이다(언리얼 CI 가 Debug 를 RHI 하나로 도는 것과 같다).
+     *          EveryBackendPart · OneBackendPart 는 Independent 의 두 몫이다 — 같은 목록을 받은 ctest 항목 둘이 한 몫씩 돈다. 백엔드 하나에서 도는 몫은 자식이 겹칠 까닭이 없어
+     *          슬롯을 적게 쥔 항목(`-scenario-backend-slots`)으로 떼면, 모든 백엔드 몫이 슬롯 넷을 쥔 동안 남는 ctest 슬롯에서 돈다. 두 몫의 배정은 Independent 와 같다(같은 판정 · 같은 돌림 차례).
      */
     enum class AutomationBackendSplit : uint8
     {
-        None,        ///< 모든 시나리오를 모든 백엔드에서
-        Independent, ///< 백엔드와 무관한 시나리오만 하나씩
-        All,         ///< 모든 시나리오를 하나씩
+        None,             ///< 모든 시나리오를 모든 백엔드에서
+        Independent,      ///< 백엔드와 무관한 시나리오만 하나씩
+        All,              ///< 모든 시나리오를 하나씩
+        EveryBackendPart, ///< Independent 가운데 모든 백엔드에서 도는 시나리오만(나머지는 돌지 않는다)
+        OneBackendPart,   ///< Independent 가운데 하나씩 돌아가며 도는 시나리오만(나머지는 돌지 않는다)
     };
 
     /** @struct AutomationPerBackendParams @brief 백엔드마다 실행 하나의 입력입니다. */
@@ -84,7 +88,7 @@ namespace sw
          */
         [[nodiscard]] static expected<vector<string>> parseBackendList( string_view text );
 
-        /** @brief `-scenario-backend-split` 의 값(`independent` · `all`)을 읽습니다. 다른 값(빈 값 포함)은 그 값이 대상인 오류입니다. */
+        /** @brief `-scenario-backend-split` 의 값(`independent` · `all` · `every-backend` · `one-backend`)을 읽습니다. 다른 값(빈 값 포함)은 그 값이 대상인 오류입니다. */
         [[nodiscard]] static expected<AutomationBackendSplit> parseBackendSplit( string_view text );
 
         /**
@@ -93,6 +97,8 @@ namespace sw
          *          나머지는 순서대로 돌아가며 하나에게 준다. 정착 감시 값(`Assets.Pending`)을 기다리기만 하는 `<WaitUntil>` 은 판정이 아니라 준비라 세지 않는다.
          *          All 이면 모든 시나리오를 돌아가며 하나에게 준다. 체인의 순서는 그대로다.
          *          읽지 못하는 시나리오도 모두에게 준다 — 자식마다 읽기 오류를 낸다.
+         *          EveryBackendPart 는 Independent 의 배정에서 모두에게 간 것만, OneBackendPart 는 하나에게 간 것만 남긴다 — 두 몫을 합치면 Independent 의 배정 그대로다(빠지는 시나리오가 없다).
+         *          맡은 것이 없는 백엔드의 목록은 빈 글이다.
          */
         static vector<string> assignScenarios( const AutomationPerBackendParams& params, const AutomationScenarioTable& table );
 

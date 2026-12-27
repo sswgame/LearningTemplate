@@ -559,7 +559,7 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( inputGlyphStyle, "Input.GlyphStyle", "InputGlyphStyle name of the button glyphs (follows the last used device)",
                                &UIWatchesInternal::tryGetGlyphStyle, false, false, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( uiTextOverflowCount, "UI.TextOverflowCount", "Text widgets on game screens whose desired size is larger than their arranged size",
-                               &UIWatchesInternal::tryGetGameScreenCount<&UIWatchesInternal::countTextOverflow>, false, false, Render );
+                               &UIWatchesInternal::tryGetGameScreenCount<&UIWatchesInternal::countTextOverflow>, false, false, DrawnFrame );
     SW_AUTOMATION_QUERY_WATCH( uiTextWidgetCount, "UI.TextWidgetCount", "Text widgets on game screens, including scrolled-out and hidden ones",
                                &UIWatchesInternal::tryGetGameScreenCount<&UIWatchesInternal::countTextWidgets>, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIWatchesInternal::tryGetTimePaused, false, false, Simulation );
@@ -577,24 +577,24 @@ namespace sw
     SW_AUTOMATION_WATCH( uiTouchTargetSize, "UI.TouchTargetSize", "Smallest touch target in UI units (ui_scale.xml _minTouchTargetSize)", &UIWatchesInternal::tryGetViewportValue<&UIViewport::_touchTargetSize>,
                          HostFrame );
     SW_AUTOMATION_WATCH( uiDeferredGlyphs, "UI.DeferredGlyphs", "Glyphs the last UI paint left for the next frame because the glyph raster budget ran out (0: all text is drawn)",
-                         &UIWatchesInternal::tryGetDeferredGlyphs, Render );
+                         &UIWatchesInternal::tryGetDeferredGlyphs, DrawnFrame );
     SW_AUTOMATION_QUERY_WATCH( widgetMarkerVisible, "UI.MarkerVisible", "1 while the target object's screen-space widget marker is shown (0: collapsed, world space or no content)",
-                               &UIWatchesInternal::tryGetWidgetMarkerVisible, true, false, Render );
+                               &UIWatchesInternal::tryGetWidgetMarkerVisible, true, false, DrawnFrame );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleSpeaker, "UI.SubtitleSpeaker", "Speaker of the newest visible subtitle line (none: no line is shown)", &UIWatchesInternal::tryGetSubtitleSpeaker, false, false,
                                HostFrame );
-    SW_AUTOMATION_QUERY_WATCH( uiSubtitleMasked, "UI.SubtitleMasked", "1 when the newest visible subtitle text has masked characters", &UIWatchesInternal::tryGetSubtitleMasked, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( uiSubtitleMasked, "UI.SubtitleMasked", "1 when the newest visible subtitle text has masked characters", &UIWatchesInternal::tryGetSubtitleMasked, false, false, DrawnFrame );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleLineCount, "UI.SubtitleLineCount", "Subtitle lines on screen whose time runs (counted even while the subtitles setting is off)",
-                               &UIWatchesInternal::tryGetSubtitleLineCount, false, false, Render );
+                               &UIWatchesInternal::tryGetSubtitleLineCount, false, false, DrawnFrame );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleShown, "UI.SubtitleShown", "1 while the subtitle screen is open (0 when the subtitles setting is off, even with lines)", &UIWatchesInternal::tryGetSubtitleShown,
                                false, false, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleTextSize, "UI.SubtitleTextSize", "Body font size of the newest subtitle line (document size times the size setting scale; 0 without the screen)",
-                               &UIWatchesInternal::tryGetSubtitleTextSize, false, false, Render );
+                               &UIWatchesInternal::tryGetSubtitleTextSize, false, false, DrawnFrame );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleFont, "UI.SubtitleFont", "Font family drawing the newest subtitle line (none: no subtitle screen)", &UIWatchesInternal::tryGetSubtitleFont,
-                               false, false, Render );
+                               false, false, DrawnFrame );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleWrappedLines, "UI.SubtitleWrappedLines", "Most wrapped text lines among the visible subtitle lines (last UI layout)", &UIWatchesInternal::tryGetSubtitleWrappedLines,
-                               false, false, Render );
+                               false, false, DrawnFrame );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleOverflow, "UI.SubtitleOverflow", "1 when a visible subtitle body is truncated or wider than its box or the screen (long languages such as qps-ploc)",
-                               &UIWatchesInternal::tryGetSubtitleOverflow, false, false, Render );
+                               &UIWatchesInternal::tryGetSubtitleOverflow, false, false, DrawnFrame );
     SW_AUTOMATION_QUERY_WATCH( uiAccessibleNodeCount, "UI.AccessibleNodeCount", "Nodes a screen reader would read on the open screens", &UIWatchesInternal::tryGetAccessibleNodeCount, false, false,
                                Simulation );
     SW_AUTOMATION_QUERY_WATCH( uiAccessibleUnnamedCount, "UI.AccessibleUnnamedCount", "Focusable screen reader nodes without a name to read", &UIWatchesInternal::tryGetAccessibleUnnamedCount, false,
