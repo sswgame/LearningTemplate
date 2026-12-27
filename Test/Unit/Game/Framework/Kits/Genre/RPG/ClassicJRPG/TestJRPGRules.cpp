@@ -1119,7 +1119,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
     } ) );
 
     // 정원을 넘는 멤버 수: 정원이 찬 파티가 쓴 바이트에 다른 파티의 멤버 하나(겹치지 않는 id)를 끼운다 — 멤버 칸 · 장비 칸은 저마다 맞아 정원만 넘는다.
-    // 바이트는 머리 · 멤버 수 · 멤버 칸들(리플렉션) 뒤에 멤버마다 장비(슬롯 수 + 빈 슬롯들)다.
+    // 바이트는 머리 · 멤버 수 · 멤버 칸들(리플렉션) 뒤에 멤버마다 장비(낀 칸 수 — 아무것도 끼지 않아 0 하나)다.
     sw::JRPGParty         full           = makeParty();
     sw::JRPGParty         extra          = makeParty();
     constexpr const utf8* kArrMemberID[] = { "m0", "m1", "m2", "m3" };
@@ -1135,7 +1135,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
     full.writeState( fullBytes );
     extra.writeState( extraBytes );
     sw::StateIO::writeReflectedHeader<sw::JRPGParty>( header );
-    const size_t equipmentBytes  = sizeof( uint32 ) + sw::Inventory::kSlotStateMinBytes * extra.getMember( 0 ).requireEquipment().getSlots().size();
+    const size_t equipmentBytes  = sizeof( uint32 );
     const size_t membersBegin    = static_cast<size_t>( header.getSize() ) + sizeof( uint32 );
     const size_t fullMembersEnd  = static_cast<size_t>( fullBytes.getSize() ) - equipmentBytes * sw::JRPGParty::kMaxMembers;
     const size_t extraMembersEnd = static_cast<size_t>( extraBytes.getSize() ) - equipmentBytes;
@@ -1167,14 +1167,26 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
     SW_EXPECT_TRUE( pairTarget.readState( readingPair ) );
     SW_EXPECT_EQUAL( 2, pairTarget.getMemberCount() );
 
-    // 장비 슬롯 구성이 다른 상태.
-
+    // 장비 슬롯 구성이 다른 상태: 낀 것이 없으면 읽히고, 그 구성에 없는 칸에 낀 것이 있으면 거절한다(낀 칸은 이름으로 실린다).
     SW_REQUIRE_TRUE( _party.addMember( "hero", "Hero", "hero" ) == 0 );
+    sw::Archive bare;
+    _party.writeState( bare );
+    sw::Archive   readingBare( bare.getData(), bare.getSize() );
+    sw::JRPGParty bareLayout{ _catalog, _itemCatalog, _inventory, _wallet, "Weapon" };
+    SW_EXPECT_TRUE( bareLayout.readState( readingBare ) );
+
+    sw::InventorySlot mail;
+    mail._itemID = "mail";
+    mail._count  = 1;
+    sw::vector<sw::InventorySlot> listRemoved;
+    SW_REQUIRE_TRUE( _party.getMember( 0 ).requireEquipment().equip( "Armor", mail, listRemoved ) == sw::EquipResult::Ok );
     sw::Archive written;
     _party.writeState( written );
     sw::Archive   readingLayout( written.getData(), written.getSize() );
     sw::JRPGParty otherLayout{ _catalog, _itemCatalog, _inventory, _wallet, "Weapon" };
+    SW_EXPECT_LOG( "Equipment.SavedItemNotWorn" );
     SW_EXPECT_FALSE( otherLayout.readState( readingLayout ) );
+    SW_EXPECT_EQUAL( 0, otherLayout.getMemberCount() );
 }
 
 /**
