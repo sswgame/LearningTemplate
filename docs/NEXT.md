@@ -4,6 +4,9 @@
 
 ## 000. 다음 세션이 먼저 할 일(이 절이 아래의 차례 줄보다 앞선다)
 
+- 멈춘 묶음 검증을 잇고 push 한다. `35a7575be40` 까지 `changed` 가 통과했다(진 것 0 · 통과 12, 앞 실행의 통과를 이어 ctest 항목 66 · 체인 단계 995). 남은 것은 build 의 `shipping-check` 하나와 cpu · gpu-release · load 다. push 는 하나도 하지 않았다. 차례: 아래 두 결함을 고쳐 커밋 → `bash Scripts/verify/preflight.sh --no-linux`(통과한 항목은 건너뛴다) → 끝 줄 `WINDOWS_OK=<sha>` 의 sha 만 push(스킬 `preflight` 4 단계) → 「00-1」 의 갈래를 합친다.
+  - `shipping-check` 의 리플레이 재생이 갈린다(`Replay.Diverged`, 녹화를 시작한 다음 틱). 렌더 프레임이 물리 고정 스텝보다 짧을 때 난다. 진 녹화의 프레임은 평균 1.7 ms, 통과한 녹화는 34 ms 였다. 검증이 창을 보이게 하면서(`_showWindows`) 30 fps 묶임이 풀려 드러났고, 60 fps 를 넘는 실제 플레이에서도 나는 결함이다. 재현: `SW_SHOW_WINDOWS=1` 을 걸고 배포 `App.exe -unattended -replayRecord=<파일> -replayRecordTicks=180`, 이어서 `-unattended -replay=<파일> -replayExit`(배포 5 번 중 3 번, 개발 App 8 번 중 3 번). 개발 App 이 짚은 오브젝트는 `John` · `Player`(캐릭터)다. 유력한 원인: 키에 `CharacterControllerComponent` 의 `_previousPosition` 과 보간 전 자리(`_state._position`)가 없어, 되돌리면 그린 자리(두 스텝 사이)에서 캐릭터를 다시 세운다. 강체의 `RigidBodyMotion::restoreFromBody` 도 앞 스텝 자세를 잃는다. 고쳐서 확인하지는 않았다. 고친 뒤 스텝이 없는 프레임에서 키를 찍는 단위 테스트를 더한다. 녹화: `D:/Projects/Personal/LT-wt/replay-diverge-205`(`bad.swreplay` 205 틱 · `bad_tick235.swreplay` 배포, `bad_dev_named_tick151.swreplay` 개발, `good.swreplay`, 덩이를 견주는 `rdiff.py`).
+  - cpu 단계의 확장 테스트 하나가 진다: `Tools/shader-assist/Tests/ShaderIndexTest.js` 74 줄의 매크로 이름 목록이 지금 셰이더 메시지 헤더와 다르다(`SW_GPU_ASSERT_ARGS` · `SW_GPU_MESSAGE_PIXEL` · `SW_GPU_MESSAGE_THREAD` · `SW_GPU_PRINT` 가 없고 `SW_GPU_PRINT_TEXT` · `SW_GPU_WARN` 이 있다). cpu 는 여기서 멈춰 나머지는 돌지 않았다.
 - 차례(사용자 질문 2026-12-26): ① push 뒤 시나리오 · 골든을 돌려 기준선을 만든다 → ② 시험 틀 개편 → ③ 지우기 · 합치기(기능 갈래를 띄우지 않는다) → ④ 미니게임 공통 부품 → ⑤ 성능 측정 · 최적화 → ⑥ 미니게임을 하나씩.
 - 폴더를 가로지르는 조사: 확장 지점(enum · 등록 표 · 메시지 · 패스 · 설정)마다 하나를 더할 때 고치는 곳을 세어 1 로 줄인다(case 줄 4,961 · enum 523 · if 비교 2,952 줄은 후보이고 분류 전이다). `CommonStructures.md` 가 실제와 맞는지도 본다.
   - 하나를 더할 때 둘 이상을 고치는 표: 에디터 아이콘(글리프 XML + `EditorIconName.h`) · 테마 색(`EditorThemeColorKey.h`) · 셰이더 엔진 상수(hlsli + `shaderslot::kEngineConstants`) · 렌더 패스 칸과 종류(`RenderPassKindTable.inl` · `FrameRecorder` · `FrameViewResources.cpp`) · 게임 설정의 필수 원소(`GameSettings` + `PackDependencySet.cpp`) · 산출물 폴더 이름(`Constants.h`) · Engine 분류 폴더(JSON + FolderLayout 표) · CMake 라이브러리 명단(`ModuleOutputs.cmake`) · enum 옆의 손 표(`static_assert( SW_COUNT_OF …`, 20 곳 남짓).
@@ -14,7 +17,7 @@
 - `Source/Host/ModuleManager` 폴더 · 타깃 · `SW_MODULEMANAGER_API` 를 `GameHost` 로 개명한다(`HostLaunch` 하위 폴더는 펴서 그 바로 아래로).
 - 시나리오 시간이 늘었는지 확인한다(사용자 지적 2026-12-27): 2026-12-26 통과 실행은 과거 중앙값 대비 백엔드별 중앙 배율 0.95~1.04 · 합계 +20%, 2 배 이상 168 건. 큰 것 가운데 `screen_adapt` · `wild_west_arrival_cut` 은 체인 첫 단계라 앱 시작 시간이 붙은 값이고(보고 `timeline.startMilliseconds`), `hub_portals`(23 → 91 초)는 시나리오가 451 → 748 줄로 늘었으며 91 초 중 60 초가 시계를 세운 시간(그중 `Assets.Pending` 이 2,358 프레임 중 1,474)이다. 남은 결함 후보는 OpenGL 앱 시작이다(중앙 2.4 초 · p90 7.2 초 · 최대 83 초, DX11 은 1.6 · 2.9 · 8 초. `screen_adapt` OpenGL 로그에 9.6 초 · 4.6 초 빈 구간). 로그 집계: 시작 구간의 2 초 넘는 멈춤이 GL 92 번 · 376 초, DX12 · Vulkan 2 번씩, DX11 0 번. 멈춤 직전 줄은 `OpenGL.GLDebugPerformance` 이고, 프로그램 새 빌드(185 개 · 246 초)는 멈춤 수를 가르지 못했다. push 뒤 검증 층(GL 디버그 콘텍스트)을 끄고 켜며 잰다. `verify-history report` 의 `app_suspend` · `material_library` 추세는 12-22~23 기록이다. 시나리오 실행은 검증 층 · DRED · GPU 빵부스러기를 켜고 돈다(로그). `changed` 단계의 `load_check` 48 분도 본다.
 - 병합 담당이 갈래 몇 개마다 빌드하고 그 갈래의 새 · 바뀐 시나리오를 바로 돌리게 `integrator` 에 규칙을 넣는다(2026-12-27 검증 실패 140 건 가운데 약 55 건이 한 번도 안 돌린 시나리오였다). 묶음 크기 상한도 정한다.
-- 전체 검증을 20 분 안으로(사용자 결정 2026-12-27). 2026-12-27 실측: shipping-check(배포 빌드 포함) 하나가 약 18 분, 바뀐 곳 단계 2 시간 남짓, CPU · GPU · 부하는 그 뒤. 단계마다 시간을 적고 병렬(구성별 빌드 · 시나리오 프로세스 · 백엔드), 증분, 통과 건너뛰기, 층 나누기(모든 백엔드 × 검증 레이어를 상시에서 빼기)로 줄인다.
+- 전체 검증을 20 분 안으로(사용자 결정 2026-12-27). 아직 못 맞췄다. 2026-12-27 실측: build 9 분 42 초(다 이어 받으면 3 분 35 초), changed 약 24 분(그중 새 시나리오의 결정성 확인 약 16 분을 하나씩 돈다, 진 5 개만 다시 돌면 3 분 57 초), cpu · gpu-release · load 는 이 묶음에서 재지 못했다. 단계마다 시간을 적고 병렬(구성별 빌드 · 시나리오 프로세스 · 백엔드), 증분, 통과 건너뛰기, 층 나누기(모든 백엔드 × 검증 레이어를 상시에서 빼기)로 줄인다.
 - preflight 의 바뀐 곳 단계는 끊기면 통과한 항목까지 다시 돈다(2026-12-27: 136/169 에서 끊긴 뒤 남은 몫이 파일 21,458 개로 잡혀 처음부터 돌았다). 통과를 항목 · 입력 해시 단위로 남겨, 다시 돌릴 때 입력이 같은 통과 항목을 건너뛴다.
 - 셰이더 IntelliSense(사용자 요청 2026-12-27): 언어 분석은 직접 만들지 않고 기존 HLSL 언어 서버를 쓴다(clangd + `compile_commands` 와 같은 구조). `shader-assist` 가 쿠커의 컴파일 계획에서 include 폴더 · define 을 뽑아 서버 설정을 만든다. 서버는 shader-validator(MIT, DXC 진단, 변형별 `defines` · `includes`)로 고른다 — Slang 확장은 define 이 전역(`slang.predefinedMacros`)뿐이라 퍼뮤테이션을 못 담는다. 도입 때 확인할 것: 변형 JSON 을 워크스페이스에서 자동으로 읽는지(README 에 없다), 우리 셰이더의 오진 수, FXC 전용 문법. `shader-assist` 의 이동 · 호버는 서버가 덮으면 지운다.
 - 태그 없는 메모리(`Unknown`): 태그를 빠뜨릴 수 없는 구조와 외부 라이브러리 연결은 main 에 있다. `Scenario.engine.editor.load.hierarchy.x20`(지난 값 56 MB · 17.5 % · 110,387 블록)을 다시 재서 남은 출처를 고치고, `Unknown` 비율 상한을 부하 예산에 더한다.
@@ -110,10 +113,11 @@
 
 ## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
 
-- `w-linuxrsync`: 리눅스 검증 클론을 rsync 로 맞춰 커밋 전 수정도 짓고, 깨끗한 트리의 결과만 커밋 통과로 기록한다(사용자 지시 2026-12-27, push 뒤 병합).
-- `w-gpuvertex`: 셰이더 메시지를 정점 · 헐 · 도메인 · 지오메트리 단계에서도 찍는다(main 을 합쳐 두었다, push 뒤 병합. `gpu_message_stages` 시나리오와 DX11 골든을 본다).
-- `w-chainmerge`: 시나리오 앱 항목 89 개를 57 개로 합친다(push 뒤 병합. 부하 항목 이름에서 `.x<규모>` 가 빠져 첫 검증은 `--full`, 이 문서의 `hierarchy.x20` 표기도 함께 고친다).
-- `w-sharedlock`: 공유 파일 잠금 파일을 256 개로 묶는다(임시 폴더에 31 만 개 쌓임, push 뒤 병합).
+- `w-linuxrsync`(`8130e523db4`): 리눅스 검증 클론을 rsync 로 맞춰 커밋 전 수정도 짓고, 깨끗한 트리의 결과만 커밋 통과로 기록한다(사용자 지시 2026-12-27, push 뒤 병합).
+- `w-gpuvertex`(`c395d081ed9`, 컴파일 전이다): 셰이더 메시지를 정점 · 헐 · 도메인 · 지오메트리 단계에서도 찍는다(main 을 합쳐 두었다, push 뒤 병합. `gpu_message_stages` 시나리오와 DX11 골든을 본다).
+- `w-chainmerge`(`0ded1fedcbd`): 시나리오 앱 항목 89 개를 57 개로 합친다(push 뒤 병합. 부하 항목 이름에서 `.x<규모>` 가 빠져 첫 검증은 `--full`, 이 문서의 `hierarchy.x20` 표기도 함께 고친다).
+- `w-fix-prefabpanel`(`792f2901555`): 패널 모두 초기화가 시작 때 열린 패널을 다시 연다(단위 테스트 있음, 컴파일 전이다. 합친 뒤 에디터 체인을 돈다).
+- `w-sharedlock`(`8c48eabec0e`): 공유 파일 잠금 파일을 256 개로 묶는다(임시 폴더에 31 만 개 쌓임, push 뒤 병합).
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
