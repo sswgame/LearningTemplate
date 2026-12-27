@@ -102,7 +102,6 @@ namespace sw
             struct TracyClientAPI
             {
                 bool _bLoaded{ SW_FALSE }; ///< 모든 칸이 찼다
-    // NOLINTNEXTLINE(bugprone-macro-parentheses): `Field` 는 선언하는 칸의 이름이다
     #define SW_TRACY_API_FIELD( Field, Symbol ) decltype( &( Symbol ) ) Field{ nullptr };
                 SW_TRACY_CLIENT_FUNCTION_LIST( SW_TRACY_API_FIELD )
     #undef SW_TRACY_API_FIELD

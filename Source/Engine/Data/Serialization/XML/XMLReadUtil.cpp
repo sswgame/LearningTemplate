@@ -147,7 +147,6 @@ namespace sw
         }
     }
 
-// NOLINTNEXTLINE(bugprone-macro-parentheses): 인자가 형식 이름이라 괄호를 씌울 수 없다(`(Type)&` 는 형식이 아니다)
 #define SW_XML_INSTANTIATE_READ_ATTRIBUTE( Type ) template SW_API bool XMLReadUtil::readAttribute<Type>( const XMLNode&, const utf8*, Requirement, ValidationContext&, Type& );
     SW_XML_READ_ATTRIBUTE_TYPE_LIST( SW_XML_INSTANTIATE_READ_ATTRIBUTE )
 #undef SW_XML_INSTANTIATE_READ_ATTRIBUTE

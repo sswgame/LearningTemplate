@@ -96,7 +96,7 @@ namespace sw::build
 // 이름 글(`#macro`)은 줄 매크로 안에서 바로 뜬다. 다른 매크로에 인자로 넘기면 넘기기 전에 펼쳐진다.
 #define SW_BUILD_PLATFORM_MACRO_TEXT( macro )       #macro
 #define SW_BUILD_PLATFORM_IS_DEFINED( macro, name ) ( string_view( SW_BUILD_PLATFORM_MACRO_TEXT( macro ) ) != ( name ) )
-// NOLINTNEXTLINE(bugprone-macro-parentheses): `0 +( … ) +( … )` 로 줄을 세는 목록 매크로다 — 통째로 감싸면 식이 이어지지 않는다
+// `0 +( … ) +( … )` 로 줄을 세는 목록 매크로다
 #define SW_BUILD_PLATFORM_COUNT( id, text, macro )  +( SW_BUILD_PLATFORM_IS_DEFINED( macro, #macro ) ? 1 : 0 )
 #define SW_BUILD_PLATFORM_SELECT( id, text, macro ) SW_BUILD_PLATFORM_IS_DEFINED( macro, #macro ) ? Platform::id:
     static_assert( ( 0 SW_BUILD_PLATFORM_LIST( SW_BUILD_PLATFORM_COUNT ) ) == 1,

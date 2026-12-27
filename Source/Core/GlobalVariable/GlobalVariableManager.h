@@ -856,8 +856,6 @@ namespace sw
 //
 // 정의 매크로는 대상의 `SW_GAME_AUTO_REGISTER_MODULE`(CMake 가 준다)을 등록자에 찍는다 — 정의가 없는 대상에서 쓰면 컴파일 오류다.
 // `name` 은 선언자 이름이면서 `#name`(문자열화)과 `sw_reg_##name`(토큰 붙이기)으로도 쓰이고, `type` 은 선언 타입이면서 `#type` 이다.
-// 괄호를 씌우면 깨진다. 값 인자(`defaultValue`)는 괄호로 감싸 두었다.
-// NOLINTBEGIN(bugprone-macro-parentheses)
 
 // 일반 · 테스트용 정의가 함께 펼치는 몸통이다. 등록자의 테스트용 표시(`bTestOnly`)만 다르다.
 #define SW_GLOBAL_VARIABLE_INTERNAL( type, name, defaultValue, desc, bTestOnly ) \
@@ -932,8 +930,6 @@ namespace sw
         SW_DEV_REGISTRATION_PATH_CHECK( "SW_EXTERN_TEST_GLOBAL_VARIABLE_RANGE" ); \
         extern ::sw::GlobalRangedValue<type> name
 #endif
-
-// NOLINTEND(bugprone-macro-parentheses)
 
 /**
  * @brief 전역 변수의 등록 이름(`"gv_…"`)입니다: `( variable )`. 명령줄 인자 · 콘솔 줄처럼 이름 글이 필요한 자리에서 리터럴 대신 씁니다.

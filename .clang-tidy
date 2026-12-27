@@ -108,11 +108,10 @@ Checks: >
   -readability-trailing-comma,
   -misc-override-with-different-visibility,
   -readability-suspicious-call-argument,
-  -readability-redundant-lambda-parameter-list
+  -readability-redundant-lambda-parameter-list,
+  -bugprone-macro-parentheses
 
 CheckOptions:
-  # 결과를 일부러 버릴 때는 `(void)` 로 적는다(`sw::expected` 머리 주석 · CppStyle "Errors"). 기본값(false)은 그 표기까지 짚는다.
-  bugprone-unused-return-value.AllowCastToVoid: true
   # 멤버를 옮기면 쓴 것으로 본다. 이름을 뺀 `T&&` 는 받고 버리는 자리(콜백 서명)다.
   cppcoreguidelines-rvalue-reference-param-not-moved.AllowPartialMove: true
   cppcoreguidelines-rvalue-reference-param-not-moved.IgnoreUnnamedParams: true
@@ -219,7 +218,14 @@ CheckOptions:
 #                                                       언리얼의 리플렉션 형식도 이름 있는 범위에 두고 이름으로 겹침을 막는다.
 #                                                       함께 안 보게 되는 것: 리플렉션이 아닌 `.cpp` 형식 약 170 개(에디터 패널 · 서브시스템)와 익명 밖 ENUM 11 개.
 #
-# 2026-12-28 추가. 고쳐도 다시 생기던 두 검사다(건수는 그날 워크트리에서 TU 하나씩 다시 돌린 값과 소스의 억제 주석 수).
+# 2026-12-28 추가. 고쳐도 다시 생기던 세 검사다(건수는 그날 워크트리에서 TU 하나씩 다시 돌린 값과 소스의 억제 주석 수).
+# -bugprone-macro-parentheses                      24  (규약) 매크로 인자를 식으로 보고 괄호를 요구한다. 이 저장소의 매크로는 등록 · 목록 · 선언을 내는 장치라 인자가 형식 이름 ·
+#                                                       선언자 이름 · 인자 목록이고(`SW_IMPLEMENT_GAME_MODULE( GameClass )` · `SW_SUBSYSTEM_SLOT` · `SW_GLOBAL_VARIABLE_*` ·
+#                                                       `0 +1 +1 …` 로 세는 목록), 괄호를 씌우면 문법이 깨진다(`make_unique<(GameClass)>`). 억제가 19 자리(범위 10 · 줄 9)에 쌓였고
+#                                                       괄호를 넣어 고친 것은 4 건이었다(커밋 fb283ad9fe2). 검사에 옵션이 없다
+#                                                       (https://clang.llvm.org/extra/clang-tidy/checks/bugprone/macro-parentheses.html). 같은 까닭으로 cppcoreguidelines-macro-usage 를
+#                                                       이미 껐고, 언리얼의 `UCLASS` · `DECLARE_DELEGATE_*` 도 형식을 인자로 받는 선언 매크로다. 억제 주석은 함께 지웠다.
+#                                                       식을 내는 새 매크로는 인자를 괄호로 감싼다(검토가 본다) — 값은 매크로 대신 constexpr 로 둔다(CppStyle "Constants").
 # -readability-suspicious-call-argument            53  (취향) 인자 이름과 매개변수 이름의 닮음(접두 · 접미 · 편집 거리)으로 "뒤바뀐 것 같다" 를 짚는 휴리스틱이다
 #                                                       (https://clang.llvm.org/extra/clang-tidy/checks/readability/suspicious-call-argument.html).
 #                                                       짚은 53 건이 모두 맞는 호출이었다: 이름을 바꿔 닫은 20(커밋 80ac4f5b89d · 5eae8100dd1), 억제 주석 31(비교자를 뒤집어 부르기 ·
@@ -228,8 +234,6 @@ CheckOptions:
 #                                                       쓸 때 막는 장치(clang-format 옵션 · 컴파일 경고)가 없어 갈래마다 되살아난다. 언리얼 코딩 표준에는 람다 괄호 규칙이 없고
 #                                                       (https://dev.epicgames.com/documentation/en-us/unreal-engine/epic-cplusplus-coding-standard-for-unreal-engine),
 #                                                       Godot 의 `.clang-tidy` 는 결함 · 서식 검사 11 개만 이름으로 켠다(https://github.com/godotengine/godot/blob/master/.clang-tidy).
-# bugprone-unused-return-value.AllowCastToVoid 를 켠다(https://clang.llvm.org/extra/clang-tidy/checks/bugprone/unused-return-value.html — 기본 false).
-#                                                       `(void)make_unique<…>( … ).release();` 처럼 일부러 버린 것까지 짚었다.
 #
 # 켜 두고 남은 경고는 묶음 검증을 막지 않는다 — 바뀐 파일 실행(`--changed`)이 손대는 사람에게 보여 주고 그때 고친다.
 # 오류로 올리는 검사(WarningsAsErrors)는 전체 TU 에서 0 건인 결함 검사만 둔다 — 남은 것이 있는 검사를 올리면 그 파일을 건드린 묶음이 남의 빚으로 진다.

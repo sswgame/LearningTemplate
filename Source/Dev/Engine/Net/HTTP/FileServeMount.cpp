@@ -29,7 +29,6 @@ namespace sw
         /** @brief 표의 줄 수입니다 — 등록자가 하나뿐이라(아래 `_autoRegister`) 줄을 더하면 이 단언이 진다. */
         constexpr size_t kFileServeArgumentCount = 0
 /** @brief FileServeArgumentList.xxx 한 줄을 1 로 셉니다. */
-// NOLINTNEXTLINE(bugprone-macro-parentheses): `0 +1 +1 …` 로 줄을 세는 목록 매크로다 — 괄호로 감싸면 식이 이어지지 않는다
 #define SW_REGISTER_ARGUMENT( name, valueSample, ... ) +1
 #include "Dev/Engine/Net/HTTP/FileServeArgumentList.xxx"
 

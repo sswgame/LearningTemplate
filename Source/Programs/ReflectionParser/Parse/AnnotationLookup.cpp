@@ -435,8 +435,8 @@ namespace sw
 #define SW_ANNOTATION_OUTPUT_Display                   SW_ANNOTATION_OUTPUT_Editor
 #define SW_ANNOTATION_OUTPUT_Manual( TParsed, Member ) nullptr
 
-#define SW_ANNOTATION_ROW( TParsed, ID, Member, ApplyExpression, Emit )                                                       \
-    { #ID, []( TParsed& target, string_view value ) { ( ApplyExpression ); }, SW_ANNOTATION_OUTPUT_##Emit( TParsed, Member ), \
+#define SW_ANNOTATION_ROW( TParsed, ID, Member, ApplyStatement, Emit )                                                   \
+    { #ID, []( TParsed& target, string_view value ) { ApplyStatement; }, SW_ANNOTATION_OUTPUT_##Emit( TParsed, Member ), \
       AnnotationLookupInternal::getValueKind<decltype( TParsed::Member )>(), AnnotationEmit::Emit },
 
 #define REGISTER_ANNOTATION_FIELD( Scope, ID, Member, Emit )                                                                                 \

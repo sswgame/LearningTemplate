@@ -33,10 +33,6 @@ namespace sw
  * @details 핸들 캐스팅과 널 검사는 `ModuleForwardUtil` 이 합니다. 테이블에 항목을 하나 더
  *          붙일 때 건드릴 곳은 `EditorAPI` 구조체 한 줄과 여기 한 줄이어야 합니다.
  */
-// 이 매크로 인자는 타입 이름이다. 괄호로 감싸면 `sw::make_unique<(EditorClass)>()` 처럼 되어
-// 문법이 깨진다. 검사기는 인자를 식으로 가정한다. 매크로 본문은 줄 연결이라 중간에
-// 주석을 넣을 수 없으므로 정의 전체를 범위로 덮는다.
-// NOLINTBEGIN(bugprone-macro-parentheses)
 #define SW_IMPLEMENT_EDITOR_MODULE( EditorClass )                                                                                                                                                                              \
     extern "C" SW_MODULE_API bool exportEditorAPI( sw::EditorAPI* pOutAPI )                                                                                                                                                    \
     {                                                                                                                                                                                                                          \
@@ -90,4 +86,3 @@ namespace sw
         pOutAPI->validateAssetReferences = &sw::editor::EditorHeadlessEntry::validateAssetReferences;                                                                                                                          \
         return true;                                                                                                                                                                                                           \
     }
-// NOLINTEND(bugprone-macro-parentheses)
