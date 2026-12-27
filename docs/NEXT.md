@@ -27,6 +27,8 @@
 ## 00. 진행 중인 물결
 
 - 이 세션 한정(사용자 지시 2026-12-27): 작업자는 모두 fable, 상한 16. 세션이 끝나면 이 줄과 `HookRules.json` `_agentPrompt.kinds` 의 fable 등급을 지운다.
+- 2026-12-27 18시 Fable 사용 한도(12-29 02시에 풀림)로 작업자가 모두 멈췄다. 커밋 전 변경이 남은 워크트리: LT-wt 의 cmakesimplify(w-timeslice) · docrules(w-tidy, 587 파일) · gamehost(셰이더 컴파일 시간) · harbor · lastcamp(w-slowgame) · maskrelay(w-itemrules) · scriptsphase2(w-enums2) · integ(병합 중간, MERGE_HEAD 있음). 같은 작업자를 SendMessage 로 깨우거나, 사용자가 다른 모델을 허락하면 새로 띄운다. 남은 손 표(w-tables)도 같은 까닭으로 멈췄다. `검토 안 된 작업`이라 병합 전에 diff 를 읽는다.
+- `Net.loginConnect.room` 이 18:10 preflight 에서 한 번 졌다: 방 시작이 NoServer(MatchQueueResult 2). 추정: 프레임 장벽에 매치 서버가 멈춘 사이 디렉터리 하트비트가 `_stale` 15 초를 넘었다(확인 안 됨). 로그 사본 scratchpad `room-logs/`. 또 지면 하트비트와 장벽 시계를 먼저 본다.
 - push 와 별개로 밀린 일도 함께 진행한다(사용자 지시 2026-12-27). 작업자는 워크트리에 커밋만 하고, 병합은 push 뒤에 한다.
 - 도는 갈래(2026-12-27): `w-replaydiverge` · `w-passxml` · `w-editortables` · `w-enumtables` · `w-cookpacks` · `w-leftovers` · `w-memtags` · `w-scriptsphase2` · `w-cmakesimplify` · `w-freeassets` · `w-dlcrest` · `w-crowdcap` · `w-gamelayout` · `w-gunhands` · `w-netlaunch`(Net 세션 참가자를 함께 띄운다) · `w-nettimeout`(net_pair 시나리오의 벽시계 시한 대기를 프레임 · 게임 초 시한으로).
 - 끝나 병합을 기다리는 갈래(push 뒤): `w-docrules` · `w-gamehost` · `w-platformfolders` · `w-shaderserver`(서버 실행 확인 안 됨, 병합 뒤 편집기에 shader-validator 를 설치해 본다) · `w-preflightskip`.
@@ -135,6 +137,8 @@
 시나리오는 `App -scenario=<Content 기준 경로> -unattended -scenario-keep-going`(`engine/automation/editor/` 는 `-EnableEditor`)로 돌리고, 아래 짧은 이름은 `game/testbed/automation/<이름>.scenario.xml` 이다.
 
 - 2026-12-26 에 합친 갈래의 확인(병합 때는 컴파일만 했다): 배틀로얄 시나리오 전부와 상태 줄 BREATH 가 HUD 600 px 칸에 드는지, `testbed/water_wake` 를 모든 백엔드로(항적 모양은 옛 그림과 견준다), `harvest_valley_gather` · `sea_voyage/deck`, 대시 시나리오의 거리 문턱, `content_thumbnails` 시간과 썸네일 그림, 글꼴 교체 뒤 골든 재기록. 채우지 못한 시나리오는 실행 값을 재서 채운다(화면 분할 둘째 사용자 이탈 · 클론다이크 이기는 씨앗 · 슈터 과열 · 엄폐와 근접 · 망토 · 병동 수확, JRPG 의 도망 · 패배 · 부활 · 살펴보기, 사냥 흥정 결렬, 서부의 휘파람 · 날씨 · 명예 가격 · 상점, 서식지 상실, 틸트 시프트). `StatBlock` 을 변수에 담아 읽는 이름(JRPGParty · TrampolineArena)을 상수로 옮긴다. 렌더 기법 넷은 셰이더를 다시 굽고 새 골든을 뜨며, `forward_multisample` 시나리오를 Vulkan 검증 레이어 · D3D12 디버그 레이어로 돌린다. 자기 몸 예측은 라우터 · `TestHubServerLink` 테스트와 세 게임의 클라이언트 시나리오, 마을 규칙은 `DataCatalogReferencesTest.FieldTableMatchesReflection` · `kit_demo_rogue` · `harvest_valley_family`, `imported` 제거는 재임포트로 스탬프 말고 바뀌는 파일 · 팩 쿠킹, 리눅스는 다시 지어 단위 테스트(`shader_authoring_graph` 골든 없음, Debug 긴 테스트의 30 초 시한이 남았다).
+- 진행 파일 이름 칸(`_progressFile`, 갈래 w-starroad `d492da6ccb9`): 파일까지 쓰는 저장 · 읽기 왕복 테스트를 더하고, 빈 칸이 오류 로그만 남기는 디렉터는 JRPG 처럼 판을 열지 않게 한다.
+- 고철 원정(갈래 w-scraprun `eb1e4a766ef`)의 남은 것: 벽 · 엄폐물이 시야와 탄을 막기, 방어구 장비 칸, 자동 플레이 명령 생성기, 전용 모델 · 그림 · 음악, 시나리오 시간과 `LoadBudgets.json` 줄.
 - 생성물 · 골든을 다시 뜨는 큰 통합을 `preflight` 차례로 한다. sky · skyclouds · 톤 곡선 · 볼륨 안개 · LOD · 임포스터 골든은 `py -3 -m Scripts golden-review` 로 보고 `regen-goldens <체인>` 으로 함께 다시 뜬다. `engine/automation/editor/flowterrain` 의 카메라가 바뀌었는지 본다.
 - 처음 확인할 것: `linux-verify` 의 TestNetTransport(epoll) · 응답 형식 복사 불가(Linux 전용 TU) · 대소문자만 다른 include · dzn 체인 `RHI.PipelineFeatureMissing`. `cmake --build --preset Android-Release` 의 Android 전용 TU. `passvisibility` · `vfxgpumeshslots` 를 `-scenario-backends=dx11 -rhi-validation` 으로 돌려 RAW → BUFFER_STRUCTURED 되읽기 복사. `load/locomotion2d` 가 8 명을 그리는지.
 - 그림을 본다: `camerashake`, 메시 모디파이어 노이즈(`engine/automation/editor/meshmodifiers`), RigIK 방향 -q(`engine/automation/editor/rigdebugpanel` · `kaykitrig`), TAA(`taalinegrid`) · 구름 기록 칸(`skyclouds`), 픽셀 마을 `walk_Down`(`pixeltown_slice`). `-gv_transientAliasing=0` 을 붙여 비교해 TAA 출력의 앨리어싱 제외를 지울지 정한다.

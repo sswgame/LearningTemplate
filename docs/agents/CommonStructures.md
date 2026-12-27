@@ -246,6 +246,7 @@
 | 명령을 걸음과 기록 · 다시 흘리기 | `ReplayUtil::record` · `run` | Game/Framework/Runtime/Gameplay/Match/ReplayUtil.h | 손 `_step` 새김 · 재생 루프 |
 | 열 때 만드는 상태(`optional<Run>`) 싣기, 카탈로그가 없으면 복원 미루기 | `DeferredStateRestore::serializeSlot` | Engine/World/Object/Component/DeferredStateRestore.h | 손 있음 표지 · 읽기 |
 | 적 상태 게이지(체간 · 강인도 · 실드), 방향 · 부위 배율, 카운터 · 파괴 · 일격 | `HealthStateMachine` 의 poise, `StrikeRules`(`<Strike>`) · `StrikeState`(`plan` → `record`) | Game/Framework/Runtime/Character/Combat/StrikeState.h · Health/HealthStateMachine.h | 키트 게이지, 손 피해 배율 |
+| 디렉터의 진행 파일 이름 | 씬 칸 `_progressFile`(기반 디렉터), `readProgress` · `writeProgress` 에는 디렉터를 넘긴다 | Game/Framework/Runtime/Base/GameMode | 키트의 파일 이름 상수, 정의 id 로 이름 잇기 |
 
 ## UI · 입력
 
