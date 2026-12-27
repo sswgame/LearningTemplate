@@ -67,7 +67,7 @@ namespace
     const sw::hashed_string kRock{ "rock" };
     const sw::hashed_string kAmmo{ "ammo" };
 
-    constexpr float32 kGearTolerance = 1.0e-3f;
+    constexpr float32 kGearTolerance = sw::MathUtil::kCoarseEpsilon;
 
     struct BattleRoyaleGearTestUtil
     {

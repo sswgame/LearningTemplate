@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Base/Network/NetPoseTrack.h"
 
@@ -17,7 +18,7 @@ namespace
     {
         static constexpr Duration kInterval  = Duration::fromMilliseconds( 100 );
         static constexpr float32  kMoveSpeed = 6.0f;
-        static constexpr float32  kTolerance = 1.0e-4f;
+        static constexpr float32  kTolerance = MathUtil::kLooseEpsilon;
 
         static void observe( NetPoseTrack& track, uint32 serverTick, float32 z )
         {

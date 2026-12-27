@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitals.h"
@@ -41,7 +43,7 @@ namespace
     const sw::hashed_string kSword{ "sword" };
     const sw::hashed_string kRock{ "rock" };
 
-    constexpr float32 kWearTolerance = 1.0e-4f;
+    constexpr float32 kWearTolerance = sw::MathUtil::kLooseEpsilon;
 
     struct AdventureWorldTestUtil
     {

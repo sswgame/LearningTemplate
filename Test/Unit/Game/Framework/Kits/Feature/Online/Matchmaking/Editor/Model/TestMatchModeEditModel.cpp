@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Editor/Model/MatchModeEditModel.h"
@@ -23,7 +25,7 @@ namespace
                                      "  <Mode id=\"mode\" teamCount=\"2\" teamSize=\"1\" maxWait=\"4000\" matchTimeLimit=\"600000\" baseRatingWindow=\"100\" ratingWindowPerSecond=\"50\" maxRatingWindow=\"220\"/>\n"
                                      "</MatchModeCatalog>\n";
 
-    constexpr float32 kTolerance = 1.0e-3f;
+    constexpr float32 kTolerance = MathUtil::kCoarseEpsilon;
 } // namespace
 
 // 새 모드는 겹치지 않는 id 와 앞 모드의 경기 시한으로 끝에 서고, 서버가 읽는 카탈로그가 그대로 읽는다. 되돌리면 원문이 그대로 돌아온다.

@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
@@ -40,7 +42,7 @@ SW_TEST_FILE_BEGIN( TestSurvivalRules )
 
 using namespace sw;
 
-constexpr float32 kSurvivalTolerance = 1.0e-3f;
+constexpr float32 kSurvivalTolerance = MathUtil::kCoarseEpsilon;
 
 constexpr const utf8* kWoundXML = R"(<NeedCatalog>
   <Need id="wound" max="100" rate="-2" progressOnceHurt="true"/>

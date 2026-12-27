@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/AI/Model/SpawnTableEditModel.h"
@@ -29,7 +31,7 @@ namespace
                                       "  </Curve>\n"
                                       "</SpawnTable>\n";
 
-    constexpr float32 kTolerance = 1.0e-4f;
+    constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
     constexpr uint32  kGrunt     = 0;
     constexpr uint32  kBrute     = 1;
 } // namespace

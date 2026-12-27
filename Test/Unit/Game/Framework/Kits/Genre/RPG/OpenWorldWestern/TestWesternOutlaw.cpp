@@ -618,7 +618,7 @@ SW_TEST_CASE( WesternOutlawTest, SlowAimAsksTheLevelScaleAndMarksUpToTheLevel )
 SW_TEST_CASE( WesternOutlawTest, MountedRiderLetsTheHorseTakeTheShots )
 {
     const vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ) };
-    constexpr float32            kTolerance = 1.0e-3f;
+    constexpr float32            kTolerance = MathUtil::kCoarseEpsilon;
 
     OutlawRig rig;
     SW_REQUIRE_TRUE( rig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );
@@ -700,7 +700,7 @@ SW_TEST_CASE( WesternOutlawTest, ShootOnSightDrainsHealthWhileSeen )
 {
     const vector<LawWitness> listLaw{ OutlawRig::makeWitness( 2, true ) };
     const float3                 farAway{ 100.0f, 0.0f, 0.0f };
-    constexpr float32            kTolerance = 1.0e-3f;
+    constexpr float32            kTolerance = MathUtil::kCoarseEpsilon;
 
     OutlawRig shotRig;
     SW_REQUIRE_TRUE( shotRig.doDeed( WesternInteractionKind::Crime, "theft", listLaw ) );

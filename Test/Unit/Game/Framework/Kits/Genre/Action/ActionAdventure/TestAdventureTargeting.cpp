@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -23,7 +25,7 @@ namespace
     constexpr uint64  kTargetFront    = 7;
     constexpr uint64  kTargetRight    = 8;
     constexpr float32 kAimStep        = 0.125f; // 2 의 거듭제곱 분수라 시간 더하기가 정확하다
-    constexpr float32 kHoverTolerance = 1.0e-4f;
+    constexpr float32 kHoverTolerance = sw::MathUtil::kLooseEpsilon;
 
     /** @brief 몸놀림 상태입니다(`_state` 는 `PROPERTY( RuntimeState )` 칸). */
     sw::AdventureTargetingState getState( const sw::AdventureTargeting& targeting ) { return sw::test::ReflectedFieldRead::read<sw::AdventureTargetingState>( targeting, "_state" ); }

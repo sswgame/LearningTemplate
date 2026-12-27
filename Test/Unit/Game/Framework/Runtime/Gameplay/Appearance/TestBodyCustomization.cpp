@@ -432,6 +432,7 @@ SW_TEST_CASE( BodyCustomizationLoadTest, DriveOwnerMustBeChoice )
     AppearanceDatabase database;
     SW_EXPECT_LOG( "Appearance.DriveOwnerInvalid" ); // 슬라이더(본 비율에 주인)는 읽기에서, 색(고르기가 아닌 주인)은 스키마를 다 읽은 뒤에
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( kSlotsXML, "test" ) );
+    // 지는 읽기다 — 위 SW_EXPECT_LOG 가 오류를 본다
     (void)database.loadSectionFromDetachedText( R"(<CustomizationSchemaCatalog><Schema id="Folk">
         <Color name="HairRoot" default="1 1 1 1"><Drive kind="MaterialColor" target="_rootColor" owner="Hair"/></Color>
         <Slider name="HairLength" min="-1" max="0" default="0"><Drive kind="BoneProportion" target="Hair.Length" owner="Hair"/></Slider>

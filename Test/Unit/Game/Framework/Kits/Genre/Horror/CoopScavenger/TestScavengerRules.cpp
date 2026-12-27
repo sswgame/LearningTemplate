@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -70,7 +71,7 @@ namespace
   <Moon id="rust" name="Rust" scrap="3" scrapMax="3"/>
 </ScavengerCatalog>)";
 
-    constexpr float32 kScavengerTolerance = 1.0e-3f;
+    constexpr float32 kScavengerTolerance = sw::MathUtil::kCoarseEpsilon;
 
     // ScavengerFacility 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const utf8* kLockedDoorCountField = "_lockedDoorCount";

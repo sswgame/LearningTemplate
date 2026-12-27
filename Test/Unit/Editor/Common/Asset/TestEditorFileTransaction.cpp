@@ -30,7 +30,7 @@ namespace
         static string readText( const AbsolutePath& path )
         {
             string text;
-            (void)FileUtil::readOptionalTextFile( path, text );
+            (void)FileUtil::readOptionalTextFile( path, text ); // 없으면 빈 글 그대로다
             return text;
         }
 

@@ -69,7 +69,7 @@ namespace
         string readOutput( string_view outputID ) const
         {
             string text;
-            (void)FileUtil::readTextFile( makeOutputPath( outputID ), text );
+            (void)FileUtil::readTextFile( makeOutputPath( outputID ), text ); // 못 읽으면 빈 글이라 부르는 쪽의 비교가 진다
             return text;
         }
     };

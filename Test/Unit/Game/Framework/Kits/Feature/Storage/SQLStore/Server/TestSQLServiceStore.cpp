@@ -529,7 +529,7 @@ SW_TEST_CASE( SQLServiceStoreTest, ValuesTravelAsParameters )
     {
         vector<ServiceRecord> listRecord;
         (void)ServiceRecordReader::readPage( connection, kTable, hostile, hostile, 3, SortOrder::Ascending, listRecord )._result; // 문장만 본다
-        (void)ServiceRecordReader::readPage( connection, kTable, hostile, hostile, 3, SortOrder::Descending, listRecord )._result;
+        (void)ServiceRecordReader::readPage( connection, kTable, hostile, hostile, 3, SortOrder::Descending, listRecord )._result; // 문장만 본다
     } ) );
     const vector<test::FakeSQLDriver::Statement> listStatement = fixture._driver.getStatements();
     SW_REQUIRE_EQUAL( size_t( 2 ), listStatement.size() );

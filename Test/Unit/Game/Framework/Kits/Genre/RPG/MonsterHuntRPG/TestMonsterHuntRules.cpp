@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -118,7 +119,7 @@ namespace
   <Skill id="upper_b" cost="1" spent="1"/>
 </Tree></SkillTreeCatalog>)";
 
-    constexpr float32 kMonsterHuntTolerance = 1.0e-3f;
+    constexpr float32 kMonsterHuntTolerance = sw::MathUtil::kCoarseEpsilon;
 
     // MonsterHuntCombat · MonsterHuntInvestigation 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const utf8* kAdrenalineField = "_adrenaline";
