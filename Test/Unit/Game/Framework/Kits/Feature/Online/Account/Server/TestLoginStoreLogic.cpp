@@ -1,10 +1,11 @@
 // LoginStoreLogicTest — 로그인 저장 규칙(메모리 저장소, 결정적인 가짜 암호): 가입 · 로그인 · 틀린 비밀번호(없는 계정과 구분하지 않는다) · 잠금(실패 상한) ·
-// 이름 겹침(대소문자 무시) · 이름 형식 · 세션 이어 받기 · 로그아웃 뒤 토큰 · 게스트에 이름 붙이기 · 마지막 로그인 수단 · 탈퇴 유예와 취소 · 판이 오른 탈퇴 훅 다시 돌기. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
+// 이름 겹침(대소문자 무시) · 이름 형식 · 세션 이어 받기 · 로그아웃 뒤 토큰 · 게스트에 이름 붙이기 · 마지막 로그인 수단 · 탈퇴 유예와 취소 · 판이 오른 탈퇴 훅 다시 돌기 · 묘비 백필. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
 #include "Core/Hash/Hash.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginStoreLogic.h"
+#include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
@@ -60,6 +61,17 @@ namespace
                 break;
         }
         return callCount;
+    }
+
+    /** @brief 계정 키트가 계정 @p accountID 에 남기는 꼴의 감사 줄(대상은 그 계정의 감사 이름, 고유 값 앞 칸은 계정 id)을 붙입니다. 프로필이 지워진 뒤에도 남는 것이 이 줄이다. */
+    void stageAccountAudit( ServiceTransaction& inoutTransaction, AccountID accountID, const utf8* pAction )
+    {
+        ServiceAuditEntry entry;
+        entry._instigator = ServiceAuditLog::kSystemInstigator;
+        entry._action     = pAction;
+        entry._subject    = ServiceAuditLog::makeAccountInstigator( accountID );
+        entry._time       = kNow;
+        ServiceAuditLog::stageEntry( inoutTransaction, entry, accountID, 0 );
     }
 
     /** @brief 결정적인 가짜 비밀번호 해시입니다. 부른 수를 셉니다 — 저장 규칙은 해시를 하지 않고 해시를 마친 값만 받는다(감사 O-3). */
@@ -581,6 +593,59 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedDeletionHookRunsAgainForDeletedAccounts
     SW_EXPECT_EQUAL( 1, replayUntilDone( fixture.database, listEntry, 8, 8 ) ); // 쪽 하나에 둘이 다 든다
     SW_EXPECT_EQUAL( size_t{ 5 }, raised._listAccountID.size() );
     SW_EXPECT_TRUE( unchanged._listAccountID.empty() );
+}
+
+/**
+ * @brief [LoginStoreLogicTest] 묘비보다 먼저 탈퇴한 계정(탈퇴 감사 줄만 남고 프로필 · 묘비가 없다)에 탈퇴 정리가 묘비를 세우고, 키트 훅을 부르고, 남은 잔액을 소각한다
+ * @details 불린 채팅 훅이 그 계정의 받기만 한 귓속말 채널과 색인보다 먼저 쓴 채널을 지우는 것은 `ChatLogicTest.AccountDeletionErasesReceivedOnlyWhispers` ·
+ *          `AccountDeletionWaitsForParticipantBackfill` 이 본다(채팅 · 계정 키트는 다른 모듈 이미지라 한 테스트로 잇지 못한다).
+ *          묘비가 이미 선 탈퇴, 탈퇴 줄이 아닌 감사 줄만 남은 id, 탈퇴 줄에 올랐어도 프로필이 있는 계정은 손대지 않는다. 상한 2 로 나눠도 끝까지 가고 끝 표지 뒤에는 다시 부르지 않는다.
+ *          변이: 백필을 빼면 훅이 불리지 않고 잔액이 남는다. 동작 코드를 보지 않으면 연동 줄만 남은 id 에, 프로필을 보지 않으면 살아 있는 계정에 묘비가 선다.
+ *          진행에 커서를 적지 않으면 상한 2 에서 앞의 두 줄만 거듭 읽어 뒤쪽 계정에 닿지 않는다.
+ */
+SW_TEST_CASE( LoginStoreLogicTest, AccountDeletedBeforeTombstonesGetsDeletionHooks )
+{
+    Fixture             fixture;
+    constexpr AccountID kNewDeleted = 0x11; // 묘비가 생긴 뒤의 탈퇴
+    constexpr AccountID kLinkedOnly = 0x22; // 탈퇴 줄이 아닌 감사 줄만 남았다
+    constexpr AccountID kOldDeleted = 0x33; // 묘비보다 먼저 탈퇴했다
+    constexpr AccountID kAlive      = 0x44; // 탈퇴 줄에 올랐지만 프로필이 있다
+    SW_REQUIRE_TRUE( fixture.registerAccount( "Sara_24", "correct horse", kAlive ) == LoginResult::Ok );
+    ServiceTransaction past; // 감사 줄의 키는 대상(계정 id) 순서다
+    stageAccountAudit( past, kNewDeleted, "account.delete" );
+    LedgerStore::stageAccountDeletion( kNewDeleted, kNow.count(), past );
+    stageAccountAudit( past, kLinkedOnly, "account.link.credential" );
+    stageAccountAudit( past, kOldDeleted, "account.delete" );
+    stageAccountAudit( past, kAlive, "account.delete" );
+    SW_REQUIRE_TRUE( fixture.database.commit( past ) == ServiceStoreResult::Ok );
+    string journalKey = LedgerJournalKey::makeAccountScope( kOldDeleted );
+    journalKey += "/test.grant";
+    test::LedgerTestUtil::grant( fixture.database, test::OpenLedgerPolicy::get(), kOldDeleted, "cur.gold", 50, journalKey, kNow ); // 묘비 전 탈퇴는 잔액도 남겼다
+
+    FakeAccountDeletionHook hook;
+    hook._conflictCount = 0;
+    const vector<AccountDeletionHookEntry> listHook{
+        AccountDeletionHookEntry{ &hook, "fake" }
+    };
+    LoginStoreResult result;
+    LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
+    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listHook ) ); // 첫 쪽(kNewDeleted · kLinkedOnly)에는 세울 묘비가 없다
+    SW_EXPECT_TRUE( hook._listAccountID.empty() );
+    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listHook ) ); // 둘째 쪽이 kOldDeleted 를 대기열에 올리고 같은 회차가 훅을 부른다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, hook._listAccountID.size() );
+    SW_EXPECT_EQUAL( kOldDeleted, hook._listAccountID[0] );
+    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listHook ) ); // 빈 쪽을 읽고 끝 표지를 세운다
+    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listHook ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, hook._listAccountID.size() ); // 다 돈 계정은 대기열에서 빠졌고 백필은 다시 훑지 않는다
+
+    SW_EXPECT_EQUAL( int64{ 0 }, test::LedgerTestUtil::readAccountBalance( fixture.database, kOldDeleted, "cur.gold" ) );
+    ServiceRecord tombstone;
+    SW_EXPECT_TRUE( fixture.database.readRecord( LedgerStore::getTombstoneTable(), LedgerHolder::makeAccountKey( kOldDeleted ), tombstone ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( fixture.database.readRecord( LedgerStore::getTombstoneTable(), LedgerHolder::makeAccountKey( kLinkedOnly ), tombstone ) == ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( fixture.database.readRecord( LedgerStore::getTombstoneTable(), LedgerHolder::makeAccountKey( kAlive ), tombstone ) == ServiceStoreResult::NotFound );
+    LoginGrant grant;
+    SW_EXPECT_TRUE( fixture.login( "Sara_24", "correct horse", grant ) == LoginResult::Ok ); // 살아 있는 계정은 그대로다
+    SW_EXPECT_EQUAL( kAlive, grant._identity._accountID );
 }
 
 /**
