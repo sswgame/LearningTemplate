@@ -1109,6 +1109,52 @@ SW_TEST_CASE( ValueSerializerTest, ValueBindingMatchesNameLookup )
     SW_EXPECT_TRUE( read == SerializerSampleMode::Fast );
 }
 
+/**
+ * @brief [ValueSerializerTest] 열거 바이너리 읽기는 끝 표식(`Count`) 이상인 값을 받지 않는다 — 이름 해시로 실렸든 이름 없는 값으로 실렸든 같고, 읽기 실패 되돌리기만 받는다
+ * @details 변이: 거절을 빼면 바이트의 `Count` 가 열거 크기 표(`EnumArray`)를 한 줄 넘겨 읽는 색인이 된다. 되돌리기까지 막으면 읽기 전 값이 끝 표식인 칸의
+ *          읽기 실패가 객체째 실패(`Serialization.RestoreFailed`)로 커진다.
+ */
+SW_TEST_CASE( ValueSerializerTest, EnumBinaryReadRejectsTheEndMarker )
+{
+    const hashed_string enumType( "sw::TestTrailingCountEnum" );
+    const auto          readEnum = [&enumType]( const vector<uint8>& bytes, const SerializeContext& context, TestTrailingCountEnum& inoutValue )
+    {
+        size_t offset = 0;
+        return ValueSerializer::deserializeValueBinary( MutableValueAddress{ &inoutValue }, enumType, bytes.data(), bytes.size(), offset, context );
+    };
+
+    // 쓰는 쪽은 칸에 든 값을 그대로 싣는다(끝 표식은 이름 해시로).
+    const TestTrailingCountEnum endMarker = TestTrailingCountEnum::Count;
+    vector<uint8>               named;
+    SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &endMarker }, enumType, named, getContext() ) );
+    TestTrailingCountEnum value = TestTrailingCountEnum::Beta;
+    SW_EXPECT_TRUE( readEnum( named, getContext(), value ) == FieldReadResult::FieldFailed );
+    SW_EXPECT_TRUE( value == TestTrailingCountEnum::Beta );
+
+    // 이름 없이 값으로 실린 항목(해시 0 + int64)은 이름 표를 지나지 않는다. 끝 표식과 그 뒤 값 모두 표 밖이다.
+    for ( const int64 rawValue : { static_cast<int64>( TestTrailingCountEnum::Count ), static_cast<int64>( TestTrailingCountEnum::Count ) + 1 } )
+    {
+        vector<uint8> unnamed;
+        ByteOrderCodec::appendUint32( unnamed, 0 );
+        ByteOrderCodec::appendInt64( unnamed, rawValue );
+        SW_EXPECT_TRUE( readEnum( unnamed, getContext(), value ) == FieldReadResult::FieldFailed );
+        SW_EXPECT_TRUE( value == TestTrailingCountEnum::Beta );
+    }
+
+    // 선언된 열거자는 그대로 읽힌다.
+    const TestTrailingCountEnum gamma = TestTrailingCountEnum::Gamma;
+    vector<uint8>               declared;
+    SW_REQUIRE_TRUE( ValueSerializer::serializeValueBinary( ValueAddress{ &gamma }, enumType, declared, getContext() ) );
+    SW_EXPECT_TRUE( readEnum( declared, getContext(), value ) == FieldReadResult::Read );
+    SW_EXPECT_TRUE( value == TestTrailingCountEnum::Gamma );
+
+    // 읽기 실패 되돌리기는 방금 쓴 읽기 전 값이라 끝 표식도 돌려놓는다.
+    SerializeContext restoreContext = getContext();
+    restoreContext.setRestoringValueBeforeRead();
+    SW_EXPECT_TRUE( readEnum( named, restoreContext, value ) == FieldReadResult::Read );
+    SW_EXPECT_TRUE( value == TestTrailingCountEnum::Count );
+}
+
 /** @brief [ValueSerializerTest] 내장형 처리기는 색인으로도 이름으로도 같은 것이 나오고, 빌린 문맥은 자기 등록이 빌린 표를 이긴다 */
 SW_TEST_CASE( ValueSerializerTest, BuiltinHandlerIndexMatchesName )
 {
