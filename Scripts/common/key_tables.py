@@ -18,7 +18,7 @@ from common.project_paths import get_project_root
 
 
 # ------------------------------------------------------------------------------
-# `Config/Dev/TimeLimits.json`(자동화 · 검증 시한의 정본) 읽기 — C++ 상수 헤더 생성기(`generators/time_limits_header.py`)와 세션 · 검증 스크립트가 함께 쓴다.
+# `Config/Dev/TimeLimits.json`(자동화 · 검증 시한의 정본) 읽기 — C++ 상수 헤더 생성기(`generators/config_headers.py`)와 세션 · 검증 스크립트가 함께 쓴다.
 # 칸이 없거나 음수가 아닌 수가 아니면 멈춘다(폴백 없음, `config_file.ConfigError`).
 # ------------------------------------------------------------------------------
 TIME_LIMITS_PATH = Path("Config") / "Dev" / "TimeLimits.json"
@@ -65,7 +65,7 @@ def get_chain_kill_seconds(stage_count: int, project_root: Path | None = None) -
 
 # ------------------------------------------------------------------------------
 # `Config/Dev/AutomationReportKeys.json`(테스트 보고 JSON 키의 정본) 읽기와 테스트 보고 공통 형식(단위 · 시나리오 단계 · 시나리오 부모 · 행 감시)의 읽기 입구.
-# C++ 상수 헤더 생성기(`generators/report_keys_header.py`)와 보고를 읽는 스크립트가 함께 쓴다. 스크립트는 `ReportKey.<키>` 로 쓴다(표에 없는 이름이면 AttributeError 로 멈춘다).
+# C++ 상수 헤더 생성기(`generators/config_headers.py`)와 보고를 읽는 스크립트가 함께 쓴다. 스크립트는 `ReportKey.<키>` 로 쓴다(표에 없는 이름이면 AttributeError 로 멈춘다).
 # 표가 없거나 키가 겹치거나 camelCase 가 아니면 `ConfigError` 로 멈춘다(폴백 없음). 보고는 `read_test_report` 로 읽는다 — 옛 모양이면 `StaleReportError`.
 # ------------------------------------------------------------------------------
 REPORT_KEYS_PATH = Path("Config") / "Dev" / "AutomationReportKeys.json"
@@ -141,7 +141,7 @@ def make_scenario_report(flat: dict) -> dict:
 
 
 # ------------------------------------------------------------------------------
-# `Config/Dev/ScriptReadKeys.json`(C++ 와 파이썬이 JSON · XML 로 주고받는 칸 이름의 정본) 읽기. 생성기(`generators/script_read_keys_header.py`)와 함께 쓴다.
+# `Config/Dev/ScriptReadKeys.json`(C++ 와 파이썬이 JSON · XML 로 주고받는 칸 이름의 정본) 읽기. 생성기(`generators/config_headers.py`)와 함께 쓴다.
 # 스크립트는 `StateLayoutKey.states` · `ScriptMember.ServerConfig._gamePort` 로 쓴다(표에 없는 이름이면 AttributeError 로 멈춘다).
 # 표의 모양이 틀리면 `ConfigError` 로 멈춘다(폴백 없음).
 # ------------------------------------------------------------------------------
@@ -220,7 +220,7 @@ ScriptMember = SimpleNamespace(**{type_name: _make_namespace(names) for row in _
 
 # ------------------------------------------------------------------------------
 # `Config/Build/ProcessExitCodes.json`(프로세스 종료 코드 표의 단일 출처) 읽기. C++ 열거형 `ProcessExitCode` · CMake `SW_EXIT_CODE_<이름>` 을 만드는
-# 생성기(`generators/exit_codes_header.py`)와 종료 코드 · 결과 이름을 읽는 스크립트가 함께 쓴다. 숫자와 이름을 스크립트마다 다시 적지 않는다
+# 생성기(`generators/config_headers.py`)와 종료 코드 · 결과 이름을 읽는 스크립트가 함께 쓴다. 숫자와 이름을 스크립트마다 다시 적지 않는다
 # (`AppExitCode.TimedOut == 12`, `AppExitLabel.Skipped == "skipped"` — 표에 없는 이름이면 AttributeError 로 멈춘다).
 # 칸이 없거나 꼴이 틀리면 `ConfigError` 로 멈춘다(폴백 없음). 범위 · 예약 코드 검사는 생성기가 한다.
 # ------------------------------------------------------------------------------
@@ -252,7 +252,7 @@ AppExitLabel = SimpleNamespace(**{name: label for name, _, label in _ROWS})
 # ------------------------------------------------------------------------------
 # 쿠킹 표(`Config/Build/CookContract.json`)를 읽은 결과 — RHI 백엔드 표 · 쿡 접미사 표 · 빌드 타깃별 제외 에셋 종류 표.
 #
-# C++(쿠커 `PackCooker` · `ShaderCooker` 포함)은 같은 파일에서 생성한 X-macro(`sw/config/CookContract.gen.h`, `cook_contract_header.py`)로 읽고,
+# C++(쿠커 `PackCooker` · `ShaderCooker` 포함)은 같은 파일에서 생성한 X-macro(`sw/config/CookContract.gen.h`, `config_headers.py`)로 읽고,
 # 파이썬 도구(패키징 · 쿠킹 도구)는 이 객체에 묻는다. 파이썬에서 표를 읽고 검증하는 일은 여기 한 곳이다 — 헤더 생성기와 도구가 같은 객체를 쓴다.
 # ------------------------------------------------------------------------------
 #: 계약 파일 (저장소 기준 경로).

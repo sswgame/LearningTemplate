@@ -1,4 +1,4 @@
-# 엔진 층 표 — 읽는 곳은 Scripts/generators/module_layers.py(→ EngineLayers.cmake). include 방향은 린트 `layers` 가 include 그래프를 끝까지
+# 엔진 층 표 — 읽는 곳은 Scripts/generators/cmake_tables.py(→ EngineLayers.cmake). include 방향은 린트 `layers` 가 include 그래프를 끝까지
 # 따라가 판정한다(헤더를 거쳐 닿는 전이 include 도 진다) — 언리얼 Core → CoreUObject → Engine → Renderer 같은 모듈 DAG.
 # Source/Engine/CMakeLists.txt 는 층마다 부분(OBJECT, 오브젝트는 Engine 이미지 안)을 짓는다.
 #

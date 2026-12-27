@@ -7,10 +7,10 @@
   py -3 -m Scripts rename-symbol --pairs <scratchpad>/<표>.json   # 쌍 표는 저장소 밖(scratchpad · 임시 파일)에만 둔다
   py -3 -m Scripts rename-symbol --reapply                         # 옛 바탕 갈래를 합친 뒤: 금지 이름 표의 안내로 남은 옛 이름을 바꾼다
   py -3 -m Scripts rename-symbol MonsterStatsDef._radius=_bodyRadius   # 한 형식의 칸(또는 `열거형.값=새값`)만 — 다른 형식의 같은 이름은 둔다
-  py -3 -m Scripts rename-symbol --verify                          # 바꾸지 않고 데이터 문서 전부의 이름이 선언과 맞는지만 본다(CTest `Scripts.DataNames`)
+  py -3 -m Scripts rename-symbol --verify                          # 바꾸지 않고 데이터 문서 전부의 이름이 선언과 맞는지만 본다(CTest `Scripts.RenameSymbol`)
 
 안전 규칙(기본은 안전한 쪽, 풀려면 옵션):
-- 낱말 경계로만 바꾼다(부분 일치 없음). 옛 이름을 일부러 적은 줄은 `keep-old-name` 표지로 남고, 금지 이름 표의 키 · 이름 기준선은 지킨다(`source_edit/rename_scan.py`).
+- 낱말 경계로만 바꾼다(부분 일치 없음). 옛 이름을 일부러 적은 줄은 `keep-old-name` 표지로 남고, 금지 이름 표의 키 · 이름 기준선은 지킨다(`source_edit/move_source.py`).
 - 뒤에 `/` 가 오는 낱말은 경로의 폴더 이름이라 바꾸지 않는다(`FooPanel/FooPanel.h` 의 폴더 — 이 도구는 폴더를 옮기지 않는다).
 - C 계열(C++ · HLSL) · 파이썬 소스의 문자열 리터럴 안은 건너뛰고 그 파일을 알린다 — 파일 매직("OggS") · JSON 키 · 내보내기 기호처럼 바깥이 정한 철자다(`--include-strings`).
 - 셰이더(.hlsl · .hlsli)의 주석 밖 코드에 옛 이름이 있으면 셰이더가 따로 가진 이름이라 파일 · 줄을 알리고 멈춘다. 셰이더 주석 속 이름과
@@ -58,16 +58,14 @@ from common.project_constants import SHADER_SOURCE_EXTENSIONS
 from common.project_paths import CODE_ROOTS
 from common.git import move_tracked_file
 from common.module_manifest import MANIFEST_SUFFIX
-from source_edit.rename_scan import (
+from source_edit.move_source import (
     BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, is_rename_table, list_tracked_text, read_text, rewrite_rename_target,
     write_naming_table, write_text,
 )
-from source_edit.reflection_schema import Schema, make_serialized_name, read_schema
-from source_edit.serialized_rename import (
-    MigrationResult, DataMigration, Rename, find_data_name_problems, group_places, is_data_path, make_field_rename, make_serialized_pattern, migrate_texts, replace_serialized_name,
-)
+from source_edit.serialized_rename import (DataMigration, MigrationResult, Rename, Schema, find_data_name_problems, group_places, is_data_path, make_field_rename,
+                                           make_serialized_name, make_serialized_pattern, migrate_texts, read_schema, replace_serialized_name)
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, get_line_of
-from lint.banned_names import get_banned_new_name
+from lint.lint_rule import get_banned_new_name
 
 TAG = "[rename-symbol]"
 #: 데이터 · 설정의 글 형식 가운데 소스 이동(`move-source`)이 보지 않는 것 — 머티리얼 칸 이름 · 설정 키에 식별자가 든다.
@@ -445,7 +443,7 @@ def _find_files_named(list_file: Sequence[Path], root: Path, stem: str) -> list[
 
 def format_changed(root: Path, list_path: list[Path]) -> int:
     """이름 길이가 바뀌면 clang-format 의 정렬 칸이 어긋난다 — 바꾼 C++ 파일만 다시 포맷한다."""
-    from lint.format_files import filter_cpp_format_targets, run_clang_format_batch
+    from lint.lint import filter_cpp_format_targets, run_clang_format_batch
 
     list_cpp = filter_cpp_format_targets([path for path in list_path if path.suffix.lower() in CPP_SUFFIX], root)
     return run_clang_format_batch(list_cpp, cwd=root) if list_cpp else ExitCode.PASSED

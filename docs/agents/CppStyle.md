@@ -1,12 +1,12 @@
 # CppStyle
 
-C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(번호별 정본은 `Scripts/lint/rules/cpp_style.py`). 그 밖의 린트 · 컴파일 강제는 "강제" 로 표시한다. 틱 · 게임플레이는 [Gameplay](Gameplay.md), 이름은 [NamingCpp](NamingCpp.md), 테스트는 [Testing](Testing.md).
+C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(번호별 정본은 `Scripts/lint/rules/cpp_statements.py`). 그 밖의 린트 · 컴파일 강제는 "강제" 로 표시한다. 틱 · 게임플레이는 [Gameplay](Gameplay.md), 이름은 [NamingCpp](NamingCpp.md), 테스트는 [Testing](Testing.md).
 
 ## 설계
 
 - `Component` · `SceneComponent` 의 가상 함수에는 장르 · 기믹 · 키트 전용 개념(전투 · 장비 · 생존 · 카드 등)을 넣지 않는다(이름 · 인자 · 반환 형식 모두). 수명 · 틱 · 로드 · 트랜스폼처럼 장르와 무관한 계약만 두고, 장르 동작은 인터페이스 포트(`PROPERTY( Interface = I )`) · 이벤트 구독(`GameObjectEvents`) · 그 기능의 컴포넌트에 둔다(사용자 결정).
 - C++17 만(`concept` · `consteval` · 20 모듈 금지). 다중 상속 · 가변 정적(숨은 싱글턴) 금지(사용자 결정). `enable_shared_from_this` 도 기반으로 센다(자기 참조는 `weak_ptr` 멤버, 빈 객체 압축은 `SW_NO_UNIQUE_ADDRESS` 멤버). 기반이 둘 필요해 보이면 조합으로 푼다(멤버 객체가 인터페이스 하나를 구현한다, 예: `*Port`). 데이터 없는 인터페이스도 같다. 예외는 Windows COM 구현 하나다: `QueryInterface` 때문에 인터페이스 다중 구현을 피할 수 없다(`UIAAccessibilityBridge.cpp` 의 `Element`, 린트 표 `_multipleBase`).
-- 숨은 싱글턴에는 정적 접근자(`static get()` · `find()` · `getEditorState()`)도 든다. 주인(서브시스템 · 호출자)이 참조를 넘긴다. 린트가 새 접근자를 막는다(남의 형식을 돌려주는 것 · 이름이 다른 const 참조 포함). 서비스 찾기 창구의 정의 자리는 `mutable_statics.py` 의 `SERVICE_LOOKUP_DEFINITIONS` 가 안다. 예외 표 `_staticAccessors` 에는 엔진 범위보다 먼저 돌거나 문맥 인자가 없는 세 줄만 까닭과 함께 두고 새 줄을 더하지 않는다(사용자 결정).
+- 숨은 싱글턴에는 정적 접근자(`static get()` · `find()` · `getEditorState()`)도 든다. 주인(서브시스템 · 호출자)이 참조를 넘긴다. 린트가 새 접근자를 막는다(남의 형식을 돌려주는 것 · 이름이 다른 const 참조 포함). 서비스 찾기 창구의 정의 자리는 `code_patterns.py` 의 `SERVICE_LOOKUP_DEFINITIONS` 가 안다. 예외 표 `_staticAccessors` 에는 엔진 범위보다 먼저 돌거나 문맥 인자가 없는 세 줄만 까닭과 함께 두고 새 줄을 더하지 않는다(사용자 결정).
 - 결함은 형식 · API · 접근 제어(`private` · `= delete` · `static_assert`)로 막고, 린트는 형식으로 못 막는 틈에만 둔다. 성능을 떨어뜨리지 않는다.
 - 한 층에 규칙 · 모델이 둘이면 범위가 커도 하나로 통일한다. 측정을 쓰는 자리는 "리팩토링 · 성능 판단" 을 본다.
 - 앞으로의 규모(에셋 수십만 · DLC · 모드)로 고른다. 언리얼 · 유니티 · Godot 을 영역마다 견줘 나은 쪽만 빌린다. "X 와 같다" 는 근거가 아니다.
@@ -191,7 +191,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 새로 짜기 전에 이 장치를 쓰고, 없는 기능은 Core · Engine 에 하나 더한다. 목록 밖은 CodeGraph 로 찾는다.
 
-장치가 감싼 원시 함수를 직접 부르면 구조적 결함이다(사용자 결정). 장치를 만들거나 함수를 더할 때는 감싼 원시 함수를 모두(읽기 · 쓰기 · 지우기 짝, 플랫폼마다) 오른쪽 칸과 `cpp-style` 규칙 23 ~ 26(`statement_shapes.py`)에 함께 올린다. 오른쪽 칸에는 대표와 린트가 못 보는 것만 적는다(이름 전부는 `cpp_style.py` 의 23 · 24).
+장치가 감싼 원시 함수를 직접 부르면 구조적 결함이다(사용자 결정). 장치를 만들거나 함수를 더할 때는 감싼 원시 함수를 모두(읽기 · 쓰기 · 지우기 짝, 플랫폼마다) 오른쪽 칸과 `cpp-style` 규칙 23 ~ 26(`cpp_statements.py`)에 함께 올린다. 오른쪽 칸에는 대표와 린트가 못 보는 것만 적는다(이름 전부는 `cpp_statements.py` 의 23 · 24).
 
 | 용도 | 쓸 것 | 쓰지 않는 것 |
 | --- | --- | --- |
@@ -207,7 +207,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 컨테이너 · 핸들 · 메모리 | `Core/Container/`(`pair` 포함) · `unique_ptr` · `shared_ptr` · `weak_ptr` · 바이트는 `Memory::copy` · `move` · `set` · `compare` · `SlotHandleTable` · `GameObjectHandle` · `IdentityToken::make` · `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. 여러 스레드가 동시에 만지는 고정 버퍼는 C 배열(`Core/Container/array.h`) | `std::` 컨테이너 · `std::pair` · `std::` 스마트 포인터 · `memcpy` · `malloc` 류 · 맨 `new` |
 | 진단 · 설정 · 입력 · GPU | 프레임별 `SW_PROFILE_*`, 누적 `DevCounter`(런타임 클래스에 카운터 필드 + getter 금지) · `ConfigSubsystem::getConfig<T>` · `SW_GLOBAL_VARIABLE` · `LocalizationSubsystem` · `InputSubsystem` 액션 · `SW_GPU_PRINT_TEXT` · `SW_GPU_ASSERT` · `ScopedGPUPass` · `dispatchThreads` · `RHIMeshVertexStreams` · `VertexInput` | |
 
-린트 예외는 `rule_tables.py` 의 `ExceptionTable` · `Baseline`, 스크립트의 App 인자는 `app_run.py` 에 둔다.
+린트 예외는 `lint_rule.py` 의 `ExceptionTable` · `Baseline`, 스크립트의 App 인자는 `app_run.py` 에 둔다.
 
 ### 들이지 않는 것
 

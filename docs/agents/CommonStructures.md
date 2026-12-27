@@ -335,7 +335,7 @@
 | 일 | 정본 | 자리 | 쓰지 않는 꼴 |
 | --- | --- | --- | --- |
 | 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/EditorNaming.h | 번호 붙이기 루프 |
-| 코드가 리터럴로 쓰는 데이터 이름(아이콘 · 테마 키)의 컴파일 검사 | `EditorCheckedName<목록>`(`SW_EDITOR_ICON_NAME` · `SW_THEME_COLOR_KEY` · `SW_THEME_METRIC_KEY`). 목록은 configure 가 데이터에서 만든다(`Scripts/generators/editor_checked_names_header.py` → `sw/config/Editor*.gen.h`) | Editor/Common/Config/EditorCheckedName.h | 데이터와 따로 손으로 적은 이름 목록 |
+| 코드가 리터럴로 쓰는 데이터 이름(아이콘 · 테마 키)의 컴파일 검사 | `EditorCheckedName<목록>`(`SW_EDITOR_ICON_NAME` · `SW_THEME_COLOR_KEY` · `SW_THEME_METRIC_KEY`). 목록은 configure 가 데이터에서 만든다(`Scripts/generators/config_headers.py` → `sw/config/Editor*.gen.h`) | Editor/Common/Config/EditorCheckedName.h | 데이터와 따로 손으로 적은 이름 목록 |
 | 경로 · 이름 입력칸 | `string` 칸 + `EditorWidgets::drawAssetPathField`(`bSubmitOnEnter`) · `drawHintField` · `inputText` · `inputTextWithHint`. 고정 버퍼는 비밀(다시 할당하면 옛 사본이 지워지지 않고 남는다)과 검색어 칸에만 쓴다 | Editor/Common/Widgets/EditorWidgets.h | `fixed_string` 경로 칸(긴 경로 · 끌어 놓기가 잘린다) |
 | 칸을 떠날 때 확정하는 글 칸 여럿이 버퍼 하나 | `EditorTextFieldDraft`(`prepare` · `onActivated` · `onDeactivated`) | Editor/Common/Widgets/Model/EditorTextFieldDraft.h | id · 버퍼 하나만(다음 칸 활성이 앞 칸 비활성보다 먼저 와 글이 사라진다) |
 | 미리보기 씬의 몸 · 타깃을 프리팹으로 다시 놓기 | `EditorPreviewPrefabSlot`(`commitInputPath` · `requestRespawn` · `resetForNewScene` · `respawn`). 실패는 `NotFound` | Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h | 손 경로 · 핸들 · 표지, "몸이 있고 경로 같음" 판정(실패 경로를 프레임마다 재스폰), `destroyGameObject` → 스폰 손 코드 |
@@ -360,7 +360,7 @@
 | 프레임 프로파일러 켜기 | `FrameProfilerEnableRequest` | Engine/Diagnostics/Profiling/FrameProfilerEnableRequest.h | 켜기 칸 공유 |
 | 프로파일 구간의 통계 그룹 · 장치 | `ProfileStatGroup`(`SW_DEFINE_PROFILE_STAT_GROUP`, `findScopeGroup`), `ProfileDevice`(`getScopeDevice`). 받는 곳 `registerScope` | Engine/Diagnostics/Profiling/ProfileStatGroup.h | 이름 앞머리(`GPU.`)로 가르기, 열거 + switch |
 | 스크립트 결과 캐시 | 외부 도구 산출물은 `ResultCache`, 린트 파일별 결과는 `ResultStore`, 커밋 훅의 색인 사실은 `open_facts`. 합치면 느리다(작은 파일 다수는 Defender 비용, 색인은 일부만 읽어야 함). 린트 규칙 `inspect` 결과가 `ResultStore` 몫 | Scripts/common/file_store.py · Scripts/common/repo_index.py | 손 pickle · JSON 캐시, 린트 결과를 키 파일로 |
-| configure 때 "정규식 맞는 줄이 있는 파일" 고르기 | `sw_filter_files_with_line`(목록을 한 번에), 규칙은 `project_constants.py` + `source_scan.py` 의 `RULES` | cmake/Modules/Build/SourceLineScan.cmake | 파일마다 `file(STRINGS … REGEX)` |
+| configure 때 "정규식 맞는 줄이 있는 파일" 고르기 | `sw_filter_files_with_line`(목록을 한 번에), 규칙은 `project_constants.py` + `cmake_tables.py` 의 `RULES` | cmake/Modules/Build/SourceLineScan.cmake | 파일마다 `file(STRINGS … REGEX)` |
 | CMake 에서 바뀐 때만 파일 쓰기 · 줄 목록 쓰기 | `sw_write_file_if_changed` · `sw_write_lines_if_changed`(목록 파일 · 응답 파일 · 생성 triplet) | cmake/Modules/Config/CMakeUtility.cmake | `string(REPLACE ";" "\n" …)` 뒤 손으로 쓰기, 파일마다 둔 쓰기 래퍼 |
 | 수 전역 변수(int32 · float32)의 범위 | `SW_GLOBAL_VARIABLE_RANGE` · `SW_TEST_GLOBAL_VARIABLE_RANGE`(참조는 `SW_EXTERN_GLOBAL_VARIABLE_RANGE` · `SW_EXTERN_TEST_GLOBAL_VARIABLE_RANGE`), 쓰기는 `GlobalRangedValue<T>::trySet`. "끔" 값(0 · -1)은 범위에 넣는다. 범위 형식 `GlobalVariableRange`, `setValue` 도 범위 밖을 거절 | Core/GlobalVariable/GlobalVariableManager.h | 읽는 곳 `clamp`, 범위 변수 대입 · `SW_EXTERN_GLOBAL_VARIABLE` |
 | 내비 비동기 경로 질의 확인 · 떠돌기 설정 | `NavAsyncPathTestState`, `NavWanderSettings`(`request` · `takeResult` · `cancel`) | Game/Samples/Hub/Dev/ScenarioTest/NavWanderComponent.h | 컴포넌트마다 질의 표, 전용 스포너(대신 `-gv_stressTestPrefab`) |

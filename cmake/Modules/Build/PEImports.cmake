@@ -2,7 +2,7 @@
 # @file cmake/Modules/Build/PEImports.cmake
 # @brief Windows 이미지(PE32+)의 import 표를 읽어 어떤 폴더의 DLL 을 import 하는지 답한다 — 링크 뒤 서드파티 DLL 배포가 vcpkg 를 띄우기 전에 할 일이 있는지 가린다
 # @details 이미지 머리와 import 표의 몇 백 바이트만 읽는다. 꼴이 예상과 다르면(PE32+ 가 아니다 · 지연 import 가 있다 · 표가 잘렸다) "import 한다" 로 답해
-#          부르는 쪽이 할 일을 건너뛰지 않는다. `cmake -P` 로도 부를 수 있게 함수만 둔다(Scripts/environment_setup/tests/test_cmake_build_rules.py).
+#          부르는 쪽이 할 일을 건너뛰지 않는다. `cmake -P` 로도 부를 수 있게 함수만 둔다(Test/Scripts/environment_setup/test_cmake_build_rules.py).
 #          형식: https://learn.microsoft.com/en-us/windows/win32/debug/pe-format (Optional Header Data Directories · Section Table · Import Directory Table)
 # ==============================================================================
 include_guard(GLOBAL)

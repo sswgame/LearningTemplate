@@ -210,7 +210,7 @@ def make_stage_run_command(base_command: Sequence[str], stage_paths: Sequence[st
     """체인 명령(또는 `App` 과 고정 인자)을 단계 묶음 하나로. 백엔드 나누기를 빼고 @p backend 하나에서 돈다(None 이면 체인 명령의 백엔드 목록 그대로).
     @p keep_split 이면 체인이 선언한 나누기도 그대로 둔다(@p backend 가 None 일 때만).
     앞 단계가 져도 뒤 단계가 돈다(`-scenario-keep-going`). 빼면 앞 단계의 실패가 대상 단계의 보고 없음(크래시처럼)으로 보인다.
-    체인 명령에서 뺄 인자 목록은 여기 한 곳이다. scenario_bisect · scenario_bisect · linux_verify · changed_tests · watch_scenarios 가 함께 쓴다."""
+    체인 명령에서 뺄 인자 목록은 여기 한 곳이다. scenario_bisect · linux_verify · changed_tests · golden_review 가 함께 쓴다."""
     if keep_split and backend is not None:
         raise AppArgumentError('백엔드 하나에서 도는 명령은 나누기를 둘 수 없다')
     kept = () if backend is not None else ('scenario-backends', 'scenario-backend-split', 'scenario-backend-split-offset') if keep_split else ('scenario-backends',)

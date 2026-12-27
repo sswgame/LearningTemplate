@@ -89,7 +89,7 @@ from common.cpp_text import DEV_COMMAND, DEV_HUD, DEV_WATCH, find_dev_registrati
 from common.host_platform import executable_name, is_windows_host
 from common.project_constants import HOST_SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, ENV_SW_USER_DATA_ROOT, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, RELEASE_PRESET, WINDOWS_SHIPPING_SERVER_PRESET, WEB_RELEASE_PRESET
 from common.project_paths import get_bin_dir, is_test_path, get_build_dir
-from generators.dev_source_folders import is_dev_kind_path, load_tables
+from generators.config_headers import is_dev_kind_path, load_tables
 from common import app_run
 from common.key_tables import AppExitCode, ScriptMember, read_script_time_limit
 from common.run_process import ExitCode, run_process, spawn_process, wait_until, kill_process_tree
@@ -97,10 +97,9 @@ from common.config_file import require_config_copy
 from common.app_run import free_port, make_server, read_request_body, serve_in_background
 from common.script_command import run_cmake, Command, CommandError, ScriptContext
 from assets.asset_guid import make_source_disk_path
-from network_sessions.replay_session import REPLAY_RECORD_TICKS, cut_replay_end
-from assets.pack_files import PACK_FOLDER_NAME, list_pack_name_of_game, list_sibling_packs
-from assets.pack_index import PackIndexError, read_pack_paths
-from packaging.web_package_builder import IsolatedRequestHandler, INDEX_HTML, PACK_LOADER_NAME, PRESET_NAME, make_web_package
+from network_sessions.game_sessions import REPLAY_RECORD_TICKS, cut_replay_end
+from assets.pack_files import PACK_FOLDER_NAME, PackIndexError, list_pack_name_of_game, list_sibling_packs, read_pack_paths
+from packaging.build_package import IsolatedRequestHandler, INDEX_HTML, PACK_LOADER_NAME, PRESET_NAME, make_web_package
 
 
 # ------------------------------------------------------------------------------

@@ -17,7 +17,7 @@
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 // 감시 값 비교의 목록이다. 칸은 종류(`WatchRule`), 속성 이름, 값을 든 `AutomationExpectParams` 의 칸, 값을 글 그대로 견주는지(`isTextComparison`),
-// 수 비교(`NumberComparison`)의 실패 글 머리(수 비교가 아니면 nullptr)다. 비교를 더하면 여기 한 줄과 값을 든 칸(`PROPERTY` — 반사 칸 선언은 목록에서 내지 못한다. C++ 를 글로 읽는 `reflection_schema.py` 가 `PROPERTY(...)` 다음의 멤버 선언만 알아본다)이고,
+// 수 비교(`NumberComparison`)의 실패 글 머리(수 비교가 아니면 nullptr)다. 비교를 더하면 여기 한 줄과 값을 든 칸(`PROPERTY` — 반사 칸 선언은 목록에서 내지 못한다. C++ 를 글로 읽는 `serialized_rename.py` 가 `PROPERTY(...)` 다음의 멤버 선언만 알아본다)이고,
 // 그 비교가 하는 일은 검사(`validateWatchComparison`) · 실행(`AutomationEvaluator::compareWatch`, 수 비교면 `matchesNumber`)의 갈래에 적는다.
 #define SW_AUTOMATION_WATCH_RULE_LIST( X )                       \
     X( Equals, "equals", _equals, false, "==" )                  \

@@ -145,7 +145,7 @@ if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET AND EXISTS "${VC
 			--triplet "${VCPKG_TARGET_TRIPLET}" --out "${third_party_notices}" --vendored-root "${CMAKE_SOURCE_DIR}/ThirdParty"
 			--content-root "${CMAKE_SOURCE_DIR}/Content" "--features=${manifest_features}"
 		DEPENDS "${CMAKE_SOURCE_DIR}/vcpkg.json" "${VCPKG_INSTALLED_DIR}/vcpkg/status"
-			"${CMAKE_SOURCE_DIR}/Scripts/generators/third_party_notices.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_status.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_manifest.py" ${vendored_licenses} ${content_credits}
+			"${CMAKE_SOURCE_DIR}/Scripts/generators/third_party_notices.py" ${vendored_licenses} ${content_credits}
 		COMMENT "Collecting third-party license notices..."
 		VERBATIM
 	)

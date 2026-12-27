@@ -4,7 +4,7 @@
  * @file ServerConfig.js
  * @brief 쿠커의 컴파일 계획에서 HLSL 언어 서버(shader-validator)의 설정 둘을 만듭니다 — 모든 파일에 드는 덮어쓰기 설정과, 진입점마다의 변형 목록. VS Code 를 모릅니다.
  * @details 서버는 DXC 로만 보므로 계획의 첫 DXC 형식을 씁니다(`shader-syntax-check --headers` 와 같은 고르기). 변형은 진입점마다 define 하나하나가 한 번은 들게 고릅니다
- *          (`shader_syntax_check.py` 의 `cover_variants`). 디스크에 없는 소스(머티리얼 그래프가 만드는 셰이더)는 뺍니다.
+ *          (`tool_checks.py` 의 `cover_variants`). 디스크에 없는 소스(머티리얼 그래프가 만드는 셰이더)는 뺍니다.
  *          덮어쓰기 설정의 꼴(`ServerConfigOverride`)과 스테이지 이름: https://github.com/antaalt/shader-sense/blob/v2.1.1/shader-language-server/README.md
  *          변형 목록의 꼴(`deserializeShaderVariantNode`): https://github.com/antaalt/shader-validator/blob/v2.1.1/src/view/variant/variant.ts
  */

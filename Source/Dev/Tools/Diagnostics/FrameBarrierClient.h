@@ -1,6 +1,6 @@
 /**
  * @file FrameBarrierClient.h
- * @brief 프레임 장벽 조정자(`Scripts/network_sessions/frame_barrier.py`, loopback TCP)에 붙는 참가자입니다. 프로토콜은 그 모듈의 머리말이 정본입니다.
+ * @brief 프레임 장벽 조정자(`Scripts/network_sessions/process_session.py`, loopback TCP)에 붙는 참가자입니다. 프로토콜은 그 모듈의 머리말이 정본입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

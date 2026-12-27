@@ -174,7 +174,7 @@ endfunction()
 
 include("${CMAKE_CURRENT_LIST_DIR}/ModuleOutputs.cmake") # 모듈 산출물의 자리 · 낡은 산출물 지우기
 # 배포 구성은 두 폴더를 만들지 않는다 — 실행 파일 하나에 정적으로 링크해 놓을 것이 없고, 빈 폴더가 배포 `Bin` 에 남는다. 놓을 파일이 있는 구성은 복사 단계가 폴더를 만든다(`sw_apply_runtime_copies`).
-# 없는 폴더는 읽는 쪽이 받는다: Windows 부트스트랩은 등록을 건너뛰고(cmake/Templates/WindowsHostBootstrap.cpp.in `addSearchFolder`), 쿠킹 지문(`--binaries`)은 빈 폴더와 같게 센다(cook_if_inputs_changed.py).
+# 없는 폴더는 읽는 쪽이 받는다: Windows 부트스트랩은 등록을 건너뛰고(cmake/Templates/WindowsHostBootstrap.cpp.in `addSearchFolder`), 쿠킹 지문(`--binaries`)은 빈 폴더와 같게 센다(build_steps.py).
 # 옛 구성이 만든 빈 폴더는 `sw_remove_stale_binary_outputs` 가 지운다.
 if(NOT SW_SHIPPING_BUILD)
 	file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Bin/${SW_THIRD_PARTY_FOLDER_NAME}")

@@ -55,7 +55,7 @@ namespace
         }
 
         static constexpr DevSection kArrDevSection[] = {
-            {        "_cacheEviction",             "Scripts/environment_setup/clean_dev_caches.py reads and checks it",                                          nullptr},
+            {        "_cacheEviction",             "Scripts/environment_setup/workspace_care.py reads and checks it",                                          nullptr},
             {              "_comment", "table head: Scripts/common/config_file.py require_table_head (not a section)",                                          nullptr},
             {       "_debugHUDBudget",                                                                             "",           &readSection<sw::DebugHUDBudgetPolicy>},
             {          "_derivedData",                                                                             "",            &readSection<sw::DerivedDataSettings>},
@@ -137,9 +137,9 @@ namespace
             {                     "Config/Dev/DevConfig.json",                                                                           "",           &loadDevConfig},
             {                 "Config/Dev/AssetIdentity.json",                      "AssetIdentityProjectRules::load (AssetIdentityProjectRulesTest reads it)",                  nullptr},
             {          "Config/Dev/AssetReferenceFields.json",                     "AssetReferenceFieldsTest reads it with the field rules",                  nullptr},
-            {          "Config/Dev/AutomationReportKeys.json", "Scripts/generators/report_keys_header.py (configure) and Scripts read it",                  nullptr},
-            {                "Config/Dev/ScriptReadKeys.json", "Scripts/generators/script_read_keys_header.py (configure) and Scripts read it",                  nullptr},
-            {                    "Config/Dev/TimeLimits.json", "Scripts/generators/time_limits_header.py (configure) and Scripts read it",                  nullptr},
+            {          "Config/Dev/AutomationReportKeys.json", "Scripts/generators/config_headers.py (configure) and Scripts read it",                  nullptr},
+            {                "Config/Dev/ScriptReadKeys.json", "Scripts/generators/config_headers.py (configure) and Scripts read it",                  nullptr},
+            {                    "Config/Dev/TimeLimits.json", "Scripts/generators/config_headers.py (configure) and Scripts read it",                  nullptr},
         };
     };
 } // namespace

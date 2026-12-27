@@ -21,8 +21,8 @@ from common.project_paths import CODE_ROOTS, SOURCE_ROOT, collect_folders, get_p
 
 
 # ------------------------------------------------------------------------------
-# 층 표(`Config/Build/Layers/<모듈>Layers.toml`) 읽기와 "이 파일은 몇 층인가" 판정 — CMake 목록 생성기(`generators/module_layers.py` ·
-# `generators/editor_layers.py`)와 린트(`layers`)가 함께 쓴다. 규칙이 한 곳이라 CMake 부분 나누기와 린트 판정이 어긋나지 않는다
+# 층 표(`Config/Build/Layers/<모듈>Layers.toml`) 읽기와 "이 파일은 몇 층인가" 판정 — CMake 목록 생성기(`generators/cmake_tables.py` 의 에디터 층 · 모듈 층)와
+# 린트(`layers`)가 함께 쓴다. 규칙이 한 곳이라 CMake 부분 나누기와 린트 판정이 어긋나지 않는다
 # (언리얼 UBT 가 `ModuleRules` 한 모델로 검사와 생성을 함께 내는 자리).
 #
 # - Engine · GameFramework(`Runtime`) · Core: 키는 모듈 폴더 아래 경로 접두어(폴더 또는 파일)이고 가장 긴 키가 이긴다.

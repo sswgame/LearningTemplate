@@ -1,7 +1,7 @@
 """
 Scripts/environment_setup/commit_message.py
 
-커밋 메시지 양식 검사 — git `commit-msg` 훅이 부른다(설치: Scripts/environment_setup/git_hooks.py).
+커밋 메시지 양식 검사 — git `commit-msg` 훅이 부른다(설치: Scripts/environment_setup/setup.py).
 
 양식(사용자 결정 2026-11-20 "원인-조치-결과 내용으로 기승전결이 있게", 2026-12-12 "같은 결함이 다른 곳" 을 구조로 막으라): 첫 줄은 한 줄 요약,
 본문에 `원인:` → `조치:` → `결과:` → `같은 결함:` 네 단락이 이 차례로 있고 단락마다 내용이 있다. `같은 결함:` 은 전수 검색한 수(`N 곳`)나 `해당 없음` 을 적는다. 기억 · 지시문에 두면 되풀이해 빠지므로 훅이 막는다.

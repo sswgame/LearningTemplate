@@ -67,7 +67,7 @@ from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures
 from common.cpp_text import is_reflection_input
 from common.file_store import replace_text_atomically
 from verify.item_inputs import InputSnapshot, ItemInput, PassedItems
-from network_sessions.network_test_items import read_items as read_net_items
+from network_sessions.process_session import read_items as read_net_items
 
 CHANGED_OUTPUT = Path("Bin") / DIR_AUTOMATION / "Changed"   # 빌드 폴더 아래 이 단계의 로그 · 보고 — 돌 때마다 비운다
 # {"sha", "tests": 통째로 통과한 ctest 이름, "scenarios": 묶음에서 항목이 정한 백엔드로 통과한 시나리오}. 같은 sha 의 gpu-release 가 그 항목을 빼고,

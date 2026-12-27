@@ -22,7 +22,7 @@ from verify.verify_record import make_ctest_name_regex
 from verify.stage_scope import LoadPlan, mark_passed
 from verify.preflight_run import BackgroundStage, Job, Prerequisite, Stage
 from verify.stage_context import SCRIPTS, StageContext, StageFailedError, read_lines
-from verify.verify_record import VERIFY_FOLDER
+from verify.verify_record import VERIFY_FOLDER, VERIFY_TEST_FOLDER
 from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LOAD_FAILED_LINE, OVER_BUDGET_LINE, flag, option
 from common.key_tables import ReportKey, ReportKind, read_script_time_limit, read_test_report
 from common.git import list_tree_changes, read_head_commit
@@ -32,7 +32,7 @@ from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TA
 MAX_TREE_LINES = 20
 LOG_FOLDER = VERIFY_FOLDER.as_posix()
 CHANGED_SHOWN_LINE = r"^(?!(\[\d\d:\d\d:\d\d\] )?\[Changed[^\]]*\] run )"
-TIDY_SUMMARY = re.compile(r"^\[tidy\] TU \d+, 진단 (\d+)")   # Scripts/lint/tidy.py 끝의 요약 줄
+TIDY_SUMMARY = re.compile(r"^\[tidy\] TU \d+, 진단 (\d+)")   # Scripts/lint/tool_checks.py 끝의 요약 줄
 LOAD_REPEAT_COUNT = 2                # 시간이 예산 · 증가율을 넘은 부하 항목을 더 돌리는 횟수 — 첫 실행과 합쳐 세 보고의 중앙값을 본다
 LOAD_LABEL_REGEX = f"^{LOAD_LABEL}$"
 LOAD_BUDGET_TAIL_LINES = 30
@@ -379,7 +379,7 @@ class GpuReleaseStage(Stage):
     inputs = (RELEASE,)
     # ctest 의 `Scripts.*` 항목이 이 파일들을 띄운다(Test/Integration/CMakeLists.txt). 테스트가 import 하는 모듈은 적지 않는다 — 그 모듈만 고친 커밋의 자체 테스트는
     # 다음에 이 단계가 돌 때 돈다(훅 · 린트 표와 같은 자리다, Verify.json `_nonInputPaths`). 적으면 검증 스크립트를 고칠 때마다 C++ 단위 테스트까지 다시 돈다.
-    script_inputs = ("Scripts/verify/tests/",)
+    script_inputs = (VERIFY_TEST_FOLDER,)
 
     def run(self, shell: StageContext) -> None:
         options = shell.options

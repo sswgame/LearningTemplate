@@ -9,9 +9,9 @@ Scripts/verify/verify_record.py
   `_nonInputPaths`)면 그 단계를 건너뛴다. 거꾸로 적는 목록이다 — 단계마다 입력 경로를 적으면 git 밖 입력(도구 · 드라이버 · 임포트 산출물 · 셰이더 요청 기록)까지
   닫지 못해 빠진 경로가 "검증 안 된 단계 건너뛰기" 가 된다. 이 목록에서 빠뜨리면 더 돌 뿐이다(Bazel 은 샌드박스가 입력을 강제하지만 여기는 강제할 것이 없다).
   일부 단계만 읽지 않는 파일(부하 예산 표)은 `_stageNonInputPaths` 에 경로마다 건너뛸 단계를 적는다. push 게이트는 이 표를 보지 않는다.
-  검증 스크립트(`Scripts/verify` 의 .py)는 적지 않는다. 단계가 실행하는 것을 단계 표의 코드에서 읽어(`_read_stage_scripts`), 그 단계가 쓰는 정의가 그대로인 파일은 입력에서 뺀다.
+  검증 스크립트(`Scripts/verify` 의 .py 와 그 테스트 `Test/Scripts/verify`)는 적지 않는다. 단계가 실행하는 것을 단계 표의 코드에서 읽어(`_read_stage_scripts`), 그 단계가 쓰는 정의가 그대로인 파일은 입력에서 뺀다.
   바뀐 파일만 보는 갈래(tidy · changed)의 범위 기준도 이 기록에서 고른다(`find_scope_base`).
-- `build/Verify/ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`environment_setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지(또는
+- `build/Verify/ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`environment_setup/setup.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지(또는
   이것의 후손이고 그 뒤 바뀐 파일이 모두 `_nonInputPaths` 인지) 본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
 - 기록 JSON(stages · failed_tests · passed_items · load_groups)은 `_update_record` 하나로 고친다(잠금 + 임시 파일 원자 교체). 깨진 파일은 `_read_record` 가 까닭을 찍고 멈춘다.
 - `build/Verify/failed_tests.json`: 기록 칸(`changed` · `cpu.server` · `gpu-release` · `linux`) → {진 커밋 sha, 진 이름(`changed` 는 못 끝낸 몫을 고른 파일 경로), `gpu-release` 는 통과가 유효한 체인 단계도}.
@@ -50,6 +50,7 @@ from common.config_file import require_table, require_value, read_json
 from common.git import run_git_or_raise, get_main_working_tree, list_changed_files, read_blobs, run_git
 from common.content_layout import SCENARIO_NAME
 from common.project_constants import DIR_STATE
+from common.project_paths import SCRIPT_TEST_ROOT
 from common.script_command import COMMANDS, CommandError
 from common.app_run import PASSED_RESULTS, SKIP_EXIT_LABELS, UNFINISHED_RESULT, AppExitLabel, StageRun, read_json_object, read_stage_runs, to_stage_report, find_dump_path
 from common.run_process import ExitCode
@@ -639,7 +640,7 @@ def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequ
     """
     기록 칸의 진 테스트 이름을 적는다. 이름이 비면 그 칸을 지운다(통과).
     @p list_passed_stage 는 이 커밋까지 통과가 유효한 체인 단계(시나리오 경로)다 — 진 실행이 통과를 확인했거나, 앞선 통과가 덮어 그 실행의 범위에서 뺀 단계.
-    진 이름과 같은 커밋에 묶여, 다음 실행이 진 체인에서 나머지 단계와 그 뒤 바뀐 것이 닿는 단계만 돈다(`gpu_scope.merge_pending`).
+    진 이름과 같은 커밋에 묶여, 다음 실행이 진 체인에서 나머지 단계와 그 뒤 바뀐 것이 닿는 단계만 돈다(`stage_scope.merge_pending`).
     """
     def change(map_failure: dict) -> None:
         if list_test:
@@ -720,6 +721,7 @@ def run_pre_push(project_root: Path, list_line: Sequence[str]) -> int:
 
 
 VERIFY_SCRIPT_FOLDER = "Scripts/verify/"
+VERIFY_TEST_FOLDER = f"{SCRIPT_TEST_ROOT}verify/"   # 검증 스크립트의 자체 테스트 — 어느 단계의 코드도 쓰지 않고, 띄우는 단계가 `Stage.script_inputs` 로 적는다
 COMMAND_LITERAL = re.compile(r"Constant\(value='([a-z-]+)'\)")   # 정의의 코드(`ast.dump`)에 든 글자 리터럴 가운데 명령 이름 꼴
 
 
@@ -758,8 +760,8 @@ def _read_stage_scripts(stage: str) -> tuple[Mapping[str, frozenset[str]], tuple
 
 
 def _is_stage_script(path: str) -> bool:
-    """단계마다 실행하는지 가리는 파일인가. 패키지 표지(`__init__.py`)는 폴더의 import 를 바꾸므로 늘 입력이다."""
-    return path.startswith(VERIFY_SCRIPT_FOLDER) and path.endswith(".py") and not path.endswith("/__init__.py")
+    """단계마다 실행하는지 가리는 파일인가(검증 스크립트와 그 자체 테스트). 패키지 표지(`__init__.py`)는 폴더의 import 를 바꾸므로 늘 입력이다."""
+    return path.startswith((VERIFY_SCRIPT_FOLDER, VERIFY_TEST_FOLDER)) and path.endswith(".py") and not path.endswith("/__init__.py")
 
 
 def _list_unused_scripts(stage: str, list_path: Iterable[str]) -> list[str]:
@@ -804,7 +806,7 @@ def _read_listed_non_inputs(project_root: Path, stage: str) -> list[str]:
 
 def read_non_input_paths(project_root: Path, stage: str) -> list[str]:
     """단계 @p stage 의 입력이 아닌 경로 — Scripts/verify/Verify.json 의 두 표와, 그 단계가 실행하지 않는 검증 스크립트 파일(`_read_stage_scripts`)."""
-    list_script = [path.relative_to(project_root).as_posix() for path in sorted((project_root / VERIFY_SCRIPT_FOLDER).rglob("*.py"))]
+    list_script = [path.relative_to(project_root).as_posix() for folder in (VERIFY_SCRIPT_FOLDER, VERIFY_TEST_FOLDER) for path in sorted((project_root / folder).rglob("*.py"))]
     return [*_read_listed_non_inputs(project_root, stage), *_list_unused_scripts(stage, list_script)]
 
 

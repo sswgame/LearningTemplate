@@ -596,7 +596,7 @@ function(sw_add_content_module_check)
 		INPUT_LIST "${SW_INTERMEDIATE_DIR}/Reflection/ContentModuleInputs.list"
 		STAMP "${SW_INTERMEDIATE_DIR}/Reflection/ContentModules.stamp"
 		COMMAND_NAME require-content-modules
-		SCRIPT assets/require_content_modules.py
+		SCRIPT assets/pack_files.py
 		COMMENT "[Reflection] Checking that content uses only modules its domain has"
 	)
 endfunction()
@@ -664,7 +664,7 @@ function(sw_add_asset_reference_field_list)
 		INPUT_LIST "${SW_INTERMEDIATE_DIR}/Reflection/AssetReferenceFieldInputs.list"
 		STAMP "${SW_INTERMEDIATE_DIR}/Reflection/AssetReferenceFieldList.stamp"
 		COMMAND_NAME asset-reference-field-list
-		SCRIPT generators/asset_reference_field_list.py
+		SCRIPT generators/build_steps.py
 		COMMENT "[Reflection] Collecting asset reference fields"
 		EXTRA_ARG --output "${table_file}" ${merge_option}
 		BYPRODUCTS "${table_file}"

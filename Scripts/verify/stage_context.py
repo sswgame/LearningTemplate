@@ -503,7 +503,7 @@ class StageContext:
     def record_failed_ctest(self, record: str, preset: str, name: str, passed: bool, list_planned: Sequence[str] | None = None, list_skipped_stage: Sequence[str] = ()) -> None:
         """
         `run_tests(preset, name)` 이 못 끝낸 ctest 이름(`list_pending_ctest`, @p list_planned 는 돈 범위)과 통과가 유효한 체인 단계를 `record_failed_tests` 로 적는다.
-        통과가 유효한 단계는 이번 실행의 진 체인 보고(`gpu_scope.read_failed_chain_stages`)가 참이라 한 것과, 앞선 통과가 덮어 이번에 체인에서 뺀 것(@p list_skipped_stage)이다.
+        통과가 유효한 단계는 이번 실행의 진 체인 보고(`stage_scope.read_failed_chain_stages`)가 참이라 한 것과, 앞선 통과가 덮어 이번에 체인에서 뺀 것(@p list_skipped_stage)이다.
         뺀 단계를 적지 않으면 진 체인을 잇는 실행이 범위 밖이던 단계까지 돈다. 뺐어도 돌아서(체인의 첫 단계) 진 단계는 적지 않는다.
         """
         if self.options.dry_run:

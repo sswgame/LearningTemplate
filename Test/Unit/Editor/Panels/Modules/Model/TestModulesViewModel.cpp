@@ -22,7 +22,7 @@ namespace
     /**
      * @brief 모듈 표 글을 읽습니다. 프로젝트 + 켜진 키트 둘(`Game_Child` 가 `Game_Base` 에 의존) + 기본 꺼짐입니다.
      * @details 프로젝트 매니페스트 쓰기는 `applyPendingTo` 로 케이스 폴더에만 한다. `applyPending` 은 소스 트리를 고치므로 부르지 않는다.
-     *          미리보기는 생성기를 돌리지 않고 바꾼 뒤의 표를 `showPreview` 에 넘긴다(해석 규칙은 `test_resolve_modules.py` 가 본다).
+     *          미리보기는 생성기를 돌리지 않고 바꾼 뒤의 표를 `showPreview` 에 넘긴다(해석 규칙은 `test_build_steps.py` 가 본다).
      */
     struct ModulesViewModelTest
     {

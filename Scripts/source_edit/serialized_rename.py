@@ -1,9 +1,7 @@
-"""리플렉션 이름이 데이터에 적힌 자리를 형식 정보로 찾아 고치고(개명 이전), 읽는 곳이 없는 이름을 찾는다. 언리얼 CoreRedirects + ResavePackages 자리다.
+"""
+Scripts/source_edit/serialized_rename.py
 
-이 저장소는 옛 이름을 런타임에 남기지 않으므로 `타입.옛칸 → 새칸` 은 도구 입력일 뿐이다. 원소의 형식은 차례대로 정한다.
-1. 구조: 원소 이름이 형식 이름이거나, 형식이 정해진 부모의 칸 · 목록 원소다(`XMLSerializer` 문서).
-2. 선언: 카탈로그 참조 규칙 표의 `<Element>` · `<Struct>` 줄.
-3. 손 읽기: 그 원소를 읽는 C++ 파일이 아는 형식 가운데 원소의 이름이 모두 칸인 것(`list_reader_scope`). 갈리면 고치지 않고 자리를 알린다(`--bind`).
+데이터에 적힌 리플렉션 이름 고치기 — 글자 자리를 지닌 데이터 문서 읽기, C++ 선언에서 읽는 리플렉션 스키마, 그것으로 찾는 데이터 속 이름의 개명 이전.
 """
 
 from __future__ import annotations
@@ -12,13 +10,345 @@ import re
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
-from typing import Collection, Iterable, Iterator, Mapping, Sequence
+from typing import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 
-from common.cpp_text import CPP_COMMENT
+from common.cpp_text import CPP_COMMENT, STATE_ONLY_PROPERTY, match_brace, match_paren, strip_comments_and_strings
 from common.project_paths import CODE_ROOTS
-from source_edit.data_document import Attribute, Element, Span, apply_edits, parse_json, parse_xml
-from source_edit.reflection_schema import Field, Schema, make_serialized_name
 
+
+# ------------------------------------------------------------------------------
+# 데이터 문서(XML · JSON)를 글자 자리를 지닌 나무로 읽는다. 고칠 때 이름 글자만 바꿔 주석 · 서식 · 상속 표기를 그대로 둔다.
+#
+# 파서로 읽어 다시 쓰면 주석 · 속성 줄 맞춤이 사라지므로 자리만 적는다. JSON 객체도 같은 나무다. 키는 속성이고 객체 값은 그 키 이름의 자식이다.
+# ------------------------------------------------------------------------------
+Span = tuple[int, int]
+
+XML_TOKEN = re.compile(r"<!--.*?-->|<!\[CDATA\[.*?\]\]>|<\?.*?\?>|<!DOCTYPE[^>]*>"
+                       r"|<(?P<close>/)?(?P<tag>[A-Za-z_][\w.:-]*)(?P<attrs>(?:\s+[\w.:-]+\s*=\s*(?:\"[^\"]*\"|'[^']*'))*)\s*(?P<empty>/)?>", re.S)
+XML_ATTRIBUTE = re.compile(r"(?P<name>[\w.:-]+)\s*=\s*(?:\"(?P<value>[^\"]*)\"|'(?P<single>[^']*)')")
+JSON_TOKEN = re.compile(r'//[^\n]*|/\*.*?\*/|(?P<string>"(?:\\.|[^"\\])*")|(?P<punct>[{}\[\]:,])|(?P<scalar>[^\s{}\[\]:,"/\ufeff]+)', re.S)
+
+
+@dataclass
+class Attribute:
+    name: str
+    name_span: Span
+    value_spans: list[Span] = field(default_factory=list)
+
+
+@dataclass
+class Element:
+    tag: str
+    tag_spans: list[Span]
+    position: int
+    attributes: list[Attribute] = field(default_factory=list)
+    children: list[Element] = field(default_factory=list)
+    text_spans: list[Span] = field(default_factory=list)
+    parent: Element | None = field(default=None, repr=False, compare=False)
+
+    def iterate(self) -> Iterator[Element]:
+        yield self
+        for child in self.children:
+            yield from child.iterate()
+
+
+def _parse_xml(text: str) -> Element | None:
+    """@p text 의 루트 원소. 원소가 없거나 짝이 맞지 않으면 None 이다."""
+    root: Element | None = None
+    list_open: list[Element] = []
+    text_start = 0
+    for match in XML_TOKEN.finditer(text):
+        if list_open and text[text_start:match.start()].strip():
+            list_open[-1].text_spans.append((text_start, match.start()))
+        text_start = match.end()
+        if match.group("tag") is None:
+            continue
+        if match.group("close"):
+            if not list_open or list_open[-1].tag != match.group("tag"):
+                return None
+            list_open.pop().tag_spans.append(match.span("tag"))
+            continue
+        element = Element(match.group("tag"), [match.span("tag")], match.start())
+        start = match.start("attrs")
+        for attribute in XML_ATTRIBUTE.finditer(match.group("attrs")):
+            group = "value" if attribute.group("value") is not None else "single"
+            element.attributes.append(Attribute(attribute.group("name"), (start + attribute.start("name"), start + attribute.end("name")),
+                                                [(start + attribute.start(group), start + attribute.end(group))]))
+        if list_open:
+            element.parent = list_open[-1]
+            list_open[-1].children.append(element)
+        elif root is None:
+            root = element
+        if not match.group("empty"):
+            list_open.append(element)
+    return None if list_open else root
+
+
+def _parse_json(text: str, root_tag: str) -> Element | None:
+    """@p text 의 루트 객체를 원소 @p root_tag 로. 객체 · 배열이 아니거나 깨졌으면 None 이다."""
+    list_token = [match for match in JSON_TOKEN.finditer(text) if match.lastgroup is not None]
+    index = 0
+
+    def read_value(element: Element, attribute: Attribute | None, key: str) -> None:
+        nonlocal index
+        token = list_token[index]
+        index += 1
+        value = token.group()
+        if value == "{":
+            child = element
+            if attribute is not None:   # 루트가 아닌 객체는 그 키 이름의 자식이다
+                child = Element(key, [], token.start(), parent=element)
+                element.children.append(child)
+            while list_token[index].group() != "}":
+                name = list_token[index]
+                item = Attribute(name.group()[1:-1], (name.start() + 1, name.end() - 1))
+                child.attributes.append(item)
+                index += 2   # 키와 `:`
+                read_value(child, item, item.name)
+                if list_token[index].group() == ",":
+                    index += 1
+            index += 1
+        elif value == "[":
+            while list_token[index].group() != "]":
+                read_value(element, attribute or Attribute(key, (0, 0)), key)
+                if list_token[index].group() == ",":
+                    index += 1
+            index += 1
+        elif attribute is not None:
+            attribute.value_spans.append((token.start() + 1, token.end() - 1) if value.startswith('"') else token.span())
+
+    root = Element(root_tag, [], 0)
+    if not list_token or list_token[0].group() not in "{[":
+        return None
+    try:
+        read_value(root, None, root_tag)
+    except IndexError:
+        return None
+    return root
+
+
+def _apply_edits(text: str, list_edit: list[tuple[Span, str]]) -> str:
+    for (start, end), replacement in sorted(set(list_edit), reverse=True):
+        text = text[:start] + replacement + text[end:]
+    return text
+
+
+# ------------------------------------------------------------------------------
+# C++ 선언에서 리플렉션 스키마(형식 · 바탕 · 칸 · 열거형)를 읽는다. 빌드 산출물 없이 개명 · 데이터 이전 · 데이터 이름 검사가 쓴다.
+#
+# ReflectionParser 의 산출물은 빌드해야 생기고 고치는 중인 선언과 어긋나므로 글을 직접 읽는다. 아는 꼴은 `REFLECT` · `ENUM` 다음의 형식 머리와
+# `PROPERTY(...)` 다음의 멤버 선언(`Name = "x"` 를 적은 접근자 함수 포함)뿐이다.
+# ------------------------------------------------------------------------------
+MARKER = re.compile(r"^[ \t]*(?:REFLECT|ENUM)\s*\(", re.M)
+TYPE_HEAD = re.compile(r"\s*(?:template\s*<[^>]*>\s*)?(struct|class|enum(?:\s+class|\s+struct)?)\s+"
+                       r"(?:(?:SW_\w+|alignas\s*\([^()]*\)|\[\[[^\]]*\]\])\s+)*(\w+)\s*(?:final\s*)?(?::(?!:)\s*([^{;]+?))?\s*\{")
+PROPERTY_OPEN = re.compile(r"\bPROPERTY\s*\(")
+FIELD_DECL = re.compile(r"\s*([\w:<>,\s*&()]+?[\s*&>])\s*([A-Za-z_]\w*)\s*(?=[{=;\[:]|SW_)")   # `타입 이름` 뒤에 초기값 · 배열 · 비트필드 · 스레드 주석 · 끝
+ACCESSOR_DECL = re.compile(r"\s*([\w:<>,\s*&]+?[\s*&>])\s*([A-Za-z_]\w*)\s*\(")   # `Name = "x"` 를 적은 접근자 함수 칸
+EXPLICIT_NAME = re.compile(r'\bName\s*=\s*"([^"]+)"')
+ALIAS_NAME = re.compile(r'\bAlias\s*=\s*"([^"]+)"')
+PAREN_GROUP = re.compile(r"\([^()]*\)")
+CONTAINER_TYPE = re.compile(r"\b(?:vector|array|deque|list|set|map|unordered_set|unordered_map|\w+Vector|\w+Map)\s*<")
+
+
+def make_serialized_name(member: str) -> str:
+    """멤버 이름의 XML 속성 · JSON 키 이름 — `XMLFields::getAttributeName`(Source/Engine/Data/Serialization/XML/XMLFields.cpp) ·
+    `ReflectionNameUtil::makePropertyAttributeName`(Core/ReflectionSchema/ReflectionConstants.h)과 같은 규칙이다. 규칙을 바꾸면 그 함수와 여기를 함께 고친다."""
+    if not member.startswith("_"):
+        return member
+    name = member[1:]
+    if len(name) > 1 and name[0] == "b" and "A" <= name[1] <= "Z":
+        return name[1].lower() + name[2:]
+    return name
+
+
+@dataclass(frozen=True)
+class Field:
+    """`PROPERTY` 칸 하나. `member` 는 C++ 식별자, `name` 은 리플렉션 이름(`Name = "x"` 를 적었으면 그것)이다."""
+
+    member: str
+    name: str
+    cpp_type: str
+    alias: tuple[str, ...] = ()
+    explicit: bool = False
+
+    @property
+    def data_names(self) -> tuple[str, ...]:
+        """데이터에 적힐 수 있는 이름 — 리플렉션 직렬화기(`XMLSerializer`)는 `name`, 속성 스키마 읽기(`XMLFields`)는 머리를 뗀 이름이다."""
+        return (self.name, self.name if self.explicit else make_serialized_name(self.member), *self.alias)
+
+    @cached_property
+    def is_container(self) -> bool:
+        return CONTAINER_TYPE.search(self.cpp_type) is not None
+
+    @cached_property
+    def item_type(self) -> str:
+        """값의 형식 이름(이름공간 · `const` · 포인터를 뗀 것). 컨테이너 · `optional` 이면 마지막 형식 인자의 것이다."""
+        text = self.cpp_type
+        while "<" in text and (CONTAINER_TYPE.search(text) or re.match(r"\s*(?:\w+::)*optional\s*<", text)):
+            text = re.split(r",(?![^<]*>)", text[text.find("<") + 1:text.rfind(">")])[-1]
+        if "<" in text and not re.match(r"\s*(?:\w+::)*(?:unique_ptr|shared_ptr)\s*<", text):
+            return ""   # `AssetRef<T>` · `CatalogKey<T>` 는 참조 글이지 T 를 품지 않는다
+        words = re.findall(r"[A-Za-z_]\w*", text)
+        return next((word for word in reversed(words) if word != "const"), "")
+
+
+@dataclass
+class ReflectedType:
+    name: str
+    path: str
+    bases: list[str]
+    fields: list[Field] = field(default_factory=list)
+    body: tuple[int, int] = (0, 0)   # 선언 글에서 `{` 와 `}` 의 자리(형식 안만 고치는 개명용)
+
+
+@dataclass
+class ReflectedEnum:
+    name: str
+    path: str
+    values: list[str]
+    body: tuple[int, int] = (0, 0)
+
+
+class Schema:
+    def __init__(self) -> None:
+        self.types: dict[str, ReflectedType] = {}
+        self.enums: dict[str, ReflectedEnum] = {}
+        self._field_cache: dict[tuple[str, str, bool], tuple[ReflectedType, Field] | None] = {}   # 다 읽은 뒤에만 묻는다
+
+    @cached_property
+    def field_names(self) -> frozenset[str]:
+        """어느 형식이든 칸이 데이터에 적힐 수 있는 이름(소문자)."""
+        return frozenset(name.lower() for reflected in self.types.values() for item in reflected.fields for name in item.data_names)
+
+    @cached_property
+    def member_names(self) -> frozenset[str]:
+        """어느 형식이든 칸의 리플렉션 이름."""
+        return frozenset(item.name for reflected in self.types.values() for item in reflected.fields)
+
+    def chain(self, type_name: str) -> Iterator[ReflectedType]:
+        """@p type_name 과 그 바탕 형식(가까운 것부터)."""
+        list_pending, set_seen = [type_name], set()
+        while list_pending:
+            name = list_pending.pop(0)
+            if name in set_seen or name not in self.types:
+                continue
+            set_seen.add(name)
+            yield self.types[name]
+            list_pending += self.types[name].bases
+
+    def find_field(self, type_name: str, data_name: str, ignore_case: bool = True) -> tuple[ReflectedType, Field] | None:
+        """데이터 이름 @p data_name 의 칸과 그것을 선언한 형식. 런타임의 이름 대조(`XMLNode::isSameName`)는 대소문자를 가리지 않는다."""
+        key = (type_name, data_name, ignore_case)
+        if key not in self._field_cache:
+            wanted = data_name.lower() if ignore_case else data_name
+            self._field_cache[key] = next(((owner, item) for owner in self.chain(type_name) for item in owner.fields
+                                           if any((name.lower() if ignore_case else name) == wanted for name in item.data_names)), None)
+        return self._field_cache[key]
+
+
+def read_schema(map_source: Mapping[str, str], map_shared_list: Mapping[str, str] | None = None) -> Schema:
+    """소스 글(저장소 기준 경로 → 글)에서 스키마를 읽는다. 같은 형식 이름이 둘이면 먼저 읽은 것이다(데이터의 원소 이름이 그 둘을 못 가른다).
+
+    `map_shared_list` 는 C++ 와 셰이더가 함께 읽는 목록 파일(.hlsli)의 글이다. 열거자를 그 목록으로 내는 열거형(엔진 상수 · 텍스처 역할)을 편다.
+    """
+    schema = Schema()
+    list_shared_code: list[str] | None = None
+
+    def find_shared_list(name: str) -> tuple[list[str], str] | None:
+        nonlocal list_shared_code
+        if list_shared_code is None:   # 목록이 같은 파일에 없는 열거형을 처음 만났을 때만 지운다
+            list_shared_code = [strip_comments_and_strings(text) for text in (map_shared_list or {}).values()]
+        return next((found for code in list_shared_code if name in code and (found := _find_macro(code, name))), None)
+
+    for path in sorted(map_source):
+        raw = map_source[path]
+        if "REFLECT" not in raw and "ENUM" not in raw:
+            continue
+        code = strip_comments_and_strings(raw)
+        for marker in MARKER.finditer(code):
+            head = TYPE_HEAD.match(code, match_paren(code, marker.end() - 1) + 1)
+            if head is None:
+                continue
+            kind, name, bases = head.group(1), head.group(2), head.group(3) or ""
+            body = (head.end() - 1, match_brace(code, head.end() - 1))
+            if kind.startswith("enum"):
+                schema.enums.setdefault(name, ReflectedEnum(name, path, _read_values(_expand_list_macros(code[body[0] + 1:body[1]], code, find_shared_list)), body))
+                continue
+            list_base = [re.sub(r"<.*", "", part.split()[-1]).split("::")[-1] for part in bases.split(",") if part.strip()]
+            schema.types.setdefault(name, ReflectedType(name, path, list_base, _read_members(raw, code, body), body))
+    return schema
+
+
+def _find_macro(code: str, name: str) -> tuple[list[str], str] | None:
+    """`#define <name>( 매개변수 … ) 몸통`(줄 이음 포함)의 매개변수 이름들과 몸통. 그 파일에 없으면 None."""
+    match = re.search(r"^[ \t]*#[ \t]*define[ \t]+" + re.escape(name) + r"[ \t]*\(([^()]*)\)((?:\\\r?\n|[^\r\n])*)", code, re.M)
+    return None if match is None else ([parameter.strip() for parameter in match.group(1).split(",")], match.group(2))
+
+
+def _expand_list_macros(body: str, code: str, find_shared_list: Callable[[str], tuple[list[str], str] | None]) -> str:
+    """열거 몸통의 목록 매크로 호출 `<목록>( <줄 매크로> )` 를 열거자 이름으로 편다.
+
+    열거 옆 목록 매크로 하나에서 열거자와 표를 함께 내는 꼴(목록 `#define <목록>( X ) X( 이름, … ) …` 과 줄 매크로 `#define <줄 매크로>( id, … ) id,`)은
+    몸통에 열거자 글자가 없다. 펴지 않으면 데이터가 적은 값이 모두 "그 열거형의 값이 아니다" 로 걸린다. 줄 매크로는 같은 파일에서,
+    목록은 같은 파일이나 셰이더와 함께 읽는 목록 파일(`find_shared_list`)에서 찾는다. 못 찾으면 펴지 않는다.
+    """
+    def expand(use: re.Match[str]) -> str:
+        rows, entry = _find_macro(code, use.group(1)) or find_shared_list(use.group(1)), _find_macro(code, use.group(2))
+        emitted = re.match(r"\s*([A-Za-z_]\w*)", entry[1]) if entry else None
+        if rows is None or entry is None or emitted is None or emitted.group(1) not in entry[0] or len(rows[0]) != 1:
+            return use.group()
+        index = entry[0].index(emitted.group(1))   # 줄 매크로가 열거자로 내는 칸
+        list_name = []
+        for row in re.finditer(r"\b" + re.escape(rows[0][0]) + r"\s*\(", rows[1]):
+            arguments = rows[1][row.end():match_paren(rows[1], row.end() - 1)]
+            depth, parts = 0, [""]
+            for char in arguments:   # 칸 안의 괄호(값 식) 속 쉼표는 칸을 가르지 않는다
+                depth += (char == "(") - (char == ")")
+                if char == "," and depth == 0:
+                    parts.append("")
+                else:
+                    parts[-1] += char
+            if index < len(parts):
+                list_name.append(parts[index].strip())
+        return ", ".join(list_name) + ","
+    return re.sub(r"\b([A-Z][A-Z0-9_]*)\s*\(\s*([A-Z][A-Z0-9_]*)\s*\)", expand, body)
+
+
+def _read_values(body: str) -> list[str]:
+    """열거자 이름. 전처리 줄을 지우고, `ENUMERATOR( … )` 같은 괄호 안(쉼표 · `=` 가 든다)을 먼저 지운다."""
+    body = re.sub(r"^[ \t]*#(?:\\\r?\n|[^\r\n])*", " ", body, flags=re.M)
+    count = 1
+    while count:
+        body, count = PAREN_GROUP.subn(" ", body)
+    return [match.group(1) for part in body.split(",") if (match := re.match(r"\s*([A-Za-z_]\w*)", part))]
+
+
+def _read_members(raw: str, code: str, body: tuple[int, int]) -> list[Field]:
+    list_field = []
+    for match in PROPERTY_OPEN.finditer(code, body[0], body[1]):
+        if STATE_ONLY_PROPERTY.match(code, match.start()):
+            continue
+        close = match_paren(code, match.end() - 1)
+        arguments = raw[match.end():close]
+        named = EXPLICIT_NAME.search(arguments)
+        declaration = FIELD_DECL.match(code, close + 1) or (ACCESSOR_DECL.match(code, close + 1) if named else None)
+        if declaration is None:
+            continue
+        member = declaration.group(2)
+        list_field.append(Field(member, named.group(1) if named else member, " ".join(declaration.group(1).split()),
+                                tuple(ALIAS_NAME.findall(arguments)), named is not None))
+    return list_field
+
+
+# ------------------------------------------------------------------------------
+# 리플렉션 이름이 데이터에 적힌 자리를 형식 정보로 찾아 고치고(개명 이전), 읽는 곳이 없는 이름을 찾는다. 언리얼 CoreRedirects + ResavePackages 자리다.
+#
+# 이 저장소는 옛 이름을 런타임에 남기지 않으므로 `타입.옛칸 → 새칸` 은 도구 입력일 뿐이다. 원소의 형식은 차례대로 정한다.
+# 1. 구조: 원소 이름이 형식 이름이거나, 형식이 정해진 부모의 칸 · 목록 원소다(`XMLSerializer` 문서).
+# 2. 선언: 카탈로그 참조 규칙 표의 `<Element>` · `<Struct>` 줄.
+# 3. 손 읽기: 그 원소를 읽는 C++ 파일이 아는 형식 가운데 원소의 이름이 모두 칸인 것(`list_reader_scope`). 갈리면 고치지 않고 자리를 알린다(`--bind`).
+# ------------------------------------------------------------------------------
 #: 리플렉션 데이터 문서. `Test/` 는 이전 대상이지만 이름 검사 대상은 아니다(일부러 깨진 픽스처가 있다).
 DATA_SUFFIXES = (".xml", ".material", ".json")
 DATA_ROOTS = ("Content/", "Config/", "Test/")
@@ -66,7 +396,7 @@ def replace_serialized_name(text: str, serialized_old: str, serialized_new: str,
 
 
 def _parse_data(path: str, text: str) -> Element | None:
-    return parse_json(text, Path(path).stem) if path.lower().endswith(".json") else parse_xml(text)
+    return _parse_json(text, Path(path).stem) if path.lower().endswith(".json") else _parse_xml(text)
 
 
 def _list_values(root: Element) -> Iterator[tuple[Element, str, Span]]:
@@ -142,7 +472,7 @@ class DataMigration:
         self._map_element_row: dict[tuple[str, str], str] = {}
         self._map_struct_row: dict[tuple[str, str], str] = {}
         for path, text in (map_data or {}).items():
-            if path.endswith(REFERENCE_TABLE) and (root := parse_xml(text)) is not None:
+            if path.endswith(REFERENCE_TABLE) and (root := _parse_xml(text)) is not None:
                 self._read_reference_table(text, root)
 
     def _read_reference_table(self, text: str, root: Element) -> None:
@@ -550,7 +880,7 @@ def migrate_texts(data_migration: DataMigration, map_data: Mapping[str, str], li
                 if map_edit.setdefault(span, new) != new:
                     migration.list_unresolved.append(_format_place(path, text, span[0], f"두 개명이 같은 이름을 '{map_edit[span]}' 와 '{new}' 로 바꾼다"))
         if map_edit:
-            migration.changed[path] = apply_edits(text, list(map_edit.items()))
+            migration.changed[path] = _apply_edits(text, list(map_edit.items()))
     return migration
 
 

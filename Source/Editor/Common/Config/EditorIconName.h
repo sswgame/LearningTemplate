@@ -11,7 +11,7 @@ namespace sw::editor
 {
     /**
      * @brief 아이콘 이름입니다(글리프가 아니다 — 그릴 때 `EditorIconGlyphTable::findGlyphByName` 으로 바꾼다). `SW_EDITOR_ICON_NAME` 만 만든다.
-     * @details 목록 `EditorIconNameList` 는 configure 때 아이콘 표(`sw_editor_icons.glyphs.xml`)에서 만든다(`Scripts/generators/editor_checked_names_header.py`).
+     * @details 목록 `EditorIconNameList` 는 configure 때 아이콘 표(`sw_editor_icons.glyphs.xml`)에서 만든다(`Scripts/generators/config_headers.py`).
      *          아이콘을 더하는 곳은 그 표 한 줄이다. 실행 때 읽은 표가 목록과 다르면 `EditorIconGlyphTable::loadFromAsset` 이 멈춘다.
      */
     using EditorIconName = EditorCheckedName<EditorIconNameList>;

@@ -22,7 +22,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/SourceLineScan.cmake")
 # sw_get_dll_api_macros — 종류 KIND 의 매크로 목록. 아래 표의 줄 하나가 종류 하나이고, 종류를 더하면 이 표에 한 줄만 더한다(받는 종류의 목록을 다른 곳에 다시 적지 않는다).
 #   표지로 고르는 종류(ENGINE · MODULE · MODULE_SHARED)는 빈 목록이다.
 #   KIT 은 키트 넷(런타임 · 클라이언트 · 서버 · Game_Server_OnlineCore)의 매크로다. 키트는 모두 가져오기로 받고 자기 몫만 강제 포함 헤더가 덮는다(`sw_configure_kit_module_compile_internal`).
-#   `<X>_API_EXTERN_TEMPLATE` 은 명시적 인스턴스화의 `extern template` 선언에 붙는 짝이다. 파이썬(`Scripts/source_edit/tests/kit_skeleton_checks.py`)도 이 줄들에서 매크로 이름을 읽는다.
+#   `<X>_API_EXTERN_TEMPLATE` 은 명시적 인스턴스화의 `extern template` 선언에 붙는 짝이다. 파이썬(`Test/Scripts/source_edit/test_create_kit.py`)도 이 줄들에서 매크로 이름을 읽는다.
 function(sw_get_dll_api_macros OUT_VAR KIND)
 	set(macros_ENGINE "")
 	set(macros_MODULE "")

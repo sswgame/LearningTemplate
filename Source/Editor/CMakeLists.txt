@@ -15,7 +15,7 @@ sw_filter_configuration_sources(list_editor_source)
 set(list_editor_all_source ${list_editor_source})
 
 # 에디터 폴더는 층이고 아래 층은 위 층의 헤더를 include 하지 못한다. 층 표는 `Config/Build/Layers/EditorLayers.toml` 이고
-# configure 가 `EditorLayers.cmake` 로 옮긴다(`Scripts/generators/editor_layers.py` — 표와 폴더가 어긋나면 거기서 멈춘다).
+# configure 가 `EditorLayers.cmake` 로 옮긴다(`Scripts/generators/cmake_tables.py` — 표와 폴더가 어긋나면 거기서 멈춘다).
 # 2) 가 층마다 부분(OBJECT 라이브러리)을 짓는다. 층 · View · Model 경계는 린트 `layers` 가 본다.
 # EditorModule 자신은 `Source/Editor` 바로 아래 파일(셸 · 모든 매니저를 만드는 조립 파일)만 가진다.
 include("${SW_CONFIG_TABLE_DIR}/EditorLayers.cmake")

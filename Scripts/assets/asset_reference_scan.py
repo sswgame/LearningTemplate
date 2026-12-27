@@ -1,21 +1,12 @@
 """
 Scripts/assets/asset_reference_scan.py
 
-에셋 참조 검사 — 경로 글로 적은 참조(CMake · 정체성이 없는 폴더 · 작업 사본처럼 글로 남는 것)가 끊어지면 커밋 전에 잡는다.
-GUID 로 적은 참조(`guid:<32자>`)는 색인을 짓는 쪽(`App --check-asset-refs` · 쿠킹)이 본다. 정체성(GUID · `.meta`)의 짝은 `asset_guid.py`(`asset-ids`)가 본다.
-
-- 어떤 칸이 경로인지는 리플렉션 선언이 정하고 파서가 낸 표(`GENERATED_PATH`, 빌드 생성물) 한 곳에 모인다. 도메인 · 확장자는
-  `Config/Dev/AssetReferenceFields.json`, 임포트 폴더는 `Config/Dev/AssetIdentity.json` 이다. 같은 파일을 C++ 검사(`App --check-asset-refs`,
-  ctest `ToolCheckAssetRefs`)와 에디터 이름 바꾸기 · 옮기기(`AssetReferenceFields`), `py -3 -m Scripts move-asset` 이 읽는다.
-  글 모양을 짐작하는 정규식으로 찾지 않는다 — 칸 이름이 목록에 있는 속성 · 요소 글 · JSON 키의 값만, 그 안에서도 도메인(`engine/` …)으로 시작하는 낱말만 경로다.
-- 있음 판정은 스테이지(인덱스) 기준이다. 커밋하지 않은 파일은 없는 것으로 본다(작업 트리에만 있는 파일을 가리킨 커밋은 다른 체크아웃에서 끊긴다).
-  임포트 산출물은 원본과 같은 콘텐츠 경로에 커밋한다. 원본 `.meta` 산출물 표에 오른 이름도 있는 것으로 친다(`open_index_outputs`). 원본이 있다는 것만으로는 치지 않는다.
-- 검사 범위는 인덱스의 모든 참조 파일(Content 의 글 에셋 + `_listCMakeFile`)이다 — 지우거나 옮긴 에셋을 가리키던 다른 파일(역참조)도 같은 판정에서 잡힌다.
-  참조 파일마다 뽑은 경로는 블롭 id 키 색인(`repo_index`)에 두어 커밋마다 바뀐 파일만 다시 읽는다. 저장소가 깨끗해야 하므로(ctest 가 지킨다) 걸린 것은 모두 이 커밋이 고칠 몫이다.
+에셋 참조 검사(경로 글로 적은 참조가 끊어지면 커밋 전에 잡는다)와 에셋 정체성 명령 `asset-ids`.
 """
 
 from __future__ import annotations
 
+import argparse
 import bisect
 import functools
 import itertools
@@ -28,15 +19,31 @@ from typing import Callable, Iterable, Iterator, Mapping
 from common.config_file import require_config, require_value
 from common.content_layout import SCRATCH, load_domain_roles
 from common.git import get_main_working_tree, list_tracked_files, read_blobs
-from common.project_constants import DIR_CONFIG, FILE_ASSET_REFERENCE_FIELD_TABLE
 from common.key_tables import ScriptMember
-from assets.asset_guid import (GUID_REFERENCE_PREFIX, LAYOUT, META_EXTENSION, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, open_index_outputs,
-                               parse_meta)
+from common.project_constants import DIR_CONFIG, FILE_ASSET_REFERENCE_FIELD_TABLE
+from common.run_process import ExitCode
+from common.script_command import Command, ScriptContext
+from assets.asset_guid import (GUID_REFERENCE_PREFIX, ImportedFolder, LAYOUT, META_EXTENSION, REDIRECT_FILE_NAME, Rules, collect_issues, find_asset_id, fix_worktree,
+                               list_worktree_ids, load_rules, make_source_disk_path, open_index_outputs, parse_meta, read_worktree_texts, redirect_identity)
 
+
+# ------------------------------------------------------------------------------
+# 에셋 참조 검사 — 경로 글로 적은 참조(CMake · 정체성이 없는 폴더 · 작업 사본처럼 글로 남는 것)가 끊어지면 커밋 전에 잡는다.
+# GUID 로 적은 참조(`guid:<32자>`)는 색인을 짓는 쪽(`App --check-asset-refs` · 쿠킹)이 본다. 정체성(GUID · `.meta`)의 짝은 `asset_guid.py`(`asset-ids`)가 본다.
+#
+# - 어떤 칸이 경로인지는 리플렉션 선언이 정하고 파서가 낸 표(`GENERATED_PATH`, 빌드 생성물) 한 곳에 모인다. 도메인 · 확장자는
+#   `Config/Dev/AssetReferenceFields.json`, 임포트 폴더는 `Config/Dev/AssetIdentity.json` 이다. 같은 파일을 C++ 검사(`App --check-asset-refs`,
+#   ctest `ToolCheckAssetRefs`)와 에디터 이름 바꾸기 · 옮기기(`AssetReferenceFields`), `py -3 -m Scripts move-asset` 이 읽는다.
+#   글 모양을 짐작하는 정규식으로 찾지 않는다 — 칸 이름이 목록에 있는 속성 · 요소 글 · JSON 키의 값만, 그 안에서도 도메인(`engine/` …)으로 시작하는 낱말만 경로다.
+# - 있음 판정은 스테이지(인덱스) 기준이다. 커밋하지 않은 파일은 없는 것으로 본다(작업 트리에만 있는 파일을 가리킨 커밋은 다른 체크아웃에서 끊긴다).
+#   임포트 산출물은 원본과 같은 콘텐츠 경로에 커밋한다. 원본 `.meta` 산출물 표에 오른 이름도 있는 것으로 친다(`open_index_outputs`). 원본이 있다는 것만으로는 치지 않는다.
+# - 검사 범위는 인덱스의 모든 참조 파일(Content 의 글 에셋 + `_listCMakeFile`)이다 — 지우거나 옮긴 에셋을 가리키던 다른 파일(역참조)도 같은 판정에서 잡힌다.
+#   참조 파일마다 뽑은 경로는 블롭 id 키 색인(`repo_index`)에 두어 커밋마다 바뀐 파일만 다시 읽는다. 저장소가 깨끗해야 하므로(ctest 가 지킨다) 걸린 것은 모두 이 커밋이 고칠 몫이다.
+# ------------------------------------------------------------------------------
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 ConfigField = ScriptMember.AssetReferenceFieldsConfig     # 설정의 칸 이름(C++ `AssetReferenceFields.h` 의 멤버)
 PatternField = ScriptMember.AssetReferenceConfigPattern
-GENERATED_PATH = FILE_ASSET_REFERENCE_FIELD_TABLE   # 리플렉션 파서가 낸 경로 칸 표 — 빌드(Scripts/generators/asset_reference_field_list.py)가 쓴다
+GENERATED_PATH = FILE_ASSET_REFERENCE_FIELD_TABLE   # 리플렉션 파서가 낸 경로 칸 표 — 빌드(Scripts/generators/build_steps.py)가 쓴다
 MISSING_TABLE_MESSAGE = f"경로 칸 표 {GENERATED_PATH} 가 없다 — 빌드가 만든다(cmake --build --preset Ninja-Debug, 워크트리는 메인 작업 폴더의 것을 읽는다)"
 # 경로 낱말을 가르는 글자(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 경로 안에는 오지 않는다(에셋 이름 규칙 `[a-z0-9_.-/]`).
 TOKEN_SEPARATORS = ",; \t\r\n#()='"  # `( ) =` 는 명령 글 안의 경로(`object.spawn(prefab=<경로>)`)를 가른다. `#` 뒤는 파일 안의 항목 id 다(`_base="common/definitions/catalogs/common.items.xml#helmet_knight"`). `'` 는 로그 글이 경로를 감싼 따옴표다(`contains="'<경로>' (2 emitters)"`)
@@ -618,7 +625,6 @@ def read_staged_texts(project_root: Path, list_relative_path: list[str]) -> dict
     return {path: map_blob[f":{path}"].decode("utf-8", "replace") for path in list_relative_path}
 
 
-
 def _collect_problems(list_relative_path: list[str], map_text: dict[str, str], assets: AssetSet, config: FieldConfig) -> list[str]:
     """참조 파일들에서 없는 경로를 `파일:줄: 칸 = '경로'` 로 모읍니다."""
     return collect_reference_problems({path: extract_references(path, map_text[path], config) for path in list_relative_path}, assets, config)
@@ -653,7 +659,7 @@ def collect_undeclared_problems(map_row: dict[str, list]) -> list[str]:
             for relative_path, list_row in map_row.items() for key_path, value in list_row]
 
 
-def rewrite_worktree_path_references(project_root: Path) -> tuple[int, int]:
+def _rewrite_worktree_path_references(project_root: Path) -> tuple[int, int]:
     """
     작업 트리의 참조 파일에서 곁 `.meta` 가 있는 에셋을 경로로 적은 참조를 `guid:` 로 고쳐 씁니다(`asset-ids --rewrite-references`). 반환은 (고친 참조 수, 고친 파일 수).
     바이트로 읽고 써서 줄 끝(CRLF · LF)과 BOM 을 그대로 둔다. 정체성은 작업 트리의 곁 `.meta` 에서 읽는다 — 산출물 표의 줄(곁 `.meta` 없는 산출물)은 경로로 적어도 되므로 고치지 않는다.
@@ -690,3 +696,45 @@ def find_working_tree_reference_problems(project_root: Path) -> list[str]:
     map_row = {path: extract_config_patterns(path, (project_root / path).read_text(encoding="utf-8"), config) for path in list_pattern_files(list_index, config)}
     map_undeclared = {path: find_undeclared_path_values(path, map_text[path], config) for path in list_referrer if is_config_referrer(path, config)}
     return _collect_problems(list_referrer, map_text, assets, config) + collect_pattern_problems(map_row, assets, config) + collect_undeclared_problems(map_undeclared)
+
+
+# ------------------------------------------------------------------------------
+# 에셋 정체성(`AssetIdsCommand`)
+# ------------------------------------------------------------------------------
+class AssetIdsCommand(Command):
+    """
+    에셋 정체성(GUID) 명령 — 판정 · 고치기는 `asset_guid.py`, 린트 갈래는 `lint/rules/reference_rules.py` 의 `identity` 다.
+
+      py -3 -m Scripts asset-ids              # 작업 트리 검사(결함을 찍는다)
+      py -3 -m Scripts asset-ids --fix        # 없는 GUID 를 만들고, 짝 잃은 .meta 를 다시 붙이고, 복사본에 새 GUID 를 준다
+      py -3 -m Scripts asset-ids --redirect <지울 id> <남길 id>  # 두 에셋을 합친다 — 지울 쪽 참조가 남길 쪽으로 풀리는 줄을 리다이렉트 표에 적는다
+      py -3 -m Scripts asset-ids --rewrite-references  # 곁 .meta 가 있는 에셋을 경로로 적은 참조(린트 assets 가 알리는 자리)를 guid: 로 고쳐 쓴다
+    """
+
+    name = "asset-ids"
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("--fix", action="store_true", help="없는 GUID 를 만들고, 짝 잃은 .meta 를 다시 붙이고, 복사본에 새 GUID 를 준다")
+        parser.add_argument("--redirect", nargs=2, metavar=("지울_id", "남길_id"), help="지울 에셋을 가리키던 참조가 남길 에셋으로 풀리는 줄을 리다이렉트 표에 적는다")
+        parser.add_argument("--rewrite-references", action="store_true", help="곁 .meta 가 있는 에셋을 경로로 적은 참조(경로 칸 · 글 칸)를 guid:<32자> 로 고쳐 쓴다")
+
+    def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
+        project_root = context.root
+        if args.rewrite_references:
+            reference_count, file_count = _rewrite_worktree_path_references(project_root)
+            print(f"[asset-ids] 경로 참조 {reference_count}곳({file_count} 파일)을 guid: 로 고쳐 썼다")
+            return ExitCode.PASSED
+        if args.redirect:
+            table_id = redirect_identity(project_root, *args.redirect)
+            print(f"[asset-ids] {make_source_disk_path(table_id)} 에 정체성 대체 줄을 적었다 — 이제 '{args.redirect[0]}' 를 지운다")
+            return ExitCode.PASSED
+        if args.fix:
+            left = fix_worktree(project_root)
+            print(f"[asset-ids] {'FAIL' if left else 'OK'} — 남은 결함 {left}건")
+            return ExitCode.FAILURE if left else ExitCode.PASSED
+        rules = load_rules(project_root)
+        list_issue, map_guid = collect_issues(read_worktree_texts(project_root, list_worktree_ids(project_root), rules), rules)
+        for issue in list_issue:
+            print(f"  - {issue}")
+        print(f"[asset-ids] {'FAIL' if list_issue else 'OK'} — 정체성 {len(map_guid)}개, 결함 {len(list_issue)}건")
+        return ExitCode.FAILURE if list_issue else ExitCode.PASSED

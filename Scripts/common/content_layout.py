@@ -31,7 +31,7 @@ from common.key_tables import GoldenMetaKey
 #
 # 배치는 게임마다 하나다(`get_content_layout( root, game )`) — `game/…` · `dlc/…` id 는 그 게임 안에서만 뜻이 있다. 게임 목록은 `list_game_names` 이고,
 # 게임을 주지 않으면 빌드가 고른 게임(`GAME_NAME`)이다. 경로만 보는 검사(린트 assets 의 자리 · 모양)는 모든 게임의 배치(`list_content_layouts`)로 본다.
-# C++ `AssetPaths`(생성 헤더 `ContentRoots.gen.h`, `generators/content_roots.py`)와 같은 표 · 같은 규칙이다.
+# C++ `AssetPaths`(생성 헤더 `ContentRoots.gen.h`, `generators/config_headers.py`)와 같은 표 · 같은 규칙이다.
 # ------------------------------------------------------------------------------
 AUTHORED, SOURCE, DEVELOPMENT = "authored", "source", "development"
 KINDS = (AUTHORED, SOURCE, DEVELOPMENT)   # 줄 순서 = C++ `ContentRootKind` 열거 값

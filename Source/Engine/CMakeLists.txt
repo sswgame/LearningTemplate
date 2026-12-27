@@ -134,8 +134,7 @@ add_custom_command(
 		--vcpkg-status "${cook_vcpkg_status}" --vcpkg-triplet "${cook_vcpkg_triplet}" --out "${cook_code_header}"
 		--cache "${SW_INTERMEDIATE_DIR}/EngineABI/CookCodeDigest.cache.json" # 파일 지문 캐시 — 바뀐 소스만 다시 읽는다
 	DEPENDS ${cook_code_inputs} ${cook_build_inputs} "${CMAKE_SOURCE_DIR}/vcpkg.json" "${CMAKE_SOURCE_DIR}/Config/Build/CookCodeInputs.json" "${cook_vcpkg_status}"
-		"${CMAKE_SOURCE_DIR}/Scripts/generators/cook_code_digest.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_status.py"
-		"${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_manifest.py" "${CMAKE_SOURCE_DIR}/vcpkg.json"
+		"${CMAKE_SOURCE_DIR}/Scripts/generators/build_steps.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/third_party_notices.py" "${CMAKE_SOURCE_DIR}/vcpkg.json"
 	COMMENT "Hashing cooker code"
 	VERBATIM
 )
@@ -182,7 +181,7 @@ set(client_only_names_header "${SW_GENERATED_DIR}/engineabi/ClientOnlyTypeNames.
 add_custom_command(
 	OUTPUT "${client_only_names_header}"
 	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" client-only-types --headers "${client_only_header_list}" --output "${client_only_names_header}"
-	DEPENDS ${list_client_only_header} "${client_only_header_list}" "${CMAKE_SOURCE_DIR}/Scripts/generators/client_only_types.py"
+	DEPENDS ${list_client_only_header} "${client_only_header_list}" "${CMAKE_SOURCE_DIR}/Scripts/generators/build_steps.py"
 	COMMENT "Collecting client-only type names"
 	VERBATIM
 )

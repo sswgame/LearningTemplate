@@ -58,7 +58,7 @@ from verify.stage_context import SHOW_WINDOWS_VARIABLE, PreflightParams, StageCo
 from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SERVER, list_stages
 from verify.verify_record import VERIFY_FOLDER, VerifyFailure, reset_failures
 from common.verify_config import count_memory_jobs, read_verify_number
-from environment_setup.git_hooks import install_pre_commit_hook
+from environment_setup.setup import install_pre_commit_hook
 
 
 def hold_verify_lock(path: Path) -> IO[bytes] | bool:

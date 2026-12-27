@@ -13,6 +13,7 @@ import importlib
 import json
 import shutil
 import sys
+import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
@@ -59,8 +60,9 @@ class Command(abc.ABC):
     @classmethod
     def main(cls, argv: Sequence[str] | None = None) -> int:
         command = cls()
-        command.parser = argparse.ArgumentParser(prog=f"py -3 -m Scripts {cls.name}", description=COMMANDS[cls.name].help, epilog=sys.modules[cls.__module__].__doc__,
-                                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+        # `--help` 의 꼬리 글은 명령 클래스의 docstring 이다(사용 예 · 판정 규칙). 파일 하나에 명령이 하나뿐이라 클래스에 적지 않은 것은 모듈 머리말을 쓴다.
+        epilog = textwrap.dedent(cls.__doc__).strip("\n") if cls.__doc__ else sys.modules[cls.__module__].__doc__   # `inspect.cleandoc` 은 import 만 10 ms 다
+        command.parser = argparse.ArgumentParser(prog=f"py -3 -m Scripts {cls.name}", description=COMMANDS[cls.name].help, epilog=epilog, formatter_class=argparse.RawDescriptionHelpFormatter)
         command.add_arguments(command.parser)
         args = command.parser.parse_args(argv)
         try:
@@ -80,57 +82,57 @@ class CommandEntry:
 
 #: 이름 → 명령. 폴더 차례 · 이름 차례로 적는다.
 COMMANDS: dict[str, CommandEntry] = {
-    "asset-ids": CommandEntry("assets.asset_ids", "에셋 정체성(GUID — 곁 .meta) 검사, --fix 로 없는 GUID 만들기 · 짝 잃은 .meta 다시 붙이기 · 복사본 새 GUID, --rewrite-references 로 경로 참조를 guid: 로"),
-    "bake-dye-masks": CommandEntry("assets.bake_dye_masks", "옷 아틀라스의 천 · 가죽 · 금속 염색 마스크를 DDS 로 굽는다(--preview 로 눈 확인용 PNG)"),
-    "bake-face-masks": CommandEntry("assets.bake_face_masks", "얼굴의 주근깨 · 홍조 · 입술 · 속눈썹 마스크를 DDS 로 굽는다(--out 폴더, 자체 제작 CC0)"),
-    "bake-tone-lut": CommandEntry("assets.bake_tone_lut", "톤 곡선(ACES 근사 · AgX · 받은 3D LUT)을 ToneCurve::LUT 이 읽는 LUT 띠 PNG 로 굽는다(--curve · --size 또는 --dds, --out)"),
+    "asset-ids": CommandEntry("assets.asset_reference_scan", "에셋 정체성(GUID — 곁 .meta) 검사, --fix 로 없는 GUID 만들기 · 짝 잃은 .meta 다시 붙이기 · 복사본 새 GUID, --rewrite-references 로 경로 참조를 guid: 로"),
+    "bake-dye-masks": CommandEntry("assets.bake_assets", "옷 아틀라스의 천 · 가죽 · 금속 염색 마스크를 DDS 로 굽는다(--preview 로 눈 확인용 PNG)"),
+    "bake-face-masks": CommandEntry("assets.bake_assets", "얼굴의 주근깨 · 홍조 · 입술 · 속눈썹 마스크를 DDS 로 굽는다(--out 폴더, 자체 제작 CC0)"),
+    "bake-tone-lut": CommandEntry("assets.bake_assets", "톤 곡선(ACES 근사 · AgX · 받은 3D LUT)을 ToneCurve::LUT 이 읽는 LUT 띠 PNG 로 굽는다(--curve · --size 또는 --dds, --out)"),
     "import-assets": CommandEntry("assets.import_assets", "App 으로 원본을 임포트하고, 손 에셋을 덮게 되면 목록을 보이고 덮을지 묻는다(터미널이 아니면 목록만 대고 실패한다)"),
-    "import-outputs": CommandEntry("assets.import_outputs", "임포트 산출물과 원본 .meta 산출물 표의 어긋남(원본 없는 산출물 · 파일 없는 표 줄 · 표에 없는 산출물)을 보이고, 터미널이면 지울지 묻는다"),
+    "import-outputs": CommandEntry("assets.import_assets", "임포트 산출물과 원본 .meta 산출물 표의 어긋남(원본 없는 산출물 · 파일 없는 표 줄 · 표에 없는 산출물)을 보이고, 터미널이면 지울지 묻는다"),
     "make-ltc-table": CommandEntry("assets.make_ltc_table", "면광원 LTC 표(64 x 64)를 GGX 엽에 다시 맞춰 Source/Engine/Rendering/Renderer/Lighting/LTCTableData.generated.inl 에 쓴다"),
-    "make-sky-hdri-prefabs": CommandEntry("assets.make_sky_hdri_prefabs", "HDRI 하늘 프리팹 · radiancemap 을 다시 짓는다(원본 .hdr 을 바꾼 뒤)"),
+    "make-sky-hdri-prefabs": CommandEntry("assets.bake_assets", "HDRI 하늘 프리팹 · radiancemap 을 다시 짓는다(원본 .hdr 을 바꾼 뒤)"),
     "move-asset": CommandEntry("assets.move_asset", "에셋 파일 · 폴더를 옮기고 경로 칸(Config/Dev/AssetReferenceFields.json)의 참조를 고친다(에셋 id old new)"),
-    "require-content-modules": CommandEntry("assets.require_content_modules", "게임 콘텐츠가 쓰는 형식의 모듈이 게임 매니페스트 의존 안인지 본다(빌드 단계)"),
+    "require-content-modules": CommandEntry("assets.pack_files", "게임 콘텐츠가 쓰는 형식의 모듈이 게임 매니페스트 의존 안인지 본다(빌드 단계)"),
     "rewrite-localization": CommandEntry("assets.rewrite_localization", "현지화 표(원문 · 번역 · 번역 메모리 · PO)를 글 수집 꼴(키 순서 · sourceHash)로 다시 쓴다"),
-    "sort-pack-manifest": CommandEntry("assets.sort_pack_manifest", "팩 매니페스트(*.pack.xml)의 <Data> 줄을 owner(없으면 앞) · kind 순으로 다시 놓는다"),
-    "clangd-db": CommandEntry("environment_setup.clangd_db", "clangd 컴파일 DB(build/compile_commands.json)를 프리셋 DB 에서 유니티 묶음을 펼쳐 만든다"),
-    "clean-dev-caches": CommandEntry("environment_setup.clean_dev_caches", "개발 캐시(DDC 버킷 · TidyCache · ShaderSyntaxCache · IncludeIndexCache)를 DevConfig._cacheEviction 의 나이 · 상한으로 정리한다(LRU, 연 파일은 건너뜀) — --dry-run 은 셈만"),
+    "sort-pack-manifest": CommandEntry("assets.pack_files", "팩 매니페스트(*.pack.xml)의 <Data> 줄을 owner(없으면 앞) · kind 순으로 다시 놓는다"),
+    "clangd-db": CommandEntry("environment_setup.workspace_care", "clangd 컴파일 DB(build/compile_commands.json)를 프리셋 DB 에서 유니티 묶음을 펼쳐 만든다"),
+    "clean-dev-caches": CommandEntry("environment_setup.workspace_care", "개발 캐시(DDC 버킷 · TidyCache · ShaderSyntaxCache · IncludeIndexCache)를 DevConfig._cacheEviction 의 나이 · 상한으로 정리한다(LRU, 연 파일은 건너뜀) — --dry-run 은 셈만"),
     "commit-message": CommandEntry("environment_setup.commit_message", "커밋 메시지 양식(첫 줄 요약 + 원인: → 조치: → 결과: → 같은 결함:)을 본다 — git commit-msg 훅이 부른다"),
-    "find-git-locks": CommandEntry("environment_setup.find_git_locks", "강제로 끝난 git 이 남긴 빈 잠금 파일(index.lock 등)을 찾는다 — --remove 는 연 프로세스가 없는 빈 것만 지운다"),
+    "find-git-locks": CommandEntry("environment_setup.workspace_care", "강제로 끝난 git 이 남긴 빈 잠금 파일(index.lock 등)을 찾는다 — --remove 는 연 프로세스가 없는 빈 것만 지운다"),
     "setup": CommandEntry("environment_setup.setup", "개발 PC 설치 입구 — 도구체인 탐색 · 캐시, git 훅, 프리셋 대조(--install: LLVM · vcpkg · RenderDoc · numpy 받기, --platform web|android|all: 플랫폼 SDK 받기)"),
-    "asset-reference-field-list": CommandEntry("generators.asset_reference_field_list", "파서가 쓴 경로 칸 목록을 경로 칸 표로 모은다(빌드 단계)"),
-    "client-only-types": CommandEntry("generators.client_only_types", "전용 서버가 짓지 않는 소스의 리플렉션 형식 이름 표를 쓴다(서버 구성 빌드가 부른다)"),
-    "cook-code-digest": CommandEntry("generators.cook_code_digest", "쿠커 코드 지문과 셰이더 컴파일러 버전을 C++ 헤더로 쓴다(빌드 단계)"),
-    "cook-if-inputs-changed": CommandEntry("generators.cook_if_inputs_changed", "쿠킹 입력 · 출력 지문이 같으면 쿠킹 명령을 건너뛴다(빌드 단계)"),
-    "engine-abi-digest": CommandEntry("generators.engine_abi_digest", "Core · Engine 헤더 다이제스트(핫 리로드 ABI 대조)를 쓴다(빌드 단계)"),
-    "project-constants-cmake": CommandEntry("generators.project_constants_cmake", "project_constants.py → CMake set() 목록(LoadConfigConstants.cmake 가 project() 앞에서 부른다)"),
+    "asset-reference-field-list": CommandEntry("generators.build_steps", "파서가 쓴 경로 칸 목록을 경로 칸 표로 모은다(빌드 단계)"),
+    "client-only-types": CommandEntry("generators.build_steps", "전용 서버가 짓지 않는 소스의 리플렉션 형식 이름 표를 쓴다(서버 구성 빌드가 부른다)"),
+    "cook-code-digest": CommandEntry("generators.build_steps", "쿠커 코드 지문과 셰이더 컴파일러 버전을 C++ 헤더로 쓴다(빌드 단계)"),
+    "cook-if-inputs-changed": CommandEntry("generators.build_steps", "쿠킹 입력 · 출력 지문이 같으면 쿠킹 명령을 건너뛴다(빌드 단계)"),
+    "engine-abi-digest": CommandEntry("generators.build_steps", "Core · Engine 헤더 다이제스트(핫 리로드 ABI 대조)를 쓴다(빌드 단계)"),
+    "project-constants-cmake": CommandEntry("generators.cmake_tables", "project_constants.py → CMake set() 목록(LoadConfigConstants.cmake 가 project() 앞에서 부른다)"),
     "resolve-modules": CommandEntry("generators.resolve_modules", "모듈 매니페스트를 이 구성으로 해석해 ModuleResolution.cmake 와 모듈 표를 쓴다(run-generators 와 에디터 모듈 창이 부른다)"),
     "run-generators": CommandEntry("generators.run_generators", "configure 의 파이썬 단계(setup · 생성기 · 모듈 해석)를 한 프로세스로 돈다(GenerateConfigConstants.cmake 가 부른다)"),
     "third-party-notices": CommandEntry("generators.third_party_notices", "vcpkg 설치 트리의 copyright 를 모아 서드파티 고지 파일을 쓴다(빌드 단계)"),
-    "format": CommandEntry("lint.format", "clang-format(C++ 는 include 순서 포함, 셰이더) · vcpkg format-manifest(vcpkg.json) — 린트 format 의 고치는 명령"),
+    "format": CommandEntry("lint.lint", "clang-format(C++ 는 include 순서 포함, 셰이더) · vcpkg format-manifest(vcpkg.json) — 린트 format 의 고치는 명령"),
     "lint": CommandEntry("lint.lint", "린트 — 인자 없음: 커밋 훅(스테이지된 파일), --all: 저장소 전체, --list: 규칙 목록, <규칙 id>: 규칙 하나"),
-    "shader-syntax-check": CommandEntry("lint.shader_syntax_check", "바뀐 셰이더를 쿠커와 같은 인자로 dxc · fxc 에 넣어 컴파일만 해 본다(빌드 없이, 본 트리 App 의 컴파일 계획) — --changed [기준] · --files · --formats · --variants cover|all · --plan · --jobs"),
-    "tidy": CommandEntry("lint.tidy", "clang-tidy 병렬 실행 · 검사별 집계(본 트리 컴파일 DB 를 읽기만 한다) — 인자 없음: 전체, --changed [기준]: 바뀐 파일만(묶음 검증), --files: 지정 파일"),
-    "destruction-session": CommandEntry("network_sessions.destruction_session", "파괴 복제 실제 세션 확인 — 서버 · 클라이언트 두 프로세스의 구조 해시 맞대기(run · late_join · compare)"),
-    "hide-seek-session": CommandEntry("network_sessions.hide_seek_session", "칠하기 숨바꼭질 2 인 — dev/game/maps/gameplay/hide_seek 를 호스트 · 클라이언트 두 프로세스로 띄워 입력 · 몸 · 붓칠 복제를 본다(run)"),
-    "hub-match-session": CommandEntry("network_sessions.hub_match_session", "허브 판 넷 2 프로세스 — 호스트 · 클라이언트를 띄워 배틀로얄 자기장 · 메카 아레나 · 비대칭 호러 스냅샷 · 격투 롤백 · 공격로 대전 · 구역 생존 명령 · 협동 수집 음성 · 초원 마을 협동 자리 · 레이드 판 · 숨은 역할의 가린 판이 건너가는지 본다"),
-    "local-store-session": CommandEntry("network_sessions.local_store_session", "로컬 저장 변조 거절 로컬 실행 — 게임이 남긴 고스트 기록 파일을 한 바이트 고치고 다시 띄워 거절하는지 본다(ghost)"),
-    "lockstep-session": CommandEntry("network_sessions.lockstep_session", "락스텝 2 인 대전 — RTS 매치 미니게임(Hub starskirmish) 호스트 · 클라이언트 두 프로세스가 명령만 나눠 같은 판을 비동기 없이 도는지 본다(run)"),
+    "shader-syntax-check": CommandEntry("lint.tool_checks", "바뀐 셰이더를 쿠커와 같은 인자로 dxc · fxc 에 넣어 컴파일만 해 본다(빌드 없이, 본 트리 App 의 컴파일 계획) — --changed [기준] · --files · --formats · --variants cover|all · --plan · --jobs"),
+    "tidy": CommandEntry("lint.tool_checks", "clang-tidy 병렬 실행 · 검사별 집계(본 트리 컴파일 DB 를 읽기만 한다) — 인자 없음: 전체, --changed [기준]: 바뀐 파일만(묶음 검증), --files: 지정 파일"),
+    "destruction-session": CommandEntry("network_sessions.game_sessions", "파괴 복제 실제 세션 확인 — 서버 · 클라이언트 두 프로세스의 구조 해시 맞대기(run · late_join · compare)"),
+    "hide-seek-session": CommandEntry("network_sessions.game_sessions", "칠하기 숨바꼭질 2 인 — dev/game/maps/gameplay/hide_seek 를 호스트 · 클라이언트 두 프로세스로 띄워 입력 · 몸 · 붓칠 복제를 본다(run)"),
+    "hub-match-session": CommandEntry("network_sessions.game_sessions", "허브 판 넷 2 프로세스 — 호스트 · 클라이언트를 띄워 배틀로얄 자기장 · 메카 아레나 · 비대칭 호러 스냅샷 · 격투 롤백 · 공격로 대전 · 구역 생존 명령 · 협동 수집 음성 · 초원 마을 협동 자리 · 레이드 판 · 숨은 역할의 가린 판이 건너가는지 본다"),
+    "local-store-session": CommandEntry("network_sessions.game_sessions", "로컬 저장 변조 거절 로컬 실행 — 게임이 남긴 고스트 기록 파일을 한 바이트 고치고 다시 띄워 거절하는지 본다(ghost)"),
+    "lockstep-session": CommandEntry("network_sessions.game_sessions", "락스텝 2 인 대전 — RTS 매치 미니게임(Hub starskirmish) 호스트 · 클라이언트 두 프로세스가 명령만 나눠 같은 판을 비동기 없이 도는지 본다(run)"),
     "login-connect-session": CommandEntry("network_sessions.login_connect_session", "두 프로세스 온라인 접속 시나리오 — 서버 · 클라이언트로 로그인 → 게임 접속 티켓 → 암호화 UDP 접속(mmo · match · overrun · floor · respawn · kick · room · bots · cards · cards_return · mod_refusal)"),
     "online-service-session": CommandEntry("network_sessions.online_service_session", "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · external_store · people · chat · friends · party · duplicate_login · resume · channel_queue · maintenance · drain · lobby · appeal · room · channels · channelkick · raid · raid_coop · stranger_road · world_boss · admin_live)"),
-    "paired-animation-session": CommandEntry("network_sessions.paired_animation_session", "페어드 애니메이션 복제 실제 세션 확인 — 서버 · 클라이언트 두 프로세스의 세션 사건 맞대기(run · compare)"),
-    "replay-session": CommandEntry("network_sessions.replay_session", "전용 서버의 명령줄 리플레이 확인 — 기록 · 재생 · 잘린 기록 · 쓸 수 없는 경로를 차례로 띄워 종료 코드를 본다(run)"),
-    "telemetry-session": CommandEntry("network_sessions.telemetry_session", "텔레메트리 · 크래시 업로드 로컬 실행 — 루프백 HTTP 수신기와 게임 네 번으로 동의한 스풀 파일 · 일부러 낸 크래시의 묶음이 거절 뒤에도 남아 HTTP 로 오는지 본다(run)"),
+    "paired-animation-session": CommandEntry("network_sessions.game_sessions", "페어드 애니메이션 복제 실제 세션 확인 — 서버 · 클라이언트 두 프로세스의 세션 사건 맞대기(run · compare)"),
+    "replay-session": CommandEntry("network_sessions.game_sessions", "전용 서버의 명령줄 리플레이 확인 — 기록 · 재생 · 잘린 기록 · 쓸 수 없는 경로를 차례로 띄워 종료 코드를 본다(run)"),
+    "telemetry-session": CommandEntry("network_sessions.game_sessions", "텔레메트리 · 크래시 업로드 로컬 실행 — 루프백 HTTP 수신기와 게임 네 번으로 동의한 스풀 파일 · 일부러 낸 크래시의 묶음이 거절 뒤에도 남아 HTTP 로 오는지 본다(run)"),
     "build-package": CommandEntry("packaging.build_package", "Shipping 빌드 · 쿠킹 · 스테이징으로 배포 패키지 하나를 만든다(--platform Desktop · Web · Android, 웹은 --serve 로 로컬 서버까지)"),
-    "pack-file-server": CommandEntry("packaging.pack_file_server", "장치 대상으로 쿠킹한 팩 폴더를 읽기 전용 HTTP 로 내준다(개발 전용 — 장치는 App -fileserve=<주소>, 기본 127.0.0.1:1112 + adb reverse)"),
+    "pack-file-server": CommandEntry("packaging.server_image", "장치 대상으로 쿠킹한 팩 폴더를 읽기 전용 HTTP 로 내준다(개발 전용 — 장치는 App -fileserve=<주소>, 기본 127.0.0.1:1112 + adb reverse)"),
     "serialization-compat-check": CommandEntry("packaging.serialization_compat_check", "저장 형식(꾸미기 스키마 · 상태 배치 · 레코드 형식)을 출시 스냅숏과 견준다 — 출시 뒤 판을 올리지 않은 바뀜은 실패(쿠킹이 먼저 돈다), --fix 는 추론할 수 있는 제거 단계를 적고, accept 는 스냅숏을 쓴다"),
     "server-image": CommandEntry("packaging.server_image", "리눅스 서버 패키지 + 운영 설정을 배포 tar.gz(systemd 유닛)로 묶는다 — 묶을 서버로 -check-config 를 먼저 돌린다"),
     "vscode-extension": CommandEntry("packaging.vscode_extension", "Tools/ 의 VS Code 확장을 테스트 · 패키징(VSIX) · 설치한다 — Node.js · npm 없이 VS Code 안의 Node 로 돈다"),
     "create-kit": CommandEntry("source_edit.create_kit", "키트 뼈대를 만들고 중앙 표에 줄을 더한다(--group <묶음 폴더>). Feature/Online 은 Runtime · Server 로 나뉜 온라인 키트다"),
-    "error-text": CommandEntry("source_edit.error_text", "Error 를 문장 · 대상으로 펼친 서식(`\"%# (%#)\", e.message(), e.detail()`)을 `\"%#\", e` 로 바꾼다([--dry-run] [경로 …]) — 못 바꾼 자리는 줄과 까닭을 찍는다"),
-    "merge-namespaces": CommandEntry("source_edit.merge_namespaces", "한 파일의 여러 `namespace sw` 블록을 하나로 합친다([--dry-run] [--list] [경로 …]) — 뜻이 바뀌는 틈은 두고 까닭별로 센다"),
+    "error-text": CommandEntry("source_edit.cpp_rewrites", "Error 를 문장 · 대상으로 펼친 서식(`\"%# (%#)\", e.message(), e.detail()`)을 `\"%#\", e` 로 바꾼다([--dry-run] [경로 …]) — 못 바꾼 자리는 줄과 까닭을 찍는다"),
+    "merge-namespaces": CommandEntry("source_edit.cpp_rewrites", "한 파일의 여러 `namespace sw` 블록을 하나로 합친다([--dry-run] [--list] [경로 …]) — 뜻이 바뀌는 틈은 두고 까닭별로 센다"),
     "move-source": CommandEntry("source_edit.move_source", "소스 파일 · 폴더를 옮기고 include · CMake · 문서 참조를 고친다(Source 기준 old=new)"),
-    "naming-census": CommandEntry("source_edit.naming_census", "Source 의 모든 이름(형식 · 함수 · 멤버 · 상수 · 매크로 · 파일 · 폴더)을 낱말로 쪼개 종류별로 · 개념표의 동의어마다 센다(--out <폴더>) — 이름 전수 대조용"),
-    "new-api-names": CommandEntry("source_edit.new_api_names", "묶음이 새로 들인 함수 이름을 검토 목록으로 내고 갈래 사이 같은 새 이름(함수 · 멤버 · 등록 이름 · Config 키)을 찾는다(--base <묶음 시작> [브랜치 …]) — 통합 검토용"),
+    "naming-census": CommandEntry("source_edit.name_reports", "Source 의 모든 이름(형식 · 함수 · 멤버 · 상수 · 매크로 · 파일 · 폴더)을 낱말로 쪼개 종류별로 · 개념표의 동의어마다 센다(--out <폴더>) — 이름 전수 대조용"),
+    "new-api-names": CommandEntry("source_edit.name_reports", "묶음이 새로 들인 함수 이름을 검토 목록으로 내고 갈래 사이 같은 새 이름(함수 · 멤버 · 등록 이름 · Config 키)을 찾는다(--base <묶음 시작> [브랜치 …]) — 통합 검토용"),
     "rename-symbol": CommandEntry("source_edit.rename_symbol", "식별자 이름을 코드 · 데이터 · 설정 · 문서에서 한 번에 바꾼다(Old=New 또는 --pairs 표, --reapply) — 문자열 안 · 흔한 이름 · 이미 있는 새 이름은 멈추고, 옛 이름은 금지 이름 표에 올린다"),
     "check-next-done": CommandEntry("verify.merge_branch", "커밋 꼬리말 `NEXT: <줄 앞말> 끝` 이 가리킨 줄이 docs/NEXT.md 에 그대로 남아 있는지 본다(--base, 묶음 검증 시작에서). --fix 는 그 줄을 지운다"),
     "golden-review": CommandEntry("verify.golden_review", "진 골든의 옛 그림 · 새 그림 · 차이(×6)를 영역대로 잘라 5 줄씩 PNG 로 그린다(판정은 사람이, --old 는 다시 뜬 뒤 견주기)"),
@@ -139,11 +141,11 @@ COMMANDS: dict[str, CommandEntry] = {
     "load-budget": CommandEntry("verify.load_budget", "부하 측정 보고를 예산(Scripts/verify/LoadBudgets.json)과 견준다(check) · 여러 번 돌린 중앙값으로 빈 예산을 채운다(fill) · 사양 층의 품질과 메모리 상한으로 돌린다(profile) · 긴 실행의 메모리를 본다(soak)"),
     "merge-branch": CommandEntry("verify.merge_branch", "작업자 갈래를 하나씩 합치고 Release 증분 빌드 뒤 바뀐 테스트와 바뀐 소스를 포함하는 테스트를 돈다(@last · @since:<커밋> 은 빌드 · 테스트만)"),
     "preflight": CommandEntry("verify.preflight", "묶음 끝 검증(입구는 bash Scripts/verify/preflight.sh 하나) — 린트 · 빌드 · 단위 · 바뀐 것이 닿는 체인 · Linux, 끝 줄 WINDOWS_OK=<sha> · VERIFIED=<sha>(--from · --full · --no-linux · --record · --show · --dry-run)"),
-    "regen-goldens": CommandEntry("verify.regen_goldens", "체인을 돌려 허용치를 넘은 골든의 .ppm 만 지우고 -scenario-record-missing-golden 으로 다시 뜬다(.golden.json 은 둔다)"),
-    "render-doc-inspect": CommandEntry("verify.render_doc_inspect", "RenderDoc 캡처(.rdc)를 qrenderdoc 내장 파이썬으로 읽어 패스(마커) · 드로우 수 · 이벤트 목록을 찍고 마지막 드로우의 렌더 타깃을 PNG 로 낸다(--events · --vertices · --png)"),
+    "regen-goldens": CommandEntry("verify.golden_review", "체인을 돌려 허용치를 넘은 골든의 .ppm 만 지우고 -scenario-record-missing-golden 으로 다시 뜬다(.golden.json 은 둔다)"),
+    "render-doc-inspect": CommandEntry("verify.golden_review", "RenderDoc 캡처(.rdc)를 qrenderdoc 내장 파이썬으로 읽어 패스(마커) · 드로우 수 · 이벤트 목록을 찍고 마지막 드로우의 렌더 타깃을 PNG 로 낸다(--events · --vertices · --png)"),
     "scenario-bisect": CommandEntry("verify.scenario_bisect", "시나리오 체인의 진 단계를 혼자 → 앞 단계를 붙여 → 이분 탐색으로 다시 돈다(--rerun-failed 는 마지막 보고에서 고른다)"),
     "verify-history": CommandEntry("verify.verify_history", "검증 기록 · 테스트 이력(sqlite) — ingest · report(흔들림 · p95 추세) · flaky(끝 줄 FLAKY=) · stage(단계 시간) · changed · skip · pass · clear · ok(build/Verify/ok) · failed(진 ctest 이름) · pre-push(git 게이트) · failures(실패 요약)"),
-    "watch-scenarios": CommandEntry("verify.watch_scenarios", "사람이 보면서 시나리오를 돌린다(창을 띄운다 — 판정은 무인 실행과 같다). --stages 는 편집기 체인(automation/engine/editor)의 단계 이름 묶음"),
+    "watch-scenarios": CommandEntry("verify.golden_review", "사람이 보면서 시나리오를 돌린다(창을 띄운다 — 판정은 무인 실행과 같다). --stages 는 편집기 체인(automation/engine/editor)의 단계 이름 묶음"),
     "web-package-check": CommandEntry("verify.shipping_check", "Web-Shipping 묶음을 브라우저(헤드리스 Chrome · Edge)에서 두 번 띄워 기동 · WebGPU · 오류 없음 · 화면 PNG · IDBFS 영속을 본다(게임은 GAME_NAME)"),
 }
 

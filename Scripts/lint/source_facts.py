@@ -1,0 +1,562 @@
+"""
+Scripts/lint/source_facts.py
+
+여러 규칙 · 도구가 함께 쓰는 소스 읽기 — C++ 클래스 멤버 선언, include 간선, 선언 · 경로 이름 모으기.
+"""
+
+from __future__ import annotations
+
+import functools
+import re
+from pathlib import Path
+from typing import Iterator, NamedTuple, Sequence
+
+from common.cpp_text import find_param_list_end, get_line_of, match_brace, strip_comments_and_strings
+from common.include_graph import QUOTED_INCLUDE
+from common.project_constants import CPP_TEXT_SUFFIXES, ENGINE_CPP_SUFFIXES
+from common.project_paths import CODE_ROOTS, SCRIPT_TEST_ROOT, SOURCE_ROOT, THIRD_PARTY_FOLDER
+from common.repo_index import Facts, LintScope, list_repo_files, open_facts, read_texts
+
+
+# ------------------------------------------------------------------------------
+# 클래스 몸통을 문장으로 나눠 종류(생성자 · 함수 · 칸)를 붙이고 함수 선언의 반환 형식 · 인자 · 꼬리를 읽는 공용 도우미다. `cpp-style`(선언 순서 · 깃발 칸)과
+# `naming-contracts`(이름과 선언의 약속)가 같은 것을 쓴다.
+# ------------------------------------------------------------------------------
+def _previous_token(text: str, index: int) -> str:
+    position = index - 1
+    while position >= 0 and text[position].isspace():
+        position -= 1
+    if position < 0:
+        return ""
+    if text[position].isalnum() or text[position] == "_":
+        start = position
+        while start >= 0 and (text[start].isalnum() or text[start] == "_"):
+            start -= 1
+        return text[start + 1:position + 1]
+    return text[position]
+
+
+TYPE_HEAD = re.compile(r"(?:^|[\s;{}])(?:template\s*<.*>\s*)?(class|struct|union|enum(?:\s+class|\s+struct)?)\b\s*(?:alignas\s*\([^)]*\)\s*)?(?:(?:SW_\w+|\[\[[^\]]*\]\])\s*)*(?:\w+::)*(\w*)", re.S)
+BODY_PREVIOUS_KEYWORDS = ("const", "override", "final", "noexcept", "try", "mutable")
+REFLECT_HEAD = re.compile(r"\bREFLECT\s*\((?:[^()]|\([^()]*\))*\)")   # 클래스 머리의 리플렉션 표지. 괄호가 있어도 함수 머리가 아니다
+
+
+def _get_type_head(head: str) -> str:
+    """`{` 앞 글에서 타입 머리를 판정할 꼴. `REFLECT( … )` 와 템플릿 인자(`class T` 는 타입 정의가 아니다)를 지운다."""
+    return _remove_angle_groups(REFLECT_HEAD.sub(" ", head))
+
+
+def _remove_angle_groups(text: str) -> str:
+    """`<…>` 를 지웁니다(템플릿 인자의 괄호가 함수로 읽히지 않게). `operator<` 같은 것은 대상이 아니다(함수로 이미 갈린다)."""
+    previous = None
+    while previous != text:
+        previous = text
+        text = re.sub(r"<[^<>]*>", "", text)
+    return text
+
+
+def _strip_template_head(text: str) -> str:
+    """앞의 `template < … >` 를 짝 맞춰 벗깁니다(기본 인자 `typename = enable_if_t<…>` 의 `=` · 괄호가 문장 본체로 읽히지 않게)."""
+    match = re.match(r"template\s*<", text)
+    if match is None:
+        return text
+    depth = 0
+    paren = 0  # 괄호 안(`decltype( a << b )`)의 꺾쇠는 세지 않는다
+    for index in range(match.end() - 1, len(text)):
+        char = text[index]
+        if char == "(":
+            paren += 1
+        elif char == ")":
+            paren -= 1
+        elif paren == 0 and char == "<":
+            depth += 1
+        elif paren == 0 and char == ">":
+            depth -= 1
+            if depth == 0:
+                return text[index + 1:].lstrip()
+    return text
+
+
+MEMBER_CTOR_PREFIX = re.compile(r"(?:explicit\s+|constexpr\s+|inline\s+|virtual\s+)*~?")
+CALL_OPEN = re.compile(r"\s*\(")
+
+
+def is_constructor_head(text: str, class_name: str, prefix: re.Pattern[str]) -> bool:
+    """@p text 가 지정어(@p prefix) 뒤 `~?<class_name>(` 로 여는가. 클래스 이름마다 정규식을 짓지 않는다(지정어는 키워드라 이름의 앞머리가 될 수 없다)."""
+    start = prefix.match(text).end()
+    return text.startswith(class_name, start) and CALL_OPEN.match(text, start + len(class_name)) is not None
+
+
+def _classify_statement(statement: str, class_name: str) -> str | None:
+    """클래스 깊이 문장의 종류 — ctor · func · var · None(타입 별칭 · friend · static · 매크로 등 순서 밖)."""
+    text = re.sub(r"\s+", " ", statement).strip()
+    if re.match(r"PROPERTY\s*\(", text):
+        return "var"  # PROPERTY 접근자(`float3& getRef()`)도 리플렉션에는 칸이다. 칸 순서가 프로퍼티 순서라 옮기지 않는다
+    # 앞에 붙는 매크로 · 속성(PROPERTY( … ) · SW_API · [[nodiscard]])을 벗긴다
+    while True:
+        match = re.match(r"(?:\[\[[^\]]*\]\]|[A-Z][A-Z0-9_]+\b(?:\s*\((?:[^()]|\([^()]*\))*\))?)\s*", text)
+        if match is None or match.end() == 0:
+            break
+        rest = text[match.end():]
+        if re.match(r"[A-Z][A-Z0-9_]+\b\s*\(", text) and not rest:
+            return None  # 매크로 한 줄(REFLECT_BODY() · SW_DECLARE_… )
+        text = rest
+    if not text:
+        return None
+    body = _strip_template_head(text)
+    if re.match(r"friend\b", body) and not re.match(r"friend\s+(class|struct|union)\b", body) and "(" in _remove_angle_groups(body):
+        return "func"  # friend 함수(연산자 · 스트림 출력) — 공개 함수 무리
+    if re.match(r"(using|typedef|friend|static_assert|namespace|template\s*<[^>]*>\s*(class|struct|using))\b", text) or re.match(r"friend\b", body):
+        return None  # 템플릿 friend(`template <typename...> friend class X;`)도 순서 밖이다
+    if re.match(r"(class|struct|union|enum(\s+class|\s+struct)?)\s+\w+(\s*:\s*[\w:]+)?$", text):
+        return None  # 전방 선언(`struct Entry;`) — 순서 밖(뒤의 선언이 쓴다)
+    text = _strip_template_head(text)
+    text = re.sub(r"^alignas\s*\((?:[^()]|\([^()]*\))*\)\s*", "", text)  # `alignas( … )` 의 괄호는 함수 인자가 아니다
+    if re.match(r"(static|inline\s+static|constexpr\s+static)\b", text) or re.match(r"(constexpr|inline)\s+static\b", text):
+        return None  # 정적 멤버는 순서 규칙 밖(상수 · 정적 함수)
+    if is_constructor_head(text, class_name, MEMBER_CTOR_PREFIX):
+        return "ctor"
+    # 변수 이름 뒤에 붙는 매크로(SW_GUARDED_BY( … ))를 지운다
+    text = re.sub(r"\s+SW_[A-Z_]+\s*\((?:[^()]|\([^()]*\))*\)", "", text)
+    flat = _remove_angle_groups(text)
+    flat = re.sub(r"\[[^\[\]]*\]", "[]", flat)  # 배열 크기 안의 괄호(`_arr[static_cast<int32>( … )]`)는 함수 인자가 아니다
+    first_paren = flat.find("(")
+    if first_paren >= 0 and re.match(r"\(\s*(?:[\w:]+::)?[*&]\s*\w+\s*\)\s*[\(\[]", flat[first_paren:]):
+        return "var"  # 함수 포인터 · 멤버 함수 포인터 · 배열 참조 멤버 — 문장의 첫 괄호가 `( *name )` · `( Type::*name )` 이다
+    if "(" in flat:
+        head = flat.split("(")[0]
+        if "operator" in head or ("=" not in head and "{" not in head):
+            return "func"
+    return "var"
+
+
+class ClassInfo:
+    def __init__(self, name: str, is_struct: bool, line: int, bases: list[str] | None = None, export_macro: str = "") -> None:
+        self.name = name
+        self.is_struct = is_struct
+        self.line = line
+        self.bases = bases or []  # 기반 클래스 이름(꺾쇠 인자를 지운 것)
+        self.export_macro = export_macro  # 머리의 내보내기 매크로(`SW_API` · `SW_GAME_API` …), 없으면 빈 글
+        self.items: list[tuple[str, str, int, str]] = []  # (종류, 접근, 줄, 문장)
+        self.static_statements: list[tuple[int, str]] = []  # (줄, 문장) — 정적 멤버. 순서 규칙 밖이라 items 에 없다
+        self.body_lines: set[int] = set()  # 클래스 안에서 본문을 연 함수의 줄(items · static_statements 의 줄과 같다)
+        self.has_friend = False  # 몸통에 friend 선언이 있다(패스키 꼴 판정)
+
+
+def _parse_bases(after_name: str) -> list[str]:
+    """클래스 이름 뒤 글(`final : public A, private B`)에서 기반 이름 목록을 꺼냅니다. 꺾쇠 인자는 이미 지워져 있다."""
+    match = re.search(r"(?<!:):(?!:)(.*)$", after_name, re.S)
+    if match is None:
+        return []
+    list_base = []
+    for part in match.group(1).split(","):
+        name = re.sub(r"\b(public|protected|private|virtual)\b", "", part).strip()
+        if name:
+            list_base.append(name)
+    return list_base
+
+
+EXPORT_MACRO = re.compile(r"\bSW_\w*API\b")
+
+
+def _find_export_macro(match: re.Match[str]) -> str:
+    """타입 머리(`TYPE_HEAD`) 안의 내보내기 매크로 이름, 없으면 빈 글."""
+    found = EXPORT_MACRO.search(match.group(0))
+    return found.group(0) if found else ""
+
+
+def _parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: list[ClassInfo]) -> None:
+    access = "public" if info.is_struct else "private"
+    index = start
+    statement_start = start
+    while index < end:
+        char = code[index]
+        if char == "{":
+            head = code[statement_start:index]
+            token = _previous_token(code, index)
+            type_head = _get_type_head(head)
+            match = TYPE_HEAD.search(type_head)
+            if match and "(" not in type_head[:match.start()] and match.group(1).startswith(("class", "struct", "union")) and "=" not in type_head[match.end():]:
+                close = match_brace(code, index)
+                nested = ClassInfo(match.group(2), match.group(1) == "struct", get_line_of(code, index), _parse_bases(type_head[match.end():]), _find_export_macro(match))
+                _parse_class(code, index + 1, close, nested, out_classes)
+                out_classes.append(nested)
+                index = close + 1
+                while index < end and code[index] in " \t\r\n":
+                    index += 1
+                if index < end and code[index] == ";":
+                    index += 1
+                else:
+                    # `struct { … } _member;` — 칸이다
+                    semi = code.find(";", index)
+                    info.items.append(("var", access, get_line_of(code, index), code[index:semi]))
+                    index = semi + 1
+                statement_start = index
+                continue
+            if match and match.group(1).startswith("enum"):
+                close = match_brace(code, index)
+                index = code.find(";", close) + 1
+                statement_start = index
+                continue
+            if (token and (token[0].isalnum() or token[0] == "_") and token not in BODY_PREVIOUS_KEYWORDS) or token in (">", "]", "=", ","):
+                index = match_brace(code, index) + 1  # 중괄호 초기화 — 문장을 잇는다
+                continue
+            close = match_brace(code, index)  # 함수 본문
+            info.body_lines.add(get_line_of(code, index))
+            kind = _classify_statement(head, info.name)
+            if kind:
+                info.items.append((kind, access, get_line_of(code, index), head))
+            else:
+                info.static_statements.append((get_line_of(code, index), head))
+            index = close + 1
+            probe = index
+            while probe < end and code[probe].isspace():
+                probe += 1
+            if probe < end and code[probe] == ";":
+                index = probe + 1
+            statement_start = index
+            continue
+        if char == ";":
+            kind = _classify_statement(code[statement_start:index], info.name)
+            if kind:
+                info.items.append((kind, access, get_line_of(code, index), code[statement_start:index]))
+            elif re.match(r"\s*friend\b", code[statement_start:index]):
+                info.has_friend = True
+            else:
+                info.static_statements.append((get_line_of(code, index), code[statement_start:index]))
+            statement_start = index + 1
+        elif char == ":" and code[index + 1:index + 2] != ":" and code[index - 1:index] != ":":
+            match = re.search(r"\b(public|private|protected)\s*$", code[statement_start:index])
+            if match:
+                access = match.group(1)
+                info.items.append(("access", access, get_line_of(code, index), ""))
+                statement_start = index + 1
+        index += 1
+
+
+def _parse_scope(code: str, start: int, end: int, out_classes: list[ClassInfo], out_statements: list[tuple[int, str]]) -> None:
+    """이름공간 범위를 훑어 클래스는 @p out_classes 에, 나머지 문장(자유 함수 선언 · 정의의 머리)은 (줄, 문장)으로 @p out_statements 에 담습니다."""
+    index = start
+    statement_start = start
+    while index < end:
+        char = code[index]
+        if char == "{":
+            head = code[statement_start:index]
+            type_head = _get_type_head(head)
+            match = TYPE_HEAD.search(type_head)
+            close = match_brace(code, index)
+            if match and match.group(1).startswith(("class", "struct", "union")) and "(" not in type_head[:match.start()] and "=" not in type_head[match.end():] and match.group(2):
+                info = ClassInfo(match.group(2), match.group(1) == "struct", get_line_of(code, index), _parse_bases(type_head[match.end():]), _find_export_macro(match))
+                _parse_class(code, index + 1, close, info, out_classes)
+                out_classes.append(info)
+            elif re.search(r"\bnamespace\b[^()]*$|\bextern\s*$", head.strip() and head or ""):
+                _parse_scope(code, index + 1, close, out_classes, out_statements)
+            else:
+                out_statements.append((get_line_of(code, index), head))
+            index = close + 1
+            statement_start = index
+            continue
+        if char == ";":
+            out_statements.append((get_line_of(code, index), code[statement_start:index]))
+            statement_start = index + 1
+        index += 1
+
+
+@functools.lru_cache(maxsize=1)   # 규칙 둘이 같은 파일의 같은 글(`SourceFile.code`)을 이어서 묻는다
+def _collect_members(code: str) -> tuple[list[ClassInfo], list[tuple[int, str]]]:
+    """@p code 의 (클래스, 이름공간 범위의 문장)."""
+    classes: list[ClassInfo] = []
+    list_statement: list[tuple[int, str]] = []
+    _parse_scope(code, 0, len(code), classes, list_statement)
+    return classes, list_statement
+
+
+def collect_classes(code: str) -> list[ClassInfo]:
+    return _collect_members(code)[0]
+
+
+class FunctionDeclaration(NamedTuple):
+    name: str
+    owner: str             # 담은 클래스(자유 함수면 빈 글)
+    is_static: bool
+    result: str            # 반환 형식(꺾쇠 인자 · 앞 지정어를 지운 것 — `bool` · `const Foo&` · `expected`)
+    parameters: list[str]  # 인자마다 하나(꺾쇠 인자 · 기본값을 지운 것)
+    tail: str              # `)` 뒤(`const override`)
+    line: int
+
+
+STATEMENT_PREFIX = re.compile(r"(?:(?:public|private|protected)\s*:(?!:)|\[\[[^\]]*\]\]|[A-Z][A-Z0-9_]+\b(?!\s*[:*&<])\s*(?:\((?:[^()]|\([^()]*\))*\))?|(?:static|virtual|inline|constexpr|explicit)\b)\s*")
+FUNCTION_SIGNATURE = re.compile(r"(?P<result>[A-Za-z_][\w:\s*&]*?[\s*&])(?P<name>[a-z_]\w*)\s*\(")
+ANY_CASE_SIGNATURE = re.compile(FUNCTION_SIGNATURE.pattern.replace("[a-z_]", "[A-Za-z_]"))   # 자유 함수는 이름 규칙을 어긴 대문자 이름도 본다
+
+
+def _parse_function(statement: str, owner: str, line: int, signature: re.Pattern[str] = FUNCTION_SIGNATURE) -> FunctionDeclaration | None:
+    """문장 하나가 함수 선언(정의면 본문 앞 머리)이면 그 선언. 생성자 · 연산자 · friend · 바깥 정의(`형식::함수` — 선언은 클래스 안에 있다)는 None."""
+    text = _strip_template_head(re.sub(r"\s+", " ", statement).strip())
+    is_static = False
+    while (match := STATEMENT_PREFIX.match(text)) is not None:
+        is_static = is_static or match.group(0).startswith("static")
+        text = _strip_template_head(text[match.end():])
+    flat = _remove_angle_groups(text)
+    match = signature.match(flat)
+    if match is None or re.match(r"(?:friend|using|typedef|return|else|namespace|class|struct|union|enum)\b", flat) or match.group("result").rstrip().endswith("::"):
+        return None
+    close = find_param_list_end(flat, match.end())
+    list_parameter: list[str] = []
+    depth = 0
+    start = match.end()
+    for index in range(match.end(), close + 1):
+        char = flat[index:index + 1]
+        if (char == "," or index == close) and depth == 0:
+            if parameter := flat[start:index].split("=", 1)[0].strip():
+                list_parameter.append(parameter)
+            start = index + 1
+        depth += {"(": 1, "{": 1, ")": -1, "}": -1}.get(char, 0)
+    return FunctionDeclaration(match.group("name"), owner, is_static, match.group("result").strip(), list_parameter, flat[close + 1:].strip(), line)
+
+
+def collect_free_functions(code: str) -> list[FunctionDeclaration]:
+    """@p code 의 이름공간 범위 자유 함수 선언."""
+    list_found = [_parse_function(statement, "", line, ANY_CASE_SIGNATURE) for line, statement in _collect_members(code)[1]]
+    return [function for function in list_found if function is not None]
+
+
+def collect_functions(code: str) -> list[FunctionDeclaration]:
+    """@p code 의 함수 선언 — 클래스 멤버(정적 포함)와 이름공간 범위의 자유 함수."""
+    classes, _ = _collect_members(code)
+    list_found = [_parse_function(statement, info.name, line) for info in classes
+                  for line, statement in [*((line, statement) for kind, _, line, statement in info.items if kind == "func"), *info.static_statements]]
+    return [function for function in list_found if function is not None] + collect_free_functions(code)
+
+
+# ------------------------------------------------------------------------------
+# Source 의 include 그래프 — 헤더 포함 상한(`header-include-limits`)과 전방 선언 판정(`cpp-style`)이 함께 쓴다. `#include "..."` 만 보고 조건부 포함은 모두 포함한 것으로 센다.
+# ------------------------------------------------------------------------------
+def _find_includes(text: str) -> list[str]:
+    """`#include "..."` 의 글(경로를 풀기 전)."""
+    return QUOTED_INCLUDE.findall(text)
+
+
+def _resolve_edges(map_include: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Source 기준 상대 경로 → include 글 목록을 저장소 파일 목록으로 푼다(Source 기준 경로, 없으면 같은 폴더 기준 — 저장소 밖 헤더는 뺀다)."""
+    edges: dict[str, list[str]] = {}
+    for relative, list_include in map_include.items():
+        targets = []
+        folder = relative.rpartition("/")[0]   # Path 를 include 마다 만들면 커밋 훅마다 수만 개라 글로 잇는다(`Path(relative).parent / include` 와 같은 답)
+        for include in list_include:
+            sibling = f"{folder}/{include}" if folder else include
+            if include in map_include:
+                targets.append(include)
+            elif sibling in map_include:
+                targets.append(sibling)
+        edges[relative] = targets
+    return edges
+
+
+def compute_closure(edges: dict[str, list[str]], start: str) -> set[str]:
+    """@p start 가 전이적으로 포함하는 파일 집합(자신은 뺀다). 묻는 헤더만 걷는다 — 저장소의 모든 파일을 걷던 닫힘이 커밋 훅의 이 규칙 시간 대부분이었다."""
+    result: set[str] = set()
+    list_pending = [start]
+    while list_pending:
+        for target in edges.get(list_pending.pop(), ()):
+            if target not in result:
+                result.add(target)
+                list_pending.append(target)
+    result.discard(start)
+    return result
+
+
+def _list_sources(project_root: Path) -> list[str]:
+    return [path for path in list_repo_files(project_root) if path.startswith(SOURCE_ROOT) and path.endswith(CPP_TEXT_SUFFIXES) and THIRD_PARTY_FOLDER not in path.split("/")]
+
+
+def open_include_facts(project_root: Path) -> Facts:
+    """Source 파일마다의 include 글 요약((파일, include) 토큰). 그래프는 `resolve_edges` 가 푼다 — 지문(`Facts.digest`)만 필요한 쪽은 풀지 않는다."""
+    return open_facts(project_root, "include-edges", [__file__], _list_sources(project_root),
+                      lambda _, text: _find_includes(text), errors="replace", contribute=lambda path, list_include: [f"{path[len(SOURCE_ROOT):]}	{include}" for include in list_include])
+
+
+def resolve_edges(project_root: Path, facts: Facts) -> dict[str, list[str]]:
+    """`open_include_facts` 의 요약을 include 그래프(Source 기준 경로 → 그 파일이 include 하는 저장소 파일)로 푼다."""
+    map_include: dict[str, list[str]] = {path[len(SOURCE_ROOT):]: [] for path in _list_sources(project_root)}
+    for token in facts.summary:
+        relative, _, include = token.partition("	")
+        if relative in map_include:
+            map_include[relative].append(include)
+    return _resolve_edges(map_include)
+
+
+def read_edges(project_root: Path) -> dict[str, list[str]]:
+    """Source 의 include 그래프 — 파일마다의 include 글은 색인(`repo_index`)에 두고, 판정은 저장소 전체 (파일, include) 요약으로 푼다."""
+    return resolve_edges(project_root, open_include_facts(project_root))
+
+
+# ------------------------------------------------------------------------------
+# 이름 모으기 — 이름 린트(`naming_rules.py`)와 전수 집계(`naming-census` 명령)가 같은 것을 본다: C++ 선언, 스크립트 선언, 파일 · 폴더 이름과 그 낱말.
+# ------------------------------------------------------------------------------
+ANY_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
+
+
+def split_words(name: str, function: bool = False) -> list[str]:
+    """식별자 하나의 단어들 — 앞 `_` 과 머리(`k` 상수 · `b` 불 · `s` 정적, 변수면 `arr` · `list` · `map` · `set` 컬렉션)를 떼고 낙타 · 밑줄로 가른다.
+    함수 이름은 컬렉션 머리를 떼지 않는다(`setAxisTags` 의 `set` 은 동사다)."""
+    words: list[str] = []
+    for part in name.strip("_").split("_"):
+        words.extend(ANY_WORD.findall(part))
+    prefixes = ("k", "b", "s", "g", "m", "p") if function else ("k", "b", "s", "g", "m", "p", "arr", "list", "map", "set")
+    if len(words) > 1 and words[0] in prefixes:
+        words = words[1:]
+    return words
+
+
+# 선언 모으기 — 낱말 표(`_words`)와 전수 집계(`py -3 -m Scripts naming-census`)가 같은 것을 본다. 쓰는 자리(호출 · 참조)가 아니라 선언만 본다:
+# 우리가 짓지 않은 바깥 이름(Win32 · Vulkan · ImGui)은 쓰기만 하므로 대부분 빠지고, 바깥 가상 함수를 덮어쓰는 자리는 `_externalPatterns` 가 가린다.
+NOT_NAME = {"return", "else", "new", "delete", "throw", "case", "goto", "co_return", "co_yield", "co_await", "and", "or", "not", "typename", "class", "struct",
+            "enum", "union", "using", "namespace", "operator", "sizeof", "if", "while", "for", "switch", "do", "catch", "decltype", "alignof", "alignas", "static_assert",
+            "public", "private", "protected", "const", "constexpr", "override", "final", "noexcept", "volatile", "default", "mutable", "static", "inline", "virtual",
+            "explicit", "friend", "template", "typedef", "extern", "auto", "void", "defined", "this", "nullptr", "true", "false", "requires", "export", "import"}
+TYPE_DECLARATION = re.compile(r"\b(?:class|struct|union|enum(?:\s+class|\s+struct)?)\s+(?:(?:SW_\w+|alignas\s*\([^)]*\)|\[\[[^\]]*\]\])\s+)*([A-Za-z_]\w*)")
+ENUM_CLASS_DECLARATION = re.compile(r"\benum\s+(?:class|struct)\s+(?:(?:SW_\w+|\[\[[^\]]*\]\])\s+)*([A-Za-z_]\w*)")
+ENUM_BODY = re.compile(r"\benum\b[^;{()]*\{([^}]*)\}")
+ALIAS_DECLARATION = re.compile(r"\busing\s+([A-Za-z_]\w*)\s*=|\btypedef\b[^;{}]*?\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*;")
+MACRO_DECLARATION = re.compile(r"^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)", re.M)
+FUNCTION_DECLARATION = re.compile(r"\b([A-Za-z_]\w*)[\s\*&>]+((?:[A-Za-z_]\w*::)*)~?([A-Za-z_]\w*)\s*\(")
+VARIABLE_DECLARATION = re.compile(r"\b([A-Za-z_]\w*)[\s\*&>]+([A-Za-z_]\w*)\s*(?=[;=\{\[,\)]|:(?!:))")
+MACRO_NAME = re.compile(r"[A-Z0-9_]+")
+LETTERS = re.compile(r"[A-Za-z]+")
+# 선언 앞 낱말로 받지 않는 것 — `NOT_NAME` 에서 선언 앞에 올 수 있는 한정어를 뺀다
+NOT_BEFORE_FUNCTION = NOT_NAME - {"const", "constexpr", "static", "inline", "virtual", "explicit", "friend", "auto", "void", "extern"}
+NOT_BEFORE_VARIABLE = NOT_NAME - {"const", "constexpr", "static", "inline", "auto", "mutable", "volatile", "extern"}
+PARAMETER_PREFIXES = ("out", "inout", "outb", "inoutb", "arr", "list", "map", "set")
+DECLARATION_KINDS = ("type", "enumerator", "alias", "function", "member", "constant", "variable", "macro", "command", "file", "folder")
+
+
+def _classify_variable(name: str) -> str:
+    if name.startswith(("_", "m_", "s_")) or re.match(r"m[A-Z]", name):
+        return "member"
+    if re.match(r"k[A-Z]", name):
+        return "constant"
+    return "variable"
+
+
+def collect_declarations(code: str) -> list[tuple[str, str]]:
+    """주석 · 문자열을 뺀 코드의 (종류, 이름) — 형식 · 열거자 · 별칭 · 함수 · 멤버 · 상수 · 변수(지역 · 인자 · 전역) · 매크로.
+    shortcut: 정규식이라 `Type value( args )` 직접 초기화는 함수로 센다 — 낱말 검사는 종류와 무관해 판정이 바뀌지 않는다, 종류별 수가 중요해지면 clang 색인으로 바꾼다."""
+    list_declaration: list[tuple[str, str]] = []
+    for match in TYPE_DECLARATION.finditer(code):
+        if match.group(1) not in NOT_NAME:
+            list_declaration.append(("type", match.group(1)))
+    for match in ENUM_BODY.finditer(code):
+        for item in match.group(1).split(","):
+            found = re.match(r"\s*([A-Za-z_]\w*)", item)
+            if found:
+                list_declaration.append(("enumerator", found.group(1)))
+    for match in ALIAS_DECLARATION.finditer(code):
+        name = match.group(1) or match.group(2)
+        if name not in NOT_NAME:
+            list_declaration.append(("alias", name))
+    for match in MACRO_DECLARATION.finditer(code):
+        list_declaration.append(("macro", match.group(1)))
+    for match in FUNCTION_DECLARATION.finditer(code):
+        before, name = match.group(1), match.group(3)
+        if before not in NOT_BEFORE_FUNCTION \
+                and name not in NOT_NAME and MACRO_NAME.fullmatch(name) is None:
+            list_declaration.append(("function", name))
+    for match in VARIABLE_DECLARATION.finditer(code):
+        before, name = match.group(1), match.group(2)
+        if before not in NOT_BEFORE_VARIABLE and name not in NOT_NAME \
+                and MACRO_NAME.fullmatch(name) is None:
+            list_declaration.append((_classify_variable(name), name))
+    return list_declaration
+
+
+def collect_path_names(relative: str, root_depth: int = 1) -> list[tuple[str, str]]:
+    """경로의 (file, 파일 줄기) 와 (folder, 폴더 이름)들 — 뿌리 마디(`Source` · `Scripts` · `.claude/hooks` …, @p root_depth 개)는 뺀다."""
+    parts = relative.split("/")[root_depth:]
+    return [("folder", part) for part in parts[:-1]] + [("file", parts[-1].split(".")[0])] if parts else []
+
+
+# 스크립트 · 빌드 이름 — Python(Scripts · 훅 · 스킬 스크립트) · 셸 · CMake. 파이썬은 PEP 8(docs/agents/NamingCpp.md: 모듈 · 함수 snake_case ·
+# 클래스 PascalCase · 상수 UPPER_CASE)의 꼴도 보고, CMake 는 함수 꼴(sw_snake_case)과 낱말을 본다(옵션 SW_ 는 낱말만). CLI 명령(`Command` 의 `name`)과 린트 규칙 id(`LintRule` 의 `id`)도 이름이다.
+SCRIPT_ROOTS = ("Scripts", SCRIPT_TEST_ROOT.rstrip("/"), ".claude/hooks", ".claude/skills", "cmake")
+SCRIPT_EXTENSIONS = (".py", ".sh", ".cmake")
+PYTHON_FUNCTION = re.compile(r"^[ \t]*def[ \t]+([A-Za-z_]\w*)", re.M)
+PYTHON_CLASS = re.compile(r"^[ \t]*class[ \t]+([A-Za-z_]\w*)", re.M)
+PYTHON_CONSTANT = re.compile(r"^(_?[A-Z][A-Z0-9_]*|_?k[A-Z]\w*)[ \t]*[:=]", re.M)   # 옛 kPascalCase 도 모아 꼴 검사가 막는다
+PYTHON_SHAPES = {"function": (re.compile(r"_*[a-z0-9_]+"), "함수는 snake_case"), "type": (re.compile(r"_?[A-Z][A-Za-z0-9]*"), "클래스는 PascalCase"),
+               "constant": (re.compile(r"_?[A-Z][A-Z0-9_]*"), "모듈 상수는 UPPER_CASE"), "file": (re.compile(r"_*[a-z0-9_]+"), "모듈 파일은 snake_case"),
+               "folder": (re.compile(r"[a-z0-9_]+"), "패키지 폴더는 snake_case")}
+COMMAND_NAME = re.compile(r"^    (?:name|id) = \"([a-z][a-z0-9-]*)\"", re.M)
+SHELL_FUNCTION = re.compile(r"^[ \t]*(?:function[ \t]+)?([A-Za-z_]\w*)[ \t]*\(\)", re.M)
+CMAKE_FUNCTION = re.compile(r"\b(?:function|macro)\s*\(\s*([A-Za-z_]\w*)", re.I)
+CMAKE_OPTION = re.compile(r"\boption\s*\(\s*([A-Za-z_]\w*)", re.I)
+CMAKE_FUNCTION_SHAPE = re.compile(r"sw_[a-z0-9]+(?:_[a-z0-9]+)*")
+CMAKE_OUTSIDE_ROOTS = ("Source", "Test", "ThirdParty")   # cmake/ 밖의 CMake — 함수 꼴만 본다(파일 · 폴더 이름은 그 뿌리의 규칙이 본다)
+FOREIGN_CMAKE_PART = "vcpkg-port"                        # 받아 온 vcpkg 포트는 남의 코드다
+
+
+def collect_script_declarations(path: str, text: str) -> list[tuple[str, str]]:
+    """스크립트 파일 하나의 (종류, 이름) — 함수 · 클래스 · 모듈 상수 · CLI 명령(파이썬), 함수(셸), 함수 · 매크로 · 옵션(CMake)."""
+    if path.endswith(".py"):
+        return ([("function", name) for name in PYTHON_FUNCTION.findall(text) if not name.startswith("__")] + [("type", name) for name in PYTHON_CLASS.findall(text)]
+                + [("constant", name) for name in PYTHON_CONSTANT.findall(text)] + [("command", name) for name in COMMAND_NAME.findall(text)])
+    if path.endswith(".sh"):
+        return [("function", name) for name in SHELL_FUNCTION.findall(text)]
+    return [("function", name) for name in CMAKE_FUNCTION.findall(text)] + [("macro", name) for name in CMAKE_OPTION.findall(text)]
+
+
+def is_cmake_path(path: str) -> bool:
+    return path.endswith((".cmake", "CMakeLists.txt"))
+
+
+def split_lower_words(name: str, kind: str) -> list[str]:
+    """낱말 표의 열쇠 — `split_words` 의 낱말을 숫자에서 다시 가르고(`Vector3D` → vector · d) 소문자로, 숫자만인 마디와 한 글자는 뺀다."""
+    words: list[str] = []
+    for word in split_words(name, function=kind == "function"):
+        words.extend(piece.lower() for piece in LETTERS.findall(word) if len(piece) > 1)
+    while kind != "function" and len(words) > 1 and words[0] in PARAMETER_PREFIXES:   # 출력 인자 머리(`outbChanged` · `inoutListCrumb`)
+        words = words[1:]
+    return words
+
+
+def is_external_name(name: str, patterns: Sequence[re.Pattern]) -> bool:
+    return any(pattern.match(name) for pattern in patterns)
+
+
+def list_file_names(path: str, text: str) -> list[tuple[str, str]]:
+    """파일 하나가 선언한 (종류, 이름) — C++ 은 @p text 가 주석 · 문자열을 지운 글(전처리 줄은 둔 것)이다."""
+    if path.startswith(CODE_ROOTS) and path.endswith(ENGINE_CPP_SUFFIXES):
+        return collect_declarations(text)
+    if _is_script(path):
+        return collect_script_declarations(path, text)
+    return [("function", name) for name in CMAKE_FUNCTION.findall(text)]
+
+
+def declares_names(path: str) -> bool:
+    """`list_file_names` 로 볼 파일 — Source C++, 스크립트, cmake 밖의 CMake(받아 온 포트 제외)."""
+    return ((path.startswith(CODE_ROOTS) and path.endswith(ENGINE_CPP_SUFFIXES)) or _is_script(path) or path == "CMakeLists.txt"
+            or (is_cmake_path(path) and path.startswith(tuple(root + "/" for root in CMAKE_OUTSIDE_ROOTS)) and FOREIGN_CMAKE_PART not in path.split("/")))
+
+
+def _is_script(path: str) -> bool:
+    return path.startswith(tuple(root + "/" for root in SCRIPT_ROOTS)) and (path.endswith(SCRIPT_EXTENSIONS) or path.endswith("CMakeLists.txt"))
+
+
+def list_path_names(path: str) -> list[tuple[str, str]]:
+    """경로의 (file · folder, 이름) — Source 의 모든 파일과 스크립트."""
+    if path.startswith(CODE_ROOTS):
+        return collect_path_names(path)
+    if _is_script(path):
+        return [(kind, name) for kind, name in collect_path_names(path, 2 if path.startswith((".claude/", SCRIPT_TEST_ROOT)) else 1) if name != "CMakeLists"]
+    return []
+
+
+def iterate_names(project_root: Path, scope: LintScope) -> Iterator[tuple[str, str, str]]:
+    """범위 안의 (종류, 이름, 파일) — 선언과 경로 이름."""
+    for path, text in read_texts(project_root, [path for path in scope.list_file if declares_names(path)]):
+        code = strip_comments_and_strings(text) if path.endswith(ENGINE_CPP_SUFFIXES) else text
+        for kind, name in list_file_names(path, code):
+            yield kind, name, path
+    for path in scope.list_file:
+        for kind, name in list_path_names(path):
+            yield kind, name, path

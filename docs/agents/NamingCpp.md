@@ -175,7 +175,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 한 개념에는 낱말 하나다. 개념표 `_concepts`(개념 → 고른 낱말 · 동의어)의 동의어마다 막는 줄이 있어야 한다: 낱말 하나는 `_bannedTerms`, 이어 나오는 것은 `_bannedPhrases`, 문맥마다 갈리는 것은 `_scopedWords`(문맥별 뜻은 그 표가 정본). `py -3 -m Scripts naming-census` 의 `concepts.tsv` 가 동의어 수를 내고, 판정을 넓힐 때 남은 이름은 기준선에 두어 새 이름만 멈춘다(`--ratchet` · `--accept`).
 
-감사 후보 목록만 보고 한꺼번에 개명하지 않는다. 모호하거나 틀렸다고 확인한 이름은 수가 많아도 바꾸고(갈래를 가르는 때는 [Integration](Integration.md)), 리플렉션 · 직렬화 · 에셋 경로 참조까지 함께 바꾼다. 이름 · 경로는 도구로 바꾼다(`py -3 -m Scripts rename-symbol` · `move-source`, 여러 쌍은 `rename-symbol --pairs <표>`): 코드 · 문서 · 데이터의 직렬화 이름을 함께 고치고, 데이터 이름이 선언과 어긋나면 아무것도 바꾸지 않는다. 다른 형식도 쓰는 이름은 `형식._칸=_새칸` · `열거형.값=새값` 으로 하나만 바꾼다. 선언을 손으로 고쳤으면 `rename-symbol --verify`(CTest `Scripts.DataNames`)로 본다. 옛 이름을 일부러 적는 줄에는 `keep-old-name` 표지(Markdown 은 `<!-- keep-old-name -->`).
+감사 후보 목록만 보고 한꺼번에 개명하지 않는다. 모호하거나 틀렸다고 확인한 이름은 수가 많아도 바꾸고(갈래를 가르는 때는 [Integration](Integration.md)), 리플렉션 · 직렬화 · 에셋 경로 참조까지 함께 바꾼다. 이름 · 경로는 도구로 바꾼다(`py -3 -m Scripts rename-symbol` · `move-source`, 여러 쌍은 `rename-symbol --pairs <표>`): 코드 · 문서 · 데이터의 직렬화 이름을 함께 고치고, 데이터 이름이 선언과 어긋나면 아무것도 바꾸지 않는다. 다른 형식도 쓰는 이름은 `형식._칸=_새칸` · `열거형.값=새값` 으로 하나만 바꾼다. 선언을 손으로 고쳤으면 `rename-symbol --verify`(CTest `Scripts.RenameSymbol`)로 본다. 옛 이름을 일부러 적는 줄에는 `keep-old-name` 표지(Markdown 은 `<!-- keep-old-name -->`).
 
 | 규칙 |
 | --- |
@@ -192,7 +192,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 낮은 층 · 높은 층이 서로 알아야 하면 위가 아래에 건다 |
 | 키트 하나의 에디터 확장은 그 키트의 `Editor/`. `Plugin/Editor` 는 GameFramework 자체와 여러 키트를 잇는 확장만 |
 | 폴더 · 파일 이름은 내용으로([FolderLayout](FolderLayout.md)). 에셋 파일 형식은 `*Asset`, XML 정의는 `*Def` |
-| 콘텐츠가 쓰는 형식의 모듈은 그 도메인이 가진다(`game/` · `common/` · `editor/` · `engine/`) — configure 가 멈춘다(`Scripts/assets/require_content_modules.py`) |
+| 콘텐츠가 쓰는 형식의 모듈은 그 도메인이 가진다(`game/` · `common/` · `editor/` · `engine/`) — configure 가 멈춘다(`Scripts/assets/pack_files.py`) |
 | 한 판의 규칙 · 상태 컴포넌트는 `GameMode`. `Director` 는 페이싱 · 카메라 연출만. 차지할 슬롯은 `SmartObject`, 장비는 `Equipment` |
 | Def 여러 개를 담은 파일은 `<X>Catalog`. `Table` 은 가중 추첨 · 구간 표와 StringTable 만, `Set` 은 GAS 이름과 이름 → 항목 묶음만, 코드 등록 표는 `Registry` |
 | 기록 `record`, 지우기 `remove` · `clear` · `untrack`(사용자가 보는 영구 삭제 — 계정 · 에셋 · 메일 — 는 `delete`, 캐시 축출은 `evict`. `erase` 는 컨테이너 · 저장소 연산 API 와 에디터 지우개만, `discard` 는 적용하지 않은 보류분 버리기), 결과 채택 `apply` · `attach`, 허가 `allow` · `accept` |
@@ -262,7 +262,7 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 - 텍스트 I/O 는 `encoding="utf-8"`(바이트는 `"rb"` · `read_bytes()`).
 - `pathlib.Path` 를 쓴다. `os.path` 는 `normpath` · `relpath` · `commonpath` · `commonprefix` · `expandvars` · `splitext` · `normcase`(pathlib 에 짝이 없다)에만. 그 밖은 재 보고 느린 핫 루프에서만 이유와 수치를 주석에 적고 쓴다.
 - `__main__` 한 줄은 `sys.exit(…main())`, `raise SystemExit(…)` 금지(테스트는 `unittest.main()`).
-- `Scripts/` 의 명령은 `Command` 하위 클래스(한 줄 리터럴 `name`)이고, 이름 · 모듈 · 도움말은 `common/script_command.py` 의 표 `COMMANDS` 에 한 줄로 적는다. `run` 은 `ExitCode` 를 돌려주고 실패는 `CommandError` 를 던진다. 같은 일의 명령 여럿은 파일 하나에 둔다. 린트 규칙은 `lint/rules/<규칙>.py` 의 `LintRule` 하위 클래스다(`lint/lint_rule.py`): `inspect` 는 파일 하나를 보고 `evaluate` 는 찾은 것을 문제 줄로 바꾼다. 폴더는 제 폴더와 앞 폴더만 import 한다(차례는 [FolderLayout](FolderLayout.md) 3 절). 경로로 실행하는 파일만 `sys.exit(XCommand.main())` 으로 끝낸다.
+- `Scripts/` 의 명령은 `Command` 하위 클래스(한 줄 리터럴 `name`)이고, 이름 · 모듈 · 도움말은 `common/script_command.py` 의 표 `COMMANDS` 에 한 줄로 적는다. `run` 은 `ExitCode` 를 돌려주고 실패는 `CommandError` 를 던진다. 같은 일의 명령 여럿은 파일 하나에 둔다. 린트 규칙은 `lint/rules/` 모듈(주제별 파일 하나에 규칙 여럿)의 `LintRule` 하위 클래스다(`lint/lint_rule.py`): `inspect` 는 파일 하나를 보고 `evaluate` 는 찾은 것을 문제 줄로 바꾼다. 폴더는 제 폴더와 앞 폴더만 import 한다(차례는 [FolderLayout](FolderLayout.md) 3 절). 경로로 실행하는 파일만 `sys.exit(XCommand.main())` 으로 끝낸다.
 - 출력은 평범한 `print`. 예상한 예외만 잡는다. `except Exception` 은 계속 가야 하는 경계에서 삼킨 것을 보고할 때만. 필수 설정이 없으면 `sys.exit` 로 멈추고 `os.environ.get( "X", "<기본값>" )` 은 쓰지 않는다.
 
 ### HLSL

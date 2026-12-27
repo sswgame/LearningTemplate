@@ -52,7 +52,7 @@ namespace
 } // namespace
 
 /**
- * @brief [AssetIdentityProjectRulesTest] 공통 사례 파일(`AssetIdentityCases.json`)의 사례마다 파이썬 판정(`Scripts/assets/tests/test_asset_identity_cases.py`)과 같은 결함 · GUID 표를 낸다
+ * @brief [AssetIdentityProjectRulesTest] 공통 사례 파일(`AssetIdentityCases.json`)의 사례마다 파이썬 판정(`Test/Scripts/assets/test_asset_references.py`)과 같은 결함 · GUID 표를 낸다
  * @details 규칙은 프로젝트 정책(`Config/Dev/AssetIdentity.json`)이다. 두 판정이 갈리면 두 테스트 가운데 하나가 진다 — 사례는 한 파일에만 적는다.
  */
 SW_TEST_CASE( AssetIdentityProjectRulesTest, SharedCasesMatchThePythonTool )

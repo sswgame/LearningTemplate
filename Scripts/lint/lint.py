@@ -1,21 +1,7 @@
 """
 Scripts/lint/lint.py
 
-린트 입구 하나 — 규칙은 `Scripts/lint/rules/*.py` 의 `LintRule` 하위 클래스다(`lint_rule.py`).
-
-  py -3 -m Scripts lint                 # 커밋 훅: 모든 규칙이 스테이지된 파일만 본다(LintScope) + 포맷
-  py -3 -m Scripts lint --all           # 묶음 검증: 모든 규칙이 저장소 전체를 본다 + 포맷(preflight.sh 첫 단계)
-  py -3 -m Scripts lint --list          # 규칙 목록(갈래 · 막는 것 · 왜 린트인가 · 예외 파일)
-  py -3 -m Scripts lint <id>            # 규칙 하나가 저장소 전체를 본다(--files: 그 파일만, --self-check: 자체 검사, --ratchet · --accept: 기준선)
-
-커밋 훅은 저장소 크기에 비례하지 않는다: 규칙은 스테이지된 파일만 보고, 여러 파일을 보는 규칙은 내용 해시 색인(`repo_index`)을 바뀐 파일만
-다시 계산해 쓴다. 규칙의 표 · 예외 · 코드(그 규칙만 쓰는 도우미 파일과 정의 포함)가 스테이지에 있으면 그 규칙만 저장소 전체를 보고(`LintRule.touches_own_code` —
-바뀐 표 줄이 닿는 파일을 가를 수 있는 기준선 · 이름 이력은 그 파일만, `LintRule.list_table_reach`),
-여러 규칙이 함께 쓰는 도우미만 바뀌었으면 그것을 쓰는 규칙의 자체 검사를 돈다(`LintRule.list_inputs`). `--all` 은 모든 규칙의 자체 검사도 돈다.
-이 모양은 시간이 아니라 연 파일 수로 지킨다(`find_read_bound_problems` — 린트 코드가 바뀐 커밋과 `--all` 이 돈다): 파일 하나를 스테이지하면 모든 규칙을 통틀어
-그 파일을 한 번만 연다. 규칙은 파일 글을 `SourceFile` · `common/repo_index.py` 로만 얻는다.
-저장소 전체의 사실로 내는 판정(include 그래프 · 호출 범위)은 입력 지문이 지난 커밋과 같으면 다시 내지 않는다(`LintRule.remember` — `--all` 은 늘 다시 낸다).
-통과한 것은 찍지 않는다. 통과는 한 줄, 실패만 상세를 찍는다. 고치는 것은 `py -3 -m Scripts format` 하나다(clang-format — include 순서 포함, vcpkg format-manifest).
+린트 입구(`lint`)와 포맷(`format` — clang-format · vcpkg format-manifest). 규칙은 `Scripts/lint/rules/` 모듈의 `LintRule` 하위 클래스다(`lint_rule.py`).
 """
 
 from __future__ import annotations
@@ -25,20 +11,176 @@ import builtins
 import collections
 import io
 import subprocess
+import sys
+import tempfile
 import time
 from pathlib import Path
-from typing import IO, Any, Sequence
+from typing import Any, IO, Sequence
 
+from common.project_constants import CPP_ALL_EXTENSIONS, DIR_CACHE, DIR_STATE, LINT_TARGET_REL_DIRS, NOT_OUR_DIR_NAMES, SHADER_SOURCE_EXTENSIONS
+from common.project_paths import get_project_root
+from common.repo_index import (FactsStore, LintScope, clear_read_cache, list_imported_module_files, list_staged_with_unstaged_changes, make_changed_scope,
+                               make_file_scope, make_staged_scope, make_whole_scope)
+from common.run_process import ExitCode, run_process, run_until_non_zero
 from common.script_command import Command, ScriptContext
-from common.run_process import ExitCode
+from common.tool_download import resolve_clang_format
 from common.verify_config import read_verify_number
-from lint.format_files import run_clang_format_batch, run_vcpkg_manifest_format, select_format_files, select_vcpkg_manifests
-from common.repo_index import (FactsStore, LintScope, clear_read_cache, list_imported_module_files, list_staged_with_unstaged_changes, make_file_scope,
-                               make_staged_scope, make_whole_scope)
-from lint.lint_rule import LintRule, find_orphan_tables, find_rules, format_rules, inspect_file, inspect_files
-from lint.rule_tables import TABLE_FOLDER
-from common.project_constants import DIR_CACHE, DIR_STATE
+from lint.lint_rule import LintRule, TABLE_FOLDER, find_orphan_tables, find_rules, format_rules, inspect_file, inspect_files
 
+
+# ------------------------------------------------------------------------------
+# 포맷 대상 고르기와 일괄 실행 — 고치는 명령(`format`) · 커밋 훅 · 이름 바꾸기 도구가 함께 쓴다. 대상은 git 이 아는 파일이다(빌드 산출물 · 받아 온 외부 트리를 줍지 않는다).
+# ------------------------------------------------------------------------------
+CPP_SUFFIXES = tuple(sorted(CPP_ALL_EXTENSIONS))
+SHADER_SUFFIXES = tuple(sorted(SHADER_SOURCE_EXTENSIONS))
+
+
+def _select_format_files(scope: LintScope) -> list[str]:
+    """clang-format 이 볼 파일 — C++ 은 `LINT_TARGET_REL_DIRS`, 셰이더는 남의 코드 · 산출물 폴더 밖. 받아 온 남의 헤더는 고치지 않는다."""
+    list_cpp = scope.select(LINT_TARGET_REL_DIRS, CPP_SUFFIXES)
+    list_shader = [path for path in scope.select(suffixes=SHADER_SUFFIXES) if not any(part in NOT_OUR_DIR_NAMES for part in path.split("/")[:-1])]
+    return list_cpp + list_shader
+
+
+def filter_cpp_format_targets(list_path: Sequence[Path], root: Path) -> list[Path]:
+    """도구가 고친 C++ 가운데 포맷 검사가 보는 것 — 검사 밖(`Test/`)을 포맷하면 고친 곳과 무관한 줄이 수백 파일에서 바뀐다."""
+    set_head = tuple(f"{folder}/" for folder in LINT_TARGET_REL_DIRS)
+    return [path for path in list_path if path.relative_to(root).as_posix().startswith(set_head)]
+
+
+def _select_vcpkg_manifests(scope: LintScope) -> list[str]:
+    return [path for path in scope.list_file if path.rsplit("/", 1)[-1] == VCPKG_MANIFEST_NAME]
+
+
+def run_clang_format_batch(files: Sequence[Path | str],
+                        *,
+                        check_only: bool = False,
+                        cwd: Path | None = None,
+                        clang_format_path: str | None = None,
+                        batch_size: int = 64) -> int:
+    """
+    지정된 파일 목록에 대해 clang-format을 배치 단위로 병렬 실행합니다.
+
+    Args:
+        files: 포맷팅할 파일 경로 목록
+        check_only: True이면 --dry-run --Werror 모드로 검사만 수행, False이면 -i 모드로 파일 직접 수정
+        cwd: 실행 기준 디렉터리 (기본값: 프로젝트 루트)
+        clang_format_path: 사용할 clang-format 실행 파일 경로 (None이면 자동 탐색)
+        batch_size: 1회 배치당 처리할 파일 개수 (기본 64개)
+
+    Returns:
+        모든 배치가 성공하면 0, 실패 시 해당 프로세스 종료 코드 반환
+    """
+    if not files:
+        return ExitCode.PASSED
+    project_root = cwd or get_project_root()
+    clang_format_exe = clang_format_path or resolve_clang_format()
+    if not clang_format_exe:
+        sys.stderr.write(
+            "[FormatClangFormat] clang-format을 찾을 수 없습니다. "
+            "'py -3 -m Scripts setup'을 먼저 실행해주세요.\n"
+        )
+        return ExitCode.FAILURE
+
+    file_path_strings = [str(f) for f in files]
+    batches = [
+        file_path_strings[start_index : start_index + batch_size]
+        for start_index in range(0, len(file_path_strings), batch_size)
+    ]
+
+    def _run_single_batch(batch: list[str]) -> int:
+        command = [clang_format_exe]
+        if check_only:
+            command.extend(["--dry-run", "--Werror"])
+        else:
+            command.append("-i")
+        command.extend(batch)
+        return run_process(command, cwd=project_root, capture=False).return_code
+
+    # clang-format 은 자식 프로세스라 코어 수를 넘겨 띄우면 서로 경합한다 (Parallel 의 프로세스 정책).
+    return run_until_non_zero(_run_single_batch, batches)
+
+
+VCPKG_MANIFEST_NAME = "vcpkg.json"
+
+
+def run_vcpkg_manifest_format(files: Sequence[Path], *, check_only: bool, vcpkg_command: Sequence[str | Path] | None = None) -> int:
+    """
+    `vcpkg.json` 들을 `vcpkg format-manifest` 모양(의존 이름 순 · 필드 순)으로 맞춘다. `check_only` 면 고치지 않고 다른 파일만 알린다.
+
+    명령에 검사 방식이 없어 사본을 고쳐 견준다(한 번 띄워 모든 파일을 본다). vcpkg 실행 파일이 없으면 오류다 — 건너뛰면 어긋난 매니페스트가 통과한다.
+    `vcpkg_command` 는 `format-manifest` 앞의 명령이다(없으면 `environment_setup.tool_install` 가 찾는다).
+    """
+    if not files:
+        return ExitCode.PASSED
+    if vcpkg_command is None:
+        from environment_setup.tool_install import find_vcpkg_executable  # 매니페스트를 볼 때만
+        executable = find_vcpkg_executable()
+        if executable is None:
+            print("[FormatVcpkgManifest] vcpkg 실행 파일을 찾지 못했습니다 — 'py -3 -m Scripts setup --install' 로 설치하십시오.", file=sys.stderr)
+            return ExitCode.FAILURE
+        vcpkg_command = [executable]
+
+    has_difference = False
+    with tempfile.TemporaryDirectory() as folder:
+        map_copy: dict[Path, Path] = {}
+        for index, path in enumerate(files):
+            copy = Path(folder) / str(index) / VCPKG_MANIFEST_NAME
+            copy.parent.mkdir()
+            copy.write_bytes(path.read_bytes())
+            map_copy[path] = copy
+        result = run_process([*vcpkg_command, "format-manifest", *map_copy.values()])
+        if not result.succeeded:
+            names = ", ".join(str(path) for path in files)
+            print(f"[FormatVcpkgManifest] vcpkg format-manifest 실패({names}): {result.stderr.strip() or result.stdout.strip()}", file=sys.stderr)
+            return ExitCode.FAILURE
+        for path, copy in map_copy.items():
+            formatted = copy.read_bytes()
+            if formatted == path.read_bytes():
+                continue
+            has_difference = True
+            if check_only:
+                print(f"[FormatVcpkgManifest] {path} 가 vcpkg format-manifest 모양과 다릅니다.", file=sys.stderr)
+            else:
+                path.write_bytes(formatted)
+    return ExitCode.FAILURE if has_difference and check_only else ExitCode.PASSED
+
+
+# ------------------------------------------------------------------------------
+# C++ · 셰이더 소스와 vcpkg 매니페스트를 고친다(`FormatCommand`)
+# ------------------------------------------------------------------------------
+class FormatCommand(Command):
+    """
+    C++ · 셰이더 소스와 vcpkg 매니페스트를 고친다 — 고치는 명령은 `format` 하나다: clang-format(include 순서 · 묶음도 `.clang-format` 의 IncludeCategories 가 정한다)과
+    `vcpkg format-manifest`(모든 `vcpkg.json` — 저장소 매니페스트 · 오버레이 포트). 린트의 format 안내도 이 명령을 가리킨다.
+    대상은 `--files` > `--all` > git 변경분 > 전체다 — 변경분이 없으면 전체를 본다(처음 받은 저장소에서도 한 번에 맞춰진다). 줄 끝 · BOM 은 건드리지 않는다.
+    """
+
+    name = "format"
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("--files", nargs="*", default=None, help="대상 파일(없으면 git 변경 파일, 그것도 없으면 전체)")
+        parser.add_argument("--all", action="store_true", help="저장소 전체")
+        parser.add_argument("--check", action="store_true", help="고치지 않고 다른 파일만 알린다")
+
+    def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
+        scope = self.select_scope(context.root, args)
+        manifest_result = run_vcpkg_manifest_format([context.root / path for path in _select_vcpkg_manifests(scope)], check_only=args.check)
+        list_file = [context.root / path for path in _select_format_files(scope)]
+        print(f"[format] {len(list_file)}개 파일에 clang-format {'검사' if args.check else '적용'}{' (저장소 전체)' if scope.whole_repo else ''}", flush=True)
+        return run_clang_format_batch(list_file, check_only=args.check, cwd=context.root) or manifest_result
+
+    @staticmethod
+    def select_scope(root: Path, args: argparse.Namespace) -> LintScope:
+        if args.files:
+            return make_file_scope(root, args.files)
+        changed = None if args.all else make_changed_scope(root)
+        return changed if changed is not None and (_select_format_files(changed) or _select_vcpkg_manifests(changed)) else make_whole_scope(root)
+
+
+# ------------------------------------------------------------------------------
+# 린트 입구 하나(`LintCommand`)
+# ------------------------------------------------------------------------------
 #: 입력 세기에서 뺄 폴더 머리 — 규칙의 표, 프로젝트 루트의 쓰는 폴더 둘(캐시 · 상태), git 자신.
 NOT_COUNTED_PREFIXES = ("Config/Build/", TABLE_FOLDER, f"{DIR_CACHE}/", f"{DIR_STATE}/", ".git/")
 
@@ -224,12 +366,12 @@ def _run_lint(project_root: Path, scope: LintScope) -> int:
 
     # 포맷 설정(include 순서 포함)이 바뀌면 바뀌지 않은 파일의 판정도 바뀐다 — 전체를 본다.
     format_scope = make_whole_scope(project_root) if ".clang-format" in scope.list_file else scope
-    list_format = [project_root / path for path in select_format_files(format_scope)]
+    list_format = [project_root / path for path in _select_format_files(format_scope)]
     if list_format and run_clang_format_batch(list_format, check_only=True, cwd=project_root) != 0:
         has_errors = True
         print("[format] FAIL — 'py -3 -m Scripts format' 으로 고친 뒤 다시 git add 한다.")
     # vcpkg 실행 파일을 한 번 띄운다 — 매니페스트가 스테이지에 있을 때만(`--all` 은 모두).
-    if run_vcpkg_manifest_format([project_root / path for path in select_vcpkg_manifests(scope)], check_only=True) != 0:
+    if run_vcpkg_manifest_format([project_root / path for path in _select_vcpkg_manifests(scope)], check_only=True) != 0:
         has_errors = True
         print("[format] FAIL — 'py -3 -m Scripts format --files <vcpkg.json>' 으로 고친 뒤 다시 git add 한다.")
 
@@ -246,6 +388,24 @@ def _run_lint(project_root: Path, scope: LintScope) -> int:
 
 
 class LintCommand(Command):
+    """
+    린트 입구 하나 — 규칙은 `Scripts/lint/rules/*.py` 의 `LintRule` 하위 클래스다(`lint_rule.py`).
+
+      py -3 -m Scripts lint                 # 커밋 훅: 모든 규칙이 스테이지된 파일만 본다(LintScope) + 포맷
+      py -3 -m Scripts lint --all           # 묶음 검증: 모든 규칙이 저장소 전체를 본다 + 포맷(preflight.sh 첫 단계)
+      py -3 -m Scripts lint --list          # 규칙 목록(갈래 · 막는 것 · 왜 린트인가 · 예외 파일)
+      py -3 -m Scripts lint <id>            # 규칙 하나가 저장소 전체를 본다(--files: 그 파일만, --self-check: 자체 검사, --ratchet · --accept: 기준선)
+
+    커밋 훅은 저장소 크기에 비례하지 않는다: 규칙은 스테이지된 파일만 보고, 여러 파일을 보는 규칙은 내용 해시 색인(`repo_index`)을 바뀐 파일만
+    다시 계산해 쓴다. 규칙의 표 · 예외 · 코드(그 규칙만 쓰는 도우미 파일과 정의 포함)가 스테이지에 있으면 그 규칙만 저장소 전체를 보고(`LintRule.touches_own_code` —
+    바뀐 표 줄이 닿는 파일을 가를 수 있는 기준선 · 이름 이력은 그 파일만, `LintRule.list_table_reach`),
+    여러 규칙이 함께 쓰는 도우미만 바뀌었으면 그것을 쓰는 규칙의 자체 검사를 돈다(`LintRule.list_inputs`). `--all` 은 모든 규칙의 자체 검사도 돈다.
+    이 모양은 시간이 아니라 연 파일 수로 지킨다(`find_read_bound_problems` — 린트 코드가 바뀐 커밋과 `--all` 이 돈다): 파일 하나를 스테이지하면 모든 규칙을 통틀어
+    그 파일을 한 번만 연다. 규칙은 파일 글을 `SourceFile` · `common/repo_index.py` 로만 얻는다.
+    저장소 전체의 사실로 내는 판정(include 그래프 · 호출 범위)은 입력 지문이 지난 커밋과 같으면 다시 내지 않는다(`LintRule.remember` — `--all` 은 늘 다시 낸다).
+    통과한 것은 찍지 않는다. 통과는 한 줄, 실패만 상세를 찍는다. 고치는 것은 `py -3 -m Scripts format` 하나다(clang-format — include 순서 포함, vcpkg format-manifest).
+    """
+
     name = "lint"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:

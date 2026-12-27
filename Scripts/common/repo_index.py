@@ -349,7 +349,7 @@ def _list_direct_imports(module_name: str) -> tuple[str, ...] | None:
 @functools.cache
 def list_imported_module_files(module_name: str, set_leaf: frozenset[str] = frozenset()) -> tuple[str, ...]:
     """
-    `moduleName`(`lint.rules.cpp_style`)과 그것이 거쳐서라도 import 하는 Scripts 안 모듈의 파일(저장소 기준) — 손으로 적은 의존 목록은 낡는다.
+    `moduleName`(`lint.rules.cpp_statements`)과 그것이 거쳐서라도 import 하는 Scripts 안 모듈의 파일(저장소 기준) — 손으로 적은 의존 목록은 낡는다.
     @p set_leaf 의 모듈은 파일만 넣고 그 import 는 따라가지 않는다.
     """
     set_seen: set[str] = set()
@@ -370,7 +370,7 @@ def list_imported_module_files(module_name: str, set_leaf: frozenset[str] = froz
 
 
 def get_module_file(module_name: str) -> str:
-    """`lint.rules.cpp_style` → `Scripts/lint/rules/cpp_style.py`(저장소 기준)."""
+    """`lint.rules.cpp_statements` → `Scripts/lint/rules/cpp_statements.py`(저장소 기준)."""
     return (SCRIPTS_DIR / (module_name.replace(".", "/") + ".py")).relative_to(SCRIPTS_DIR.parent).as_posix()
 
 
@@ -400,7 +400,7 @@ def get_module_file(module_name: str) -> str:
 # ------------------------------------------------------------------------------
 CACHE_FOLDER = f"{DIR_CACHE}/Lint"   # 메인 작업 폴더 기준
 # 판에 파일만 넣고 import 는 따라가지 않는 기반 모듈 — 범위 · 캐시 · git 을 다루고 뽑기(글 → 사실)는 부르지 않는다. 따라가면 기반이 쓰는 표 형식
-# (`rule_tables.py`) · 프로세스 풀(`run_process.py`) 한 줄에도 색인 규칙의 판이 모두 바뀌어 그 커밋이 저장소 전체를 다시 뽑는다.
+# (`lint_rule.py`) · 프로세스 풀(`run_process.py`) 한 줄에도 색인 규칙의 판이 모두 바뀌어 그 커밋이 저장소 전체를 다시 뽑는다.
 FRAMEWORK_MODULES = frozenset({"common.repo_index", "lint.lint_rule", "common.git"})
 STALE_VERSION_SECONDS = 24 * 3600  # 쓰지 않은 판 폴더 · 남의 manifest 를 지우기까지
 FACTS_FILE = "facts.sqlite"

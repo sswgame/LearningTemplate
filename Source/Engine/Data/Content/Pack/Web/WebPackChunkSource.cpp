@@ -33,7 +33,7 @@ namespace sw
         class WebPackChunkSource final : public IPackChunkSource
         {
         public:
-            /** @brief 페이지 기준 팩 자리입니다 — 웹 패키지(`Scripts/packaging/web_package_builder.py`)가 미룬 청크를 이 폴더의 `chunks/` 에 둔다. */
+            /** @brief 페이지 기준 팩 자리입니다 — 웹 패키지(`Scripts/packaging/build_package.py`)가 미룬 청크를 이 폴더의 `chunks/` 에 둔다. */
             static constexpr const utf8* kRemoteFolder = "Packs/";
 
             void fetch( const PackChunkPackFile& pack, const AbsolutePath& localPath, PackChunkFetchDoneDelegate onDone ) override

@@ -105,7 +105,7 @@ DIR_SOURCE_GAMES = "Source/Game/Samples"
 FILE_REFLECT_BUILTINS = "Source/Core/ReflectionSchema/ReflectBuiltins.xxx"
 # 리플렉션 대상마다 파서가 쓰는 타입 목록(`<FQN>\t<모듈>` 줄) — 콘텐츠 모듈 검사가 읽는다
 FILE_REFLECTED_TYPES_LIST = "ReflectedTypes.list"
-# 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generators/asset_reference_field_list.py 가 모은다
+# 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generators/build_steps.py 가 모은다
 FILE_ASSET_REFERENCE_FIELD_LIST = "AssetReferenceFields.list"
 # 그 목록을 주인별로 모은 경로 칸 표. 빌드가 만드는 생성물이라 커밋하지 않고, 구성들이 함께 쓰는 파생물 폴더에 둔다(워크트리는 메인 폴더 빌드의 것을 읽는다).
 FILE_ASSET_REFERENCE_FIELD_TABLE = DIR_CACHE + "/AssetReferenceFields.generated.json"
@@ -129,7 +129,7 @@ FLAG_ENUM_LINE_PATTERN = "ENUM[ \t]*\\([^)\n]*Flags"
 # X11 헤더를 끌어오는 소스 — Linux 유니티 묶음에서 뺀다(X11 매크로가 묶인 다른 파일을 깨뜨린다).
 X11_INCLUDE_LINE_PATTERN = "^[ \t]*#[ \t]*include[ \t]*[<\"](X11/|GL/glx|vulkan/vulkan_xlib|Core/Base/X11Headers\\.h)"
 # `XMLCatalog` 프레임의 루트 선언(`static constexpr const utf8* kXMLRootName = "…";`) — configure 가 이 줄의 루트 이름을 팩 쿠커의 이진 쿠킹 루트 표
-# (sw/config/XMLCatalogRoots.gen.h, `generators/source_scan.py`)로 굽는다. 카탈로그를 더할 때 표에 줄을 적지 않는다. 이름은 `common.cpp_text.read_xml_catalog_roots` 가 읽는다.
+# (sw/config/XMLCatalogRoots.gen.h, `generators/cmake_tables.py`)로 굽는다. 카탈로그를 더할 때 표에 줄을 적지 않는다. 이름은 `common.cpp_text.read_xml_catalog_roots` 가 읽는다.
 XML_CATALOG_ROOT_LINE_PATTERN = "^[ \t]*static constexpr const utf8[*][ \t]+kXMLRootName[ \t]*="
 
 TARGET_GAME_MODULE = "SWGame"
@@ -193,7 +193,7 @@ KEY_CLANG_FORMAT_VERSION = "clang_format_version"
 KEY_CLANG_FORMAT_WHEEL_SHA256 = "clang_format_wheel_sha256"
 KEY_NUMPY_WHEEL_SHA256 = "numpy_wheel_sha256"
 KEY_LLVM_AUTO_BOOTSTRAP = "llvm_auto_bootstrap"
-# Windows lldb 의 liblldb.dll 이 import 하는 python3XX.dll 과 같은 판(임베드 패키지)이어야 한다 — `llvm.py` 의 `_ensure_debugger`.
+# Windows lldb 의 liblldb.dll 이 import 하는 python3XX.dll 과 같은 판(임베드 패키지)이어야 한다 — `environment_setup/tool_install.py` 의 `_ensure_debugger`.
 KEY_LLDB_ARCHIVE_URL = "lldb_archive_url"
 KEY_LLDB_ARCHIVE_SHA256 = "lldb_archive_sha256"
 KEY_LLDB_PYTHON_VERSION = "lldb_python_version"

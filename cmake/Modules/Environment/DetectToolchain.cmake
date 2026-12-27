@@ -20,7 +20,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/HostPath.cmake") # sw_prepend_env_path
 # 다른 철자(상수 · 리터럴)로 적게 된다.
 # 키는 setup 이 늘 모두 쓴다. 값이 빈 것은 "이 호스트에 그 도구가 없다" 이다(리눅스의 Windows SDK 등) —
 # 그래서 아래는 `if(X AND EXISTS ...)` 로 묻는다. 파일 자체가 없으면 구성을 세운다.
-# 파일 이름은 run-generators 가 정한다(Scripts/generators/run_generators.py 의 TOOLCHAIN_VARS_FILE_NAME, 내용은 toolchain_cmake_variables.py).
+# 파일 이름은 run-generators 가 정한다(Scripts/generators/run_generators.py 의 TOOLCHAIN_VARS_FILE_NAME, 내용은 generator_output.py).
 set(SW_GENERATED_TOOLCHAIN_VARS "${SW_CONFIG_TABLE_DIR}/ToolchainVars.cmake")
 include("${SW_GENERATED_TOOLCHAIN_VARS}")
 
