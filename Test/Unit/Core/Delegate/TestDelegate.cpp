@@ -493,7 +493,7 @@ SW_TEST_CASE( DelegateTest, DetachingOneSubscriptionLeavesTheOthers )
 
 struct ConstListener
 {
-    int32 calculate( int32 a, int32 b ) const
+    int32 compute( int32 a, int32 b ) const
     {
         return a + b;
     }
@@ -509,13 +509,13 @@ SW_TEST_CASE( DelegateTest, DelegateFullCoverage )
     SW_EXPECT_TRUE( nullDel == nullptr );
 
     ConstListener                       listener;
-    sw::Delegate<int32( int32, int32 )> del = SW_DELEGATE_METHOD( sw::Delegate<int32( int32, int32 )>, &ConstListener::calculate, &listener );
+    sw::Delegate<int32( int32, int32 )> del = SW_DELEGATE_METHOD( sw::Delegate<int32( int32, int32 )>, &ConstListener::compute, &listener );
 
     SW_EXPECT_TRUE( del.isBound() );
     SW_EXPECT_TRUE( del != nullptr );
     SW_EXPECT_EQUAL( 15, del( 7, 8 ) );
 
-    sw::Delegate<int32( int32, int32 )> delSame = SW_DELEGATE_METHOD( sw::Delegate<int32( int32, int32 )>, &ConstListener::calculate, &listener );
+    sw::Delegate<int32( int32, int32 )> delSame = SW_DELEGATE_METHOD( sw::Delegate<int32( int32, int32 )>, &ConstListener::compute, &listener );
     SW_EXPECT_TRUE( del == delSame );
 
     sw::MulticastDelegate<void( int32 )> multiDel;

@@ -250,24 +250,24 @@ namespace
                 ServiceStoreTestAccess::putBytes( seed, kTable, pKey, SQLServiceStoreTestUtil::makeBytes( pKey ) );
                 recordCommit( listLine, connection, pKey, seed, info );
             }
-            noteList( listLine, connection, "first page", "k/", "", 2, SortOrder::Ascending );
-            noteList( listLine, connection, "second page", "k/", "k/2", 2, SortOrder::Ascending );
-            noteList( listLine, connection, "last two", "k/", "", 2, SortOrder::Descending );
-            noteList( listLine, connection, "before cursor", "k/", "k/2", 5, SortOrder::Descending );
+            recordList( listLine, connection, "first page", "k/", "", 2, SortOrder::Ascending );
+            recordList( listLine, connection, "second page", "k/", "k/2", 2, SortOrder::Ascending );
+            recordList( listLine, connection, "last two", "k/", "", 2, SortOrder::Descending );
+            recordList( listLine, connection, "before cursor", "k/", "k/2", 5, SortOrder::Descending );
             // 커서가 접두어 범위 밖이어도 읽기는 접두어를 떠나지 않는다(클라이언트가 보낸 커서가 다른 계정 · 채널의 행을 읽는 길이었다). "k0" 은 "k/3" 과 "l/1" 사이의 다른 접두어 키다.
-            noteList( listLine, connection, "cursor above prefix", "k/", "l/1", 5, SortOrder::Descending );
-            noteList( listLine, connection, "cursor below prefix", "k/", "a", 5, SortOrder::Descending );
-            noteList( listLine, connection, "no match", "zzz/", "", 5, SortOrder::Ascending );
-            noteList( listLine, connection, "no match down", "zzz/", "", 5, SortOrder::Descending );
+            recordList( listLine, connection, "cursor above prefix", "k/", "l/1", 5, SortOrder::Descending );
+            recordList( listLine, connection, "cursor below prefix", "k/", "a", 5, SortOrder::Descending );
+            recordList( listLine, connection, "no match", "zzz/", "", 5, SortOrder::Ascending );
+            recordList( listLine, connection, "no match down", "zzz/", "", 5, SortOrder::Descending );
             // 오름차순도 같다 — 커서가 접두어 범위 아래면 커서가 없는 것과 같고(예전 메모리는 빈 결과였다), 범위 위면 빈 결과다. "k0" 은 "k/3" 과 "l/1" 사이의 다른 접두어 키다.
-            noteList( listLine, connection, "cursor below prefix up", "k/", "a", 5, SortOrder::Ascending );
-            noteList( listLine, connection, "cursor above prefix up", "k/", "l/1", 5, SortOrder::Ascending );
-            noteList( listLine, connection, "cursor just above prefix up", "k/", "k0", 5, SortOrder::Ascending );
+            recordList( listLine, connection, "cursor below prefix up", "k/", "a", 5, SortOrder::Ascending );
+            recordList( listLine, connection, "cursor above prefix up", "k/", "l/1", 5, SortOrder::Ascending );
+            recordList( listLine, connection, "cursor just above prefix up", "k/", "k0", 5, SortOrder::Ascending );
             // 개수 · 키 길이 상한은 읽기 입구에서 거절한다(자르지 않는다)
-            noteList( listLine, connection, "at cap", "k/", "", OnlineLimit::kMaxListPage, SortOrder::Ascending );
-            noteList( listLine, connection, "over cap", "k/", "", OnlineLimit::kMaxListPage + 1, SortOrder::Ascending );
-            noteList( listLine, connection, "long cursor", "k/", string( static_cast<size_t>( OnlineLimit::kMaxKeySize ) + 1, 'x' ), 5, SortOrder::Descending );
-            noteList( listLine, connection, "other table", "", "", 5, SortOrder::Ascending, hashed_string{ "paritytwo" } );
+            recordList( listLine, connection, "at cap", "k/", "", OnlineLimit::kMaxListPage, SortOrder::Ascending );
+            recordList( listLine, connection, "over cap", "k/", "", OnlineLimit::kMaxListPage + 1, SortOrder::Ascending );
+            recordList( listLine, connection, "long cursor", "k/", string( static_cast<size_t>( OnlineLimit::kMaxKeySize ) + 1, 'x' ), 5, SortOrder::Descending );
+            recordList( listLine, connection, "other table", "", "", 5, SortOrder::Ascending, hashed_string{ "paritytwo" } );
 
             // 키 규칙은 DB 에 닿기 전에 거른다.
             recordRead( listLine, connection, "bad key read", kTable, "Bad Key'; DROP TABLE sw_record; --", record );
@@ -286,7 +286,7 @@ namespace
         }
 
     private:
-        static void noteList( vector<string>& inoutListLine, IServiceStoreConnection& connection, string_view step, string_view prefix, string_view cursor, int32 maxCount, SortOrder order,
+        static void recordList( vector<string>& inoutListLine, IServiceStoreConnection& connection, string_view step, string_view prefix, string_view cursor, int32 maxCount, SortOrder order,
                               const hashed_string& table = kTable )
         {
             vector<ServiceRecord>                    listRecord;

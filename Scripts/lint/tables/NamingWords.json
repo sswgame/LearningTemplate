@@ -8,7 +8,7 @@
     "adopt": "apply · attach",
     "admit": "allow · accept",
     "pump": "poll(끝난 것을 꺼내 처리한다 — 위 drain 안내와 같다)",
-    "judge": "evaluate · check(판정은 Result 를 돌려준다)",
+    "judge": "evaluate(판정은 Result 를 돌려준다)",
     "stamp": "mark · touch · fill(무엇을 표시 · 갱신하는지 말한다)",
     "fetch": "get · find(찾기), request(답을 받는 요청). 원자 연산 fetch_add 류와 낱말 하나 fetch 는 표준 이름이라 걸리지 않는다",
     "retrieve": "get · find",
@@ -16,7 +16,12 @@
     "lookup": "get · find(낱말 lookup 은 명사로만 — 표 이름 _lookupTable)",
     "locate": "find(없을 수 있음) · get(있음)",
     "check": "validate(오류를 남기고 bool · expected 를 돌려주는 검사 — 언리얼 Validate) · is · has(술어) · assert(멈춤) · expect(테스트 기대) — check 는 무엇을 돌려주는지 말하지 않는다",
-    "recompute": "compute(값 산출은 다시 셀 때도 compute — 원본에서 다시 읽기는 refresh, 파생 데이터를 처음부터는 rebuild, 조사 D5)"
+    "recompute": "compute(값 산출은 다시 셀 때도 compute — 원본에서 다시 읽기는 refresh, 파생 데이터를 처음부터는 rebuild, 조사 D5)",
+    "calculate": "compute(값 계산 동사는 하나다 — NamingCpp One verb per concept)",
+    "calc": "compute",
+    "alloc": "allocate",
+    "dealloc": "free(내주기 / 돌려받기는 allocate / free)",
+    "dispose": "free · release · shutdown"
   },
   "_bannedTerms": {
     "Sim": "Simulation(한 판 규칙 · 흉내 — NamingCpp 동사 · 명사 한 벌)",
@@ -167,7 +172,6 @@
     "drainProgress": "게임 수치 소모(발전기 진행도)",
     "drainServer": "서버 드레인(운영 용어)",
     "drainKind": "서버 드레인 종류",
-    "noteList": "메모 목록(명사)",
     "XMLFields": "도구 이름 — 칸 이름 표 자체를 다룬다(파생 이름은 _keepTerms)",
     "JSONFields": "도구 이름 — 칸 이름 표 자체를 다룬다(파생 이름은 _keepTerms)",
     "AssetReferenceFields": "도구 이름 — 칸 이름 표 자체를 다룬다(파생 이름은 _keepTerms)",

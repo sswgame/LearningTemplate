@@ -58,7 +58,7 @@ namespace sw
         /** @brief 깨우기용 eventfd 읽기의 user_data 입니다(읽기 연산의 포인터와 겹치지 않는 값). */
         static constexpr uint64 kWakeUserData = 1;
 
-        static int32 setupRing( uint32 entryCount, io_uring_params& params )
+        static int32 createRing( uint32 entryCount, io_uring_params& params )
         {
             return static_cast<int32>( syscall( __NR_io_uring_setup, entryCount, &params ) );
         }
@@ -109,7 +109,7 @@ namespace sw
             // 걸린 읽기(상한) + 깨우기 읽기 하나 + 여유. 상한을 큐가 지키므로 SQ 가 넘치지 않는다.
             const uint32    entryCount = MathUtil::roundUpToPowerOfTwo( _maxInFlightCount + 2 );
             io_uring_params params{};
-            _ringFd = setupRing( entryCount, params );
+            _ringFd = createRing( entryCount, params );
             if ( _ringFd < 0 )
             {
                 SW_LOG_INFO_ID( "AsyncFileIOSubsystem.IoUringNotAvailable", "io_uring is not available (errno %#) — using the thread-pool backend", errno );
