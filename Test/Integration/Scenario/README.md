@@ -78,7 +78,7 @@
 - 손으로 돌릴 때: `App -scenario=dev/game/automation/star_skirmish/load/<이름>.scenario.xml -scenario-scale=<규모> -memory-tracking -unattended`. `-scenario-scale` 을 빼면 규모 전부다. 보고는 `Automation/<시나리오>/<프로세스>/profile.report.json`(둘째 규모부터 폴더 이름에 번호가 붙는다)이고 구간 기록(`<EndFrameStats file>`)이 옆에 남는다.
 - `-scenario-load-check` 는 측정 창과 보고를 열지 않고 같은 단계를 배속으로 돈다(체인용). 창의 남은 프레임을 채우지 않고 마지막 단계에서 끝난다. `-scenario-load-frames=N` 은 프레임 수를 바꾼다(긴 실행).
 - `-memory-tracking` 실행은 엔진을 다 내린 뒤 기동 기준선 뒤로 남은 바이트가 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_maxShutdownLeakBytes` 를 넘으면 진다(종료 코드 `Failed`). 어느 용도가 남았는지는 stderr 의 `[MemoryLeak]` 줄에 있고, 할당한 자리는 `-gv_leakWindowFullStacks=1` 로 본다.
-- 판정은 `py -3 -m Scripts load-budget check`(묶음 검증의 load 단계)가 예산 표 `Scripts/verify/LoadBudgets.json` 으로 한다. 문턱은 그 표의 머리 칸에 있다(가장 작은 규모의 사양 층 상한: 평균 fps · 끊김 · 프로세스 메모리 포함). 끊김은 구간 기록(`<EndFrameStats file>`)이 있으면 구간마다 그 안의 프레임만 판정하고, 없으면 창 전체에서 본다. 시나리오가 선언한 구간과 기록 · 예산 줄의 구간이 다르면 진다. 판정과 별개로 개체 하나가 늘 때 드는 시간, 가장 작은 규모에서 느린 스코프, 구간을 둔 시나리오의 창 전체에서 긴 프레임(구간 밖 포함)을 표로 찍는다.
+- 판정은 `py -3 -m Scripts load-budget check`(묶음 검증의 load 단계)가 예산 표 `Scripts/verify/LoadBudgets.json` 으로 한다. 문턱은 그 표의 머리 칸에 있다(가장 작은 규모의 사양 층 상한: 평균 fps · 끊김 · 프로세스 메모리 포함). 끊김은 구간 기록(`<EndFrameStats file>`)이 있으면 구간마다 그 안의 프레임만 판정하고, 없으면 창 전체에서 본다. 구간 안 끊김으로 지면 그 줄 끝에 그 구간의 가장 긴 프레임에서 창 중앙값보다 오래 걸린 스코프가 적힌다. 시나리오가 선언한 구간과 기록 · 예산 줄의 구간이 다르면 진다. 판정과 별개로 개체 하나가 늘 때 드는 시간, 가장 작은 규모에서 느린 스코프, 구간을 둔 시나리오의 창 전체에서 긴 프레임(구간 밖 포함)을 표로 찍는다.
 
 ## 이미지 골든
 
@@ -105,7 +105,7 @@
 
 - 리로드: `<RebuildModule name="SWGame" variant="probe-next"/>`(판 표 `Config/Dev/DevConfig.json:_moduleRebuildVariants` 으로 모듈을 다시 지어 갈아 끼운다 — 끝은 `Module.ReloadPending`), `<OverwriteConfig configFile="Editor/…json" from="…"/>`, `<RestoreOverwrites/>`. 바꾼 파일은 시나리오 끝에 늘 되돌린다. 결과 감시 값 `Reload.Count.<길>` · `Reload.FailedCount` · `Reload.StaleCount` · `Reload.LastMs.<길>`(Config · Asset · Shader · Module), `Shader.RecompilePassCount`.
 - 씬 · 연출: `<LoadScene path="…" timeoutFrames="600"/>`, `<Expect watch="Scene.ActivePath" isAsset="guid:…"/>`, `<PlaySequence object="이름"/>` · `<WaitSequence object="이름"/>`.
-- 벤치마크: `<BeginFrameStats/>` … `<EndFrameStats file="bench.json"/>` 사이 벽시계 프레임 시간(평균 · p95 · p99 · fps)을 산출물 폴더에 쓴다. 예: 부하 시나리오 `game.testbed.load.benchmark`.
+- 벤치마크: `<BeginFrameStats/>` … `<EndFrameStats file="bench.json"/>` 사이 벽시계 프레임 시간(평균 · p95 · p99 · fps), 가장 긴 프레임들(`worstMs`), 가장 긴 프레임의 스코프 표(`worstFrameScopes` — 프로파일러가 켜진 프레임일 때만 찬다)를 산출물 폴더에 쓴다. 예: 부하 시나리오 `game.testbed.load.benchmark`.
 - 리플레이(`.swreplay`): 시작과 끝을 짝으로 쓰고 사이는 조건으로 기다린다. `<ReplayStartRecording keyIntervalTicks="120"/>` 로 활성 장면 기록을 시작하고, 틱 수로 끊을 때는 `<WaitUntil watch="Replay.RecordedTicks" atLeast="30"/>`, 조건으로 끊을 때는 그 조건을 기다린 뒤 `<ReplayStopRecording file="a.swreplay"/>` 로 산출물 폴더에 쓴다. `<ReplayStartPlayback file="a.swreplay" seek="0.25" ticksPerFrame="4"/>` 로 틀기 시작하고 `<ExpectReplayFinished timeoutFrames="600"/>` 이 끝까지 기다려 기록과 같았어야 통과다(사이에 `replay.speed` · `replay.seek` · `replay.freecam` 으로 조작할 수 있다). `<ExpectReplayHashes file="a.swreplay" other="b.swreplay"/>` 는 두 기록의 틱 상태 해시가 같아야 통과다. 의도만 다른 폰에 틀 때는 `<Intent>` · 개발 명령 `intent.play`.
 
 ## CTest 항목
