@@ -125,7 +125,7 @@ namespace sw::editor
                 showTooltipIfHovered( row );
             }
             /** @brief 색 편집 플래그입니다. `ColorHDR` 이면 1 을 넘는 값을 받습니다. */
-            ImGuiColorEditFlags getColorFlags( const PropertyValueRow& row )
+            ImGuiColorEditFlags getColorFlags( const PropertyValueRow& row ) const
             {
                 return ImGuiColorEditFlags_Float | ( row._bColorHDR != SW_FALSE ? ImGuiColorEditFlags_HDR : ImGuiColorEditFlags_None );
             }

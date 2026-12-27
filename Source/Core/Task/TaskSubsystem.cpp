@@ -1097,7 +1097,7 @@ namespace sw
         { return _nodePool->describeFirstUnfinished( pStage ); } ); // 기한이 없으면 남은 수가 0 이 될 때만 돌아온다
     }
 
-    bool TaskSubsystem::isTaskGroupComplete( const TaskGroupHandle& stage )
+    bool TaskSubsystem::isTaskGroupComplete( const TaskGroupHandle& stage ) const
     {
         return stage._pNode == nullptr || stage._pNode->_join.getPending() == 0;
     }
@@ -1109,7 +1109,7 @@ namespace sw
         inoutStage.addTask( task );
     }
 
-    uint32 TaskSubsystem::getTaskGroupPendingCount( const TaskGroupHandle& stage )
+    uint32 TaskSubsystem::getTaskGroupPendingCount( const TaskGroupHandle& stage ) const
     {
         return stage._pNode == nullptr ? 0u : stage._pNode->_join.getPending();
     }

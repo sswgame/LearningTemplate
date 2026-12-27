@@ -370,14 +370,14 @@ namespace sw
         static constexpr Duration kStageWaitReport = Duration::fromSeconds( 10 );
 
         /** @brief 스테이지의 모든 작업이 끝났는지 확인합니다. */
-        bool isTaskGroupComplete( const TaskGroupHandle& stage );
+        bool isTaskGroupComplete( const TaskGroupHandle& stage ) const;
         /**
          * @brief @p task 를 @p inoutStage 에 넣습니다(제출 전에 부른다). 스테이지가 아직 없으면 @p stageName 으로 만듭니다 — 오래 사는 주인이 처음 낼 때 만든다.
          * @details @p inoutStage 를 쓰는 일은 부르는 쪽이 직렬로 한다(주인의 잠금 · 한 스레드). 만들어진 뒤의 `addTask` 는 원자 연산이라 어느 스레드든 된다.
          */
         void addToTaskGroup( TaskGroupHandle& inoutStage, const TaskHandle& task, string_view stageName );
         /** @brief 스테이지에 아직 끝나지 않은 태스크 수입니다. */
-        uint32 getTaskGroupPendingCount( const TaskGroupHandle& stage );
+        uint32 getTaskGroupPendingCount( const TaskGroupHandle& stage ) const;
 
         /**
          * @brief 만들 때(빌더) 걸어 둔 임시 잠금 의존성을 해제하고 태스크를 스케줄러에 제출합니다.
