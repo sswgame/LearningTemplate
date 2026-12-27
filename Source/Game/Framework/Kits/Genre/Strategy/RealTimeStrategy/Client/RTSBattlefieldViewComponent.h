@@ -91,8 +91,12 @@ namespace sw
         GameObjectHandle spawnUnit( GameObjectManager& manager, const RTSSimulation& world, RTSUnitID unitID );
         /** @brief 유닛 모습 인스턴스(팀 또는 자원과 선택 여부 조합)를 만듭니다(유닛 뷰가 워커에서 고릅니다). */
         void prepareUnitLooks( Material* pMaterial );
-        /** @brief 모습 종류(팀 0 · 1 · 중립 · 광물 · 가스)의 색입니다. 선택하면 흰색 쪽으로 절반 섞습니다. */
+        /** @brief 모습 종류입니다. 플레이어 번호(색 목록의 차례)이거나 그 뒤의 주인 없음 · 광물 · 가스입니다. */
+        int32 computeLookCategory( const RTSUnit& unit ) const;
+        /** @brief 모습 종류(플레이어 · 중립 · 광물 · 가스)의 색입니다. 선택하면 흰색 쪽으로 절반 섞습니다. */
         SRGBColor computeCategoryTint( int32 category, bool bSelected ) const;
+        /** @brief 판의 플레이어마다 색이 있는지입니다. 모자라면 오류를 남기고 false 입니다(색 없는 플레이어를 중립 색으로 그리지 않는다). */
+        [[nodiscard]] bool hasColorForEveryPlayer( const RTSSimulation& world ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Unit Models", Tooltip = "Unit model table XML (unit id -> kit model and width); every unit of the unit catalog needs a row" )
@@ -107,10 +111,8 @@ namespace sw
         AssetRef<PrefabAsset> _unitPrefab;
         PROPERTY( Category = "Prefabs", DisplayName = "Unit Pool", Tooltip = "Pool of the unit views that come and go with deaths and the fog (0 spawns every time)" )
         PrefabPoolPolicy _unitPool{};
-        PROPERTY( Required, Category = "Look", DisplayName = "Player 0 Color", Tooltip = "Tint of player 0's units (multiplies the kit's white body)" )
-        SRGBColor _playerZeroColor{};
-        PROPERTY( Required, Category = "Look", DisplayName = "Player 1 Color" )
-        SRGBColor _playerOneColor{};
+        PROPERTY( Required, Category = "Look", DisplayName = "Player Colors", Tooltip = "Tint of each player's units by player number (multiplies the kit's white body); a match needs one for every player" )
+        vector<SRGBColor> _listPlayerColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Neutral Color", Tooltip = "Tint of units no player owns" )
         SRGBColor _neutralColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Mineral Color" )
