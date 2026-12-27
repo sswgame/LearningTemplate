@@ -590,8 +590,10 @@ namespace sw::editor
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "DeleteCollection" ) } ) )
         {
-            const bool   bShared = collection.isShared();
-            const string name    = collection.getName(); // 지우는 원소를 가리키는 글로 비교하지 않게 먼저 복사한다
+            const bool bShared = collection.isShared();
+            // 지우는 원소를 가리키는 글로 비교하지 않게 먼저 복사한다(검사기는 `removeCollection` 이 그 원소를 지우는 것을 보지 못한다).
+            // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
+            const string name = collection.getName();
             (void)_collections.removeCollection( name, bShared );
             _activeCollectionName.clear();
             saveCollections( bShared );

@@ -420,7 +420,7 @@ namespace sw::editor
                 event._name     = notify._name;
                 event._time     = notify._time;
                 event._duration = notify._duration;
-                extra._listNotify.push_back( std::move( event ) );
+                extra._listNotify.push_back( event );
             }
             for ( const auto& [curveName, curveData] : clip._mapCurve )
             {

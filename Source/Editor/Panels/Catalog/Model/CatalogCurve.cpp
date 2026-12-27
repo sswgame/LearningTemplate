@@ -85,7 +85,7 @@ namespace sw::editor
             /** @brief 곡선 원소 아래 `_listKey` 원소의 번호입니다. 없으면 더합니다. 실패 이유는 초안이 남긴다. */
             [[nodiscard]] static optional<int32> getOrCreateKeyList( CatalogChildDraft& draft, int32 curveElementIndex )
             {
-                const optional<int32> written = draft.getParsed().findChildIndex( draft.get( curveElementIndex ), CatalogCurve::kKeyListName );
+                optional<int32> written = draft.getParsed().findChildIndex( draft.get( curveElementIndex ), CatalogCurve::kKeyListName );
                 if ( written.has_value() )
                     return written;
                 if ( draft.appendChild( curveElementIndex, CatalogCurve::kKeyListName, {} ) == false )

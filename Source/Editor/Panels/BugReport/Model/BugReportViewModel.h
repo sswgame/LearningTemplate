@@ -38,7 +38,7 @@ namespace sw::editor
         /** @brief 프로세스의 BugReport 루트(`BugReport::getRoot`)를 봅니다. */
         BugReportViewModel();
         /** @brief 루트 @p rootFolder 아래 폴더를 봅니다. */
-        explicit BugReportViewModel( const AbsolutePath& rootFolder );
+        explicit BugReportViewModel( AbsolutePath rootFolder );
 
         /** @brief 창이 그릴 값을 채웁니다. 줄을 다시 읽어야 하면(처음 · 모은 뒤 · `requestRefresh`) 루트 아래 폴더를 다시 읽습니다. */
         void gather( BugReportViewState& outState );

@@ -73,7 +73,7 @@ namespace sw::editor
         /** @brief 지금 디스크의 @p path 를 잽니다. 없거나 읽지 못하는 파일은 기준이 없다(0). */
         explicit AssetReadBaseline( const DiskPath& path );
         /** @brief 앞선 에디터 인스턴스가 맡긴 기준(`AssetWriter::getBaselineHash`)을 되살립니다. */
-        AssetReadBaseline( const DiskPath& path, uint64 storedHash );
+        AssetReadBaseline( DiskPath path, uint64 storedHash );
 
         const DiskPath& getPath() const { return _path; }
         uint64          getHash() const { return _hash; }

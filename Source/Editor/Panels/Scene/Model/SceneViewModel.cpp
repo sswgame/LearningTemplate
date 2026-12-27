@@ -43,7 +43,7 @@ namespace sw::editor
                     if ( StringUtil::parseFloat( listArgument[index], request._arrPose[index] ) == false )
                         return DevCommandFailure::invalidArguments();
                 }
-                SceneViewModel::postRequest( std::move( request ) );
+                SceneViewModel::postRequest( request );
                 return DevCommandReply::ok( "scene view camera set" );
             }
 
@@ -67,7 +67,7 @@ namespace sw::editor
 
     void SceneViewModel::postRequest( SceneViewRequest request )
     {
-        editor::getSubsystem<SceneViewSubsystem>().pushRequest( std::move( request ) );
+        editor::getSubsystem<SceneViewSubsystem>().pushRequest( request );
     }
 
     bool SceneViewModel::requestFocus( const float3& target, float32 radius )
@@ -79,7 +79,7 @@ namespace sw::editor
         request._arrPose[1] = target._y;
         request._arrPose[2] = target._z;
         request._arrPose[3] = radius;
-        postRequest( std::move( request ) );
+        postRequest( request );
         return true;
     }
 

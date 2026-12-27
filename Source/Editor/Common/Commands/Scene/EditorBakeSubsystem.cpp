@@ -167,8 +167,8 @@ namespace sw::editor
             reportFailure( "the scene has never been saved - save it before baking" );
             return {};
         }
-        const string assetPath = pOwner != nullptr ? EditorBakeSubsystem::makeSceneBakeAssetPath( sceneAssetID, pOwner->getName().view(), extension ) : string{};
-        string       failure; // 갈래마다 한 번만 쓰고 바로 돌아온다
+        string assetPath = pOwner != nullptr ? EditorBakeSubsystem::makeSceneBakeAssetPath( sceneAssetID, pOwner->getName().view(), extension ) : string{};
+        string failure; // 갈래마다 한 번만 쓰고 바로 돌아온다
         if ( assetPath.empty() )
         {
             StringBuilder<>::appendFormatTo( failure, "no bake output for scene '%#' - it must be a .scene.xml resource and the target needs a named owner", sceneAssetID );

@@ -68,7 +68,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImporter.GlTFURIUnresolved", "glTF '%#' 의 URI '%#' 를 경로로 풀지 못했습니다", sourcePath.str(), decoded );
             return {};
         }
-        const AbsolutePath resolved = FileUtil::makeCanonicalPath( *path ).value_or( *path );
+        AbsolutePath resolved = FileUtil::makeCanonicalPath( *path ).value_or( *path );
         // 원본이 든 뿌리 밖(절대 경로 · 뿌리를 벗어난 `../` · 밖을 가리키는 링크)은 열지 않는다. 판정은 링크를 푼 실제 자리로 한다.
         const AbsolutePath root = findSourceTreeRoot( sourcePath );
         if ( FileUtil::isPathUnderFolder( root, resolved ) == false )
@@ -83,7 +83,7 @@ namespace sw::editor
     {
         // 원본의 가장 가까운 `models` 조상의 부모다(`Content/<팩>/raw` · 붙인 작업 도메인의 그 자리). 원본이 가리키는 텍스처는 그 이웃 `textures/` 에 있다.
         // 뿌리 표 · 붙인 도메인을 묻지 않는다 — 이 판정은 워커(임포트 · 스탬프)에서 돌아 서비스를 찾지 않는다.
-        const AbsolutePath sourceFolder = sourcePath.getParent();
+        AbsolutePath sourceFolder = sourcePath.getParent();
         for ( AbsolutePath folder = sourceFolder; folder.empty() == false; )
         {
             const AbsolutePath parent = folder.getParent();

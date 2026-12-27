@@ -219,7 +219,7 @@ namespace sw::editor
         FrameDebuggerSettings frameDebuggerSettings{};
         frameDebuggerSettings._bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
         _sources._pRegistry->setFrameDebugger( frameDebuggerSettings );
-        _state._frameDebugger = frameDebuggerSettings;
+        _state._frameDebugger = std::move( frameDebuggerSettings );
     }
 
     void RenderDebuggerViewModel::hideView()
@@ -246,7 +246,7 @@ namespace sw::editor
         frameDebuggerSettings._stopDraw             = _state._listEvent[eventIndex]._drawIndex;
         frameDebuggerSettings._bEnabled             = SW_TRUE;
         _sources._pRegistry->setFrameDebugger( frameDebuggerSettings );
-        _state._frameDebugger = frameDebuggerSettings;
+        _state._frameDebugger = std::move( frameDebuggerSettings );
     }
 
     void RenderDebuggerViewModel::requestGraphCapture()

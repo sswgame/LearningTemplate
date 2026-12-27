@@ -230,8 +230,8 @@ namespace sw::editor
                 continue;
             }
 
-            CatalogXMLElement    element;
-            const expected<void> started = Internal::readStartTag( text, lessThan, element );
+            CatalogXMLElement element;
+            expected<void>    started = Internal::readStartTag( text, lessThan, element );
             if ( started.has_value() == false )
                 return started;
 

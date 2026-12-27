@@ -125,7 +125,7 @@ namespace sw::editor
 
     void TileMapViewModel::applyDocument( string_view path, TileMapData&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
-        applyMapData( staged );
+        applyMapData( std::move( staged ) );
         _pathBuffer = path; // 없는 파일(`Missing`)도 그 자리가 새 맵의 저장 자리다. 빈 경로의 새 맵은 저장 자리가 없다
     }
 
@@ -149,7 +149,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "TileMapViewModel.TileMapUndoSnapshot", "Tile map undo snapshot could not be read - the map is left as it was" );
             return false;
         }
-        applyMapData( restored );
+        applyMapData( std::move( restored ) );
         return true;
     }
 
@@ -521,16 +521,16 @@ namespace sw::editor
         return data;
     }
 
-    void TileMapViewModel::applyMapData( const TileMapData& data )
+    void TileMapViewModel::applyMapData( TileMapData data )
     {
-        _map = data;
+        _map = std::move( data );
         ++_warpGeneration;
         _bBrushIndexStale = SW_TRUE;
-        _nameBuffer       = data._name.c_str();
-        _inputWidth       = data._width;
-        _inputHeight      = data._height;
-        _inputSpawnX      = data._spawnX;
-        _inputSpawnY      = data._spawnY;
+        _nameBuffer       = _map._name.c_str();
+        _inputWidth       = _map._width;
+        _inputHeight      = _map._height;
+        _inputSpawnX      = _map._spawnX;
+        _inputSpawnY      = _map._spawnY;
         // 새 맵에 고른 데이터 레이어가 없으면 플래그 레이어로 돌아간다(옛 번호로 다른 레이어를 칠하지 않는다).
         if ( _layer == PaintLayer::Data && isDataLayerSelected() == false )
             fallBackToFlagLayer();

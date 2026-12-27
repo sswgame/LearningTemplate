@@ -31,7 +31,7 @@ namespace sw::editor
         void resetToFreshEditor() override;
 
         /** @brief 창이 다음에 그릴 때 꺼낼 요청을 쌓습니다. */
-        void pushRequest( SceneViewRequest request ) { _listRequest.push_back( std::move( request ) ); }
+        void pushRequest( SceneViewRequest request ) { _listRequest.push_back( request ); }
         /** @brief 쌓인 요청 하나를 앞에서 꺼냅니다. 없으면 false 입니다. */
         [[nodiscard]] bool popRequest( SceneViewRequest& outRequest );
         /** @brief 선언형 모양 손잡이 도구 한 벌입니다. */

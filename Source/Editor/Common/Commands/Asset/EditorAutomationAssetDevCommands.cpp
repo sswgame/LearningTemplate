@@ -365,7 +365,7 @@ namespace sw::editor
                     return DevCommandFailure::make( readSourcePath.error() );
                 const AbsolutePath& sourcePath = *readSourcePath;
                 const PathKey       targetKey  = PathUtil::normalizePath( listArgument[0] );
-                const string        targetID   = targetKey.str();
+                const string&       targetID   = targetKey.str();
                 if ( isImportArgument( targetKey ) == false )
                     return DevCommandFailure::makeFormat( "asset.replaceContent takes a target under %#/", getImportTempFolder() );
                 const optional<AbsolutePath> targetPath = EditorAssetFileCommands::findOperationPath( targetID );
@@ -394,7 +394,7 @@ namespace sw::editor
                     return DevCommandFailure::make( readSourcePath.error() );
                 const AbsolutePath& sourcePath = *readSourcePath;
                 const PathKey       targetKey  = PathUtil::normalizePath( listArgument[0] );
-                const string        targetID   = targetKey.str();
+                const string&       targetID   = targetKey.str();
                 if ( isImportArgument( targetKey ) == false )
                     return DevCommandFailure::makeFormat( "asset.expectImportedGUIDDiffers takes a target under %#/", getImportTempFolder() );
                 const optional<AbsolutePath> targetPath = EditorAssetFileCommands::findOperationPath( targetID );

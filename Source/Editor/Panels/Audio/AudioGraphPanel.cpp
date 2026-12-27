@@ -256,7 +256,7 @@ namespace sw::editor
                     outListPosition.push_back( _model.getGraph()._listNode[_model.getGraph().findNodeIndex( name ).value()]._editorPosition ); // readFragment · copyFragment 가 남은 노드만 담았다
                 }
             }
-            void insertFragment( Fragment&& fragment, EditorGraphEditCommand /*command*/, const float2& offset )
+            void insertFragment( const Fragment& fragment, EditorGraphEditCommand /*command*/, const float2& offset ) // 이름만 읽어 사본을 만든다 — 조각을 가져가지 않는다
             {
                 (void)_model.duplicateNodes( fragment, offset ); // 노드 수 한도면 모자란 만큼 넣지 않는다
             }

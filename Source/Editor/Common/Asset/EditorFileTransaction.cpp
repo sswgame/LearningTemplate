@@ -335,8 +335,8 @@ namespace sw::editor
         return ContainerUtil::contains( uniqueStemKey, PathUtil::removeExtension( key.view() ) ) ? StemMatch::File : StemMatch::None;
     }
 
-    EditorFileTransaction::EditorFileTransaction( const AbsolutePath& journalRoot, string_view label )
-        : _journalRoot{ journalRoot }
+    EditorFileTransaction::EditorFileTransaction( AbsolutePath journalRoot, string_view label )
+        : _journalRoot{ std::move( journalRoot ) }
         , _journalPath{}
         , _backupFolder{}
         , _label{ label }

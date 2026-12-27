@@ -398,7 +398,7 @@ namespace sw::editor
          * @brief 조각 @p pieces 의 노드 · 링크에 새 id 를 매겨 그래프에 더합니다. 노드 자리에 @p offset 을 더합니다(붙일 자리는 `EditorNodeGraphRules` 가 정한다).
          * @details 붙인 노드는 다음 그리기에 그 자리에 놓이고 고른 노드가 된다(`applyNodePlacement`). 노드가 없으면 아무것도 하지 않는다.
          */
-        void pasteGraphNodes( AssetType&& pieces, const float2& offset, LinkNodesFunction linkNodes, RemapLinkFunction remapLink, const utf8* pLabel )
+        void pasteGraphNodes( AssetType pieces, const float2& offset, LinkNodesFunction linkNodes, RemapLinkFunction remapLink, const utf8* pLabel )
         {
             if ( pieces._listNode.empty() )
                 return;

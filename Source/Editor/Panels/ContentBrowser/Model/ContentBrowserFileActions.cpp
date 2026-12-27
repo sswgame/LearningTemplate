@@ -141,7 +141,7 @@ namespace sw::editor
         uint32 fixedFileCount{ 0 };
         if ( EditorAssetFileCommands::moveAsset( renamingAbs, destinationAbs, inoutIndex, fixedFileCount ) == false )
             return false;
-        outDestinationAbs = destinationAbs;
+        outDestinationAbs = std::move( destinationAbs );
         return true;
     }
 

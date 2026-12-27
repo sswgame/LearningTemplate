@@ -66,7 +66,7 @@ namespace sw::editor
         EditorAssetKindCounts counts{};
         const EditorJobPoll   kindCountPoll = _kindCountJob.take( counts );
         if ( kindCountPoll == EditorJobPoll::Ready )
-            _kindCounts = counts;
+            _kindCounts = std::move( counts );
         if ( _bCatalogDirty == SW_TRUE && kindCountPoll != EditorJobPoll::Running )
         {
             _kindCountJob.request();

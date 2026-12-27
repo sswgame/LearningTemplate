@@ -73,7 +73,7 @@ namespace sw::editor
 
     bool AbilityCatalogEditModel::load( string_view text )
     {
-        _session.open( AbilityCatalog::kAssetType._name, text );
+        _session.open( string( AbilityCatalog::kAssetType._name ), string( text ) );
         rebuild();
         return getDocument().isParsed();
     }

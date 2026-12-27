@@ -28,12 +28,12 @@ namespace sw::editor
     {
     }
 
-    void CatalogFileSession::open( string_view kindLabel, string_view text )
+    void CatalogFileSession::open( string kindLabel, string text )
     {
-        _kindLabel = string( kindLabel );
+        _kindLabel = std::move( kindLabel );
         _document.setInheritanceSource( _pInheritanceSource );
         (void)_document.load( text ); // 깨진 원문도 글 상자로 고치게 연다 — 이유는 문서의 `getError` 에 있다
-        _previousText = string( text );
+        _previousText = std::move( text );
         _status.clear();
         clearValidation();
     }
@@ -58,7 +58,7 @@ namespace sw::editor
 
     void CatalogFileSession::applyDocument( string_view /*path*/, CatalogFileText&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
-        open( staged._kindLabel, staged._text );
+        open( std::move( staged._kindLabel ), std::move( staged._text ) );
     }
 
     bool CatalogFileSession::writeDocument( AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID )

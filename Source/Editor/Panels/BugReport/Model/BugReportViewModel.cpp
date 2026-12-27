@@ -26,8 +26,8 @@ namespace sw::editor
     {
     }
 
-    BugReportViewModel::BugReportViewModel( const AbsolutePath& rootFolder )
-        : _rootFolder{ rootFolder }
+    BugReportViewModel::BugReportViewModel( AbsolutePath rootFolder )
+        : _rootFolder{ std::move( rootFolder ) }
         , _listRow{}
         , _requestedGeneration{ 1 }
         , _readGeneration{ 0 }

@@ -93,7 +93,7 @@ namespace sw::editor
         [[nodiscard]] static StemMatch findStemMatch( string_view path, const unordered_set<string>& uniqueStemKey );
 
         /** @brief @p journalRoot 아래에 저널을 열 준비를 합니다. @p label 은 로그 · 저널 머리에 적는 연산 이름입니다. */
-        EditorFileTransaction( const AbsolutePath& journalRoot, string_view label );
+        EditorFileTransaction( AbsolutePath journalRoot, string_view label );
         /** @brief 커밋도 되돌리기도 하지 않고 사라지면 저널을 남긴다(중단과 같다 — 다음 기동이 되돌린다). 오류 로그를 남긴다. */
         ~EditorFileTransaction();
         EditorFileTransaction( const EditorFileTransaction& )            = delete;

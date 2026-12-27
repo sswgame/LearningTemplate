@@ -569,7 +569,7 @@ namespace sw::editor
                     const string                    reason      = findDriftReason( itRecorded != mapRecorded.end() ? &itRecorded->second : nullptr, current, _pImporter->getImportedLabel() );
                     if ( reason.empty() )
                     {
-                        outResult._current   = current;
+                        outResult._current   = std::move( current );
                         outResult._bRecorded = true;
                         return;
                     }
@@ -633,7 +633,7 @@ namespace sw::editor
                     }
 
                     current._importedHash = _pImporter->computeImportedHash( file._importedPath );
-                    outResult._current    = current;
+                    outResult._current    = std::move( current );
                     outResult._bRecorded  = true;
                     outResult._bImported  = true;
                 }
@@ -1286,7 +1286,7 @@ namespace sw::editor
         return AssetImportPipelineInternal::importFolders( contentRoot, importer, WriteMode::Apply, &listAssetPath, pTaskManager, &derivedDataCache, pControl );
     }
 
-    void AssetImportSummary::append( AssetImportSummary&& other )
+    void AssetImportSummary::append( AssetImportSummary other )
     {
         _sourceCount += other._sourceCount;
         _importedCount += other._importedCount;

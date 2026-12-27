@@ -85,7 +85,7 @@ namespace sw::editor
         bool isClean() const { return _listProblem.empty(); }
 
         /** @brief 다른 종류의 요약 @p other 의 수 · 문제 · 대기 `.meta` 를 이 요약에 더합니다. 원본 목록(`_listSourcePath`)은 종류마다 따로라 더하지 않는다. */
-        void append( AssetImportSummary&& other );
+        void append( AssetImportSummary other );
         /** @brief 대기 중인 `.meta` 를 쓰고 비웁니다(자동 실행도 쓴다). 쓰지 못한 것은 `_listProblem` 에 더한다. */
         void writePendingMeta();
 
