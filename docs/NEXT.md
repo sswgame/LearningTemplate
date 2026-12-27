@@ -121,6 +121,8 @@
 
 - 평원 씬의 주인공 id `arthur` · `john` 은 참고한 게임의 인물 이름이다. 새 이름으로 바꾼다(이름 일괄 개명과 함께).
 
+- 개명 · 폴더 이동 준비(2026-12-27 조사, 기준 w-integ `73cf93adf9a`): `SceneObject` → `GameObject` 와 `ModuleManager` → `GameHost` 는 끝났다(잔여 `resetSceneObjects` · 테스트 케이스 1). 남은 이름은 `naming-words` 기준선 57 개 · 46 파일. 폴더 이동은 Source 파일 548 개 + `Editor/Panels` · `Editor/Common` 폴더 단위 표가 세션 보고 `reports/rename-plan.md` 에 있다(파일 배정은 이름만 본 제안). 먼저 풀 것: `Engine/Data/Compression` 이동은 CMake 의 압축 라이브러리 연결을 먼저 옮긴다, `Editor/Common` 분리는 `layer_rules.py` · `EditorLayers.toml` 변경이다, `RestaurantSim` → `RestaurantSimulation` 은 기존 이름과 겹친다, `eraseAt` · `erasePrefix` 는 전체 치환 불가.
+
 ## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
 
 - `w-linuxrsync`(`8130e523db4`): 리눅스 검증 클론을 rsync 로 맞춰 커밋 전 수정도 짓고, 깨끗한 트리의 결과만 커밋 통과로 기록한다(사용자 지시 2026-12-27, push 뒤 병합).
