@@ -90,9 +90,9 @@ namespace sw
             }
 
             /** @brief 올린 계정 @p authorID 의 콘텐츠를 요청한 계정에게 숨기는지입니다. 자기 것은 숨기지 않는다. 제재를 읽지 못하면 그 결과이고, 부른 쪽이 거절한다. */
-            [[nodiscard]] static ServiceStoreResult readHidden( IServiceStoreConnection& connection, AccountID authorID, const UserContentCallInput& input, bool& outbHidden )
+            [[nodiscard]] static ServiceStoreResult readHidden( IServiceStoreConnection& connection, AccountID authorID, const UserContentCallInput& input, bool& bOutHidden )
             {
-                outbHidden = false;
+                bOutHidden = false;
                 if ( authorID == input._accountID || input._listHiddenAuthor.empty() )
                     return ServiceStoreResult::Ok;
                 ServiceSanctionState     state;
@@ -101,7 +101,7 @@ namespace sw
                     return result;
                 for ( const ServiceSanctionKind kind : input._listHiddenAuthor )
                 {
-                    outbHidden = outbHidden || ServiceSanctionStore::isActive( state, kind, input._now );
+                    bOutHidden = bOutHidden || ServiceSanctionStore::isActive( state, kind, input._now );
                 }
                 return ServiceStoreResult::Ok;
             }

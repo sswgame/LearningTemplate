@@ -69,10 +69,10 @@ namespace sw::editor
 
     private:
         /** @brief 그룹 하나의 제목 · 표 · "Add row" 단추를 그립니다. 자체 시험 표식(`bFirstCell` · `bFirstCurveButton`)은 문서 전체에서 처음 한 번만 남기도록 호출 사이로 이어 받습니다. */
-        void drawGroup( const CatalogDocument& document, const CatalogDocument::Group& group, const vector<int32>& listVisibleRow, bool bFirstGroup, bool& inoutbFirstCell, bool& inoutbFirstCurveButton,
-                        bool& inoutbFirstVariantButton );
+        void drawGroup( const CatalogDocument& document, const CatalogDocument::Group& group, const vector<int32>& listVisibleRow, bool bFirstGroup, bool& bInOutFirstCell, bool& bInOutFirstCurveButton,
+                        bool& bInOutFirstVariantButton );
         /** @brief 표의 한 행(칸 · 자식 수 · 곡선 단추 · 제거 단추)을 그립니다. */
-        void drawRow( const CatalogDocument& document, const CatalogDocument::Group& group, int32 elementIndex, int32 rowPosition, bool bFirstGroup, bool& inoutbFirstCell, bool& inoutbFirstCurveButton, bool& inoutbFirstVariantButton );
+        void drawRow( const CatalogDocument& document, const CatalogDocument::Group& group, int32 elementIndex, int32 rowPosition, bool bFirstGroup, bool& bInOutFirstCell, bool& bInOutFirstCurveButton, bool& bInOutFirstVariantButton );
         /** @param width 칸 폭입니다. 표 칸은 남은 폭 전부, 곡선 키 줄은 한 줄에 칸 셋이 서도록 글자 칸 수입니다. */
         void drawCell( const CatalogDocument& document, int32 elementIndex, const string& column, bool bFirstCell, EditorWidth width );
         /** @brief 칸 하나에서 사용자가 고른 편집입니다. */
@@ -92,9 +92,9 @@ namespace sw::editor
         [[nodiscard]] CellEdit drawValueField( string_view shown, bool bAbsent, bool bDim, EditorWidth width, bool bMarkFirst, bool bCanRevert, bool bCanUnset, string& outCommitted );
         /** @brief "자식 원소" 창입니다 - 행의 자식 원소를 규칙대로 펼쳐 보이고 고칩니다. 적은 칸만 저장합니다(`CatalogDocument::setChildCell`). */
         void drawChildPopup( const CatalogDocument& document );
-        void drawChildSection( const CatalogChildSection& section, bool& inoutbFirstCell, bool& inoutbFirstAdd, bool& inoutbFirstRemove );
-        void drawChildSectionActions( const CatalogChildSection& section, bool& inoutbFirstAdd );
-        void drawChildNode( const CatalogChildSection& section, const CatalogChildNode& node, int32 nodePosition, bool& inoutbFirstCell, bool& inoutbFirstRemove );
+        void drawChildSection( const CatalogChildSection& section, bool& bInOutFirstCell, bool& bInOutFirstAdd, bool& bInOutFirstRemove );
+        void drawChildSectionActions( const CatalogChildSection& section, bool& bInOutFirstAdd );
+        void drawChildNode( const CatalogChildSection& section, const CatalogChildNode& node, int32 nodePosition, bool& bInOutFirstCell, bool& bInOutFirstRemove );
         /** @brief "곡선 편집" 창입니다 - @p _curveOwner 원소 아래의 모든 곡선을 그래프 · 그래디언트 띠 · 키 표로 고칩니다(키 칸은 `drawCell` 과 같은 길이라 되돌리기 한 단계 = 칸 편집 한 번). */
         void drawCurvePopup( const CatalogDocument& document );
         void drawGradientBar( const CatalogGradient& gradient );

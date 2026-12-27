@@ -277,11 +277,11 @@ namespace sw
 
     AnimationCrowdBucket* AnimationCrowd::getOrCreateBucket( const AnimationCrowdBucketKey& key, const shared_ptr<const Skeleton>& skeleton,
                                                              const shared_ptr<const AnimationClip>& clip, const shared_ptr<const AnimationClip>& nextClip,
-                                                             const shared_ptr<Mesh>& sourceMesh, bool& outbCreated )
+                                                             const shared_ptr<Mesh>& sourceMesh, bool& bOutCreated )
     {
         const auto found = _mapBucket.find( key );
-        outbCreated      = found == _mapBucket.end();
-        if ( outbCreated == false )
+        bOutCreated      = found == _mapBucket.end();
+        if ( bOutCreated == false )
             return found->second;
         // 묶음은 원본 메시를 그린다 — 결과는 묶음의 스킨 칸 하나라 사본이 필요 없다(AnimationSkinAllocation).
         unique_ptr<AnimationCrowdBucket> bucket = sw::make_unique<AnimationCrowdBucket>( key, skeleton, clip, nextClip, sourceMesh );

@@ -367,22 +367,22 @@ namespace sw
     private:
         /**
          * @brief 컨테이너 @p pContainer(모양 @p shape)의 잎 원소 · 잎 값 · 잎 키를 바꿉니다. 구조체 원소 · 값은 걷기의 몫이라 건드리지 않습니다.
-         * @param outbVisitInside 걷기가 안으로 내려가면 안 되면(원소가 정렬 · 해시 키인 set 의 구조체 원소) false 로 바꿉니다.
+         * @param bOutVisitInside 걷기가 안으로 내려가면 안 되면(원소가 정렬 · 해시 키인 set 의 구조체 원소) false 로 바꿉니다.
          * @return 고칠 수 없는 잎이 있으면 false 입니다(나머지는 바꾼다).
          */
-        bool remapContainer( void* pContainer, const NestedContainerInfo& shape, bool& outbVisitInside )
+        bool remapContainer( void* pContainer, const NestedContainerInfo& shape, bool& bOutVisitInside )
         {
             const bool bHasContainer = pContainer != nullptr && shape._pWrapper != nullptr;
             if ( bHasContainer == false || shapeHoldsLeaf( shape ) == false )
                 return true;
             const ISequenceContainerWrapper* pSequence = shape._pWrapper->asSequence();
             if ( pSequence != nullptr )
-                return remapSequence( pContainer, *pSequence, shape, outbVisitInside );
+                return remapSequence( pContainer, *pSequence, shape, bOutVisitInside );
             const IMapContainerWrapper* pMap = shape._pWrapper->asMap();
-            return pMap == nullptr || remapMap( pContainer, *pMap, shape, outbVisitInside );
+            return pMap == nullptr || remapMap( pContainer, *pMap, shape, bOutVisitInside );
         }
 
-        bool remapSequence( void* pContainer, const ISequenceContainerWrapper& sequence, const NestedContainerInfo& shape, bool& outbVisitInside )
+        bool remapSequence( void* pContainer, const ISequenceContainerWrapper& sequence, const NestedContainerInfo& shape, bool& bOutVisitInside )
         {
             const size_t elementCount = sequence.getSize( pContainer );
             const bool   bLeafElement = shape._pElementNested == nullptr && shape._elementTypeName == _leafTypeName;
@@ -391,7 +391,7 @@ namespace sw
                 // 원소가 곧 정렬 · 해시 키인 set 이다. 잎 원소는 옮긴 값으로 빼고 다시 넣고, 잎을 품은 원소(구조체 · 컨테이너)는 고칠 수 없다.
                 if ( bLeafElement == false )
                 {
-                    outbVisitInside = false;
+                    bOutVisitInside = false;
                     return false;
                 }
                 vector<TLeaf> listLeaf;
@@ -427,22 +427,22 @@ namespace sw
             bool bAllRemapped = true;
             for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
             {
-                bAllRemapped = remapContainer( sequence.getElement( pContainer, elementIndex ), *shape._pElementNested, outbVisitInside ) && bAllRemapped;
+                bAllRemapped = remapContainer( sequence.getElement( pContainer, elementIndex ), *shape._pElementNested, bOutVisitInside ) && bAllRemapped;
             }
             return bAllRemapped;
         }
 
-        bool remapMap( void* pContainer, const IMapContainerWrapper& map, const NestedContainerInfo& shape, bool& outbVisitInside )
+        bool remapMap( void* pContainer, const IMapContainerWrapper& map, const NestedContainerInfo& shape, bool& bOutVisitInside )
         {
             // 값부터 제자리에서 바꾼다(잎, 중첩 컨테이너). 구조체 값은 걷기가 내려간다.
             bool bAllRemapped = true;
             if ( shape._pElementNested != nullptr || shape._elementTypeName == _leafTypeName )
             {
-                map.forEachMutable( pContainer, SW_DELEGATE_LAMBDA( MapForEachMutableDelegate, [this, &shape, &bAllRemapped, &outbVisitInside]( const void*, void* pValue )
+                map.forEachMutable( pContainer, SW_DELEGATE_LAMBDA( MapForEachMutableDelegate, [this, &shape, &bAllRemapped, &bOutVisitInside]( const void*, void* pValue )
                 {
                     if ( shape._pElementNested != nullptr )
                     {
-                        bAllRemapped = remapContainer( pValue, *shape._pElementNested, outbVisitInside ) && bAllRemapped;
+                        bAllRemapped = remapContainer( pValue, *shape._pElementNested, bOutVisitInside ) && bAllRemapped;
                         return;
                     }
                     TLeaf* pLeaf = static_cast<TLeaf*>( pValue );

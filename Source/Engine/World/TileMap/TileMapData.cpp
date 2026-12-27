@@ -92,7 +92,7 @@ namespace sw
              * @details 크기는 필수이고 1 이상이다 — 빠지거나 깨진 크기를 다른 크기로 바꿔 읽지 않는다. 크기는 지원 범위(`isSizeSupported`) 안이어야 한다:
              *          파일이 말한 크기를 그대로 잡지 않는다 — 바로 뒤에서 `_width x _height` 셀짜리 배열 넷을 잡으므로, 손상되거나 손으로 잘못 적은 맵 하나가 수십억 셀 요청이 된다.
              */
-            [[nodiscard]] static bool readHeader( const XMLNode& root, TileMapData& data, bool& inoutbValid, ValidationContext& context )
+            [[nodiscard]] static bool readHeader( const XMLNode& root, TileMapData& data, bool& bInOutValid, ValidationContext& context )
             {
                 auto [header, bHeaderRead] = XMLFields::readProperties<TileMapHeaderParams>( root, context );
                 if ( header._width <= 0 || header._height <= 0 )
@@ -110,12 +110,12 @@ namespace sw
                 if ( spawn.isValid() )
                 {
                     TileSpawnParams params{ data._spawnX, data._spawnY };
-                    inoutbValid = XMLFields::overlayProperties( spawn, params, context ) && inoutbValid; // 적지 않은 축은 지금 스폰 자리다
+                    bInOutValid = XMLFields::overlayProperties( spawn, params, context ) && bInOutValid; // 적지 않은 축은 지금 스폰 자리다
                     // 맵 안의 자리인지는 크기를 아는 여기서 본다(스키마 범위는 상수다).
                     const bool bInside = params._x < data._width && params._y < data._height;
                     if ( bInside == false )
                         context.addError( "TileMap.SpawnOutside", "<spawn x=\"%#\" y=\"%#\"> is outside the %#x%# map", params._x, params._y, data._width, data._height );
-                    inoutbValid  = bInside && inoutbValid;
+                    bInOutValid  = bInside && bInOutValid;
                     data._spawnX = bInside ? params._x : data._spawnX;
                     data._spawnY = bInside ? params._y : data._spawnY;
                 }
@@ -132,7 +132,7 @@ namespace sw
              * @details 0~255 밖 값은 칸 읽기가 이미 오류로 알렸다(읽기가 지므로 여기서 좁힌 값은 쓰이지 않는다).
              */
             static void makeTileVisual( const TileCellParams& cell, const PropertyWrittenSet& written, int32 index, bool bEncounter, bool bWalkable, bool bPassThrough, ValidationContext& context,
-                                        TileMapData::Visual& outVisual, bool& inoutbValid )
+                                        TileMapData::Visual& outVisual, bool& bInOutValid )
             {
                 outVisual._height = bEncounter ? 2 : ( bWalkable ? 1 : 0 );
                 if ( written.isWritten( cell, cell._height ) )
@@ -149,7 +149,7 @@ namespace sw
                     if ( tintCount < 3 )
                     {
                         context.addError( "TileMap.InvalidAttributes", "tile %# needs all of tr, tg and tb", index );
-                        inoutbValid = false;
+                        bInOutValid = false;
                     }
                     outVisual._tintR = bRedWritten ? static_cast<uint8>( cell._tintR ) : outVisual._tintR;
                     outVisual._tintG = bGreenWritten ? static_cast<uint8>( cell._tintG ) : outVisual._tintG;
@@ -176,7 +176,7 @@ namespace sw
             }
 
             /** @brief `<tiles>` 의 `<t>` 를 셀 수(@p count)까지 읽어 플래그 레이어와 비주얼을 채웁니다. */
-            static void readTiles( const XMLNode& tiles, TileMapData& data, size_t count, bool& inoutbValid, ValidationContext& context )
+            static void readTiles( const XMLNode& tiles, TileMapData& data, size_t count, bool& bInOutValid, ValidationContext& context )
             {
                 int32 index{ 0 };
                 for ( const XMLNode tileNode : tiles.children( "t" ) )
@@ -186,28 +186,28 @@ namespace sw
                     const size_t       elementIndex = static_cast<size_t>( index );
                     PropertyWrittenSet written; // 높이 · 틴트는 적었는지가 뜻이다
                     const auto [cell, bCellRead] = XMLFields::readProperties<TileCellParams>( tileNode, context, written );
-                    inoutbValid                  = bCellRead && inoutbValid;
-                    inoutbValid                  = readFlags( cell, data, elementIndex, context ) && inoutbValid;
+                    bInOutValid                  = bCellRead && bInOutValid;
+                    bInOutValid                  = readFlags( cell, data, elementIndex, context ) && bInOutValid;
                     const bool bEncounter        = data.getFlagLayer( TileFlagLayer::Encounter )[elementIndex] != 0;
                     const bool bWalkable         = data.getFlagLayer( TileFlagLayer::Walkable )[elementIndex] != 0;
                     const bool bPassThrough      = data.getFlagLayer( TileFlagLayer::PassThrough )[elementIndex] != 0;
 
                     TileMapData::Visual tileVisual{};
-                    makeTileVisual( cell, written, index, bEncounter, bWalkable, bPassThrough, context, tileVisual, inoutbValid );
+                    makeTileVisual( cell, written, index, bEncounter, bWalkable, bPassThrough, context, tileVisual, bInOutValid );
                     data._listVisual[elementIndex] = tileVisual;
                     ++index;
                 }
             }
 
-            /** @brief `<warps>` 의 `<warp>` 를 읽습니다. 워프의 자리와 도착 자리는 필수다 — 빠진 좌표를 (0, 0) 으로 두지 않고 그 워프를 건너뛴 채 @p inoutbValid 를 내린다. */
-            static void readWarps( const XMLNode& warps, TileMapData& data, bool& inoutbValid, ValidationContext& context )
+            /** @brief `<warps>` 의 `<warp>` 를 읽습니다. 워프의 자리와 도착 자리는 필수다 — 빠진 좌표를 (0, 0) 으로 두지 않고 그 워프를 건너뛴 채 @p bInOutValid 를 내린다. */
+            static void readWarps( const XMLNode& warps, TileMapData& data, bool& bInOutValid, ValidationContext& context )
             {
                 for ( const XMLNode warpNode : warps.children( "warp" ) )
                 {
                     auto [params, bParamsRead] = XMLFields::readProperties<TileWarpParams>( warpNode, context );
                     if ( bParamsRead == false )
                     {
-                        inoutbValid = false;
+                        bInOutValid = false;
                         continue;
                     }
                     // 도착 맵은 글 칸이라 GUID 참조를 여기서 경로로 푼다 — 오버월드가 읽은 맵의 경로(`_sourcePath`)와 견준다
@@ -215,7 +215,7 @@ namespace sw
                     if ( target.has_value() == false )
                     {
                         context.addError( "TileMap.UnknownWarpMap", "<warp map=\"%#\">: %#", target.error().detail(), target.error().message() );
-                        inoutbValid = false;
+                        bInOutValid = false;
                         continue;
                     }
                     params._targetMap = std::move( target->_path );

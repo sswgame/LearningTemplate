@@ -69,7 +69,7 @@ namespace sw
         /**
          * @brief 출력 장치를 하나 더 답니다. 이미 초기화된 뒤라면 바로 `open` 합니다.
          * @param output 소유권을 가져갑니다. nullptr 이면 무시합니다.
-         * @return 실제로 달았으면 true. 상한(`_s_kMaxOutput`)을 넘으면 false 이고, 그때 `output` 은 그대로 파괴됩니다.
+         * @return 실제로 달았으면 true. 상한(`kMaxOutput`)을 넘으면 false 이고, 그때 `output` 은 그대로 파괴됩니다.
          * @warning 상한을 넘기면 받아서 `open` 해 놓고 디스패치에서 말없이 빠뜨리는 대신, 거절하고 거절했다고 알립니다.
          *          조용히 무시하든 조용히 파괴하든 호출하는 쪽에게는 똑같이 보이지 않는 실패이기 때문입니다.
          */
@@ -95,7 +95,7 @@ namespace sw
          * @details `dispatchToOutputs` 는 잠금 안에서 포인터만 고정 배열로 복사해 오고 쓰기는 락 밖에서 합니다(느린 파일 I/O
          *          가 콘솔을 막지 않도록). 그 배열의 크기가 곧 이 상한이고, `addOutput` 도 이 값으로 거절합니다.
          */
-        static constexpr uint32 _s_kMaxOutput = 8;
+        static constexpr uint32 kMaxOutput = 8;
         /** @brief 백그라운드 I/O 작업 스레드의 루프입니다. */
         void workerLoop();
         /** @brief 큐에 남은 로그를 모두 비우고 기록합니다. */
@@ -115,9 +115,9 @@ namespace sw
          *          재진입 불가라 같은 스레드가 영구 정지합니다(예: 로그 폴더를 못 만들어 남긴 오류가 `initialize` 를 멈춤). 장치는 `addOutput` 으로 붙기만 하고
          *          떼지 않으므로(백엔드가 소유) 복사한 포인터는 백엔드 수명 동안 유효합니다.
          */
-        uint32 snapshotOutputs( ILogOutput* ( &outArrDevice )[_s_kMaxOutput] );
+        uint32 snapshotOutputs( ILogOutput* ( &outArrDevice )[kMaxOutput] );
         /** @brief `snapshotOutputs` 의 몸통입니다. `_mutex` 는 부른 쪽이 쥐었다(크래시 경로 `flushForCrash` 는 `try_lock` 으로 쥔다). */
-        uint32 copyOutputsLocked( ILogOutput* ( &outArrDevice )[_s_kMaxOutput] ) SW_REQUIRES_LOCK( _mutex );
+        uint32 copyOutputsLocked( ILogOutput* ( &outArrDevice )[kMaxOutput] ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         /**

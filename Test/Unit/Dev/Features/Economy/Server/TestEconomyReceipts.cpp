@@ -92,10 +92,10 @@ namespace
         AccountID          _linkedAccount{ kBuyer };
         ServiceStoreResult _read{ ServiceStoreResult::Ok };
 
-        ServiceStoreResult readIsLinked( IServiceStoreConnection& connection, AccountID accountID, string_view provider, string_view subject, bool& outbLinked ) const override
+        ServiceStoreResult readIsLinked( IServiceStoreConnection& connection, AccountID accountID, string_view provider, string_view subject, bool& bOutLinked ) const override
         {
             (void)connection;
-            outbLinked = accountID == _linkedAccount && provider == "steam" && subject == "S1";
+            bOutLinked = accountID == _linkedAccount && provider == "steam" && subject == "S1";
             return _read;
         }
     };

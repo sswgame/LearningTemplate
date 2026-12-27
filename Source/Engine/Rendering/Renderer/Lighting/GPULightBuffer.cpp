@@ -46,16 +46,16 @@ namespace sw
         {
             /**
              * @brief @p bWantsUAV 면 UAV 가 있는 버퍼로 잡아 보고, 백엔드가 거절하면 UAV 없이 다시 잡습니다. 거절은 @p inoutUAVDenied 에 남아 다음부터 UAV 를 요청하지 않는다(다시 잡아도 같다).
-             * @param outbDeniedNow 이번에 처음 거절됐으면 true 다. 부르는 쪽이 자기 오류 글을 남긴다.
+             * @param bOutDeniedNow 이번에 처음 거절됐으면 true 다. 부르는 쪽이 자기 오류 글을 남긴다.
              * @return 버퍼를 잡았으면 true 입니다.
              */
             [[nodiscard]] static bool tryEnsureCapacityPreferUAV( IRHIDevice* pDevice, RHIStructuredBuffer& buffer, uint32 stride, uint32 count, bool bWantsUAV, uint8& inoutUAVDenied,
-                                                                  bool& outbDeniedNow )
+                                                                  bool& bOutDeniedNow )
             {
                 const bool bUAV   = bWantsUAV && inoutUAVDenied == SW_FALSE;
                 const bool bReady = buffer.ensureCapacity( pDevice, stride, count, bUAV ? kRHIStructuredReadWriteUsage : kRHIStructuredReadUsage, true, bUAV, nullptr );
-                outbDeniedNow     = bReady == false && bUAV;
-                if ( outbDeniedNow == false )
+                bOutDeniedNow     = bReady == false && bUAV;
+                if ( bOutDeniedNow == false )
                     return bReady;
                 inoutUAVDenied = SW_TRUE;
                 return buffer.ensureCapacity( pDevice, stride, count, kRHIStructuredReadUsage, true, false, nullptr );

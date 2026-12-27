@@ -16,7 +16,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _eventMutex };
 
-        if ( _listEventQueue.size() >= _s_kMaxQueuedEvent )
+        if ( _listEventQueue.size() >= kMaxQueuedEvent )
         {
             // 버린다. 다음 폴링이 합성 리스캔 하나로 바꿔 알린다. 개별 변경은 이미 의미가 없다.
             _bEventQueueOverflowed = true;

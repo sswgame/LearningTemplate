@@ -270,10 +270,10 @@ namespace sw
          * @brief 통째로 다시 만든 글 @p text 를 @p absPath(에셋 id @p assetID)에 씁니다. 생성기 · 문서를 다시 쓰는 저장이 지나는 입구다.
          * @details 곁 `.meta` 가 없는 새 파일은 새 GUID 의 `.meta` 를 함께 쓰고 `AssetIndex` 에 적는다. 정체성이 없는 파일 · 콘텐츠 밖(@p assetID 가 빔) · 임포트 산출물 자리
          *          (`isImportOutput` — 정체성은 원본 `.meta` 의 표 줄)는 글만 쓴다. 줄 끝(`\r`)만 다른 같은 내용이면 글을 쓰지 않는다(파일 시간이 바뀌면 핫 리로드 · 빌드 스탬프가 헛돈다).
-         * @param pOutbWritten 글을 디스크에 썼으면 true 를 받는다(nullptr 이면 받지 않는다).
+         * @param pbOutWritten 글을 디스크에 썼으면 true 를 받는다(nullptr 이면 받지 않는다).
          * @return 쓰지 못하면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool writeAssetText( const AbsolutePath& absPath, string_view assetID, string_view text, bool* pOutbWritten = nullptr ) const;
+        [[nodiscard]] bool writeAssetText( const AbsolutePath& absPath, string_view assetID, string_view text, bool* pbOutWritten = nullptr ) const;
         /** @brief 위와 같고, 에셋 id 는 @p absPath 에서 찾습니다(`AssetPaths::toAssetID` — 콘텐츠 밖이거나 서비스가 없으면 글만 쓴다). 디스크 경로만 아는 문서 저장이 쓴다. */
         [[nodiscard]] bool writeAssetText( const AbsolutePath& absPath, string_view text ) const;
         /**

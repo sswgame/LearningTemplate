@@ -1,6 +1,6 @@
 # NamingCpp
 
-이름 규칙 전부(C++ · 용어 · CMake · Python · HLSL). 함수 첫 단어 · 금지 이름 · 약어 · 모든 낱말과 스크립트 이름 꼴은 린트 `naming-words` 강제(표 `Scripts/lint/tables/NamingWords.json`). 콘텐츠 파일 이름은 [FolderLayout](FolderLayout.md) "콘텐츠".
+이름 규칙 전부(C++ · 용어 · CMake · Python · HLSL). 기준은 게임 업계다(사용자 결정 2026-12-28): 언리얼 · 유니티 · Godot 과 상용 게임 엔진(CryEngine · Source · Cocos2d-x · EA) · 게임 스튜디오의 코딩 표준에서 쓰는 꼴만 규칙으로 두고, 일반 C++ 관례(STL · Google · 서버 업계)는 근거로 쓰지 않는다. 함수 첫 단어 · 금지 이름 · 약어 · 모든 낱말과 스크립트 이름 꼴은 린트 `naming-words` 강제(표 `Scripts/lint/tables/NamingWords.json`). 콘텐츠 파일 이름은 [FolderLayout](FolderLayout.md) "콘텐츠".
 
 ## Naming
 
@@ -14,12 +14,12 @@
 | 멤버 | `_camelCase` |
 | 상수 | `kPascalCase` |
 | 전역 | `gv_camelCase` |
-| 정적 변수 | `s_camelCase`, private 정적은 `_s_camelCase` |
-| 스레드 지역 변수(`thread_local`) | `t_camelCase`, private 정적 멤버는 `_t_camelCase`(`s_` 를 쓰지 않는다 — 스레드마다 다른 칸임을 이름이 말한다) |
+| 정적 변수 | `s_camelCase`. private 정적 멤버도 같다(`_s_` 를 쓰는 게임 엔진이 없다 — 유니티 · CryEngine `s_`). 정적 상수는 `kPascalCase` |
+| 스레드 지역 변수(`thread_local`) | `t_camelCase`(`s_` 를 쓰지 않는다 — 스레드마다 다른 칸임을 이름이 말한다) |
 | 매크로 | `SW_SCREAMING_CASE` |
 
 - 이름은 뜻을 말한다. 뜻이 안 보이는 약어를 쓰지 않고 반복 변수 `i` / `j` / `k` 도 쓰지 않는다(최소 `index`).
-- 접두어는 범위(`_` · `s_` · `t_` · `gv_` · `out`) 다음에 형식(`b` · `p` · `list` …) 차례로 붙인다: `t_bInHook` · `s_pInnerScope` · `_listItem` · `outbChanged`.
+- 접두어는 범위(`_` · `s_` · `t_` · `gv_`) 다음에 형식(`b` · `p` · `list` …) 차례로 붙인다: `t_bInHook` · `s_pInnerScope` · `_listItem`. 출력 표지 `Out` 은 형식 접두어 뒤에 온다(`bOutChanged` · `pOutBuffer`).
 - 상수는 `k` 뒤에 컨테이너 접두어만 받는다(`kArrCommandLineArgumentRange`). bool · 포인터 상수는 `b` · `p` 없이 뜻만 적는다(`kShipping`, `kbShipping` 금지) — 상수는 값이 바뀌지 않아 이름이 조건문에서 그대로 읽히고, 구글 `kName` · 언리얼 빌드 상수도 형식을 붙이지 않는다. 수학 상수도 예외 없이 `kPascalCase` 이고(`MathUtil::kPi` · `kTwoPi`, `PI` · `M_PI` 금지) 정밀도가 다른 사본만 비트 수 꼬리를 단다(`kPi64`).
 - **전역 변수**(`Core/GlobalVariable/GlobalVariableManager.h`)는 형식을 앞에 둔다.
   - `SW_GLOBAL_VARIABLE( type, name, default, desc )`: 에디터나 배포 게임에서 바꾸는 런타임 설정. `Dev/` 소스(배포가 짓지 않는 개발 도구)에서는 컴파일 오류다(`SourcePathUtil::isDevFolderSourcePath`). 개발 도구의 스위치는 테스트용이다.
@@ -45,7 +45,7 @@
 
 #### Parameters
 
-- 출력은 `out` + PascalCase(`outValue`), 컨테이너는 `out` 뒤에 단수(`outListItem`), bool 은 `outb` + PascalCase(`outbChanged`, 입출력은 `inoutbChanged`. 형식마다 겹쳐 실은 읽기 함수의 `outValue` 는 bool 판에서도 그대로 둔다 — `XMLFields::readValueText`). 원시 포인터 출력은 `pOutBuffer` · `ppOutObject`, 입출력은 `inout` / `pInOut`. 헤더 선언에서 맨 `out` 은 막는다.
+- 출력은 `out` + PascalCase(`outValue`), 컨테이너는 `out` 뒤에 단수(`outListItem`), bool 은 `bOut` + PascalCase(`bOutChanged`, 입출력은 `bInOutChanged` — 언리얼 `bOutResult`. 포인터 출력 `pOutBuffer` 와 같은 차례다. 형식마다 겹쳐 실은 읽기 함수의 `outValue` 는 bool 판에서도 그대로 둔다 — `XMLFields::readValueText`). 원시 포인터 출력은 `pOutBuffer` · `ppOutObject`, 입출력은 `inout` / `pInOut`. 헤더 선언에서 맨 `out` 은 막는다.
 
 #### GPU resource verbs (closed vocabulary)
 

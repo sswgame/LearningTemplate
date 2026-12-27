@@ -27,11 +27,11 @@ namespace sw
             static bool acceptAnyName( const utf8* ) { return true; }
 
             /**
-             * @brief 시각 칸 @p text(@p def 의 PROPERTY)를 분으로 바꾼다. 적지 않았거나 깨졌으면(깨진 경우 @p inoutbValid 를 내린다) 값이 없다.
+             * @brief 시각 칸 @p text(@p def 의 PROPERTY)를 분으로 바꾼다. 적지 않았거나 깨졌으면(깨진 경우 @p bInOutValid 를 내린다) 값이 없다.
              *        없을 때의 값은 호출부가 정한다.
              */
             template <typename TDef>
-            [[nodiscard]] static optional<int32> readClock( const TDef& def, const optional<string>& text, ValidationContext& context, string_view ownerName, bool& inoutbValid )
+            [[nodiscard]] static optional<int32> readClock( const TDef& def, const optional<string>& text, ValidationContext& context, string_view ownerName, bool& bInOutValid )
             {
                 if ( text.has_value() == false )
                     return nullopt;
@@ -40,7 +40,7 @@ namespace sw
                     return minutes;
                 context.addWarning( "Schedule.TimeInvalid", "'%#' has an invalid %# time '%#' (expected H:MM in 0:00..24:00)", ownerName,
                                     XMLFields::getFieldAttributeName( def, text ).c_str(), text->c_str() );
-                inoutbValid = false;
+                bInOutValid = false;
                 return nullopt;
             }
 

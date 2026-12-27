@@ -376,9 +376,9 @@ namespace sw
              * @details XML 1.0 은 중복 속성을 잘 짜이지 않은 글로 보지만 pugixml 은 받고, 이름으로 찾으면 첫 값만 읽혀 손으로 고친 둘째 값이 조용히 버려진다.
              *          이름은 대소문자를 무시해 찾으므로 `<Width>` 와 `<width>` 도 같은 칸을 두고 다툰다. 철자까지 같은 자식 원소는 목록이라 겹쳐도 된다.
              *          속성은 요소마다 몇 개뿐이라 둘씩 비교한다. 재귀 대신 스택으로 돈다(깊은 중첩에서 C 스택을 쓰지 않는다).
-             * @param outFirst · outSecond 겹친 두 이름입니다. @param outbAttribute 속성끼리 겹쳤으면 true 입니다.
+             * @param outFirst · outSecond 겹친 두 이름입니다. @param bOutAttribute 속성끼리 겹쳤으면 true 입니다.
              */
-            static pugi::xml_node findRepeatedName( const pugi::xml_node& root, string& outFirst, string& outSecond, bool& outbAttribute )
+            static pugi::xml_node findRepeatedName( const pugi::xml_node& root, string& outFirst, string& outSecond, bool& bOutAttribute )
             {
                 vector<pugi::xml_node> listPending{ root };
                 vector<string_view>    listChildName;
@@ -394,7 +394,7 @@ namespace sw
                             {
                                 outFirst      = attribute.name();
                                 outSecond     = later.name();
-                                outbAttribute = true;
+                                bOutAttribute = true;
                                 return node;
                             }
                         }
@@ -413,7 +413,7 @@ namespace sw
                     {
                         outFirst      = string( first );
                         outSecond     = string( second );
-                        outbAttribute = false;
+                        bOutAttribute = false;
                         return node;
                     }
                 }
@@ -508,7 +508,7 @@ namespace sw
                 return bParsed;
             }
             [[nodiscard]] static bool parseText( const utf8* pText, float32& outValue ) { return StringUtil::parseFloat( StringUtil::trim( pText ), outValue ); }
-            [[nodiscard]] static bool parseText( const utf8* pText, bool& outbValue ) { return StringUtil::tryParseBool( StringUtil::trim( pText ), outbValue ); }
+            [[nodiscard]] static bool parseText( const utf8* pText, bool& bOutValue ) { return StringUtil::tryParseBool( StringUtil::trim( pText ), bOutValue ); }
             [[nodiscard]] static bool parseText( const utf8* pText, string& outValue )
             {
                 outValue = pText;

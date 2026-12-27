@@ -64,7 +64,7 @@ namespace sw
         return length;
     }
 
-    atomic<CrashHandler*> CrashHandler::_s_pInstalled{ nullptr };
+    atomic<CrashHandler*> CrashHandler::s_pInstalled{ nullptr };
 
     mutex& CrashHandler::getChainMutex()
     {
@@ -96,11 +96,11 @@ namespace sw
         if ( _bInstalled == SW_TRUE )
             return;
         (void)Process::getSessionID(); // 크래시 경로에서 만들지 않게 지금 만든다(`Process::getSessionID` 설명)
-        _pOuter = _s_pInstalled.load();
+        _pOuter = s_pInstalled.load();
         if ( _pOuter == nullptr )
             CrashHandlerProcessHook::install();
         ThreadCrashStack::initializeCurrentThread();
-        _s_pInstalled.store( this );
+        s_pInstalled.store( this );
         _bInstalled = SW_TRUE;
     }
 
@@ -111,37 +111,37 @@ namespace sw
             return;
         // 사슬에서 이 처리기를 뺀다. 보통 가장 안쪽(나중에 설치한 것)이지만, 순서가 어긋나도 사슬이 끊기지 않게 어디서든 뺀다.
         CrashHandler* pInner = nullptr;
-        for ( CrashHandler* pCurrent = _s_pInstalled.load(); pCurrent != nullptr && pCurrent != this; pCurrent = pCurrent->_pOuter )
+        for ( CrashHandler* pCurrent = s_pInstalled.load(); pCurrent != nullptr && pCurrent != this; pCurrent = pCurrent->_pOuter )
         {
             pInner = pCurrent;
         }
         if ( pInner == nullptr )
-            _s_pInstalled.store( _pOuter );
+            s_pInstalled.store( _pOuter );
         else
             pInner->_pOuter = _pOuter;
         _pOuter     = nullptr;
         _bInstalled = SW_FALSE;
-        if ( _s_pInstalled.load() == nullptr )
+        if ( s_pInstalled.load() == nullptr )
             CrashHandlerProcessHook::uninstall();
     }
 
     CrashHandler* CrashHandlerProcessHook::findInstalled()
     {
-        return CrashHandler::_s_pInstalled.load();
+        return CrashHandler::s_pInstalled.load();
     }
 
-    atomic<uint64> CrashHandler::_s_reportingThreadID{ 0 };
+    atomic<uint64> CrashHandler::s_reportingThreadID{ 0 };
 
     bool CrashHandlerProcessHook::tryClaimReport( const uint64 selfThreadID, void ( *pfnWaitStep )() )
     {
         uint64 expectedID = 0;
-        if ( CrashHandler::_s_reportingThreadID.compare_exchange_strong( expectedID, selfThreadID ) )
+        if ( CrashHandler::s_reportingThreadID.compare_exchange_strong( expectedID, selfThreadID ) )
             return true;
         // 같은 스레드가 보고하다 또 죽었다. 더 할 수 있는 것이 없다.
         if ( expectedID == selfThreadID )
             return false;
         // 다른 스레드가 보고 중이다. 그 스레드가 보고를 끝내고 프로세스를 내릴 때까지 기다린다.
-        for ( uint32 waitIndex = 0; waitIndex < CrashHandler::kReportWaitStepCount && CrashHandler::_s_reportingThreadID.load() != 0; ++waitIndex )
+        for ( uint32 waitIndex = 0; waitIndex < CrashHandler::kReportWaitStepCount && CrashHandler::s_reportingThreadID.load() != 0; ++waitIndex )
         {
             pfnWaitStep();
         }
@@ -150,12 +150,12 @@ namespace sw
 
     void CrashHandlerProcessHook::releaseReport()
     {
-        CrashHandler::_s_reportingThreadID.store( 0 );
+        CrashHandler::s_reportingThreadID.store( 0 );
     }
 
     bool CrashHandlerProcessHook::isReportClaimed()
     {
-        return CrashHandler::_s_reportingThreadID.load() != 0;
+        return CrashHandler::s_reportingThreadID.load() != 0;
     }
 
     void CrashHandler::setContextValue( CrashContextKey key, string_view value )

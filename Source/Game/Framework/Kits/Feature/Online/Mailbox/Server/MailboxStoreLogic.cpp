@@ -211,10 +211,10 @@ namespace sw
 
             /** @brief 만료 인덱스 하나를 처리할 트랜잭션을 붙입니다. 실패하면 false 를 반환하며 그 인덱스는 다음 정리가 다시 봅니다. */
             static bool stageExpiry( IServiceStoreConnection& connection, const ServiceRecord& index, string_view mailKey, UnixMilliseconds now, ServiceTransaction& inoutTransaction,
-                                     bool& outbReturned, bool& outbDiscarded, vector<LedgerBalanceChange>& outListChange )
+                                     bool& bOutReturned, bool& bOutDiscarded, vector<LedgerBalanceChange>& outListChange )
             {
-                outbReturned  = false;
-                outbDiscarded = false;
+                bOutReturned  = false;
+                bOutDiscarded = false;
                 inoutTransaction.erase( ServiceMailStore::getExpiryTable(), index._key, index._version );
                 ServiceRecord            record;
                 const ServiceStoreResult read = connection.readRecord( ServiceMailStore::getMailTable(), mailKey, record );
@@ -234,28 +234,28 @@ namespace sw
                 const bool bEscrowed = mail._message._fundingHolder._kind != LedgerHolderKind::Mint && mail._message._listAttachment.empty() == false;
                 if ( bEscrowed == false )
                     return true;
-                outbReturned  = mail._message._expiryAction == ServiceMailExpiryAction::ReturnToSender;
-                outbDiscarded = outbReturned == false;
-                if ( stageEscrowRelease( connection, mail, mailKey, outbReturned, now, inoutTransaction, outListChange ) == false )
+                bOutReturned  = mail._message._expiryAction == ServiceMailExpiryAction::ReturnToSender;
+                bOutDiscarded = bOutReturned == false;
+                if ( stageEscrowRelease( connection, mail, mailKey, bOutReturned, now, inoutTransaction, outListChange ) == false )
                     return false;
-                outbDiscarded = outbReturned == false; // 돌려줄 계정이 지워졌으면 소각으로 바뀐다
+                bOutDiscarded = bOutReturned == false; // 돌려줄 계정이 지워졌으면 소각으로 바뀐다
                 return true;
             }
 
             /**
-             * @brief 맡긴 첨부를 보낸 계정에 돌려주거나(@p inoutbReturn) 소각하는 분개를 붙입니다. 만료와 돌려보내기가 같은 분개 키를 써 한 번만 움직입니다.
-             * @details 돌려줄 계정이 탈퇴로 지워졌으면 소각하고 @p inoutbReturn 을 끕니다.
+             * @brief 맡긴 첨부를 보낸 계정에 돌려주거나(@p bInOutReturn) 소각하는 분개를 붙입니다. 만료와 돌려보내기가 같은 분개 키를 써 한 번만 움직입니다.
+             * @details 돌려줄 계정이 탈퇴로 지워졌으면 소각하고 @p bInOutReturn 을 끕니다.
              */
-            [[nodiscard]] static bool stageEscrowRelease( IServiceStoreConnection& connection, const ServiceMailRecord& mail, string_view mailKey, bool& inoutbReturn, UnixMilliseconds now,
+            [[nodiscard]] static bool stageEscrowRelease( IServiceStoreConnection& connection, const ServiceMailRecord& mail, string_view mailKey, bool& bInOutReturn, UnixMilliseconds now,
                                                           ServiceTransaction& inoutTransaction, vector<LedgerBalanceChange>& outListChange )
             {
                 const LedgerHolder                  escrow = ServiceMailStore::makeEscrowHolder( mailKey );
-                const LedgerHolder                  target = inoutbReturn ? mail._message._fundingHolder : LedgerHolder::makeSink();
+                const LedgerHolder                  target = bInOutReturn ? mail._message._fundingHolder : LedgerHolder::makeSink();
                 static const MailReturnLedgerPolicy s_returnPolicy;
                 LedgerTransferRequest               request{ s_returnPolicy };
                 if ( LedgerJournalKey::tryMakeFromToken( "mail.expire", escrow._escrowToken, request._journalKey ) == false )
                     return false;
-                request._reason         = inoutbReturn ? "mail.return" : "mail.expire";
+                request._reason         = bInOutReturn ? "mail.return" : "mail.expire";
                 request._time           = now;
                 request._instigatorKind = LedgerInstigatorKind::System;
                 if ( ServiceMailStore::addAttachmentLegs( mail._message._listAttachment, escrow, target, request ) == false )
@@ -265,8 +265,8 @@ namespace sw
                 const LedgerResult   staged  = LedgerStore::stageReturnOrBurn( connection, "mail.expire", request, inoutTransaction, serviceResult, bBurned );
                 if ( staged != LedgerResult::Ok || serviceResult._bReplayed == SW_TRUE )
                     return false;
-                inoutbReturn = inoutbReturn && bBurned == false;
-                if ( inoutbReturn )
+                bInOutReturn = bInOutReturn && bBurned == false;
+                if ( bInOutReturn )
                     serviceResult.appendAccountChanges( outListChange );
                 return true;
             }

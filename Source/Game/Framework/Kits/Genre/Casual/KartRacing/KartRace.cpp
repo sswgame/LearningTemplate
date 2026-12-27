@@ -482,10 +482,10 @@ namespace sw
         }
     }
 
-    KinematicVehicleInput KartRace::resolveInput( int32 racer, bool& outbUseItem )
+    KinematicVehicleInput KartRace::resolveInput( int32 racer, bool& bOutUseItem )
     {
         KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
-        outbUseItem     = false;
+        bOutUseItem     = false;
         const bool bOut = isBattle() && kart._bFinished == SW_TRUE; // 빠진 차는 선다
         if ( bOut || kart._spinTime.isActive() )
         {
@@ -507,12 +507,12 @@ namespace sw
                 context._gapAhead = _listRacer[static_cast<size_t>( *ahead )]._progress - kart._progress;
             if ( behind.has_value() )
                 context._gapBehind = kart._progress - _listRacer[static_cast<size_t>( *behind )]._progress;
-            outbUseItem = kart._ai.shouldUseItem( context );
+            bOutUseItem = kart._ai.shouldUseItem( context );
             return kart._ai.computeInput( *_pTrack, kart._motor, kart._distance );
         }
         // 사람은 양자화한 입력으로 달린다(고스트와 락스텝이 같은 경로를 내게 하려는 것이다).
         const KinematicVehicleInput input   = KartGhost::quantizeInput( kart._input._vehicle );
-        outbUseItem                         = kart._input._bUseItem != SW_FALSE;
+        bOutUseItem                         = kart._input._bUseItem != SW_FALSE;
         kart._input._vehicle._bBoostPressed = SW_FALSE;
         kart._input._vehicle._bJumpPressed  = SW_FALSE;
         kart._input._bUseItem               = SW_FALSE;

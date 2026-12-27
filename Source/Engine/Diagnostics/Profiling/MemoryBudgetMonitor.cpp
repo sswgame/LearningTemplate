@@ -113,19 +113,19 @@ namespace sw
             const uint64              budget = stats._budgetBytes;
             if ( bytes == 0 && budget == 0 )
                 continue;
-            const uint64 kbX10        = toKilobytesX10( bytes );
+            const uint64 kilobytesX10 = toKilobytesX10( bytes );
             const uint64 peakX10      = toKilobytesX10( stats._peakAllocatedBytes );
             const uint64 sharePermill = liveBytes == 0 ? 0 : (bytes * constant::ratio::kPermille<uint64>) / liveBytes;
             if ( budget == 0 )
             {
-                SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB", "[Memory]   %#  %#.%# KB  %#.%#%%  %# blocks | peak %#.%# KB  %# blocks", getMemoryTagName( tag ), kbX10 / 10, kbX10 % 10,
+                SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB", "[Memory]   %#  %#.%# KB  %#.%#%%  %# blocks | peak %#.%# KB  %# blocks", getMemoryTagName( tag ), kilobytesX10 / 10, kilobytesX10 % 10,
                                 sharePermill / 10, sharePermill % 10, stats._currentAllocationCount, peakX10 / 10, peakX10 % 10,
                                 stats._peakAllocationCount );
                 continue;
             }
             const uint64 usePermill = (bytes * constant::ratio::kPermille<uint64>) / budget;
             SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB2", "[Memory]   %#  %#.%# KB  %#.%#%%  %# blocks | peak %#.%# KB  %# blocks | budget %# KB  %#.%#%%%#", getMemoryTagName( tag ),
-                            kbX10 / 10, kbX10 % 10, sharePermill / 10, sharePermill % 10, stats._currentAllocationCount, peakX10 / 10,
+                            kilobytesX10 / 10, kilobytesX10 % 10, sharePermill / 10, sharePermill % 10, stats._currentAllocationCount, peakX10 / 10,
                             peakX10 % 10, stats._peakAllocationCount, budget / constant::memory::kBytesPerKilobyte, usePermill / 10, usePermill % 10,
                             bytes > budget ? "  OVER" : "" );
         }

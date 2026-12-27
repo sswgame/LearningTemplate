@@ -2,7 +2,7 @@
  * @file CrashHandlerProcessHook.h
  * @brief 크래시 처리기의 OS 훅(예외 필터 · 시그널 처리기)입니다 — 플랫폼 파일(`Windows` · `Posix` · `Web` 의 `*CrashHandlerProcessHook.cpp`)이 구현합니다.
  * @details 크래시 모듈 안쪽 전용입니다. OS 는 훅을 프로세스에 하나만 두므로 이 상태(이전 필터 · 보고 스레드)만 프로세스 전역이고, 보고할 처리기는
- *          `CrashHandler::_s_pInstalled` 로 찾는다.
+ *          `CrashHandler::s_pInstalled` 로 찾는다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -21,7 +21,7 @@ namespace sw
         static void install();
         /** @brief 훅을 떼고 이전 처리기를 되돌립니다. */
         static void uninstall();
-        /** @brief OS 진입점이 보고를 맡길 가장 안쪽 처리기입니다(`CrashHandler::_s_pInstalled`). 없으면 nullptr — 할당 · 잠금 없이 읽는다. */
+        /** @brief OS 진입점이 보고를 맡길 가장 안쪽 처리기입니다(`CrashHandler::s_pInstalled`). 없으면 nullptr — 할당 · 잠금 없이 읽는다. */
         static CrashHandler* findInstalled();
         /**
          * @brief 이 스레드가 크래시를 보고할 차례를 잡습니다. 잡았으면 true 이고, 보고를 마치면 `releaseReport` 를 부릅니다. 할당 · 잠금이 없어 시그널 안에서 불러도 된다.

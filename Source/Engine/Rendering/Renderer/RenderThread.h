@@ -232,7 +232,7 @@ namespace sw
         /// @brief 직전 프레임에 디바이스로 전달한 제출 정책입니다. 바뀔 때만 로그를 남기려고 둡니다.
         uint8                                           _bLastImmediateSubmit : 1;
         uint8                                           _bConfiguredWorker    : 1;           ///< 엔진 설정 `_render._bRenderThread` 를 `attach` 때 받은 값(`-gv_useRenderThread` 가 음수일 때 따른다)
-        uint32                                          _budgetFrameCounter;                 ///< 드라이버 GPU 메모리 값을 몇 프레임마다 물을지 센다(`_s_kBudgetRefreshFrames`).
+        uint32                                          _budgetFrameCounter;                 ///< 드라이버 GPU 메모리 값을 몇 프레임마다 물을지 센다(`kBudgetRefreshFrames`).
         atomic<bool>                                    _bScenarioCaptureEnabled;            ///< 자동화 시나리오 동안 Present 캡처를 켜 둔다(스크린샷 패킷이 언제 올지 모른다).
         atomic<uint32>                                  _presentInterval;                    ///< 그린 프레임 몇 개마다 하나를 내보내는가(`setPresentInterval` — 0 = 내보내지 않음)
         uint32                                          _presentFrameCounter;                ///< 내보내기 간격을 세는 렌더 스레드의 그린 프레임 수
@@ -243,12 +243,12 @@ namespace sw
         uint32                                          _requestedScreenshotWaitFrames;      ///< 쓰기 전에 더 그릴 프레임 수(캡처를 켠 프레임은 비어 있을 수 있다)
         shared_ptr<atomic<uint32>>                      _pRequestedScreenshotWritesInFlight; ///< 워커가 쓰는 중인 실행 중 요청 수(잡이 같이 들어 이 객체보다 오래 살 수 있다). 0 이 아니면 다음 요청을 꺼내지 않는다
 
-        static constexpr uint32 _s_kRingCapacity{ constant::render::kRenderFrameQueueDepth };
+        static constexpr uint32 kRingCapacity{ constant::render::kRenderFrameQueueDepth };
         /// @brief 드라이버 GPU 메모리 값(`IRHIDevice::refreshGPUMemoryBudget`)을 묻는 간격입니다. DXGI 질의는 커널을 거치므로 프레임마다 묻지 않습니다.
-        static constexpr uint32 _s_kBudgetRefreshFrames{ 30 };
+        static constexpr uint32 kBudgetRefreshFrames{ 30 };
         // 게임 스레드와 렌더 스레드가 이 링을 동시에 만진다. 그래서 레이스 탐지기가 붙은
         // sw::array 대신 C 배열로 둔다. 이유는 Core/Container/array.h 머리말에 있다.
-        RenderFramePacket _arrRingBuffer[_s_kRingCapacity];
+        RenderFramePacket _arrRingBuffer[kRingCapacity];
         atomic<uint32>    _head; ///< 생산자(GT)가 쓴다.
         atomic<uint32>    _tail; ///< 소비자(RT)가 쓴다.
 

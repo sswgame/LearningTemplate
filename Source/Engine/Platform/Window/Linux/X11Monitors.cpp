@@ -210,20 +210,20 @@ namespace sw
         _bRandrAvailable = SW_FALSE;
     }
 
-    bool X11Monitors::consumeEvent( void* pEvent, bool& outbChanged ) const
+    bool X11Monitors::consumeEvent( void* pEvent, bool& bOutChanged ) const
     {
-        outbChanged            = false;
+        bOutChanged            = false;
         XEvent&    event       = *static_cast<XEvent*>( pEvent );
         const bool bRandrEvent = _bRandrAvailable && ( event.type == _randrEventBase + RRScreenChangeNotify || event.type == _randrEventBase + RRNotify );
         if ( bRandrEvent )
         {
             X11MonitorsInternal::getAPI()._pfnUpdateConfiguration( &event ); // Xlib 이 든 screen 크기(`DisplayWidth`)도 맞춘다
-            outbChanged = true;
+            bOutChanged = true;
             return true;
         }
         if ( event.type != PropertyNotify || event.xproperty.window != static_cast<Window>( _root ) )
             return false;
-        outbChanged = event.xproperty.atom == static_cast<Atom>( _workAreaAtom );
+        bOutChanged = event.xproperty.atom == static_cast<Atom>( _workAreaAtom );
         return true;
     }
 

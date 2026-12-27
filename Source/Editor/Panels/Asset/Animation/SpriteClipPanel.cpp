@@ -56,7 +56,7 @@ namespace sw::editor
         /** @brief 고른 프레임의 폭(아틀라스 픽셀)입니다. 아틀라스 크기를 모르면 uv 폭입니다(감시 값 `Editor.SpriteClipSelectedFrameWidthPx`). */
         [[nodiscard]] bool tryGetSelectedFrameWidthPixels( float32& outWidth ) const;
         /** @brief 고른 프레임의 네 가장자리가 모두 아틀라스 픽셀 경계 위인지입니다(불규칙 프레임 끌기가 픽셀에 맞췄는지, 감시 값 `Editor.SpriteClipSelectedFrameOnPixels`). */
-        [[nodiscard]] bool tryGetSelectedFrameOnPixels( bool& outbOnPixels ) const;
+        [[nodiscard]] bool tryGetSelectedFrameOnPixels( bool& bOutOnPixels ) const;
 
     protected:
         // ------------------------------------------------------------------------------
@@ -147,12 +147,12 @@ namespace sw::editor
         return true;
     }
 
-    bool SpriteClipPanel::tryGetSelectedFrameOnPixels( bool& outbOnPixels ) const
+    bool SpriteClipPanel::tryGetSelectedFrameOnPixels( bool& bOutOnPixels ) const
     {
         float4 bounds{};
         if ( isDocumentLoaded() == false || _model.findSelectedFrameBounds( bounds ) == false )
             return false;
-        outbOnPixels = _model.snapToAtlasPixel( bounds._x, CoordinateAxis::X ) == bounds._x && _model.snapToAtlasPixel( bounds._z, CoordinateAxis::X ) == bounds._z &&
+        bOutOnPixels = _model.snapToAtlasPixel( bounds._x, CoordinateAxis::X ) == bounds._x && _model.snapToAtlasPixel( bounds._z, CoordinateAxis::X ) == bounds._z &&
                        _model.snapToAtlasPixel( bounds._y, CoordinateAxis::Y ) == bounds._y && _model.snapToAtlasPixel( bounds._w, CoordinateAxis::Y ) == bounds._w;
         return true;
     }

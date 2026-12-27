@@ -34,9 +34,9 @@ namespace sw
             }
 
             /** @brief 방향 낱말 → 넘패드(앞 = 6). 모르면 0 입니다. */
-            static uint8 parseDirection( string_view word, bool& outbHold )
+            static uint8 parseDirection( string_view word, bool& bOutHold )
             {
-                outbHold           = word.empty() == false && CharUtil::isUpper( word[0] );
+                bOutHold           = word.empty() == false && CharUtil::isUpper( word[0] );
                 const string lower = StringUtil::toLower( word );
                 if ( lower == "f" )
                     return 6;

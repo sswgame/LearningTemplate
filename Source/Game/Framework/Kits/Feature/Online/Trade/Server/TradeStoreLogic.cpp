@@ -575,9 +575,9 @@ namespace sw
         return TradeResult::Ok;
     }
 
-    bool TradeStoreLogic::hasSameOfferedItems( ServiceCommitAttempt& attempt, const TradeSnapshot& snapshot, bool& outbSame )
+    bool TradeStoreLogic::hasSameOfferedItems( ServiceCommitAttempt& attempt, const TradeSnapshot& snapshot, bool& bOutSame )
     {
-        outbSame = true;
+        bOutSame = true;
         for ( const TradeSide& side : snapshot._arrSide )
         {
             for ( const LedgerItem& offered : side._listItem )
@@ -585,7 +585,7 @@ namespace sw
                 LedgerItemState current;
                 if ( LedgerStore::readItem( attempt, offered._assetID, current ) != ServiceStoreResult::Ok )
                     return false;
-                outbSame = outbSame && LedgerItemState::isSame( offered._state, current );
+                bOutSame = bOutSame && LedgerItemState::isSame( offered._state, current );
             }
         }
         return true;

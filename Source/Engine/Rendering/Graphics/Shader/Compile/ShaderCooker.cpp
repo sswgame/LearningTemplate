@@ -182,9 +182,9 @@ namespace sw
         return desc;
     }
 
-    bool ShaderCooker::writeBinary( const ShaderCompileDesc& desc, const ShaderCompileResult& compileResult, const AbsolutePath& outputPath, bool& outbWritten )
+    bool ShaderCooker::writeBinary( const ShaderCompileDesc& desc, const ShaderCompileResult& compileResult, const AbsolutePath& outputPath, bool& bOutWritten )
     {
-        outbWritten = false;
+        bOutWritten = false;
         if ( compileResult._bSuccess == false || compileResult._bytecode.empty() )
         {
             SW_LOG_WARNING_ID( "ShaderCooker.FailedCompileShader", "Failed to compile shader '%#' [%#] for %#: %#", desc._source.c_str(), desc._entryPoint, getSubfolderForFormat( desc._targetFormat ),
@@ -203,7 +203,7 @@ namespace sw
         }
         SW_LOG_INFO_ID( "ShaderCooker.CookedShaderUBytes", "Cooked shader '%#' [%#] -> '%#' (%# bytes)", desc._source.c_str(), desc._entryPoint, outputPath.str(),
                         static_cast<uint64>( compileResult._bytecode.size() ) );
-        outbWritten = true;
+        bOutWritten = true;
         return true;
     }
 

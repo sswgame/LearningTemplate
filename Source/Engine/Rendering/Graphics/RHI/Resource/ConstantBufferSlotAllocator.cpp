@@ -13,9 +13,9 @@ namespace sw
         return MathUtil::max( kMinSlotBytes, MathUtil::roundUpToPowerOfTwo( sizeBytes ) );
     }
 
-    ConstantBufferSlot ConstantBufferSlotAllocator::allocate( const uint32 sizeBytes, bool& outbNewPage )
+    ConstantBufferSlot ConstantBufferSlotAllocator::allocate( const uint32 sizeBytes, bool& bOutNewPage )
     {
-        outbNewPage            = false;
+        bOutNewPage            = false;
         const uint32 slotBytes = findSlotBytes( sizeBytes );
         if ( slotBytes == 0 )
             return ConstantBufferSlot{};
@@ -60,7 +60,7 @@ namespace sw
         {
             page._freeSlot.push( slot - 1 );
         }
-        outbNewPage = true;
+        bOutNewPage = true;
         return ConstantBufferSlot{ pageIndex, 0, slotBytes };
     }
 

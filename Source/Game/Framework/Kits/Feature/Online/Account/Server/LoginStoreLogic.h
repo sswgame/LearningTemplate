@@ -142,7 +142,7 @@ namespace sw
     class LoginStoreLogic
     {
     public:
-        /** @brief 커밋이 "그사이 비밀번호 · 매개변수가 바뀌었다"(`outbHashStale`)고 할 때 읽기 단계부터 다시 하는 상한입니다. 넘으면 `kUnavailable` 이다. */
+        /** @brief 커밋이 "그사이 비밀번호 · 매개변수가 바뀌었다"(`bOutHashStale`)고 할 때 읽기 단계부터 다시 하는 상한입니다. 넘으면 `kUnavailable` 이다. */
         static constexpr int32 kMaxHashRestartCount = 4;
 
         LoginStoreLogic( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicDesc& settings, const LoginTicketAuthority& ticketAuthority,
@@ -162,9 +162,9 @@ namespace sw
         LoginServiceResult readLoginChallenge( string_view loginName, PasswordHashChallenge& outChallenge );
         /**
          * @brief 비밀번호 로그인의 커밋 단계입니다. 다시 읽은 계정의 솔트 · 매개변수가 문제와 같으면 @p hashResult 의 해시로 확인하고 세션을 엽니다(Conflict 면 다시 읽는다).
-         * @param outbHashStale 그사이 비밀번호 · 매개변수가 바뀌어 계산한 해시를 쓸 수 없으면 true — 부른 쪽이 읽기 단계부터 다시 한다(`kMaxHashRestartCount` 안에서).
+         * @param bOutHashStale 그사이 비밀번호 · 매개변수가 바뀌어 계산한 해시를 쓸 수 없으면 true — 부른 쪽이 읽기 단계부터 다시 한다(`kMaxHashRestartCount` 안에서).
          */
-        LoginServiceResult passwordLogin( const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult, UnixMilliseconds now, LoginGrant& outGrant, bool& outbHashStale );
+        LoginServiceResult passwordLogin( const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult, UnixMilliseconds now, LoginGrant& outGrant, bool& bOutHashStale );
         /** @brief 장치 비밀로 들어옵니다. 그 장치의 게스트 계정이 없으면 만들고 `_bCreated` 를 켭니다. 비밀은 저장하지 않고 다이제스트만 저장합니다. */
         LoginServiceResult guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], UnixMilliseconds now, LoginGrant& outGrant );
         /** @brief 제공자가 확인한 주체로 들어옵니다. 연결된 계정이 없으면 만들고 `_bCreated` 를 켜며, 표시 이름은 @p displayNameHint 에서 가져옵니다. */
@@ -193,14 +193,14 @@ namespace sw
         LoginServiceResult readSessionChallenge( const LoginSessionToken& token, UnixMilliseconds now, PasswordHashChallenge& outChallenge );
         /**
          * @brief 세션 계정의 비밀번호를 @p proof 로 확인만 합니다(상태는 바꾸지 않는다). 비밀번호가 없는 계정은 Ok 이고, 있는 계정은 증명이 없거나 틀리면 `WrongCredentials` 입니다.
-         * @details 외부 연동(`LinkPlatform`)이 제공자 확인 앞에서 쓴다. 해시가 낡았으면 @p outbHashStale 을 켜고 `kUnavailable` 이다.
+         * @details 외부 연동(`LinkPlatform`)이 제공자 확인 앞에서 쓴다. 해시가 낡았으면 @p bOutHashStale 을 켜고 `kUnavailable` 이다.
          */
-        LoginServiceResult confirmPassword( const LoginSessionToken& token, const PasswordProof& proof, UnixMilliseconds now, bool& outbHashStale );
+        LoginServiceResult confirmPassword( const LoginSessionToken& token, const PasswordProof& proof, UnixMilliseconds now, bool& bOutHashStale );
         /**
          * @brief 탈퇴를 예약하고 세션을 끊습니다. 유예 시간은 `_deletionGrace` 이며, 유예 안에 다시 로그인해 `cancelDeletion` 으로 취소할 수 있습니다. 이미 예약돼 있으면 그 시각을 반환합니다.
-         * @details 비밀번호가 있는 계정은 @p proof 의 해시가 맞아야 한다(없거나 틀리면 `WrongCredentials`). 그사이 비밀번호 · 매개변수가 바뀌었으면 @p outbHashStale 을 켜고 `kUnavailable` 이다 — 부른 쪽이 읽기부터 다시 한다.
+         * @details 비밀번호가 있는 계정은 @p proof 의 해시가 맞아야 한다(없거나 틀리면 `WrongCredentials`). 그사이 비밀번호 · 매개변수가 바뀌었으면 @p bOutHashStale 을 켜고 `kUnavailable` 이다 — 부른 쪽이 읽기부터 다시 한다.
          */
-        LoginServiceResult requestDeletion( const LoginSessionToken& token, const PasswordProof& proof, UnixMilliseconds now, UnixMilliseconds& outDue, bool& outbHashStale );
+        LoginServiceResult requestDeletion( const LoginSessionToken& token, const PasswordProof& proof, UnixMilliseconds now, UnixMilliseconds& outDue, bool& bOutHashStale );
         LoginServiceResult cancelDeletion( const LoginSessionToken& token, UnixMilliseconds now );
         /**
          * @brief 예약 시각이 지난 계정을 @p maxCount 개까지 지웁니다. 이름, 프로필, 게스트, 외부 연결, 세션을 지웁니다.
@@ -237,7 +237,7 @@ namespace sw
         /** @brief 계정 id 의 공개 신원을 반환합니다. 이름 인덱스 `AccountNameIndex` 가 다른 키트의 저장소 작업 안에서 부릅니다. */
         [[nodiscard]] static ServiceStoreResult readIdentity( IServiceStoreConnection& connection, uint64 accountID, AccountIdentity& outIdentity );
         /** @brief 계정이 그 제공자의 그 주체에 연동돼 있는지 읽습니다. `AccountExternalLinks` 가 다른 키트의 저장소 작업 안에서 부릅니다. 연동이 없으면 Ok 와 false 입니다. */
-        [[nodiscard]] static ServiceStoreResult readIsLinked( IServiceStoreConnection& connection, ILoginCrypto& crypto, uint64 accountID, string_view provider, string_view subject, bool& outbLinked );
+        [[nodiscard]] static ServiceStoreResult readIsLinked( IServiceStoreConnection& connection, ILoginCrypto& crypto, uint64 accountID, string_view provider, string_view subject, bool& bOutLinked );
         /** @brief 정식 계정을 이름으로 찾습니다. 정식 계정은 소문자 로그인 이름이 곧 표시 이름입니다. 규칙에 맞지 않는 이름이면 NotFound 를 반환합니다. */
         [[nodiscard]] static ServiceStoreResult readIdentityByDisplayName( IServiceStoreConnection& connection, string_view displayName, AccountIdentity& outIdentity );
 
@@ -298,7 +298,7 @@ namespace sw
     public:
         explicit AccountExternalLinks( ILoginCrypto* pCrypto );
 
-        ServiceStoreResult readIsLinked( IServiceStoreConnection& connection, AccountID accountID, string_view provider, string_view subject, bool& outbLinked ) const override;
+        ServiceStoreResult readIsLinked( IServiceStoreConnection& connection, AccountID accountID, string_view provider, string_view subject, bool& bOutLinked ) const override;
 
     private:
         ILoginCrypto* _pCrypto;

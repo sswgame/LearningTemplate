@@ -155,7 +155,7 @@ namespace sw
         return args;
     }
 
-    bool AutomationStepArgsUtil::compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& outbMatched )
+    bool AutomationStepArgsUtil::compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& bOutMatched )
     {
         switch ( info._type )
         {
@@ -164,7 +164,7 @@ namespace sw
                 bool bValue = false;
                 if ( StringUtil::tryParseBool( expected, bValue ) == false )
                     return false;
-                outbMatched = info.getValue<bool>() == bValue;
+                bOutMatched = info.getValue<bool>() == bValue;
                 return true;
             }
             case GlobalVariableType::Int32:
@@ -172,7 +172,7 @@ namespace sw
                 int32 value = 0;
                 if ( StringUtil::parseInt( expected, value ) == false )
                     return false;
-                outbMatched = info.getValue<int32>() == value;
+                bOutMatched = info.getValue<int32>() == value;
                 return true;
             }
             case GlobalVariableType::Enum:
@@ -182,7 +182,7 @@ namespace sw
                 const optional<int64> value = info.tryParseEnumValue( expected );
                 if ( value.has_value() == false )
                     return false;
-                outbMatched = info.getEnumValue() == *value;
+                bOutMatched = info.getEnumValue() == *value;
                 return true;
             }
             case GlobalVariableType::Float:
@@ -190,13 +190,13 @@ namespace sw
                 float32 value = 0.0f;
                 if ( StringUtil::parseFloat( expected, value ) == false )
                     return false;
-                outbMatched = MathUtil::abs( info.getValue<float32>() - value ) <= tolerance;
+                bOutMatched = MathUtil::abs( info.getValue<float32>() - value ) <= tolerance;
                 return true;
             }
             case GlobalVariableType::String:
             case GlobalVariableType::DiskPath:
             {
-                outbMatched = string_view{ info.getValueAsString() } == expected;
+                bOutMatched = string_view{ info.getValueAsString() } == expected;
                 return true;
             }
             case GlobalVariableType::Secret: // 값을 글로 견줄 수 없다(늘 가린 글이다) — 읽지 못한 기대값으로 알린다

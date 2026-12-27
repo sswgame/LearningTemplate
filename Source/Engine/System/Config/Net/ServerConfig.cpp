@@ -50,7 +50,7 @@ namespace sw
     {
         if ( shardCount < 1 )
             return "샤드는 1 개 이상이다";
-        const bool bShareUnavailable = shardCount < 2 || PlatformSocketUtil::kbCanShareUDPPort == false;
+        const bool bShareUnavailable = shardCount < 2 || PlatformSocketUtil::kCanShareUDPPort == false;
         if ( bSharePort && bShareUnavailable )
             return "한 포트 나누기는 샤드 2 개 이상인 리눅스 서버만 쓴다";
         // 배정이 "첫 포트 + 샤드" 를 알려 주므로 운영체제가 고른 포트(0)로는 계약을 지킬 수 없다.

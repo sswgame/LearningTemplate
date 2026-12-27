@@ -89,7 +89,7 @@ namespace sw::editor
         /** @brief 이번 프레임에 데이터 위치를 캔버스에 넣을 노드면 true 입니다(새로 넣은 노드). */
         bool isPlacingNode( uint32 nodeIndex ) const { return _placingNode >= 0 && static_cast<int32>( nodeIndex ) >= _placingNode; } ///< 새 노드는 늘 뒤에 붙는다 — 놓을 첫 번호부터 끝까지(복제는 여럿)
         /** @brief 핀 id 를 풉니다. 모르는 핀이면 false 입니다. */
-        [[nodiscard]] bool tryDecodePin( uint32 pinID, bool& outbInput ) const;
+        [[nodiscard]] bool tryDecodePin( uint32 pinID, bool& bOutInput ) const;
         /** @brief 출력 핀 @p fromPin 에서 입력 핀 @p toPin 으로 잇습니다. 규칙(소스 입력 · 겹침 · 고리)이 거절하면 false 입니다. */
         bool connectPins( uint32 fromPin, uint32 toPin );
         /** @brief 종류 @p type 의 노드를 캔버스 자리 @p canvasPosition 에 넣고 고릅니다. 다음 캔버스 프레임이 그 자리에 놓는다. */
@@ -187,7 +187,7 @@ namespace sw::editor
         static constexpr float32 kLayoutRowHeight   = 130.0f;
 
         /** @brief 핀 id 의 노드 번호와 방향입니다. 모르는 핀이면 false 입니다(소스 노드의 들어오는 핀 포함). */
-        [[nodiscard]] bool tryDecodePinID( uint32 pinID, uint32& outNodeIndex, bool& outbInput ) const;
+        [[nodiscard]] bool tryDecodePinID( uint32 pinID, uint32& outNodeIndex, bool& bOutInput ) const;
         /** @brief 링크 id 의 받는 노드와 입력 자리입니다. 지금 모델에 없는 링크면 false 입니다. */
         [[nodiscard]] bool tryDecodeLinkID( uint32 linkID, uint32& outReaderIndex, uint32& outInputKey ) const;
 

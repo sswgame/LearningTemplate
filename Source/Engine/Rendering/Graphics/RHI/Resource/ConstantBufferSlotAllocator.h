@@ -40,10 +40,10 @@ namespace sw
         static constexpr uint32 kMaxSlotBytes = 4096u;
 
         /**
-         * @brief @p sizeBytes 를 담는 가장 작은 등급의 칸을 줍니다. 빈 칸이 없으면 새 페이지를 연다(@p outbNewPage 가 켜지고 부르는 쪽이 그 번호의 RHI 버퍼를 만든다).
+         * @brief @p sizeBytes 를 담는 가장 작은 등급의 칸을 줍니다. 빈 칸이 없으면 새 페이지를 연다(@p bOutNewPage 가 켜지고 부르는 쪽이 그 번호의 RHI 버퍼를 만든다).
          * @return 등급보다 크거나 0 이면 무효 칸입니다.
          */
-        [[nodiscard]] ConstantBufferSlot allocate( uint32 sizeBytes, bool& outbNewPage );
+        [[nodiscard]] ConstantBufferSlot allocate( uint32 sizeBytes, bool& bOutNewPage );
         /**
          * @brief 칸을 돌려줍니다. 그 페이지의 칸이 모두 비면 페이지를 닫고 true 입니다(부르는 쪽이 그 번호의 RHI 버퍼를 놓는다 — 번호는 다음 새 페이지가 다시 쓴다).
          * @details 이미 빈 칸 · 등급 경계에 맞지 않는 오프셋은 단언하고 false 다. 받아 주면 빈 칸 목록에 같은 오프셋이 둘 올라 두 할당이 한 칸을 나눠 쓴다.

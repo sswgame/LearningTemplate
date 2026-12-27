@@ -138,16 +138,16 @@ namespace sw
             }
 
             /** @brief 열거자 항목 하나를 읽습니다. 이름을 모르면 `outKnown` 이 false 이고 바이트는 읽었습니다. 바이트가 모자라면 false 입니다. */
-            [[nodiscard]] static bool readEnumEntry( const EnumInfo& enumInfo, const uint8* pData, size_t dataSize, size_t& inoutOffset, int64& outValue, bool& outbKnown )
+            [[nodiscard]] static bool readEnumEntry( const EnumInfo& enumInfo, const uint8* pData, size_t dataSize, size_t& inoutOffset, int64& outValue, bool& bOutKnown )
             {
                 uint32 nameHash{ 0 };
                 if ( readUint32( pData, dataSize, inoutOffset, nameHash ) == false )
                     return false;
-                outbKnown = true;
+                bOutKnown = true;
                 if ( nameHash == 0 )
                     return readInt64( pData, dataSize, inoutOffset, outValue );
-                outbKnown = enumInfo.findValueByNameHash( nameHash, outValue );
-                if ( outbKnown == false )
+                bOutKnown = enumInfo.findValueByNameHash( nameHash, outValue );
+                if ( bOutKnown == false )
                     warnUnknownEnumeratorOnce( enumInfo, nameHash );
                 return true;
             }

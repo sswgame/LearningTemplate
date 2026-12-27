@@ -923,13 +923,13 @@ namespace sw
         /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 XML 원문입니다. 스칼라는 속성, 구조체 · 목록은 칸 이름의 자식 원소다. */
         struct XMLRequiredSource
         {
-            static bool tryGetField( const XMLNode& element, const PropertyInfo& prop, XMLNode& outChild, string& outText, bool& outbText )
+            static bool tryGetField( const XMLNode& element, const PropertyInfo& prop, XMLNode& outChild, string& outText, bool& bOutText )
             {
                 outChild                     = element.findChild( prop._name.c_str() );
                 const utf8* const pAttribute = element.findAttribute( prop._name.c_str() );
-                outbText                     = pAttribute != nullptr;
-                outText                      = outbText ? string( pAttribute ) : string();
-                return outbText || outChild.isValid();
+                bOutText                     = pAttribute != nullptr;
+                outText                      = bOutText ? string( pAttribute ) : string();
+                return bOutText || outChild.isValid();
             }
             static bool hasBody( const XMLNode& child ) { return child.isValid(); }
             static bool isObject( const XMLNode& child ) { return child.isValid(); }

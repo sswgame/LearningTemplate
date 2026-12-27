@@ -314,7 +314,7 @@ namespace sw
         }
 
         uint32 currentHead = _head.load( std::memory_order_relaxed );
-        uint32 nextHead    = ( currentHead + 1 ) % _s_kRingCapacity;
+        uint32 nextHead    = ( currentHead + 1 ) % kRingCapacity;
 
         {
             UniqueLock<mutex> lock{ _mutex };
@@ -448,7 +448,7 @@ namespace sw
 
             {
                 ScopedLock<mutex> lock{ _mutex };
-                _tail.store( ( currentTail + 1 ) % _s_kRingCapacity, std::memory_order_release );
+                _tail.store( ( currentTail + 1 ) % kRingCapacity, std::memory_order_release );
             }
             _cvProduce.notify_one();
             _cvIdle.notify_all();
@@ -750,7 +750,7 @@ namespace sw
         {
             // 드라이버의 GPU 메모리 사용량과 예산을 장부에 기록한다. 첫 프레임에도 묻는다. 보고가 "모름" 으로 시작하지 않게 하려는 것이다.
             // 프레임을 기록하는 이 스레드에서 묻는다(GL 은 컨텍스트를 잡고 묻는다. 다른 스레드면 이 프레임을 기다린다).
-            const bool bRefreshBudget = ( _budgetFrameCounter % _s_kBudgetRefreshFrames ) == 0;
+            const bool bRefreshBudget = ( _budgetFrameCounter % kBudgetRefreshFrames ) == 0;
             ++_budgetFrameCounter;
             if ( bRefreshBudget )
             {

@@ -247,16 +247,16 @@ namespace sw::editor
         return _nodeIDs.findIndex( nodeID );
     }
 
-    bool MaterialGraphViewModel::tryDecodePin( uint32 pinID, uint32& outNodeIndex, uint32& outSlot, bool& outbInput ) const
+    bool MaterialGraphViewModel::tryDecodePin( uint32 pinID, uint32& outNodeIndex, uint32& outSlot, bool& bOutInput ) const
     {
         const uint32           slot      = pinID % kPinScale;
         const optional<uint32> nodeIndex = findNodeIndexByID( pinID / kPinScale );
         if ( nodeIndex.has_value() == false )
             return false;
         outNodeIndex          = *nodeIndex;
-        outbInput             = slot < kOutputPinBase;
-        outSlot               = outbInput ? slot : slot - kOutputPinBase;
-        const size_t pinCount = outbInput ? _listNodePin[outNodeIndex]._listInput.size() : _listNodePin[outNodeIndex]._listOutput.size();
+        bOutInput             = slot < kOutputPinBase;
+        outSlot               = bOutInput ? slot : slot - kOutputPinBase;
+        const size_t pinCount = bOutInput ? _listNodePin[outNodeIndex]._listInput.size() : _listNodePin[outNodeIndex]._listOutput.size();
         return outSlot < pinCount;
     }
 

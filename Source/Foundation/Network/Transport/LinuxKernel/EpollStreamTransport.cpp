@@ -298,8 +298,8 @@ namespace sw
                 return true;
             }
 
-            /** @brief 다른 스레드가 맡긴 할 일을 반영합니다(잠금 안). 열기 · 읽기가 남았으면 @p outbOpen · @p outbRead 를 켠다. */
-            FlushResult applyCommandLocked( bool& outbOpen, bool& outbRead ) SW_REQUIRES_LOCK( _mutex )
+            /** @brief 다른 스레드가 맡긴 할 일을 반영합니다(잠금 안). 열기 · 읽기가 남았으면 @p bOutOpen · @p bOutRead 를 켠다. */
+            FlushResult applyCommandLocked( bool& bOutOpen, bool& bOutRead ) SW_REQUIRES_LOCK( _mutex )
             {
                 FlushResult flush{};
                 if ( _bAbortRequested == SW_TRUE )
@@ -311,10 +311,10 @@ namespace sw
                 {
                     flush = flushLocked();
                 }
-                outbOpen      = _bOpenPending == SW_TRUE;
+                bOutOpen      = _bOpenPending == SW_TRUE;
                 _bOpenPending = SW_FALSE;
-                outbRead      = _bReadPending == SW_TRUE && isReceivePausedLocked() == false;
-                if ( outbRead )
+                bOutRead      = _bReadPending == SW_TRUE && isReceivePausedLocked() == false;
+                if ( bOutRead )
                     _bReadPending = SW_FALSE;
                 return flush;
             }

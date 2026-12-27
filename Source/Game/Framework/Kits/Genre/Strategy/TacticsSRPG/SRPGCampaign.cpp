@@ -20,15 +20,15 @@ namespace sw
 {
     namespace
     {
-        bool isCommanderLost( const SRPGBattlefield& field, int32 team, bool& outbHasCommander )
+        bool isCommanderLost( const SRPGBattlefield& field, int32 team, bool& bOutHasCommander )
         {
-            outbHasCommander = false;
+            bOutHasCommander = false;
             bool bLost       = false;
             for ( const SRPGUnit& unit : field.getUnits() )
             {
                 if ( unit._team != team || unit._bCommander == SW_FALSE )
                     continue;
-                outbHasCommander = true;
+                bOutHasCommander = true;
                 bLost            = bLost || unit._bAlive == SW_FALSE;
             }
             return bLost;

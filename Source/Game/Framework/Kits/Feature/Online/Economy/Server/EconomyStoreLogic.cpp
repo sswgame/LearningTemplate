@@ -142,13 +142,13 @@ namespace sw
             }
 
             /** @brief 지급 분개의 개체 @p assetID 가 손대지 않은 채 @p account 에 있는지 읽습니다. 환불 · 청약철회가 봅니다. 읽지 못하면 false 입니다. */
-            [[nodiscard]] static bool readIsUnused( IServiceStoreConnection& connection, const LedgerHolder& account, const LedgerAssetID& assetID, bool& outbUnused )
+            [[nodiscard]] static bool readIsUnused( IServiceStoreConnection& connection, const LedgerHolder& account, const LedgerAssetID& assetID, bool& bOutUnused )
             {
                 LedgerItemTrace trace;
                 LedgerBalance   balance;
                 if ( LedgerStore::readItemTrace( connection, assetID, trace ) != ServiceStoreResult::Ok || LedgerStore::readBalance( connection, account, assetID, balance ) != ServiceStoreResult::Ok )
                     return false;
-                outbUnused = balance._amount == 1 && trace._bModified == SW_FALSE;
+                bOutUnused = balance._amount == 1 && trace._bModified == SW_FALSE;
                 return true;
             }
 

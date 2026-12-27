@@ -323,7 +323,7 @@ namespace sw
     }
 
     ServiceStoreResult ServiceTTLRule::expireTTLIndexEntry( IServiceStoreConnection& connection, const ServiceTTLRule& rule, const ServiceRecord& entry,
-                                                            string_view target, UnixMilliseconds cutoff, ServiceTTLSweepReport& inoutReport, bool& outbEntryDone )
+                                                            string_view target, UnixMilliseconds cutoff, ServiceTTLSweepReport& inoutReport, bool& bOutEntryDone )
     {
         vector<ServiceRecord> listTarget;
         bool                  bEntryDone = true; // 색인 줄도 지울지다
@@ -380,7 +380,7 @@ namespace sw
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
         if ( committed == ServiceStoreResult::Ok )
             inoutReport._deletedCount += static_cast<int32>( listErased.size() );
-        outbEntryDone = bEntryDone && listErased.size() == listTarget.size();
+        bOutEntryDone = bEntryDone && listErased.size() == listTarget.size();
         return committed;
     }
 } // namespace sw

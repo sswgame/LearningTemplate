@@ -105,12 +105,12 @@ namespace sw
     bool PlatformSocketUtil::initialize()
     {
 #if defined( SW_PLATFORM_WINDOWS )
-        static const bool kbInitialized = []
+        static const bool kInitialized = []
         {
             WSADATA data{};
             return WSAStartup( MAKEWORD( 2, 2 ), &data ) == 0;
         }();
-        return kbInitialized;
+        return kInitialized;
 #elif defined( SW_PLATFORM_POSIX )
         return true;
 #else
@@ -123,7 +123,7 @@ namespace sw
         if ( initialize() == false )
             return kInvalidSocket;
         // Windows 의 SO_REUSEADDR 는 커널이 나눠 주는 포트 공유가 아니다. 서버 설정 검사도 같은 상수를 본다
-        if ( sharing == UDPPortSharing::ReusePort && kbCanShareUDPPort == false )
+        if ( sharing == UDPPortSharing::ReusePort && kCanShareUDPPort == false )
             return kInvalidSocket;
         const PlatformSocketUtilInternal::NativeSocket native = PlatformSocketUtilInternal::openNonInherited( family, SOCK_DGRAM, IPPROTO_UDP );
         if ( native == PlatformSocketUtilInternal::kNativeInvalid )

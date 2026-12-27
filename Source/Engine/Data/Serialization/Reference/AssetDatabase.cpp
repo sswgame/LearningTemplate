@@ -726,10 +726,10 @@ namespace sw
         return false;
     }
 
-    bool AssetIdentityRules::writeAssetText( const AbsolutePath& absPath, string_view assetID, string_view text, bool* pOutbWritten ) const
+    bool AssetIdentityRules::writeAssetText( const AbsolutePath& absPath, string_view assetID, string_view text, bool* pbOutWritten ) const
     {
-        if ( pOutbWritten != nullptr )
-            *pOutbWritten = false;
+        if ( pbOutWritten != nullptr )
+            *pbOutWritten = false;
         string     existing;
         const bool bSame = FileUtil::readOptionalTextFile( absPath, existing ) == ReadResult::Read && StringUtil::replace( existing, "\r", "" ) == text; // 체크아웃이 줄 끝을 바꿔도 같은 내용으로 본다
         if ( bSame == false )
@@ -739,8 +739,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetIdentity.WriteFailed", "Could not write '%#'", absPath.str() );
                 return false;
             }
-            if ( pOutbWritten != nullptr )
-                *pOutbWritten = true;
+            if ( pbOutWritten != nullptr )
+                *pbOutWritten = true;
         }
         const bool bNamedAsset = assetID.empty() == false && classify( assetID ) == AssetIdentityKind::Source;
         if ( bNamedAsset == false || FileUtil::isRegularFile( AssetMeta::makePath( absPath ) ) )

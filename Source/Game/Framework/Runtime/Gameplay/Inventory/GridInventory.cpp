@@ -108,7 +108,7 @@ namespace sw
         return true;
     }
 
-    bool GridInventory::tryGetFreeSpot( const hashed_string& itemID, int32& outX, int32& outY, bool& outbRotated ) const
+    bool GridInventory::tryGetFreeSpot( const hashed_string& itemID, int32& outX, int32& outY, bool& bOutRotated ) const
     {
         GridItemShape shape; // 모양은 칸마다 묻지 않고 한 번만 묻는다
         if ( tryGetShape( itemID, shape ) == false )
@@ -127,7 +127,7 @@ namespace sw
                     {
                         outX        = x;
                         outY        = y;
-                        outbRotated = bRotated;
+                        bOutRotated = bRotated;
                         return true;
                     }
                 }

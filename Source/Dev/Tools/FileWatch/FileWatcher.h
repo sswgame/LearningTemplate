@@ -127,7 +127,7 @@ namespace sw
          *          받는 쪽은 그것을 "전부 다시 확인하라" 로 읽습니다. `pushChange` · `pollEvents` 가 모두 여기 있으므로 값도
          *          하나뿐입니다.
          */
-        static constexpr size_t _s_kMaxQueuedEvent = 4096;
+        static constexpr size_t kMaxQueuedEvent = 4096;
         /** @brief 인터페이스만 만들고 감시는 시작하지 않습니다. */
         FileWatcher() = default;
 

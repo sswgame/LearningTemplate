@@ -43,26 +43,26 @@ namespace sw
             static constexpr int32           kBlueprintHeight   = 4;                            ///< 겨눈 블록부터 위로 뜨는 칸 수
             static constexpr Duration        kAttackInterval    = Duration::fromSeconds( 0.5 ); ///< 누르고 있을 때 다시 때리기까지
 
-            /** @brief 폰에서 버튼 @p name 의 칸을 찾습니다. 없으면 오류를 적고 @p outbResolved 를 false 로 둡니다(true 로 되돌리지는 않는다). */
-            static optional<int32> resolveButton( const PawnComponent& pawn, const hashed_string& name, const utf8* pRole, bool& outbResolved )
+            /** @brief 폰에서 버튼 @p name 의 칸을 찾습니다. 없으면 오류를 적고 @p bOutResolved 를 false 로 둡니다(true 로 되돌리지는 않는다). */
+            static optional<int32> resolveButton( const PawnComponent& pawn, const hashed_string& name, const utf8* pRole, bool& bOutResolved )
             {
                 const optional<int32> slot = pawn.findButton( name );
                 if ( slot.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "VoxelPlayer.ButtonNotPawnButton", "[Voxel] %# button '%#' is not in the pawn's button list", pRole, name.c_str() );
-                    outbResolved = false;
+                    bOutResolved = false;
                 }
                 return slot;
             }
 
-            /** @brief 카탈로그에서 블록 @p blockID 의 번호를 찾습니다. 없으면 오류를 적고 @p outbKnown 을 false 로 둡니다(true 로 되돌리지는 않는다). */
-            static optional<VoxelBlockIndex> findBlockOrReport( const VoxelBlockCatalog& catalog, const hashed_string& blockID, bool& outbKnown )
+            /** @brief 카탈로그에서 블록 @p blockID 의 번호를 찾습니다. 없으면 오류를 적고 @p bOutKnown 을 false 로 둡니다(true 로 되돌리지는 않는다). */
+            static optional<VoxelBlockIndex> findBlockOrReport( const VoxelBlockCatalog& catalog, const hashed_string& blockID, bool& bOutKnown )
             {
                 const optional<VoxelBlockIndex> index = catalog.findBlockIndex( blockID );
                 if ( index.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "VoxelPlayer.BlockNotBlockCatalog", "[Voxel] block '%#' is not in the block catalog", blockID.c_str() );
-                    outbKnown = false;
+                    bOutKnown = false;
                 }
                 return index;
             }
@@ -412,16 +412,16 @@ namespace sw
         _soundQueue.queueEvent( _placeSound );
     }
 
-    void VoxelPlayerComponent::readIntent( const PawnComponent& pawn, float3& outWish, bool& outbJump, bool& outbSprint, bool& outbBreak, bool& outbPlace )
+    void VoxelPlayerComponent::readIntent( const PawnComponent& pawn, float3& outWish, bool& bOutJump, bool& bOutSprint, bool& bOutBreak, bool& bOutPlace )
     {
         // 이동 축은 조종 요(yaw)를 기준으로 합니다. 1인칭 카메라가 앞쪽 그룹에서 같은 조종 회전으로 시점을 정해 두었습니다. 위아래 축은 쓰지 않으며, 물에서는 점프가 헤엄이 됩니다.
         const ControlIntent& intent = pawn.getIntent();
         const float3         move   = intent.computeWorldMove();
         outWish                     = float3{ move._x, 0.0f, move._z };
-        outbJump                    = pawn.isButtonDown( _intentSlots._jump );
-        outbSprint                  = pawn.isButtonDown( _intentSlots._sprint );
-        outbBreak                   = pawn.isButtonDown( _intentSlots._break );
-        outbPlace                   = pawn.isButtonDown( _intentSlots._place ); // 처음 누른 틱도 누른 것으로 봅니다. 놓기 간격은 `_placeCooldown` 이 거릅니다.
+        bOutJump                    = pawn.isButtonDown( _intentSlots._jump );
+        bOutSprint                  = pawn.isButtonDown( _intentSlots._sprint );
+        bOutBreak                   = pawn.isButtonDown( _intentSlots._break );
+        bOutPlace                   = pawn.isButtonDown( _intentSlots._place ); // 처음 누른 틱도 누른 것으로 봅니다. 놓기 간격은 `_placeCooldown` 이 거릅니다.
 
         const int32 previousSlot = _survival.getSelectedIndex();
         for ( int32 slotIndex = 0; slotIndex < VoxelSurvivalState::kHotbarSlotCount; ++slotIndex )

@@ -411,11 +411,11 @@ namespace sw
 
             /**
              * @brief 이름 키 @p nameKey 의 계정을 읽어 @p hashResult 의 해시가 맞는지 봅니다(비밀번호 로그인과 탈퇴 재인증이 같이 쓴다).
-             * @details 계산한 해시는 솔트 · 매개변수에만 달렸다. @p challenge 가 해시한 값과 계정의 것이 다르면(그사이 비밀번호 · 매개변수가 바뀌었다) @p outbHashStale 을 켜고 `kUnavailable` 이다.
+             * @details 계산한 해시는 솔트 · 매개변수에만 달렸다. @p challenge 가 해시한 값과 계정의 것이 다르면(그사이 비밀번호 · 매개변수가 바뀌었다) @p bOutHashStale 을 켜고 `kUnavailable` 이다.
              *          틀린 시도는 계정에 쓰지 않는다. 시도 셈은 서비스가 해시 전에 센다(계정을 잠그면 이름만 아는 남이 본인을 막는다).
              */
             static LoginServiceResult readVerifiedAccount( IServiceStoreConnection& connection, const string& nameKey, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult,
-                                                           ServiceRecord& outRaw, AccountRecord& outAccount, bool& outbHashStale )
+                                                           ServiceRecord& outRaw, AccountRecord& outAccount, bool& bOutHashStale )
             {
                 const ServiceStoreResult readResult = connection.readRecord( getAccountTable(), nameKey, outRaw );
                 if ( readResult == ServiceStoreResult::NotFound )
@@ -428,7 +428,7 @@ namespace sw
                 const bool                bSameInputs = outAccount.getHashParams() == asked._params && Memory::compare( outAccount._arrSalt, asked._arrSalt, LoginConstant::kSaltSize ) == 0;
                 if ( bSameInputs == false )
                 {
-                    outbHashStale = true;
+                    bOutHashStale = true;
                     return LoginServiceResult::fail( OnlineError::kUnavailable );
                 }
                 if ( SecureUtil::equalsConstantTime( hashResult._arrHash, outAccount._passwordHash.reveal(), LoginConstant::kPasswordHashSize ) == false )
@@ -438,9 +438,9 @@ namespace sw
 
             /**
              * @brief 세션 계정의 비밀번호 재인증을 봅니다. 비밀번호가 없는 계정(`_nameKey` 가 빈)은 확인할 비밀이 없어 Ok 이고, 있는 계정은 증명이 없거나 틀리면 `WrongCredentials` 입니다.
-             * @details 확인한 해시가 낡았으면 `outbHashStale` 을 켜고 `kUnavailable` 이다(`readVerifiedAccount`).
+             * @details 확인한 해시가 낡았으면 `bOutHashStale` 을 켜고 `kUnavailable` 이다(`readVerifiedAccount`).
              */
-            static LoginServiceResult evaluatePasswordProof( IServiceStoreConnection& connection, const ProfileRecord& profile, const PasswordProof& proof, bool& outbHashStale )
+            static LoginServiceResult evaluatePasswordProof( IServiceStoreConnection& connection, const ProfileRecord& profile, const PasswordProof& proof, bool& bOutHashStale )
             {
                 if ( profile._nameKey.empty() )
                     return LoginResult::Ok;
@@ -448,7 +448,7 @@ namespace sw
                     return LoginResult::WrongCredentials;
                 ServiceRecord record;
                 AccountRecord account;
-                return readVerifiedAccount( connection, profile._nameKey, *proof._pChallenge, *proof._pHashResult, record, account, outbHashStale );
+                return readVerifiedAccount( connection, profile._nameKey, *proof._pChallenge, *proof._pHashResult, record, account, bOutHashStale );
             }
 
             /** @brief 계정의 외부 연결(제공자에서 주체 다이제스트로 가는 맵)을 읽습니다. */
@@ -664,21 +664,21 @@ namespace sw
     }
 
     LoginServiceResult LoginStoreLogic::passwordLogin( const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult, UnixMilliseconds now, LoginGrant& outGrant,
-                                                       bool& outbHashStale )
+                                                       bool& bOutHashStale )
     {
         using Internal = LoginStoreLogicInternal;
         outGrant       = LoginGrant{};
-        outbHashStale  = false;
+        bOutHashStale  = false;
         if ( challenge._bKnownAccount == SW_FALSE )
             return LoginResult::WrongCredentials;
         const string& nameKey = challenge._nameKey;
 
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.Login", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
-            // 같은 솔트 · 매개변수면 계산한 해시를 그대로 쓰고, 다르면 해시 단계부터 다시 한다(`outbHashStale`)
+            // 같은 솔트 · 매개변수면 계산한 해시를 그대로 쓰고, 다르면 해시 단계부터 다시 한다(`bOutHashStale`)
             ServiceRecord            accountRaw;
             Internal::AccountRecord  account;
-            const LoginServiceResult verified = Internal::readVerifiedAccount( _connection, nameKey, challenge, hashResult, accountRaw, account, outbHashStale );
+            const LoginServiceResult verified = Internal::readVerifiedAccount( _connection, nameKey, challenge, hashResult, accountRaw, account, bOutHashStale );
             if ( verified != LoginResult::Ok )
                 return verified;
 
@@ -1007,10 +1007,10 @@ namespace sw
         } );
     }
 
-    ServiceStoreResult LoginStoreLogic::readIsLinked( IServiceStoreConnection& connection, ILoginCrypto& crypto, uint64 accountID, string_view provider, string_view subject, bool& outbLinked )
+    ServiceStoreResult LoginStoreLogic::readIsLinked( IServiceStoreConnection& connection, ILoginCrypto& crypto, uint64 accountID, string_view provider, string_view subject, bool& bOutLinked )
     {
         using Internal = LoginStoreLogicInternal;
-        outbLinked     = false;
+        bOutLinked     = false;
         if ( Internal::isValidExternalInput( provider, subject ) == false )
             return ServiceStoreResult::Ok; // 이런 제공자 · 주체로는 연동할 수 없다
         string digestHex;
@@ -1025,7 +1025,7 @@ namespace sw
         string stored;
         if ( Internal::decodeSubjectDigest( raw, stored ) == false )
             return ServiceStoreResult::Corrupt;
-        outbLinked = stored == digestHex;
+        bOutLinked = stored == digestHex;
         return ServiceStoreResult::Ok;
     }
 
@@ -1143,10 +1143,10 @@ namespace sw
         return LoginResult::Ok;
     }
 
-    LoginServiceResult LoginStoreLogic::confirmPassword( const LoginSessionToken& token, const PasswordProof& proof, UnixMilliseconds now, bool& outbHashStale )
+    LoginServiceResult LoginStoreLogic::confirmPassword( const LoginSessionToken& token, const PasswordProof& proof, UnixMilliseconds now, bool& bOutHashStale )
     {
         using Internal = LoginStoreLogicInternal;
-        outbHashStale  = false;
+        bOutHashStale  = false;
         AccountIdentity          identity;
         const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
@@ -1154,14 +1154,14 @@ namespace sw
         Internal::ProfileRecord profile;
         if ( Internal::readProfile( _connection, identity._accountID, profile ) != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        return Internal::evaluatePasswordProof( _connection, profile, proof, outbHashStale );
+        return Internal::evaluatePasswordProof( _connection, profile, proof, bOutHashStale );
     }
 
-    LoginServiceResult LoginStoreLogic::requestDeletion( const LoginSessionToken& token, const PasswordProof& proof, UnixMilliseconds now, UnixMilliseconds& outDue, bool& outbHashStale )
+    LoginServiceResult LoginStoreLogic::requestDeletion( const LoginSessionToken& token, const PasswordProof& proof, UnixMilliseconds now, UnixMilliseconds& outDue, bool& bOutHashStale )
     {
         using Internal = LoginStoreLogicInternal;
         outDue         = UnixMilliseconds{ 0 };
-        outbHashStale  = false;
+        bOutHashStale  = false;
         AccountIdentity          identity;
         const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
@@ -1172,7 +1172,7 @@ namespace sw
             if ( Internal::readProfile( _connection, identity._accountID, profile ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             // 비밀번호가 있는 계정은 세션 토큰만으로 지우지 않는다. 훔친 세션이 계정을 지우지 못하게 로그인과 같은 해시 확인을 요구한다(OWASP: 민감한 변경 앞의 재인증).
-            const LoginServiceResult verified = Internal::evaluatePasswordProof( _connection, profile, proof, outbHashStale );
+            const LoginServiceResult verified = Internal::evaluatePasswordProof( _connection, profile, proof, bOutHashStale );
             if ( verified != LoginResult::Ok )
                 return verified;
             const uint64 profileVersion = profile._version;
@@ -1663,8 +1663,8 @@ namespace sw
     {
     }
 
-    ServiceStoreResult AccountExternalLinks::readIsLinked( IServiceStoreConnection& connection, AccountID accountID, string_view provider, string_view subject, bool& outbLinked ) const
+    ServiceStoreResult AccountExternalLinks::readIsLinked( IServiceStoreConnection& connection, AccountID accountID, string_view provider, string_view subject, bool& bOutLinked ) const
     {
-        return LoginStoreLogic::readIsLinked( connection, *_pCrypto, accountID, provider, subject, outbLinked );
+        return LoginStoreLogic::readIsLinked( connection, *_pCrypto, accountID, provider, subject, bOutLinked );
     }
 } // namespace sw

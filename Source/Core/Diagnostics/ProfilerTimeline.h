@@ -99,11 +99,11 @@ namespace sw
         void endLongCapture();
         /**
          * @brief 멈춘 긴 캡처의 사건을 스레드마다(시작 시각 순) 모읍니다. 진행 중이면 먼저 멈추십시오.
-         * @param outbTruncated 예산을 넘어 담지 못한 사건이 있으면 true
+         * @param bOutTruncated 예산을 넘어 담지 못한 사건이 있으면 true
          * @return 사건이 하나라도 있으면 true
          */
         [[nodiscard]] bool collectLongCapture( vector<ProfilerTimelineThread>& outListThread, vector<uint64>& outListFrameBegin,
-                                               bool& outbTruncated ) const;
+                                               bool& bOutTruncated ) const;
 #endif
 
         /** @brief 모든 사건과 프레임 경계를 비웁니다(스레드 버퍼는 남긴다). 기록 중에 부르면 그 순간 쓰던 사건 하나가 남을 수 있습니다. */

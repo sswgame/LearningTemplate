@@ -26,7 +26,7 @@ namespace sw::editor
                 {
                     name.remove_prefix( 1 );
                 }
-                // `m_speed` · `s_count`(비공개 정적 `_s_count` 는 위에서 밑줄을 뗀 뒤 여기서)
+                // `m_speed` · `s_count`
                 if ( hasPrefix( name, "m_", false ) || hasPrefix( name, "s_", false ) )
                     name.remove_prefix( 2 );
                 if ( hasPrefix( name, "pp", true ) )

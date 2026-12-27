@@ -176,7 +176,7 @@ SW_TEST_CASE( ArchiveTest, ArchiveAllPrimitiveTypesStreaming )
     SW_EXPECT_EQUAL( static_cast<uint64>( rawBytes.size() ), readArch.getSize() );
     SW_EXPECT_EQUAL( 0ull, readArch.getOffset() );
 
-    bool       outbBool{ false };
+    bool       bOutBool{ false };
     uint8      outU8{ 0 };
     uint16     outU16{ 0 };
     uint32     outU32{ 0 };
@@ -190,12 +190,12 @@ SW_TEST_CASE( ArchiveTest, ArchiveAllPrimitiveTypesStreaming )
     sw::string outStringEmpty{ "dummy" };
     sw::string outStringText;
 
-    readArch >> outbBool >> outU8 >> outU16 >> outU32 >> outU64;
+    readArch >> bOutBool >> outU8 >> outU16 >> outU32 >> outU64;
     readArch >> outI8 >> outI16 >> outI32 >> outI64;
     readArch >> outF32 >> outF64;
     readArch >> outStringEmpty >> outStringText;
 
-    SW_EXPECT_EQUAL( bInBool, outbBool );
+    SW_EXPECT_EQUAL( bInBool, bOutBool );
     SW_EXPECT_EQUAL( inU8, outU8 );
     SW_EXPECT_EQUAL( inU16, outU16 );
     SW_EXPECT_EQUAL( inU32, outU32 );

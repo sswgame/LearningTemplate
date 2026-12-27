@@ -61,14 +61,14 @@ namespace sw::editor
                 return acceptedKinds.contains( outPayload._kind );
             }
 
-            /** @brief `BeginDragDropTarget` 이 열린 뒤 우리 형식을 받습니다. 받았으면 @p outPayload 에 담고 true 이며, 놓인 것이면 @p outbDelivered 가 true 입니다. */
-            static bool acceptOpenTarget( ImGuiDragDropFlags flags, EditorDragPayload& outPayload, bool& outbDelivered )
+            /** @brief `BeginDragDropTarget` 이 열린 뒤 우리 형식을 받습니다. 받았으면 @p outPayload 에 담고 true 이며, 놓인 것이면 @p bOutDelivered 가 true 입니다. */
+            static bool acceptOpenTarget( ImGuiDragDropFlags flags, EditorDragPayload& outPayload, bool& bOutDelivered )
             {
                 const ImGuiPayload* pPayload = ImGui::AcceptDragDropPayload( EditorInputGUI::kPayloadTypeName, flags );
                 if ( pPayload == nullptr )
                     return false;
                 Memory::copy( &outPayload, pPayload->Data, sizeof( outPayload ) );
-                outbDelivered = pPayload->IsDelivery();
+                bOutDelivered = pPayload->IsDelivery();
                 return true;
             }
 

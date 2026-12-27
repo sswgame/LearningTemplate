@@ -61,9 +61,9 @@ namespace sw::editor
         [[nodiscard]] expected<void> setTargetFromSelection();
         /**
          * @brief 참조 매개변수가 고를 수 있는 오브젝트 이름을 @p outListName 에 채웁니다(먼저 비운다). 참조는 이름으로 찾으므로 이름 없는 오브젝트는 뺀다.
-         * @param pRequiredComponentHint 걸러 볼 컴포넌트입니다. 그것을 가진 오브젝트가 하나도 없으면 @p outbAnyMatch 가 false 이고 전체를 담는다.
+         * @param pRequiredComponentHint 걸러 볼 컴포넌트입니다. 그것을 가진 오브젝트가 하나도 없으면 @p bOutAnyMatch 가 false 이고 전체를 담는다.
          */
-        void collectReferenceCandidates( const utf8* pRequiredComponentHint, vector<string>& outListName, bool& outbAnyMatch ) const;
+        void collectReferenceCandidates( const utf8* pRequiredComponentHint, vector<string>& outListName, bool& bOutAnyMatch ) const;
         /** @brief 메인 씬에서 선택한 오브젝트의 이름을 @p outName 에 씁니다. 없거나 @p pRequiredComponentHint 컴포넌트가 없으면 경고를 남기고 false 입니다. */
         [[nodiscard]] bool tryPickSelectedReference( const utf8* pRequiredComponentHint, string& outName ) const;
 

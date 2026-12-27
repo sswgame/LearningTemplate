@@ -95,8 +95,8 @@ namespace sw
         static bool endInstall();
 
     private:
-        static atomic<ShutdownCause> _s_requestedCause; ///< 신호 처리기가 쓰므로 잠금 없는 원자(상수 초기화라 첫 사용에 가드가 없다)
-        static atomic<bool>          _s_bInstalled;     ///< OS 처리기를 건 동안 true
-        static atomic<uint32>        _s_interruptCount; ///< 이번 설치에서 받은 인터럽트 수
+        static atomic<ShutdownCause> s_requestedCause; ///< 신호 처리기가 쓰므로 잠금 없는 원자(상수 초기화라 첫 사용에 가드가 없다)
+        static atomic<bool>          s_bInstalled;     ///< OS 처리기를 건 동안 true
+        static atomic<uint32>        s_interruptCount; ///< 이번 설치에서 받은 인터럽트 수
     };
 } // namespace sw

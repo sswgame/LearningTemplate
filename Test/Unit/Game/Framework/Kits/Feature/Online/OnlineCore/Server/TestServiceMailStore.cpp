@@ -36,11 +36,11 @@ namespace
         return message;
     }
 
-    sw::LedgerResult send( sw::MemoryServiceDatabase& database, const sw::ServiceMailMessage& message, sw::string& outMailKey, bool& outbReplayed )
+    sw::LedgerResult send( sw::MemoryServiceDatabase& database, const sw::ServiceMailMessage& message, sw::string& outMailKey, bool& bOutReplayed )
     {
         sw::ServiceTransaction transaction;
-        const sw::LedgerResult staged = sw::ServiceMailStore::stageSend( database, message, transaction, outMailKey, outbReplayed );
-        if ( staged != sw::LedgerResult::Ok || outbReplayed )
+        const sw::LedgerResult staged = sw::ServiceMailStore::stageSend( database, message, transaction, outMailKey, bOutReplayed );
+        if ( staged != sw::LedgerResult::Ok || bOutReplayed )
             return staged;
         return database.commit( transaction ) == sw::ServiceStoreResult::Ok ? sw::LedgerResult::Ok : sw::LedgerResult::Unavailable;
     }

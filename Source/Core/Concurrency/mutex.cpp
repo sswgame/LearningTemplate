@@ -101,11 +101,11 @@ namespace sw
         return s_lockObserverSlot.get();
     }
 
-    atomic<bool> mutex::_s_bLockTracking{ false };
+    atomic<bool> mutex::s_bLockTracking{ false };
 
     void mutex::enableLockTracking()
     {
-        _s_bLockTracking.store( true, std::memory_order_relaxed );
+        s_bLockTracking.store( true, std::memory_order_relaxed );
     }
 #else
     void mutex::enableLockTracking()

@@ -108,7 +108,7 @@ namespace sw
             }
 
             /** @brief @p element 의 조건 원소를 차례로 풉니다. 틀린 조건 원소는 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool tryResolveElementConditions( const XMLNode& element, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, Decision& outDecision, bool& inoutbChanged,
+            [[nodiscard]] static bool tryResolveElementConditions( const XMLNode& element, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, Decision& outDecision, bool& bInOutChanged,
                                                                    vector<string>& inoutListLoadTag )
             {
                 bool bKeepRest = false; // 이 원소에서 남긴 조건 뒤의 조건은 차례를 지키려 함께 남긴다
@@ -155,7 +155,7 @@ namespace sw
                         outDecision._listKept.push_back( when );
                         continue;
                     }
-                    inoutbChanged = true; // 푼 조건 원소는 결과에서 빠진다
+                    bInOutChanged = true; // 푼 조건 원소는 결과에서 빠진다
                     if ( test.evaluate( tags ) == false )
                         continue;
                     if ( bRemove )
@@ -171,7 +171,7 @@ namespace sw
 
             /** @brief @p sourceNode 의 속성 · 글 · 남긴 조건 · 자식(푼 것)을 @p outValue 에 씁니다. 자식이 빠지면 쓰지 않습니다. */
             [[nodiscard]] static bool writeResolved( const XMLNode& sourceNode, const Decision& decision, const XMLNode& outValue, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags,
-                                                     bool& inoutbChanged, vector<string>& inoutListLoadTag )
+                                                     bool& bInOutChanged, vector<string>& inoutListLoadTag )
             {
                 for ( XMLAttribute attribute = sourceNode.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
@@ -192,11 +192,11 @@ namespace sw
                     if ( child.isElement() == false || DataInheritance::isWhenElement( child ) )
                         continue;
                     Decision childDecision;
-                    if ( tryResolveElementConditions( child, id, resolvedTiming, tags, childDecision, inoutbChanged, inoutListLoadTag ) == false )
+                    if ( tryResolveElementConditions( child, id, resolvedTiming, tags, childDecision, bInOutChanged, inoutListLoadTag ) == false )
                         return false;
                     if ( childDecision._bRemoved == SW_TRUE )
                         continue;
-                    if ( writeResolved( child, childDecision, outValue.appendChild( child.getName() ), id, resolvedTiming, tags, inoutbChanged, inoutListLoadTag ) == false )
+                    if ( writeResolved( child, childDecision, outValue.appendChild( child.getName() ), id, resolvedTiming, tags, bInOutChanged, inoutListLoadTag ) == false )
                         return false;
                 }
                 return true;
@@ -505,12 +505,12 @@ namespace sw
 
             /**
              * @brief 루트 이름 @p rootName 의 합치기 규칙을 @p order 차례로 찾아 펼칩니다. 규칙 고르기는 이 한 곳이다.
-             * @param outbFound 규칙이 있었으면(또는 표 읽기가 실패했으면) true 입니다. false 면 규칙이 없고, 알림은 부르는 쪽이 문맥에 맞게 남긴다.
+             * @param bOutFound 규칙이 있었으면(또는 표 읽기가 실패했으면) true 입니다. false 면 규칙이 없고, 알림은 부르는 쪽이 문맥에 맞게 남긴다.
              */
             [[nodiscard]] static bool flattenByRule( string_view text, string_view id, string_view rootName, const MergeRuleOrder order, DataInheritanceSource& source, string& outText,
-                                                     bool& outbFound )
+                                                     bool& bOutFound )
             {
-                outbFound = true;
+                bOutFound = true;
                 DataInheritanceSchema schema{ rootName };
                 bool                  bListed = false;
                 if ( order == MergeRuleOrder::CatalogThenDocument )
@@ -531,7 +531,7 @@ namespace sw
                     if ( pEntry != nullptr && hashed_string::matchesWrittenName( rootName, pEntry->_pRootName ) )
                         return pEntry->_pfnMerge != nullptr ? pEntry->_pfnMerge( text, id, source, outText ) : DataInheritance::flatten( text, id, pEntry->_pfnMakeSchema(), source, outText );
                 }
-                outbFound = false;
+                bOutFound = false;
                 return false;
             }
 
@@ -557,7 +557,7 @@ namespace sw
              * @brief 루트 이름으로 규칙을 찾아 펼칩니다. 문서 표 → 합치기 함수 → 손 형식 차례입니다. 모두 없으면 오류입니다.
              * @details 리플렉션 형식의 규칙은 문서 표에만 있다 — 쿠커는 대상마다 지어진 형식이 다르고(서버는 Renderer 를 짓지 않는다) 게임 모듈을 올리기 전에 돈다. 표가 코드와 같은지는 `AssetComposerTest` 가 본다.
              */
-            [[nodiscard]] static bool flattenByRootName( string_view text, string_view id, DataInheritanceSource& source, string& outText, bool& outbComposed )
+            [[nodiscard]] static bool flattenByRootName( string_view text, string_view id, DataInheritanceSource& source, string& outText, bool& bOutComposed )
             {
                 XMLDocument doc;
                 if ( doc.parse( text, id ) == false )
@@ -568,7 +568,7 @@ namespace sw
                 const string_view rootName = doc.getRoot().getName();
                 bool              bFound   = false;
                 const bool        bMerged  = flattenByRule( text, id, rootName, MergeRuleOrder::DocumentThenRegistered, source, outText, bFound );
-                outbComposed               = true;
+                bOutComposed               = true;
                 if ( bFound )
                     return bMerged;
                 // 리플렉션 형식은 보지 않는다 — 쿠킹 프로세스에 어떤 형식이 지어졌는지(서버는 Renderer 가 없다 · 게임 모듈은 아직 없다)에 쿠킹본이 갈리면 안 된다.
@@ -578,7 +578,7 @@ namespace sw
             }
 
             /** @brief 부모 단계입니다. */
-            [[nodiscard]] static bool composeParents( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& outbComposed )
+            [[nodiscard]] static bool composeParents( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& bOutComposed )
             {
                 switch ( context._parentRule )
                 {
@@ -588,20 +588,20 @@ namespace sw
                         if ( text.find( DataInheritance::kBaseAttribute ) == string_view::npos || AssetIO::usesSource() == false )
                             return true;
                         DataInheritanceAssetSource source;
-                        return DataCatalogInheritance::flattenIfListed( text, id, source, outbComposed, outText );
+                        return DataCatalogInheritance::flattenIfListed( text, id, source, bOutComposed, outText );
                     }
                     case AssetComposeContext::ParentRule::KnownSchema:
                     {
                         if ( DataInheritance::findBasePath( text ).empty() )
                             return true;
-                        outbComposed = true;
+                        bOutComposed = true;
                         return flattenFromAssets( text, id, context._pfnMakeSchema(), outText );
                     }
                     case AssetComposeContext::ParentRule::KnownType:
                     {
                         if ( DataInheritance::findBasePath( text ).empty() )
                             return true;
-                        outbComposed = true;
+                        bOutComposed = true;
                         // 쿠커와 같은 규칙을 쓴다 — 리플렉션 형식의 규칙은 문서 표에만 있다(쿠커는 리플렉션을 보지 않는다). 표에 없으면 개발 실행도 쿠킹처럼 멈춰야 쿠킹에서야 드러나지 않는다.
                         // 표가 리플렉션과 같은지는 `AssetComposerTest.DocumentTableMatchesReflection` 이 본다.
                         if ( validateRuntimeFlatten( id ) == false )
@@ -620,7 +620,7 @@ namespace sw
                     {
                         if ( DataInheritance::findBasePath( text ).empty() )
                             return true;
-                        outbComposed = true;
+                        bOutComposed = true;
                         if ( validateRuntimeFlatten( id ) == false )
                             return false;
                         DataInheritanceAssetSource source;
@@ -628,11 +628,11 @@ namespace sw
                     }
                     case AssetComposeContext::ParentRule::RootName:
                     {
-                        if ( DataCatalogInheritance::flattenIfListed( text, id, *context._pSource, outbComposed, outText ) == false )
+                        if ( DataCatalogInheritance::flattenIfListed( text, id, *context._pSource, bOutComposed, outText ) == false )
                             return false;
-                        if ( outbComposed || DataInheritance::findBasePath( text ).empty() )
+                        if ( bOutComposed || DataInheritance::findBasePath( text ).empty() )
                             return true;
-                        return flattenByRootName( text, id, *context._pSource, outText, outbComposed );
+                        return flattenByRootName( text, id, *context._pSource, outText, bOutComposed );
                     }
                 }
                 return false;
@@ -698,7 +698,7 @@ namespace sw
              * @brief 덮어쓰기 층 단계입니다. 층마다 `<뿌리>/<id>` 가 있으면 그 파일의 조건을 풀고 지금까지 합친 글을 부모로 얹습니다.
              * @return 층 파일의 부모(`_base`)가 없거나 그 에셋이 아니거나, 합치지 못하면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool composeLayers( const AssetComposeContext& context, const AssetTagSet& tags, string& inoutText, bool& outbLayered, vector<string>& inoutListLoadTag )
+            [[nodiscard]] static bool composeLayers( const AssetComposeContext& context, const AssetTagSet& tags, string& inoutText, bool& bOutLayered, vector<string>& inoutListLoadTag )
             {
                 const string_view assetID = context._assetID.view();
                 for ( const string& root : engine::getSubsystem<AssetComposition>().getLayers() )
@@ -719,7 +719,7 @@ namespace sw
                         return false;
                     if ( AssetComposer::mergeLayer( bResolved ? string_view( resolvedText ) : string_view( layerText ), layerID.view(), context, assetID, inoutText ) == false )
                         return false;
-                    outbLayered = true;
+                    bOutLayered = true;
                 }
                 return true;
             }
@@ -767,9 +767,9 @@ namespace sw
         return AssetComposeContext{ ParentRule::RootName, nullptr, nullptr, nullptr, &source, AssetID{}, nullptr };
     }
 
-    bool AssetComposer::compose( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& outbComposed )
+    bool AssetComposer::compose( string_view text, string_view id, const AssetComposeContext& context, string& outText, bool& bOutComposed )
     {
-        outbComposed = false;
+        bOutComposed = false;
         // 태그 · 층을 보기 전에 세대를 잡는다. 기록할 때까지 온 변경 알림은 기록이 알아채 이 에셋을 다시 읽는다.
         const optional<AssetReadGeneration> readGeneration = context._assetID.isEmpty() ? nullopt : optional<AssetReadGeneration>{ engine::getSubsystem<AssetComposition>().beginRead() };
         if ( XMLBinary::isBinary( text ) )
@@ -787,11 +787,11 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetLayer.CookedBroken", "'%#': the cooked document is broken - its layers cannot be laid over it", id );
                 return false;
             }
-            if ( compose( decodedText, id, context, outText, outbComposed ) == false )
+            if ( compose( decodedText, id, context, outText, bOutComposed ) == false )
                 return false;
-            if ( outbComposed == false )
+            if ( bOutComposed == false )
                 outText = std::move( decodedText ); // 층의 조건이 모두 거짓이다 — 되살린 글이 결과다
-            outbComposed = true;
+            bOutComposed = true;
             return true;
         }
         // 1. 부모
@@ -835,7 +835,7 @@ namespace sw
         if ( bText )
         {
             outText      = std::move( current );
-            outbComposed = true;
+            bOutComposed = true;
         }
         return true;
     }
@@ -873,11 +873,11 @@ namespace sw
         return true;
     }
 
-    bool AssetComposer::resolveConditions( string_view text, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, string& outText, bool& outbChanged,
+    bool AssetComposer::resolveConditions( string_view text, string_view id, AssetTagTiming resolvedTiming, const AssetTagSet& tags, string& outText, bool& bOutChanged,
                                            vector<string>& inoutListLoadTag )
     {
         using Internal = AssetConditionStageInternal;
-        outbChanged    = false;
+        bOutChanged    = false;
         // 조건을 적지 않은 파일(거의 전부)은 글 검색 한 번으로 끝난다 — 런타임 읽기마다 지나는 자리다.
         if ( text.find( DataInheritance::kWhenElement ) == string_view::npos || DataInheritance::isLikelyXMLText( text ) == false )
             return true;
@@ -905,7 +905,7 @@ namespace sw
         if ( bChanged == false )
             return true;
         outText     = outDoc.saveToString();
-        outbChanged = true;
+        bOutChanged = true;
         return true;
     }
 

@@ -519,11 +519,11 @@ namespace sw
             _mapLink.erase( iter );
     }
 
-    Duration NetEmulationTransport::drawDelayLocked( const NetEmulationConditions& conditions, bool& outbReordered )
+    Duration NetEmulationTransport::drawDelayLocked( const NetEmulationConditions& conditions, bool& bOutReordered )
     {
         Duration delay = conditions._latency + conditions._jitter.scaledBy( static_cast<float64>( _random.nextFloat() * 2.0f - 1.0f ) );
-        outbReordered  = _random.nextFloat() < conditions._reorderRate;
-        if ( outbReordered )
+        bOutReordered  = _random.nextFloat() < conditions._reorderRate;
+        if ( bOutReordered )
             delay += conditions._reorderDelay;
         return delay;
     }

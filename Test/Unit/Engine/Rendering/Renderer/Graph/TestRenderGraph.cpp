@@ -734,11 +734,11 @@ namespace
     }
 
     /** @brief 패스가 돌 때 앞 그래프의 비동기 묶음이 아직 남았는지 적는 콜백입니다. */
-    RenderGraphPassExecuteFunction makePendingProbe( const RenderGraph& producer, bool& outbPending )
+    RenderGraphPassExecuteFunction makePendingProbe( const RenderGraph& producer, bool& bOutPending )
     {
-        return SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&producer, &outbPending]( const RenderGraphPassContext& )
+        return SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&producer, &bOutPending]( const RenderGraphPassContext& )
         {
-            outbPending = producer.hasPendingAsync();
+            bOutPending = producer.hasPendingAsync();
         } );
     }
 } // namespace

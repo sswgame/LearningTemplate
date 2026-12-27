@@ -111,9 +111,9 @@ namespace sw
         return bHit;
     }
 
-    bool Ray::clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar, bool& outbEnteredMaxFace )
+    bool Ray::clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar, bool& bOutEnteredMaxFace )
     {
-        outbEnteredMaxFace = false;
+        bOutEnteredMaxFace = false;
         if ( MathUtil::abs( direction ) < MathUtil::kEpsilon )
             return slabMin <= origin && origin <= slabMax; // 나누면 무한대가 된다
         const float32 inverse  = 1.0f / direction;
@@ -122,7 +122,7 @@ namespace sw
         if ( entering > leaving )
         {
             std::swap( entering, leaving );
-            outbEnteredMaxFace = true;
+            bOutEnteredMaxFace = true;
         }
         inoutNear = MathUtil::max( inoutNear, entering );
         inoutFar  = MathUtil::min( inoutFar, leaving );

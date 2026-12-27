@@ -496,7 +496,7 @@ namespace sw
         };
 
         /** @brief printf 서식의 플래그(`-` `+` `0`)를 @p cursor 부터 읽어 Format 에 켭니다. 순서는 상관없고 여러 개가 올 수 있습니다. */
-        static constexpr void parseFormatFlags( string_view format, size_t& inoutCursor, Format& outFormat, bool& outbHasSpecifier ) noexcept
+        static constexpr void parseFormatFlags( string_view format, size_t& inoutCursor, Format& outFormat, bool& bOutHasSpecifier ) noexcept
         {
             bool bDone{ false };
             while ( inoutCursor < format.size() && bDone == false )
@@ -506,21 +506,21 @@ namespace sw
                     case '-':
                     {
                         outFormat.leftAlign();
-                        outbHasSpecifier = true;
+                        bOutHasSpecifier = true;
                         ++inoutCursor;
                         break;
                     }
                     case '+':
                     {
                         outFormat.showSign();
-                        outbHasSpecifier = true;
+                        bOutHasSpecifier = true;
                         ++inoutCursor;
                         break;
                     }
                     case '0':
                     {
                         outFormat.zeroPad();
-                        outbHasSpecifier = true;
+                        bOutHasSpecifier = true;
                         ++inoutCursor;
                         break;
                     }
@@ -536,7 +536,7 @@ namespace sw
         }
 
         /** @brief 너비(숫자)와 정밀도(`.` 숫자)를 읽어 Format 에 옮깁니다. 정밀도는 printf 규약 그대로입니다(`%.f` 는 정밀도 0). */
-        static constexpr void parseFormatWidthAndPrecision( string_view format, size_t& inoutCursor, Format& outFormat, bool& outbHasSpecifier ) noexcept
+        static constexpr void parseFormatWidthAndPrecision( string_view format, size_t& inoutCursor, Format& outFormat, bool& bOutHasSpecifier ) noexcept
         {
             uint32 widthValue{ 0 };
             bool   bHasWidth{ false };
@@ -549,7 +549,7 @@ namespace sw
             if ( bHasWidth )
             {
                 outFormat.width( static_cast<int32>( widthValue ) );
-                outbHasSpecifier = true;
+                bOutHasSpecifier = true;
             }
 
             if ( inoutCursor < format.size() && format[inoutCursor] == '.' )
@@ -562,7 +562,7 @@ namespace sw
                     ++inoutCursor;
                 }
                 outFormat.precision( static_cast<int32>( precisionValue ) );
-                outbHasSpecifier = true;
+                bOutHasSpecifier = true;
             }
         }
 
@@ -586,32 +586,32 @@ namespace sw
          * @brief 변환 문자 하나를 읽습니다. 진법 지정자(x/X/o/p)는 Format 으로 옮기고, 나머지 변환 문자는 타입이 인자에서 오므로 읽고 버립니다.
          * @return 변환 문자가 아니면 false 입니다.
          */
-        [[nodiscard]] static constexpr bool applyFormatConversion( utf8 conversion, Format& outFormat, bool& outbHasSpecifier ) noexcept
+        [[nodiscard]] static constexpr bool applyFormatConversion( utf8 conversion, Format& outFormat, bool& bOutHasSpecifier ) noexcept
         {
             switch ( conversion )
             {
                 case 'x':
                 {
                     outFormat.hex();
-                    outbHasSpecifier = true;
+                    bOutHasSpecifier = true;
                     return true;
                 }
                 case 'X':
                 {
                     outFormat.hexUpper();
-                    outbHasSpecifier = true;
+                    bOutHasSpecifier = true;
                     return true;
                 }
                 case 'p':
                 {
                     outFormat.hex();
-                    outbHasSpecifier = true;
+                    bOutHasSpecifier = true;
                     return true;
                 }
                 case 'o':
                 {
                     outFormat.octal();
-                    outbHasSpecifier = true;
+                    bOutHasSpecifier = true;
                     return true;
                 }
                 case 'f':
@@ -630,7 +630,7 @@ namespace sw
                     if ( outFormat.hasPrecision() == false )
                     {
                         outFormat.precision( 6 );
-                        outbHasSpecifier = true;
+                        bOutHasSpecifier = true;
                     }
                     return true;
                 }
@@ -655,17 +655,17 @@ namespace sw
          *          켜기만 하고, 값을 출력하는 코드는 건드리지 않는다.
          * @param format     `%` 바로 다음부터 남은 문자열
          * @param outFormat  읽어 낸 옵션을 켤 Format
-         * @param outbHasSpecifier 옵션을 하나라도 읽었으면 true
+         * @param bOutHasSpecifier 옵션을 하나라도 읽었으면 true
          * @return 소비한 길이(`%` 포함). 서식이 아니면 0
          */
-        static constexpr size_t parseFormatSpecifier( string_view format, Format& outFormat, bool& outbHasSpecifier ) noexcept
+        static constexpr size_t parseFormatSpecifier( string_view format, Format& outFormat, bool& bOutHasSpecifier ) noexcept
         {
             size_t cursor{ 0 };
-            outbHasSpecifier = false;
-            parseFormatFlags( format, cursor, outFormat, outbHasSpecifier );
-            parseFormatWidthAndPrecision( format, cursor, outFormat, outbHasSpecifier );
+            bOutHasSpecifier = false;
+            parseFormatFlags( format, cursor, outFormat, bOutHasSpecifier );
+            parseFormatWidthAndPrecision( format, cursor, outFormat, bOutHasSpecifier );
             skipFormatLengthModifier( format, cursor );
-            if ( cursor >= format.size() || applyFormatConversion( format[cursor], outFormat, outbHasSpecifier ) == false )
+            if ( cursor >= format.size() || applyFormatConversion( format[cursor], outFormat, bOutHasSpecifier ) == false )
                 return 0;
             return cursor + 2; // `%` + 여기까지
         }

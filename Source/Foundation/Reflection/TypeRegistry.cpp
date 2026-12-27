@@ -244,7 +244,7 @@ namespace sw
         s_typeTableGeneration.fetch_add( 1, std::memory_order_acq_rel );
     }
 
-    static atomic<uint32> _s_typeIDCounter{ 0 }; // 실행 중에만 쓰는 로컬 인덱스(직렬화하지 않으므로 플랫폼과 무관하다)
+    static atomic<uint32> s_typeIDCounter{ 0 }; // 실행 중에만 쓰는 로컬 인덱스(직렬화하지 않으므로 플랫폼과 무관하다)
 
     void TypeRegistry::registerType( const TypeDesc& desc )
     {
@@ -305,7 +305,7 @@ namespace sw
         if ( existingIt != _mapFqnToClassType.end() )
             stored._typeID = existingIt->second->_typeID;
         else
-            stored._typeID = _s_typeIDCounter.fetch_add( 1, std::memory_order_relaxed ) + 1;
+            stored._typeID = s_typeIDCounter.fetch_add( 1, std::memory_order_relaxed ) + 1;
 
         const hashed_string canonicalName = stored.getCanonicalName();
         const hashed_string shortName     = stored._name; // 아래에서 `stored` 를 옮긴다

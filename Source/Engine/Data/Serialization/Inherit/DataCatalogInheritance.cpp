@@ -331,9 +331,9 @@ namespace sw
             }
 
             /** @brief 표 글에서 @p pRowElement 줄 중 루트가 @p rootName 인 줄을 규칙으로 읽습니다. */
-            [[nodiscard]] static bool readRow( string_view tableText, const utf8* pRowElement, const utf8* pChildName, bool bKeyRequired, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
+            [[nodiscard]] static bool readRow( string_view tableText, const utf8* pRowElement, const utf8* pChildName, bool bKeyRequired, string_view rootName, DataInheritanceSchema& outSchema, bool& bOutListed )
             {
-                outbListed = false;
+                bOutListed = false;
                 XMLDocument doc;
                 if ( doc.parse( tableText, DataCatalogInheritance::kTableAssetID ) == false )
                 {
@@ -354,7 +354,7 @@ namespace sw
                     if ( bCatalogRow && readSchemaProperties( row, kFieldElement, schema, false ) == false )
                         return false;
                     outSchema  = std::move( schema );
-                    outbListed = true;
+                    bOutListed = true;
                     return true;
                 }
                 return true;
@@ -371,19 +371,19 @@ namespace sw
         };
     } // namespace
 
-    bool DataCatalogInheritance::parseRule( DataInheritanceRuleKind kind, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
+    bool DataCatalogInheritance::parseRule( DataInheritanceRuleKind kind, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& bOutListed )
     {
         using Internal      = DataCatalogInheritanceInternal;
         const bool bCatalog = kind == DataInheritanceRuleKind::Catalog;
         return Internal::readRow( tableText, bCatalog ? Internal::kCatalogElement : Internal::kDocumentElement, bCatalog ? Internal::kEntryElement : Internal::kFieldElement, bCatalog, rootName,
-                                  outSchema, outbListed );
+                                  outSchema, bOutListed );
     }
 
-    bool DataCatalogInheritance::loadRule( DataInheritanceRuleKind kind, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed )
+    bool DataCatalogInheritance::loadRule( DataInheritanceRuleKind kind, string_view rootName, DataInheritanceSchema& outSchema, bool& bOutListed )
     {
-        outbListed = false;
+        bOutListed = false;
         string text;
-        return DataCatalogInheritanceInternal::readTable( text ) && parseRule( kind, text, rootName, outSchema, outbListed );
+        return DataCatalogInheritanceInternal::readTable( text ) && parseRule( kind, text, rootName, outSchema, bOutListed );
     }
 
     bool DataCatalogInheritance::flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText )
@@ -437,9 +437,9 @@ namespace sw
         return true;
     }
 
-    bool DataCatalogInheritance::flattenIfListed( string_view text, string_view sourceName, DataInheritanceSource& source, bool& outbFlattened, string& outText )
+    bool DataCatalogInheritance::flattenIfListed( string_view text, string_view sourceName, DataInheritanceSource& source, bool& bOutFlattened, string& outText )
     {
-        outbFlattened = false;
+        bOutFlattened = false;
         if ( text.find( DataInheritance::kBaseAttribute ) == string_view::npos )
             return true; // 거의 모든 파일이 여기서 끝난다 — 런타임 읽기 · 팩 쿠커가 모든 파일을 지나 보내는 자리다
         if ( DataInheritance::isLikelyXMLText( text ) == false )
@@ -461,7 +461,7 @@ namespace sw
             return false;
         if ( bListed == false )
             return true; // 파이프라인 · 머티리얼 · 프리팹은 자기 입구가 펼친다
-        outbFlattened = true;
+        bOutFlattened = true;
         return flatten( text, sourceName, schema, source, outText );
     }
 } // namespace sw

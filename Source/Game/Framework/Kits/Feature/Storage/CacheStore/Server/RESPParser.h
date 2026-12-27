@@ -112,9 +112,9 @@ namespace sw
 
         /**
          * @brief `_readOffset` 에서 항목 하나를 읽고 읽은 만큼 `_readOffset` 을 옮깁니다. 끝나지 않았으면 NeedMore 이고 `_readOffset` 은 그대로입니다.
-         * @details 원소가 있는 배열은 값을 만들지 않고 `_listFrame` 에 열어 @p outbOpened 를 true 로 돌려준다. 나머지는 @p outItem 에 담는다.
+         * @details 원소가 있는 배열은 값을 만들지 않고 `_listFrame` 에 열어 @p bOutOpened 를 true 로 돌려준다. 나머지는 @p outItem 에 담는다.
          */
-        StreamParseResult parseItem( RESPValue& outItem, bool& outbOpened );
+        StreamParseResult parseItem( RESPValue& outItem, bool& bOutOpened );
         /** @brief 끝난 값을 열린 배열의 원소로 넣고, 그 배열이 차면 위로 올려 끝난 맨 위 값을 @p outValue 에 담습니다. 맨 위 값이 끝났으면 true 입니다. */
         bool deliver( RESPValue&& completed, RESPValue& outValue );
         /** @brief CRLF 로 끝나는 줄 하나를 찾아 [@p outLineBegin, @p outLineEnd) 로 돌려줍니다. */

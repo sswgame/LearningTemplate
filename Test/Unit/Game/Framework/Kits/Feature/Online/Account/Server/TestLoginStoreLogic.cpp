@@ -403,7 +403,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionNeedsThePasswordOfAPasswordAccount )
     SW_EXPECT_TRUE( logic.validateSession( grant._token, kNow + Duration::fromMilliseconds( 1 ), identity ) != LoginResult::Ok );
 }
 
-/** @brief [LoginStoreLogicTest] 확인한 해시가 낡았으면(그사이 비밀번호의 솔트가 바뀌었다) 탈퇴를 예약하지 않고 outbHashStale 로 알린다 — 부른 쪽이 읽기부터 다시 한다 */
+/** @brief [LoginStoreLogicTest] 확인한 해시가 낡았으면(그사이 비밀번호의 솔트가 바뀌었다) 탈퇴를 예약하지 않고 bOutHashStale 로 알린다 — 부른 쪽이 읽기부터 다시 한다 */
 SW_TEST_CASE( LoginStoreLogicTest, DeletionAfterSaltChangeAsksForANewHash )
 {
     Fixture fixture;

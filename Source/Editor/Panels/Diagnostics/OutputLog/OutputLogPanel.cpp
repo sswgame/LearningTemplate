@@ -79,7 +79,7 @@ namespace sw::editor
              * @brief 레벨 보기 토글 칩 하나("이름 (줄 수)")를 그립니다. @p pMark 가 있으면 시나리오용 레이블을 남깁니다.
              * @param pSignalColor 글자를 칠할 신호색(오류 · 경고가 있을 때만). nullptr 이면 본문 색이다 — 0 건 · 정보 줄은 신호가 아니다.
              */
-            static void drawLevelChip( bool& inoutbEnabled, const utf8* pName, size_t count, const Color* pSignalColor, const utf8* pTooltip, const utf8* pMark )
+            static void drawLevelChip( bool& bInOutEnabled, const utf8* pName, size_t count, const Color* pSignalColor, const utf8* pTooltip, const utf8* pMark )
             {
                 fixed_string<constant::buffer::kMax32> label;
                 formatTruncated( label, "%# (%#)", pName, static_cast<uint64>( count ) );
@@ -88,10 +88,10 @@ namespace sw::editor
                     ScopedEditorStyle textColor;
                     if ( pSignalColor != nullptr )
                         textColor.push( EditorStyleColor{ ImGuiCol_Text, *pSignalColor } );
-                    bClicked = EditorWidgets::drawInlineButton( { EditorButtonKind::Chip, label.c_str(), inoutbEnabled } );
+                    bClicked = EditorWidgets::drawInlineButton( { EditorButtonKind::Chip, label.c_str(), bInOutEnabled } );
                 }
                 if ( bClicked )
-                    inoutbEnabled = ( inoutbEnabled == false );
+                    bInOutEnabled = ( bInOutEnabled == false );
                 if ( pMark != nullptr )
                     EditorAutomationTags::record( pMark );
                 EditorWidgets::drawTooltip( pTooltip );

@@ -63,8 +63,8 @@ namespace sw
             static constexpr int32  kArrFaultSignal[] = { SIGSEGV, SIGBUS, SIGFPE, SIGILL };
             static constexpr uint32 kFaultSignalCount = static_cast<uint32>( SW_COUNT_OF( kArrFaultSignal ) );
 
-            static inline struct sigaction                   _s_arrPreviousAction[kFaultSignalCount]{}; ///< 설치 전의 처리기(크래시 처리기). 바깥 호출이 채운다
-            static inline int32                              _s_installDepth{ 0 };                      ///< 겹친 호출 깊이. 0 → 1 에서 설치, 1 → 0 에서 해제
+            static inline struct sigaction                   s_arrPreviousAction[kFaultSignalCount]{}; ///< 설치 전의 처리기(크래시 처리기). 바깥 호출이 채운다
+            static inline int32                              s_installDepth{ 0 };                      ///< 겹친 호출 깊이. 0 → 1 에서 설치, 1 → 0 에서 해제
             static inline thread_local sigjmp_buf*           t_pJump{ nullptr };
             static inline thread_local volatile sig_atomic_t t_faultSignal{ 0 };
 
@@ -77,7 +77,7 @@ namespace sw
                     for ( uint32 signalIndex = 0; signalIndex < kFaultSignalCount; ++signalIndex )
                     {
                         if ( kArrFaultSignal[signalIndex] == signalNumber )
-                            sigaction( signalNumber, &_s_arrPreviousAction[signalIndex], nullptr );
+                            sigaction( signalNumber, &s_arrPreviousAction[signalIndex], nullptr );
                     }
                     return;
                 }
@@ -88,7 +88,7 @@ namespace sw
             /** @brief 처리기를 걸고 부른 뒤 되돌립니다. `sigsetjmp` 뒤에 바뀌어 `siglongjmp` 뒤에 읽히는 지역은 두지 않는다. */
             static bool invokeGuarded( const Delegate<void()>& call, uint32* pOutFaultCode )
             {
-                if ( _s_installDepth++ == 0 )
+                if ( s_installDepth++ == 0 )
                 {
                     struct sigaction action{};
                     action.sa_sigaction = &onFaultSignal;
@@ -96,7 +96,7 @@ namespace sw
                     sigemptyset( &action.sa_mask );
                     for ( uint32 signalIndex = 0; signalIndex < kFaultSignalCount; ++signalIndex )
                     {
-                        sigaction( kArrFaultSignal[signalIndex], &action, &_s_arrPreviousAction[signalIndex] );
+                        sigaction( kArrFaultSignal[signalIndex], &action, &s_arrPreviousAction[signalIndex] );
                     }
                 }
 
@@ -116,11 +116,11 @@ namespace sw
                 }
                 t_pJump = pOuterJump;
 
-                if ( --_s_installDepth == 0 )
+                if ( --s_installDepth == 0 )
                 {
                     for ( uint32 signalIndex = 0; signalIndex < kFaultSignalCount; ++signalIndex )
                     {
-                        sigaction( kArrFaultSignal[signalIndex], &_s_arrPreviousAction[signalIndex], nullptr );
+                        sigaction( kArrFaultSignal[signalIndex], &s_arrPreviousAction[signalIndex], nullptr );
                     }
                 }
                 return bCompleted;

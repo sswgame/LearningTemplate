@@ -199,14 +199,14 @@ namespace sw
              * @brief `Min` · `Max` 글이 이 타입의 필드 하나(`_halfSize`, `-_halfSize`)이면 그 필드와 부호를 찾습니다.
              * @return 그 필드입니다. 숫자 · 성분 목록 · 이 타입에 없는 이름(바깥 타입의 필드)이면 nullptr 입니다. 그 꼴은 레이아웃 스키마만 씁니다.
              */
-            static const ParsedPropertyInfo* findOwnRangeField( const ParsedTypeInfo& typeInfo, const string& text, bool& outbNegate )
+            static const ParsedPropertyInfo* findOwnRangeField( const ParsedTypeInfo& typeInfo, const string& text, bool& bOutNegate )
             {
                 const vector<ParsedRangeTerm> listTerm = ParsedRangeExpr::splitTerms( text );
                 if ( listTerm.size() != 1 || listTerm.front()._kind != RangeTermKind::Field )
                     return nullptr;
                 const ParsedPropertyInfo* pField = typeInfo.findProperty( listTerm.front()._name );
                 if ( pField != nullptr )
-                    outbNegate = listTerm.front()._bNegate == SW_TRUE;
+                    bOutNegate = listTerm.front()._bNegate == SW_TRUE;
                 return pField;
             }
 

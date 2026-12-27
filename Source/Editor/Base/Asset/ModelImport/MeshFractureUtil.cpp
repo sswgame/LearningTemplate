@@ -317,15 +317,15 @@ namespace sw::editor
              * @return 닫히지 않은 고리 수입니다(입력이 닫혔으면 0).
              */
             static uint32 clipPiece( const vector<Triangle>& listInput, const float3& normal, float32 offset, int32 tag, const FractureSettings& fractureSettings,
-                                     vector<Triangle>& outListOutput, bool& outbNearDuplicate, bool bCap = true )
+                                     vector<Triangle>& outListOutput, bool& bOutNearDuplicate, bool bCap = true )
             {
-                outbNearDuplicate = false;
+                bOutNearDuplicate = false;
                 vector<Segment> listSegment;
                 clipTriangles( listInput, normal, offset, outListOutput, listSegment );
                 const bool bNoCapNeeded = listSegment.empty() || outListOutput.empty() || bCap == false;
                 if ( bNoCapNeeded )
                     return 0;
-                outbNearDuplicate = hasNearDuplicate( listSegment );
+                bOutNearDuplicate = hasNearDuplicate( listSegment );
                 return appendCap( listSegment, normal, tag, fractureSettings, outListOutput );
             }
 

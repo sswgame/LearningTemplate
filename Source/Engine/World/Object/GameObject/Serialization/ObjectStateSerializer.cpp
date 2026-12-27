@@ -1088,7 +1088,7 @@ namespace sw
     }
 
     ComponentHandle ObjectStateBatch::resolveComponentReference( const Entry& entry, const TypeRegistry& registry, ComponentHandle savedHandle, const PropertyInfo& leafProperty,
-                                                                 bool& outbInvalid ) const
+                                                                 bool& bOutInvalid ) const
     {
         if ( savedHandle.getComponentID() == 0 )
             return ComponentHandle{}; // 대상 없음(`0:0`)
@@ -1134,7 +1134,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Object.HandleHoldsRuntimeID", "Handle '%#' of '%#' holds a runtime component id but is read as a saved file - write it with a saved id table, as a prefab or as a save game "
                                                             "(object %#, component %#) - the load fails",
                              leafProperty._name.c_str(), entry._pObject->getName().c_str(), savedHandle.objectID(), savedHandle.getComponentID() );
-            outbInvalid = true;
+            bOutInvalid = true;
             return ComponentHandle{};
         }
         else
@@ -1154,7 +1154,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Object.HandleWrongTargetType", "Handle '%#' of '%#' must point at a '%#' but points at a '%#' (component '%#') - the load fails", leafProperty._name.c_str(),
                              entry._pObject->getName().c_str(), leafProperty._handleTargetTypeName.empty() ? "?" : leafProperty._handleTargetTypeName.c_str(),
                              pActualType != nullptr ? pActualType->_fullyQualifiedName.c_str() : "?", ComponentStableKey::makeKey( pTarget ).c_str() );
-            outbInvalid = true;
+            bOutInvalid = true;
             return ComponentHandle{};
         }
         return pTarget->getHandle();

@@ -225,7 +225,7 @@ namespace sw
 
         // 장치는 `_mutex` 밖에서 연다. 열다가 남기는 로그(로그 폴더를 못 만든 오류 등)는 이 백엔드로 되돌아와 같은 `_mutex` 를 잡는다 —
         // 락을 쥔 채 열면 같은 스레드가 영구 정지한다(재진입 불가).
-        ILogOutput*  arrDevice[_s_kMaxOutput]{};
+        ILogOutput*  arrDevice[kMaxOutput]{};
         const uint32 deviceCount = snapshotOutputs( arrDevice );
 
         uint32 failedCount{ 0 };
@@ -267,7 +267,7 @@ namespace sw
         flushQueue();
 
         // 장치는 `_mutex` 밖에서 닫는다(`initialize` 와 같은 이유 — 장치가 닫다가 남기는 로그가 이 백엔드의 `_mutex` 로 되돌아온다).
-        ILogOutput*  arrDevice[_s_kMaxOutput]{};
+        ILogOutput*  arrDevice[kMaxOutput]{};
         const uint32 deviceCount = snapshotOutputs( arrDevice );
         for ( uint32 index = 0; index < deviceCount; ++index )
         {
@@ -289,7 +289,7 @@ namespace sw
     void AsyncLogBackend::flushForCrash()
     {
         // 크래시 경로다. 로거 락을 쥔 채 죽은 스레드가 있으면 기다리지 않고 포기한다.
-        ILogOutput* arrDevice[_s_kMaxOutput]{};
+        ILogOutput* arrDevice[kMaxOutput]{};
         if ( _mutex.try_lock() == false )
             return;
         const uint32 deviceCount = copyOutputsLocked( arrDevice );
@@ -324,7 +324,7 @@ namespace sw
         bool bRejected{ false };
         {
             ScopedLock<mutex> lock{ _mutex };
-            bRejected = _listOutput.size() >= _s_kMaxOutput;
+            bRejected = _listOutput.size() >= kMaxOutput;
         }
 
         if ( bRejected == false )
@@ -336,7 +336,7 @@ namespace sw
 
             // 열기 사이에 다른 스레드가 자리를 채웠을 수 있어 같은 락 안에서 다시 확인하고 넣는다.
             ScopedLock<mutex> lock{ _mutex };
-            bRejected = _listOutput.size() >= _s_kMaxOutput;
+            bRejected = _listOutput.size() >= kMaxOutput;
             if ( bRejected == false )
             {
                 _listOutput.push_back( std::move( output ) );
@@ -347,7 +347,7 @@ namespace sw
 
         if ( bRejected )
         {
-            SW_LOG_WARNING_ID( "Log.OutputRejected", "At most %# log outputs are allowed. Rejecting the extra one.", _s_kMaxOutput );
+            SW_LOG_WARNING_ID( "Log.OutputRejected", "At most %# log outputs are allowed. Rejecting the extra one.", kMaxOutput );
             return false;
         }
         return true;
@@ -424,7 +424,7 @@ namespace sw
 
     void AsyncLogBackend::flushOutputs()
     {
-        ILogOutput*  arrDevice[_s_kMaxOutput]{};
+        ILogOutput*  arrDevice[kMaxOutput]{};
         const uint32 deviceCount = snapshotOutputs( arrDevice );
         for ( uint32 index = 0; index < deviceCount; ++index )
         {
@@ -445,7 +445,7 @@ namespace sw
     {
         // 목록만 잠깐 잠그고 쓰기는 락 밖에서 한다. 장치마다 자기 락이 있고, 느린 파일 I/O 가 콘솔을 막지 않게 하는
         // 것이 이렇게 나눈 목적이다.
-        ILogOutput*  arrDevice[_s_kMaxOutput]{};
+        ILogOutput*  arrDevice[kMaxOutput]{};
         const uint32 deviceCount = snapshotOutputs( arrDevice );
 
         ++t_reentryDepth.deviceWrite;
@@ -456,7 +456,7 @@ namespace sw
         --t_reentryDepth.deviceWrite;
     }
 
-    uint32 AsyncLogBackend::snapshotOutputs( ILogOutput* ( &outArrDevice )[_s_kMaxOutput] )
+    uint32 AsyncLogBackend::snapshotOutputs( ILogOutput* ( &outArrDevice )[kMaxOutput] )
     {
         // `_mutex` 는 잎 락이다 — 이 안에서는 목록과 리스너 사본만 만지고 로그 · 장치 · 리스너를 부르지 않는다. 부르면 그 로그가 이 백엔드로
         // 되돌아와 같은 `_mutex` 를 잡는다(재진입 불가 → 같은 스레드가 영구 정지). 장치 포인터를 복사해 락 밖에서 부르는 것이 그 규칙의 모양이다.
@@ -464,12 +464,12 @@ namespace sw
         return copyOutputsLocked( outArrDevice );
     }
 
-    uint32 AsyncLogBackend::copyOutputsLocked( ILogOutput* ( &outArrDevice )[_s_kMaxOutput] )
+    uint32 AsyncLogBackend::copyOutputsLocked( ILogOutput* ( &outArrDevice )[kMaxOutput] )
     {
         uint32 deviceCount{ 0 };
         for ( unique_ptr<ILogOutput>& output : _listOutput )
         {
-            if ( output != nullptr && deviceCount < _s_kMaxOutput )
+            if ( output != nullptr && deviceCount < kMaxOutput )
                 outArrDevice[deviceCount++] = output.get();
         }
         return deviceCount;

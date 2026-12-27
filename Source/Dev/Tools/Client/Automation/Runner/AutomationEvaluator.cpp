@@ -176,11 +176,11 @@ namespace sw
         return AutomationWatchRegistry::read( registration, query, outValue );
     }
 
-    bool AutomationEvaluator::compareWatch( const IAutomationStepContext& context, const AutomationExpectParams& params, AutomationWatchText text, bool& outbMatched, string& outMessage ) const
+    bool AutomationEvaluator::compareWatch( const IAutomationStepContext& context, const AutomationExpectParams& params, AutomationWatchText text, bool& bOutMatched, string& outMessage ) const
     {
         using Internal = AutomationStepArgsUtil;
         AutomationWatchValue value{};
-        outbMatched = false;
+        bOutMatched = false;
         if ( readWatchValue( context, params._watch, params._target, params._key, text, value, outMessage ) == false )
             return false;
         using Rule                                           = Internal::WatchRule;
@@ -249,7 +249,7 @@ namespace sw
                     bSame = MathUtil::abs( value._number - static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
                 }
                 bOk         = bSameAs ? bSame : bSame == false;
-                outbMatched = bOk;
+                bOutMatched = bOk;
                 if ( bBuild == false )
                     return true;
                 const utf8* pRule = bSameAs ? " same as " : " differs from ";
@@ -273,7 +273,7 @@ namespace sw
                 }
                 const float32 tolerance = params._tolerance.value_or( MathUtil::kLooseEpsilon );
                 bOk                     = MathUtil::abs( value._number + static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
-                outbMatched             = bOk;
+                bOutMatched             = bOk;
                 if ( bBuild )
                     report( "%# opposite of %# ('%#'), got %#", subject, *pOppositeOf, *pStored, valueText );
                 return true;
@@ -297,7 +297,7 @@ namespace sw
                     return false;
                 }
                 bOk         = *increaseMatch;
-                outbMatched = bOk;
+                bOutMatched = bOk;
                 if ( bBuild )
                     report( "%# increase by %# from %# ('%#'), got %#", subject, operand, *pIncreaseFrom, *pStored, valueText );
                 return true;
@@ -347,7 +347,7 @@ namespace sw
                 break;
             }
         }
-        outbMatched = bOk;
+        bOutMatched = bOk;
         if ( bBuild )
             report( "%# %#, got %#", subject, rule, valueText );
         return true;

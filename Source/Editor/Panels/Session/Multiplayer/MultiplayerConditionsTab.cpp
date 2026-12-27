@@ -29,8 +29,8 @@ namespace sw::editor
         void drawTab( const MultiplayerTabContext& context ) override;
 
     private:
-        /** @brief 한 방향 슬라이더 그룹을 그립니다. 값이 바뀌었으면 true 이고, 손을 뗐을 때 바뀌었으면 @p outbReleased 가 true 입니다. */
-        static bool drawLinkSliders( const utf8* pID, EditorNetEmulationParams& inoutEmulationParams, bool& outbReleased );
+        /** @brief 한 방향 슬라이더 그룹을 그립니다. 값이 바뀌었으면 true 이고, 손을 뗐을 때 바뀌었으면 @p bOutReleased 가 true 입니다. */
+        static bool drawLinkSliders( const utf8* pID, EditorNetEmulationParams& inoutEmulationParams, bool& bOutReleased );
         /** @brief 대상의 마지막 보고(`net.emulation stats` 의 답)를 한 줄로 그립니다. */
         static void drawReport( const MultiplayerProcessRow& status );
 
@@ -49,24 +49,24 @@ namespace sw::editor
     {
     }
 
-    bool MultiplayerConditionsTab::drawLinkSliders( const utf8* pID, EditorNetEmulationParams& inoutEmulationParams, bool& outbReleased )
+    bool MultiplayerConditionsTab::drawLinkSliders( const utf8* pID, EditorNetEmulationParams& inoutEmulationParams, bool& bOutReleased )
     {
         bool bChanged = false;
-        outbReleased  = false;
+        bOutReleased  = false;
         {
             const ScopedEditorID idScope( pID );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "LatencyMs" ) );
             bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Latencyms" ), &inoutEmulationParams._latencyMilliseconds, 0.0f, EditorNetEmulationParams::kMaxLatencyMilliseconds, "%.0f" );
-            outbReleased |= ImGui::IsItemDeactivatedAfterEdit();
+            bOutReleased |= ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "JitterMs" ) );
             bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Jitterms" ), &inoutEmulationParams._jitterMilliseconds, 0.0f, EditorNetEmulationParams::kMaxJitterMilliseconds, "%.0f" );
-            outbReleased |= ImGui::IsItemDeactivatedAfterEdit();
+            bOutReleased |= ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Loss" ) );
             bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Loss" ), &inoutEmulationParams._lossPercent, 0.0f, 100.0f, "%.1f" );
-            outbReleased |= ImGui::IsItemDeactivatedAfterEdit();
+            bOutReleased |= ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "BandwidthKBS" ) );
             bChanged |= EditorWidgets::sliderInt( SW_WIDGET_ID( "##BandwidthKBs" ), &inoutEmulationParams._bandwidthKilobytesPerSecond, 0, EditorNetEmulationParams::kMaxBandwidthKilobytesPerSecond, "%d" );
-            outbReleased |= ImGui::IsItemDeactivatedAfterEdit();
+            bOutReleased |= ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsBandwidth" ) );
         }
         return bChanged;

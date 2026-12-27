@@ -181,7 +181,7 @@ namespace sw::editor
             }
 
             /** @brief 레이블 @p mark 가 그려졌는지 · 자리 잡았는지 봅니다. 잘려 있으면 그 창을 스크롤해 보이게 하고 자리 잡지 않은 것으로 센다. 빈 글(적지 않은 칸)은 둘 다 참입니다. */
-            static void updateMarkState( const string& mark, bool& inoutbDrawn, bool& inoutbStable )
+            static void updateMarkState( const string& mark, bool& bInOutDrawn, bool& bInOutStable )
             {
                 if ( mark.empty() )
                     return;
@@ -189,8 +189,8 @@ namespace sw::editor
                 const bool          bDrawn = EditorAutomationTags::find( mark, found );
                 if ( bDrawn && found._bClipped )
                     EditorAutomationTags::requestScrollIntoView( mark );
-                inoutbDrawn  = inoutbDrawn && bDrawn;
-                inoutbStable = inoutbStable && bDrawn && found.isStable() && found._bClipped == false;
+                bInOutDrawn  = bInOutDrawn && bDrawn;
+                bInOutStable = bInOutStable && bDrawn && found.isStable() && found._bClipped == false;
             }
 
             /** @brief 누른 채 둔 버튼 · 키를 놓는 단계(`state="Up"`)나 호버를 푸는 단계(`release`)면 true 입니다 — 기다리면 누른 시간이 길어진다(뷰포트 비행이 더 간다). */

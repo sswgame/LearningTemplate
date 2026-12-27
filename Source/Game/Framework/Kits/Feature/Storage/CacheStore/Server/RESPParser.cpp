@@ -208,9 +208,9 @@ namespace sw
         _bFailed        = SW_FALSE;
     }
 
-    StreamParseResult RESPParser::parseItem( RESPValue& outItem, bool& outbOpened )
+    StreamParseResult RESPParser::parseItem( RESPValue& outItem, bool& bOutOpened )
     {
-        outbOpened = false;
+        bOutOpened = false;
         if ( kValueLimits.allowsDepth( static_cast<uint32>( _listFrame.size() ) ) == false )
             return fail( "RESP value nests too deep" );
         size_t                  lineBegin  = 0;
@@ -292,7 +292,7 @@ namespace sw
                 frame._value._listElement.reserve( MathUtil::min( static_cast<size_t>( count ), availableBytes / RESPParserInternal::kMinValueBytes ) );
                 frame._remainingCount = count;
                 _listFrame.push_back( std::move( frame ) );
-                outbOpened = true;
+                bOutOpened = true;
                 return StreamParseResult::Complete;
             }
             default:

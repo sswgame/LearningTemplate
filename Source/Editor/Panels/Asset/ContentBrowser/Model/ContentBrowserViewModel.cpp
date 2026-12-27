@@ -870,12 +870,12 @@ namespace sw::editor
         return pSync != nullptr ? pSync->getEntry( EditorSelectionContext::MainScene )._assetPath : string{};
     }
 
-    bool ContentBrowserViewModel::tryGetReferenceIndexCurrent( bool& outbCurrent )
+    bool ContentBrowserViewModel::tryGetReferenceIndexCurrent( bool& bOutCurrent )
     {
         const AssetHotReloadSubsystem* const pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
         if ( pHotReload == nullptr )
             return false;
-        outbCurrent = pHotReload->isReferenceIndexCurrent();
+        bOutCurrent = pHotReload->isReferenceIndexCurrent();
         return true;
     }
 

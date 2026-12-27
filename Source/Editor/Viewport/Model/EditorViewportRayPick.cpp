@@ -73,13 +73,13 @@ namespace sw::editor
             };
 
             /** @brief 종류를 아는 순서 표입니다. 새 종류는 경계만 선언하면 집히고, 순서가 따로 필요할 때만 여기에 한 줄을 더합니다. */
-            inline static const PickOrderRow _s_arrOrder[] = {
+            inline static const PickOrderRow s_arrOrder[] = {
                 {         "MeshComponent", 0, 2, 0.0f, PickShape::Triangles,          &MeshComponent::StaticType},
                 {       "SpriteComponent", 1, 0, 0.1f,       PickShape::Box,        &SpriteComponent::StaticType},
                 {"BoxCollider2DComponent", 2, 1, 0.1f,       PickShape::Box, &BoxCollider2DComponent::StaticType}
             };
 
-            static constexpr uint32 kOrderRowCount = static_cast<uint32>( sizeof( _s_arrOrder ) / sizeof( _s_arrOrder[0] ) );
+            static constexpr uint32 kOrderRowCount = static_cast<uint32>( sizeof( s_arrOrder ) / sizeof( s_arrOrder[0] ) );
 
             /** @brief 이보다 짧은 로컬 걸음은 퇴화한 월드 행렬(스케일 0)로 보고 판정하지 않습니다. */
             static constexpr float32 kMinLocalStep = 1.0e-12f;
@@ -92,7 +92,7 @@ namespace sw::editor
                 const TypeInfo* const pCompType = pComp->getTypeInfo();
                 for ( const TypeInfo* pType : pCompType != nullptr ? pCompType->getTypeChain() : TypeChain{} )
                 {
-                    for ( const PickOrderRow& row : _s_arrOrder )
+                    for ( const PickOrderRow& row : s_arrOrder )
                     {
                         if ( row._pStaticType() == pType )
                             return &row;

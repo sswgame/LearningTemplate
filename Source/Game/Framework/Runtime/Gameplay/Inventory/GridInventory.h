@@ -83,7 +83,7 @@ namespace sw
         /** @brief 이 아이템을 이 위치와 방향으로 놓을 수 있는지 판정합니다. @p ignoreInstanceID 의 셀은 빈 것으로 취급합니다(옮기기에 씁니다). */
         bool canPlace( const hashed_string& itemID, int32 x, int32 y, bool bRotated, uint32 ignoreInstanceID = kNoInstance ) const;
         /** @brief 빈 위치를 찾습니다. 회전하지 않은 쪽을 먼저, 위에서 아래로, 왼쪽에서 오른쪽으로 찾습니다. */
-        [[nodiscard]] bool tryGetFreeSpot( const hashed_string& itemID, int32& outX, int32& outY, bool& outbRotated ) const;
+        [[nodiscard]] bool tryGetFreeSpot( const hashed_string& itemID, int32& outX, int32& outY, bool& bOutRotated ) const;
         /** @brief 이 위치에 새로 놓습니다. 겹치지 않으며, 받은 번호를 반환합니다. 못 놓으면(품질이 음수인 것도) 없음입니다. */
         optional<uint32> placeItem( const hashed_string& itemID, int32 count, int32 x, int32 y, bool bRotated, int32 quality = 0 );
         /** @brief 넣고 넣은 개수를 반환합니다. 품질이 같은 덜 찬 위치를 먼저 채우고, 남으면 빈 위치에 둡니다. 위치가 모자라면 일부만 넣습니다. */

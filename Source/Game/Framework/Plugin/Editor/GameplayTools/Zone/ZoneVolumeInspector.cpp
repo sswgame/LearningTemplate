@@ -169,7 +169,7 @@ namespace sw::editor
              * @brief 모듈 하나의 매개변수(합친 값)를 칸으로 그립니다. 이 자리가 적은 값은 표시(*)와 되돌리기, 물려받은 값은 흐린 이름표입니다.
              *        통째로 바꾸기 · 빼기 항목의 모듈은 칸을 읽기 전용 글로 둔다(그 항목은 반사 칸에서 고친다).
              */
-            static void drawParams( const ZoneBehaviorDef& merged, const ZoneBehaviorDef* pOverride, bool bInPreset, PendingParamEdit& outEdit, bool& outbEdited )
+            static void drawParams( const ZoneBehaviorDef& merged, const ZoneBehaviorDef* pOverride, bool bInPreset, PendingParamEdit& outEdit, bool& bOutEdited )
             {
                 const bool bEditable = pOverride == nullptr || pOverride->_op == ZoneOverrideOp::Merge;
                 // 매개변수 하나의 되돌리기는 물려받을 값이 있을 때만(프리셋에 있는 모듈) — 이 자리가 더한 모듈은 모듈째 되돌린다.
@@ -201,7 +201,7 @@ namespace sw::editor
                     if ( EditorWidgets::drawTextField( label.c_str(), value, EditorWidth::fillLeaving( bRevertable ? revertWidth : 0.0f ) ) && value != param._value )
                     {
                         outEdit    = PendingParamEdit{ merged._name, param._name, value, false };
-                        outbEdited = true;
+                        bOutEdited = true;
                     }
                     if ( bRevertable )
                     {
@@ -209,7 +209,7 @@ namespace sw::editor
                         if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, pRevertLabel } ) )
                         {
                             outEdit    = PendingParamEdit{ merged._name, param._name, {}, true };
-                            outbEdited = true;
+                            bOutEdited = true;
                         }
                         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "ZoneRevertParam" ) );
                     }
