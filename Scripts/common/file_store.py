@@ -35,8 +35,10 @@ def file_sha256(path: Path) -> str:
 # ------------------------------------------------------------------------------
 # 여러 프로세스가 함께 갱신하는 파일(빌드 폴더마다 도는 생성기가 같은 저장소 파일을 고친다)의 읽기-고치기-쓰기 한 벌.
 #
-# - 잠금: 갱신 전체(읽기 → 합치기 → 쓰기)를 프로세스 사이 배타 잠금 하나로 묶는다. 잠금 파일은 OS 임시 폴더에 대상 경로의 해시로 둔다 —
+# - 잠금: 갱신 전체(읽기 → 합치기 → 쓰기)를 프로세스 사이 배타 잠금 하나로 묶는다. 잠금 파일은 OS 임시 폴더에 대상 경로 해시의 앞 두 자리로 둔다 —
 #   저장소를 더럽히지 않고, 같은 대상이면 어느 빌드 폴더에서 불러도 같은 잠금이다. Windows 는 `msvcrt.locking`, 그 밖은 `fcntl.flock` 이다.
+#   잠금 파일은 지우지 않는다(지우면 기다리던 쪽과 새로 온 쪽이 다른 파일을 잠근다). 그래서 대상마다 두지 않고 256 개로 묶는다 — 테스트가 임시 경로를
+#   쓸 때마다 새 파일이 생겨 31 만 개가 쌓였다. 묶음이 같은 두 대상을 겹쳐 잠그면 자기를 기다리므로, 잠금 안에서 다른 잠금을 잡지 않는다.
 # - 원자 교체: 같은 폴더의 임시 파일에 다 쓴 뒤 `os.replace` 로 바꾼다. 읽는 쪽(린트 · `move-asset`)은 반쯤 쓴 파일을 보지 않는다.
 #
 # 언리얼 UBT 가 공유 매니페스트를 뮤텍스로 감싸고 임시 파일 → 이름 바꾸기로 쓰는 것과 같은 자리다(기억에 의존한 비교).
@@ -49,7 +51,7 @@ REPLACE_TIMEOUT_SECONDS = 10.0  # Windows 는 대상을 연 프로세스(잠금 
 @contextlib.contextmanager
 def lock_shared_file(path: Path) -> Iterator[None]:
     """@p path 의 갱신 잠금을 쥔다. 다른 프로세스가 쥐고 있으면 풀릴 때까지 기다리고, `LOCK_TIMEOUT_SECONDS` 를 넘으면 오류로 멈춘다(잠금을 건너뛰지 않는다)."""
-    key = hashlib.sha1(str(Path(path).resolve()).lower().encode("utf-8")).hexdigest()[:16]
+    key = hashlib.sha1(str(Path(path).resolve()).lower().encode("utf-8")).hexdigest()[:2]
     lock_path = Path(tempfile.gettempdir()) / f"sw-shared-{key}.lock"
     with open(lock_path, "a+b") as lock_file:
         if not wait_until(lambda: try_lock_file(lock_file), LOCK_TIMEOUT_SECONDS):
