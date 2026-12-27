@@ -27,7 +27,7 @@
 ## 00. 진행 중인 물결
 
 - 이 세션 한정(사용자 지시 2026-12-27): 작업자는 모두 fable, 상한 16. 세션이 끝나면 이 줄과 `HookRules.json` `_agentPrompt.kinds` 의 fable 등급을 지운다.
-- 2026-12-27 18시 Fable 사용 한도(12-29 02시에 풀림)로 작업자가 모두 멈췄다. 커밋 전 변경이 남은 워크트리: LT-wt 의 cmakesimplify(w-timeslice) · docrules(w-tidy, 587 파일) · gamehost(셰이더 컴파일 시간) · harbor · lastcamp(w-slowgame) · maskrelay(w-itemrules) · scriptsphase2(w-enums2) · integ(병합 중간, MERGE_HEAD 있음). 같은 작업자를 SendMessage 로 깨우거나, 사용자가 다른 모델을 허락하면 새로 띄운다. 남은 손 표(w-tables)도 같은 까닭으로 멈췄다. `검토 안 된 작업`이라 병합 전에 diff 를 읽는다.
+- 2026-12-27 18시 Fable 한도로 멈췄던 작업자는 한도가 풀려 같은 날 모두 다시 깨웠다. 멈춘 동안의 갈래는 안전 검토 없이 끝난 것이라 병합 전에 diff 를 읽는다.
 - `Net.loginConnect.room` 이 18:10 preflight 에서 한 번 졌다: 방 시작이 NoServer(MatchQueueResult 2). 추정: 프레임 장벽에 매치 서버가 멈춘 사이 디렉터리 하트비트가 `_stale` 15 초를 넘었다(확인 안 됨). 로그 사본 scratchpad `room-logs/`. 또 지면 하트비트와 장벽 시계를 먼저 본다.
 - push 와 별개로 밀린 일도 함께 진행한다(사용자 지시 2026-12-27). 작업자는 워크트리에 커밋만 하고, 병합은 push 뒤에 한다.
 - 도는 갈래(2026-12-27): `w-replaydiverge` · `w-passxml` · `w-editortables` · `w-enumtables` · `w-cookpacks` · `w-leftovers` · `w-memtags` · `w-scriptsphase2` · `w-cmakesimplify` · `w-freeassets` · `w-dlcrest` · `w-crowdcap` · `w-gamelayout` · `w-gunhands` · `w-netlaunch`(Net 세션 참가자를 함께 띄운다) · `w-nettimeout`(net_pair 시나리오의 벽시계 시한 대기를 프레임 · 게임 초 시한으로).
