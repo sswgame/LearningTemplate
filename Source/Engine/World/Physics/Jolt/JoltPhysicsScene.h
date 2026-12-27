@@ -225,6 +225,11 @@ namespace sw
         /** @brief 사본의 셰이프를 @p character 의 것으로 바꿉니다(겹침 한도 없이). 게임 스레드, 일괄 이동 밖에서만. */
         void commitShape( const JPH::CharacterVirtual& character, const JPH::BroadPhaseLayerFilter& broadPhaseFilter, const JPH::ObjectLayerFilter& objectLayerFilter,
                           const JPH::BodyFilter& bodyFilter, const JPH::ShapeFilter& shapeFilter, JPH::TempAllocator& allocator );
+        /**
+         * @brief 월드 상자 @p bounds 에 수평으로 걸친 다른 캐릭터 가운데 마지막 확정에 사본이 옮겨진 것이 있으면 true 입니다(레이어는 가리지 않는다). 일괄 이동 중에 청크가 함께 읽는다.
+         *        서 있는 캐릭터가 걸어온 캐릭터에 밀리는지 알려면 Jolt 이동을 돌려야 한다(`JoltPhysicsScene::isCharacterResting`).
+         */
+        bool hasMovedNeighbor( const JPH::CharacterVirtual& character, const JPH::AABox& bounds ) const;
 
         void CollideCharacter( const JPH::CharacterVirtual* pCharacter, JPH::RMat44Arg centerOfMassTransform, const JPH::CollideShapeSettings& collideShapeSettings,
                                JPH::RVec3Arg baseOffset, JPH::CollideShapeCollector& ioCollector ) const override;
@@ -238,6 +243,7 @@ namespace sw
             JPH::Ref<JPH::CharacterVirtual> _pMirror{};             ///< 다른 캐릭터가 보는 사본 — 접촉의 상대 캐릭터로 넘긴다
             SlotHandle                      _gridHandle{};          ///< 격자 핸들 — 올린 차례의 번호라 핸들 순서가 곧 접촉 수집 차례다
             uint8                           _layer{ 0 };            ///< 캐릭터의 엔진 레이어(`PhysicsCharacterDesc::_layer`)
+            bool                            _bMoved{ true };        ///< 마지막 확정 · 순간이동 · 크기 바꾸기가 사본을 옮겼다(갓 올린 캐릭터도 옮긴 것으로 센다) — `hasMovedNeighbor`
         };
         /** @brief 질의 하나가 힙 없이 담는 상대 수입니다(여러 셀에 걸친 상대는 셀마다 한 번씩 든다 — 몰린 무리는 수십을 넘는다). 넘치면 힙을 쓴다. */
         static constexpr size_t kInlineCandidateCount = 128;
@@ -250,6 +256,7 @@ namespace sw
 
         /** @brief @p pCharacter 의 칸입니다. 올리지 않은 캐릭터면 nullptr 입니다(씬이 만든 캐릭터는 늘 올라 있다). */
         const Entry* findEntry( const JPH::CharacterVirtual* pCharacter ) const;
+        Entry*       findEntry( const JPH::CharacterVirtual* pCharacter );
         /** @brief 격자 핸들 @p gridHandle 의 칸입니다(격자에 있는 핸들만 넘긴다). */
         const Entry& getEntry( SlotHandle gridHandle ) const;
         /** @brief 사본을 바꾼 뒤 격자의 상자를 지금 사본에 맞춥니다. */
@@ -416,11 +423,31 @@ namespace sw
             bool                             _bPairFilterSet{ false }; ///< 만들 때 두 바디 쌍의 충돌을 껐다. 지울 때 되돌린다.
         };
 
+        /**
+         * @brief 서 있는 캐릭터가 Jolt 이동을 건너뛸 수 있는지 가르는 값입니다(`isCharacterResting`). 마지막으로 Jolt 로 옮긴 이동의 입력과 그 끝의 바닥을 적어 둔다.
+         * @details 깃발을 지우는 약속 대신 값으로 견준다 — 순간이동 · 크기 · 위 방향 · 바닥의 자리 · 셰이프 · 레이어 가운데 하나라도 달라지면 다음 이동은 Jolt 가 돈다.
+         */
+        struct CharacterRest
+        {
+            JPH::RefConst<JPH::Shape> _pShape{};          ///< 캐릭터 셰이프(쥐고 있어 주소가 다시 쓰이지 않는다)
+            JPH::RefConst<JPH::Shape> _pGroundShape{};    ///< 디딘 정적 바디의 셰이프
+            JPH::RVec3                _position{};        ///< 그 이동을 시작한 발 자리(끝 자리와 같아야 쉰다)
+            JPH::RVec3                _groundPosition{};  ///< 디딘 바디의 자리
+            JPH::Quat                 _groundRotation{};  ///< 디딘 바디의 회전
+            JPH::Vec3                 _up{};              ///< 캐릭터의 위 방향
+            JPH::Vec3                 _velocity{};        ///< 그 이동의 요청 속도
+            float32                   _deltaTime{ 0.0f }; ///< 그 이동의 스텝 길이
+            JPH::ObjectLayer          _groundLayer{ 0 };  ///< 디딘 바디의 레이어
+            bool                      _bStill{ false };   ///< 그 이동이 같은 정적 바닥 위 제자리에서 끝났다(`commitCharacterMove`)
+            bool                      _bRested{ false };  ///< 이번 이동이 Jolt 를 건너뛰었다(`runCharacterMove` 가 적고 일괄 이동이 센다 — `Physics.Character.rested`)
+        };
+
         struct CharacterRecord
         {
             JPH::Ref<JPH::CharacterVirtual> _pCharacter;
             PhysicsCharacterDesc3D          _desc{};
             PhysicsCharacterState3D         _state{};
+            CharacterRest                   _rest{};
             PhysicsBodyHandle               _innerBody{};       ///< 속 바디의 엔진 핸들이다(없으면 무효). 사용자 값은 캐릭터의 것이다.
             float3                          _movedVelocity{};   ///< 이번 이동에 Jolt 에 준 속도(요청 + 바닥) — 미는 충격량을 셈한다
             float3                          _carriedVelocity{}; ///< 이번 이동에 바닥이 실어 준 속도
@@ -630,6 +657,14 @@ namespace sw
          * @details 중력은 넘기지 않는다(Jolt 는 그것으로 디딘 바디를 누른다 — 바디 쓰기다). 누르기와 미는 충격량은 `commitCharacterMove` 가 준다.
          */
         void runCharacterMove( CharacterRecord& record, const float3& velocity, float32 deltaTime, JPH::TempAllocator& allocator ) const;
+        /**
+         * @brief 이번 이동에 Jolt 를 돌리지 않아도 답이 지난 이동과 같으면 true 입니다 — 청크에서 돈다(읽기만 한다).
+         * @details 조건은 모두다: 지난 이동이 같은 정적 바닥 위 제자리에서 끝났고(`CharacterRest::_bStill`), 요청(수평 0 · 같은 속도 · 같은 스텝 길이)과 캐릭터(자리 · 위 · 셰이프)와
+         *          그 바닥(자리 · 회전 · 셰이프 · 레이어)이 그대로이며, 닿을 거리 안에 깨어 있는 바디도 지난 확정에 자리를 옮긴 다른 캐릭터도 없다.
+         *          잠든 바디와 정적 바디는 스스로 움직이지 않고, 옮긴 동적 · 키네마틱 바디는 깨어난다(`setBodyTransform`). 캐릭터 안에 새로 놓이거나 옮겨 온 정적 바디(디딘 바닥이 아닌 것)는
+         *          캐릭터가 다음에 움직일 때 밀어낸다(언리얼 캐릭터 이동과 같은 한계).
+         */
+        bool isCharacterResting( const CharacterRecord& record, JPH::Vec3Arg velocity, float32 deltaTime ) const;
         /** @brief 옮긴 캐릭터를 확정합니다(게임 스레드, 목록 차례): 바디에 미는 · 누르는 충격량(@p bPushBodies 일 때만), 엔진 상태, 사본 옮기기. */
         void commitCharacterMove( CharacterRecord& record, float32 deltaTime, bool bPushBodies );
         /** @brief 일괄 이동의 청크 [chunkStart, chunkEnd) 를 돕니다(`engine::parallelFor` 본문). 청크마다 제 임시 블록을 쓴다. */
