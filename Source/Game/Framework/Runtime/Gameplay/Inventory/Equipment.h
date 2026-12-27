@@ -89,7 +89,7 @@ namespace sw
         [[nodiscard]] bool setEquippedInstance( const hashed_string& slot, const InventorySlot& item );
         /** @brief 칸의 장비를 없앱니다(강화 파괴). 조건이 깨진 다른 장비는 @p inventory 로 가고 자리가 없으면 넘침 목록으로 간다. 비었으면 false 입니다. */
         [[nodiscard]] bool destroyEquipped( const hashed_string& slot, Inventory& inventory );
-        /** @brief 낀 장비가 주는 지속 이펙트를 모읍니다. 숨김이 아닌 장비의 `wornEffects`, 끼운 아이템의 `wornEffects`, 채운 세트 효과입니다. */
+        /** @brief 낀 장비가 주는 지속 이펙트를 모읍니다. 숨김이 아닌 장비의 `wornEffects`, 끼운 아이템의 `wornEffects`, 채운 세트 효과 · 태그 수 효과입니다. */
         void collectWornEffects( vector<EquipmentWornEffect>& outListEffect ) const;
 
         /** @brief 끼기의 결과를 상태를 바꾸지 않고 미리 확인합니다. 슬롯 종류, 장착 조건, 다른 장비의 거부까지 검사합니다. */

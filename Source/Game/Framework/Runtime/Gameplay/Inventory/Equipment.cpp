@@ -379,7 +379,7 @@ namespace sw
             }
         }
         if ( _pSetLookup != nullptr )
-            _pSetLookup->collectBonusEffects( _listSlot, _pCharacter != nullptr ? _pCharacter->_bodyType : hashed_string{}, outListEffect );
+            _pSetLookup->collectBonusEffects( _listSlot, _pCharacter != nullptr ? _pCharacter->_bodyType : hashed_string{}, *_pCatalog, outListEffect );
     }
 
     const InventorySlot* Equipment::findEquipped( const hashed_string& slot ) const

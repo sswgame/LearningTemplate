@@ -342,14 +342,14 @@ namespace sw
         }
         else
         {
-            // 건넬 조각을 먼저 꺼낸다 — 취향이 그 조각의 품질을 본다. 받지 않으면 돌려놓는다(`Inventory::consumeForAction` 과 같은 차례)
-            vector<InventorySlot> listGift;
-            if ( bag.takeItem( item, 1, listGift ) == false )
+            // 건넬 조각은 받은 뒤에 뺀다 — 취향은 그 조각의 품질을 보고, 받지 않으면 가방이 그대로다(꺼냈다 돌려놓으면 비워진 칸 대신 앞쪽 빈 칸으로 간다)
+            const optional<int32> giftSlot = bag.findLastSlot( item );
+            if ( giftSlot.has_value() == false )
                 return FarmGiftResult::Refused;
-            if ( reputation.performRequired( npc, BondRules::kGiftActivity, day, bag.getCatalog().find( item ), listGift.back()._quality ) == BondResult::Ok )
-                return FarmGiftResult::Gifted;
-            (void)bag.addStack( listGift.back() ); // 방금 뺀 자리라 들어간다
-            return FarmGiftResult::Refused;
+            if ( reputation.performRequired( npc, BondRules::kGiftActivity, day, bag.getCatalog().find( item ), bag.getSlot( *giftSlot )._quality ) != BondResult::Ok )
+                return FarmGiftResult::Refused;
+            (void)bag.takeFromSlot( *giftSlot, 1 ); // 위에서 찾은 칸이라 하나가 있다
+            return FarmGiftResult::Gifted;
         }
         if ( result != FarmGiftResult::Refused )
             (void)bag.consumeItem( item, 1 ); // 위에서 개수를 봤다

@@ -136,16 +136,18 @@ namespace sw
         return false;
     }
 
-    optional<uint32> GridInventory::placeItem( const hashed_string& itemID, int32 count, int32 x, int32 y, bool bRotated )
+    optional<uint32> GridInventory::placeItem( const hashed_string& itemID, int32 count, int32 x, int32 y, bool bRotated, int32 quality )
     {
         GridItemShape shape;
         const bool    bCannotAddItem = tryGetShape( itemID, shape ) == false || count <= 0 || count > shape._maxStack || canPlace( itemID, x, y, bRotated ) == false;
-        if ( bCannotAddItem || _nextInstanceID == kNoInstance )
-            return nullopt; // 번호가 다 돌면 옛 번호와 겹치므로 놓지 않는다
+        const bool    bInvalidStack  = _nextInstanceID == kNoInstance || quality < 0; // 번호가 다 돌면 옛 번호와 겹치므로 놓지 않는다
+        if ( bCannotAddItem || bInvalidStack )
+            return nullopt;
         GridItem item;
         item._itemID     = itemID;
         item._instanceID = _nextInstanceID++;
         item._count      = count;
+        item._quality    = quality;
         item._x          = x;
         item._y          = y;
         item._bRotated   = bRotated ? SW_TRUE : SW_FALSE;
@@ -154,17 +156,19 @@ namespace sw
         return item._instanceID;
     }
 
-    int32 GridInventory::addItem( const hashed_string& itemID, int32 count )
+    int32 GridInventory::addItem( const hashed_string& itemID, int32 count, int32 quality )
     {
         GridItemShape shape;
-        if ( tryGetShape( itemID, shape ) == false || count <= 0 )
+        const bool    bNothingToAdd = count <= 0 || quality < 0;
+        if ( bNothingToAdd || tryGetShape( itemID, shape ) == false )
             return 0;
         int32 remaining = count;
         for ( GridItem& item : _listItem )
         {
             if ( remaining <= 0 )
                 break;
-            if ( item._itemID != itemID || item._count >= shape._maxStack )
+            const bool bSameStack = item._itemID == itemID && item._quality == quality; // 가방(`InventorySlot::isStackOf`)과 같은 겹침 키
+            if ( bSameStack == false || item._count >= shape._maxStack )
                 continue;
             const int32 moved = MathUtil::min( remaining, shape._maxStack - item._count );
             item._count += moved;
@@ -178,7 +182,7 @@ namespace sw
             if ( tryGetFreeSpot( itemID, x, y, bRotated ) == false )
                 break;
             const int32 stackCount = MathUtil::min( remaining, shape._maxStack );
-            if ( placeItem( itemID, stackCount, x, y, bRotated ).has_value() == false )
+            if ( placeItem( itemID, stackCount, x, y, bRotated, quality ).has_value() == false )
                 break;
             remaining -= stackCount;
         }

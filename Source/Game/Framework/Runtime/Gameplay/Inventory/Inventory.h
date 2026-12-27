@@ -53,6 +53,8 @@ namespace sw
         bool isEmpty() const { return _count <= 0; }
         /** @brief 서버 원장의 장비 개체면 true 입니다. 로컬에서 쓰거나 옮기거나 버리면 다음 지갑 반영이 되살리므로(복제) 그런 길은 모두 거절합니다. 장착 · 칸 이동만 됩니다. */
         bool isServerItem() const { return _instanceID != 0; }
+        /** @brief 로컬에서 쓰고 꺼낼 수 있는 @p itemID 칸이면 true 입니다(서버 개체 제외). 세기 · 꺼내기 · 소비가 이 판정 하나를 봅니다. */
+        bool isLocalItem( const hashed_string& itemID ) const { return _itemID == itemID && isServerItem() == false; }
         /** @brief 겹치면 잃게 되는 인스턴스 상태가 있으면 true 입니다. */
         bool hasInstanceState() const { return _instanceID != 0 || _customization.isEmpty() == false || _listDetachedPart.empty() == false || _listSocketed.empty() == false || _enhanceLevel > 0 || _enhanceFailCount > 0 || _damage > 0.0f || _listOption.empty() == false || _evolution.canRevert(); }
         /** @brief 아이템 @p itemID 의 품질 @p quality 묶음을 더 쌓을 수 있는 칸이면 true 입니다. 넣기 · 옮기기 · 정렬 · 자리 판정이 이 겹침 규칙 하나를 봅니다(개수 상한은 부르는 쪽). */
@@ -173,8 +175,9 @@ namespace sw
         /** @brief `addStack` 으로 넣고, 자리가 없으면 넘침 목록에 둡니다(버릴 수 없는 아이템 — 불러오기가 벗긴 장비). */
         void addStackOrOverflow( const InventorySlot& stack );
         /**
-         * @brief @p count 개가 모두 있으면 소비(파괴)합니다. 뒤쪽 슬롯부터 빼고 개체 상태는 버립니다. 모자라면 아무것도 빼지 않고 false 입니다.
-         * @details 탄약 · 열쇠 · 재료 · 씨앗처럼 사라지는 쓰임에만 쓴다. 옮기거나 되돌릴 수 있는 거래(판매 · 제작 대기열 · 상자)는 `takeItem` 조각을 `addStack` 으로 돌려준다 — id 로 다시 넣으면 닳은 장비가 새것이 된다(Lyra `ConsumeItemsByDefinition`).
+         * @brief @p count 개가 모두 있으면 소비(파괴)합니다. 품질이 낮은 칸부터, 같은 품질은 뒤쪽 슬롯부터 빼고 개체 상태는 버립니다. 모자라면 아무것도 빼지 않고 false 입니다.
+         * @details 탄약 · 열쇠 · 재료 · 씨앗 · 기부처럼 사라지는 쓰임에만 쓴다. 옮기거나 되돌릴 수 있는 거래(판매 · 제작 대기열 · 상자)는 `takeItem` 조각을 `addStack` 으로 돌려준다 — id 로 다시 넣으면 닳은 장비가 새것이 된다(Lyra `ConsumeItemsByDefinition`).
+         *          품질을 가리지 않는 소비가 좋은 묶음을 먼저 태우지 않게 낮은 품질부터 쓴다(레시피의 태그 재료와 같은 차례, 스타듀 밸리의 요리 재료). 받는 쪽이 품질을 읽는 길(선물 · 출하)은 `takeItem` 조각을 쓴다.
          */
         [[nodiscard]] bool consumeItem( const hashed_string& itemID, int32 count );
         /**
@@ -189,8 +192,9 @@ namespace sw
          */
         [[nodiscard]] bool removeStack( const InventorySlot& stack );
         /**
-         * @brief @p itemID 하나를 먼저 쓰고 @p action 을 부릅니다. @p action 이 false 면 돌려놓습니다. 아이템이 없으면 부르지 않습니다.
+         * @brief @p itemID 하나를 먼저 쓰고 @p action 을 부릅니다. @p action 이 false 면 뺀 칸에 돌려놓습니다. 아이템이 없으면 부르지 않습니다.
          * @details 아이템을 써야 하는 저장(킹덤 컴의 구원의 슈납스, 잉크 리본): 저장 내용에 이미 빠진 상태가 실려야 하므로 먼저 쓴다.
+         *          빼는 칸은 `findLastSlot` 이고 칸 번호를 쥐고 되돌린다 — `addStack` 으로 돌리면 비워진 칸 대신 앞쪽 빈 칸으로 간다.
          */
         [[nodiscard]] bool consumeForAction( const hashed_string& itemID, const Delegate<bool()>& action );
         /** @brief 슬롯에서 @p count 개까지 빼고 뺀 것을 반환합니다. */
@@ -227,7 +231,12 @@ namespace sw
         /** @brief 품질 @p quality 인 @p count 개가 모두 들어갈 공간(슬롯과 무게)이 있는지 판정합니다. */
         bool hasRoomFor( const hashed_string& itemID, int32 count, int32 quality = 0 ) const;
         /** @brief 그 아이템이 든 첫 슬롯입니다. 없으면 비어 있습니다. */
-        optional<int32>      findFirstSlot( const hashed_string& itemID ) const;
+        optional<int32> findFirstSlot( const hashed_string& itemID ) const;
+        /**
+         * @brief `takeItem( itemID, 1 )` 이 꺼낼 슬롯입니다(뒤쪽부터, 서버 개체 제외). 없으면 비어 있습니다.
+         * @details 받을지를 그 조각의 품질로 정하는 쪽(선물)이 먼저 읽고, 받은 뒤에 `takeFromSlot` 으로 뺀다 — 꺼냈다 돌려놓으면 다른 칸으로 간다.
+         */
+        optional<int32>      findLastSlot( const hashed_string& itemID ) const;
         int32                countEmptySlots() const;
         float32              computeWeight() const;
         float32              getMaxWeight() const { return _maxWeight; }
@@ -281,12 +290,19 @@ namespace sw
 
         /** @brief @p stack 을 첫 빈 슬롯에 그대로 둡니다. 빈 슬롯이 없으면 false 입니다. */
         bool placeInEmptySlot( const InventorySlot& stack );
+        /** @brief `takeMatching` 이 덜어 낼 칸을 고르는 차례입니다. */
+        enum class TakeOrder : uint8
+        {
+            BackFirst,         ///< 뒤쪽 칸부터(꺼낸 조각을 받는 쪽이 품질을 읽는다)
+            LowestQualityFirst ///< 품질이 낮은 칸부터, 같은 품질은 뒤쪽 칸부터(품질을 가리지 않는 소비)
+        };
+
         /**
-         * @brief 조건 @p matches( 칸 ) 를 지난 칸에서 뒤부터 @p count 개를 덜어 냅니다. 모자라면 아무것도 바꾸지 않고 false 입니다.
+         * @brief 조건 @p matches( 칸 ) 를 지난 칸에서 @p order 차례로 @p count 개를 덜어 냅니다. 모자라면 아무것도 바꾸지 않고 false 입니다.
          * @param pOutListTaken 덜어 낸 조각을 받을 목록입니다(개체 상태째). 필요 없으면 nullptr 입니다.
          */
         template <typename TMatch>
-        bool takeMatching( int32 count, const TMatch& matches, vector<InventorySlot>* pOutListTaken );
+        bool takeMatching( int32 count, const TMatch& matches, vector<InventorySlot>* pOutListTaken, TakeOrder order );
         /** @brief @p listSource 를 칸 @p slotCount 개에 옮깁니다. 밖의 것은 빈 칸으로, 남으면 넘침 목록으로 갑니다. */
         void    fitSlots( vector<InventorySlot>& listSource, size_t slotCount );
         int32   computeWeightRoom( const hashed_string& itemID, int32 count ) const;

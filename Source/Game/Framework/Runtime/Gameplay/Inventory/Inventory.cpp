@@ -285,8 +285,11 @@ namespace sw
 
     bool Inventory::consumeItem( const hashed_string& itemID, int32 count )
     {
-        vector<InventorySlot> listTaken;
-        return takeItem( itemID, count, listTaken );
+        if ( count <= 0 )
+            return true;
+        return takeMatching(
+            count, [&itemID]( const InventorySlot& slot )
+        { return slot.isLocalItem( itemID ); }, nullptr, TakeOrder::LowestQualityFirst );
     }
 
     bool Inventory::takeItem( const hashed_string& itemID, int32 count, vector<InventorySlot>& outListTaken )
@@ -295,7 +298,7 @@ namespace sw
             return true;
         return takeMatching(
             count, [&itemID]( const InventorySlot& slot )
-        { return slot._itemID == itemID && slot.isServerItem() == false; }, &outListTaken );
+        { return slot.isLocalItem( itemID ); }, &outListTaken, TakeOrder::BackFirst );
     }
 
     bool Inventory::removeStack( const InventorySlot& stack )
@@ -314,7 +317,7 @@ namespace sw
             {
                 const bool bSameKey = slot._itemID == stack._itemID && slot._quality == stack._quality;
                 return bSameKey && slot.isServerItem() == false;
-            }, nullptr );
+            }, nullptr, TakeOrder::BackFirst );
         }
         // `addStack` 이 칸에 둔 꼴과 견준다: 내구도 0 으로 온 새 조각은 최대치로 들어갔고, 수는 칸마다 나뉘었다
         InventorySlot wanted = stack;
@@ -325,11 +328,11 @@ namespace sw
         {
             wanted._count = slot._count; // 수는 견주지 않는다
             return slot.isSameContent( wanted );
-        }, nullptr );
+        }, nullptr, TakeOrder::BackFirst );
     }
 
     template <typename TMatch>
-    bool Inventory::takeMatching( int32 count, const TMatch& matches, vector<InventorySlot>* pOutListTaken )
+    bool Inventory::takeMatching( int32 count, const TMatch& matches, vector<InventorySlot>* pOutListTaken, TakeOrder order )
     {
         int32 found = 0;
         for ( const InventorySlot& slot : _listSlot )
@@ -340,22 +343,33 @@ namespace sw
         if ( found < count )
             return false;
         int32 left = count;
-        for ( size_t index = _listSlot.size(); index > 0 && left > 0; --index )
+        while ( left > 0 )
         {
-            InventorySlot& slot = _listSlot[index - 1];
-            if ( slot.isEmpty() || matches( slot ) == false )
-                continue;
-            const int32 moved = MathUtil::min( left, slot._count );
+            // 뒤쪽 칸부터 훑어 덜어 낼 칸 하나를 고른다. 낮은 품질 먼저면 더 낮은 품질의 칸이 나올 때만 바꾸므로 같은 품질은 뒤쪽 칸이 먼저다.
+            InventorySlot* pSource = nullptr;
+            for ( size_t index = _listSlot.size(); index > 0; --index )
+            {
+                InventorySlot& slot = _listSlot[index - 1];
+                if ( slot.isEmpty() || matches( slot ) == false )
+                    continue;
+                if ( pSource == nullptr || slot._quality < pSource->_quality )
+                    pSource = &slot;
+                if ( order == TakeOrder::BackFirst )
+                    break;
+            }
+            if ( pSource == nullptr ) // 위에서 수를 셌으니 맞는 칸이 남아 있다 — 조건이 칸을 훑는 사이 바뀌는 결함만 여기 온다
+                break;
+            const int32 moved = MathUtil::min( left, pSource->_count );
             if ( pOutListTaken != nullptr )
             {
-                InventorySlot piece = slot;
+                InventorySlot piece = *pSource;
                 piece._count        = moved;
                 pOutListTaken->push_back( std::move( piece ) );
             }
-            slot._count -= moved;
+            pSource->_count -= moved;
             left -= moved;
-            if ( slot.isEmpty() )
-                slot = InventorySlot{};
+            if ( pSource->isEmpty() )
+                *pSource = InventorySlot{};
         }
         ++_revision;
         return true;
@@ -531,16 +545,23 @@ namespace sw
 
     bool Inventory::consumeForAction( const hashed_string& itemID, const Delegate<bool()>& action )
     {
-        vector<InventorySlot> listTaken;
-        if ( takeItem( itemID, 1, listTaken ) == false )
+        const optional<int32> sourceSlot = findLastSlot( itemID );
+        if ( sourceSlot.has_value() == false )
             return false;
+        const InventorySlot taken = takeFromSlot( *sourceSlot, 1 );
         if ( action() )
             return true;
-        for ( const InventorySlot& taken : listTaken )
-        {
-            if ( addStack( taken ) == false ) // 방금 뺀 자리라 들어가야 한다
-                SW_LOG_ERROR_ID( "Inventory.RefundFailed", "Item '%#' could not be returned after the action failed", itemID.c_str() );
-        }
+        // 뺀 칸에 되돌린다. 그 칸에 남은 것이 같은 묶음이면 하나를 더하고, 비었으면 조각을 둔다. 동작이 그사이 그 칸을 다른 것으로 채웠을 때만 넣기 규칙으로 돌린다.
+        InventorySlot* const pSource = VectorUtil::isValidIndex( _listSlot, *sourceSlot ) ? &_listSlot[static_cast<size_t>( *sourceSlot )] : nullptr;
+        InventorySlot        rest    = taken;
+        rest._count                  = pSource != nullptr ? pSource->_count : 0;
+        if ( pSource != nullptr && pSource->isEmpty() )
+            *pSource = taken;
+        else if ( pSource != nullptr && pSource->isSameContent( rest ) )
+            ++pSource->_count;
+        else if ( addStack( taken ) == false )
+            SW_LOG_ERROR_ID( "Inventory.RefundFailed", "Item '%#' could not be returned after the action failed", itemID.c_str() );
+        ++_revision;
         return false;
     }
 
@@ -571,7 +592,7 @@ namespace sw
         int32 count = 0;
         for ( const InventorySlot& slot : _listSlot )
         {
-            const bool bUsable = slot.isEmpty() == false && slot._itemID == itemID && slot.isServerItem() == false;
+            const bool bUsable = slot.isEmpty() == false && slot.isLocalItem( itemID );
             count += bUsable ? slot._count : 0;
         }
         return count;
@@ -613,6 +634,16 @@ namespace sw
         {
             if ( _listSlot[index].isEmpty() == false && _listSlot[index]._itemID == itemID )
                 return static_cast<int32>( index );
+        }
+        return nullopt;
+    }
+
+    optional<int32> Inventory::findLastSlot( const hashed_string& itemID ) const
+    {
+        for ( size_t index = _listSlot.size(); index > 0; --index )
+        {
+            if ( _listSlot[index - 1].isEmpty() == false && _listSlot[index - 1].isLocalItem( itemID ) )
+                return static_cast<int32>( index - 1 );
         }
         return nullopt;
     }

@@ -406,34 +406,65 @@ SW_TEST_CASE( FarmingTest, FieldStateRefusesImpossibleTiles )
 }
 
 /**
- * @brief [FarmingTest] 결함: 출하함이 같은 아이템의 줄 둘을 합쳐 int32 를 넘겼고, 정산이 값 x 개수를 32 비트로 곱해 넘쳤다. 겹친 줄은 거절하고 큰 개수는 64 비트로 정산한다
+ * @brief [FarmingTest] 결함: 출하함이 같은 아이템의 줄 둘을 합쳐 int32 를 넘겼고, 정산이 값 x 개수를 32 비트로 곱해 넘쳤다. 조각은 합치지 않고, 상태를 지난 큰 개수도 64 비트로 정산한다
  */
-SW_TEST_CASE( FarmingTest, ShippingBinStateRefusesRepeatedItemsAndSettlesLargeCounts )
+SW_TEST_CASE( FarmingTest, ShippingBinKeepsLargeStacksApartAndSettlesIn64Bits )
 {
     sw::CropCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCropXML, "FarmingTest" ) );
     sw::FarmShippingBin bin;
+    bin.addItem( kTurnip, 0x7FFFFFFF );
+    bin.addItem( kTurnip, 0x7FFFFFFF );
+    bin.addItem( kTurnip, 0 );     // 넣지 않는다
+    bin.addItem( kTurnip, 1, -1 ); // 음수 품질도 넣지 않는다
+    SW_EXPECT_EQUAL( 0x7FFFFFFF, bin.getShippedItemCount() ); // 합은 int32 상한에서 멈춘다
 
-    sw::Archive repeated;
-    repeated << static_cast<uint32>( 2 );
-    sw::StateIO::writeName( repeated, kTurnip );
-    repeated << static_cast<int32>( 0x7FFFFFFF );
-    sw::StateIO::writeName( repeated, kTurnip );
-    repeated << static_cast<int32>( 1 );
-    sw::Archive readingRepeated( repeated.getData(), repeated.getSize() );
-    SW_EXPECT_FALSE( bin.readState( readingRepeated ) );
-    SW_EXPECT_EQUAL( 0, bin.getShippedItemCount() );
-
-    sw::Archive large;
-    large << static_cast<uint32>( 1 );
-    sw::StateIO::writeName( large, kTurnip );
-    large << static_cast<int32>( 0x7FFFFFFF );
-    sw::Archive readingLarge( large.getData(), large.getSize() );
-    SW_REQUIRE_TRUE( bin.readState( readingLarge ) );
+    sw::Archive written;
+    bin.writeState( written );
+    sw::FarmShippingBin restored;
+    sw::Archive         reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
     sw::Wallet  wallet;
-    const int64 expected = int64( 0x7FFFFFFF ) * 60;
-    SW_EXPECT_EQUAL( expected, bin.settleShipping( catalog, wallet ) );
+    const int64 expected = int64( 0x7FFFFFFF ) * 60 * 2;
+    SW_EXPECT_EQUAL( expected, restored.settleShipping( catalog, wallet ) );
     SW_EXPECT_EQUAL( expected, wallet.getBalance( sw::hashed_string( "Copper" ) ) );
+}
+
+/**
+ * @brief [FarmingTest] 출하함은 가방에서 꺼낸 묶음의 품질을 싣고, 상태를 지난 뒤에도 품질별 값(`<HarvestQuality sellPercent>`)으로 판다. 배율을 적지 않은 품질은 판매가 그대로다
+ * @details 변이: `FarmShippingBin::shipItem` 이 `consumeItem` 으로 빼고 id · 수만 적으면 품질 2 순무도 60 에 팔려 정산이 360 이다.
+ */
+SW_TEST_CASE( FarmingTest, ShippingBinPaysByTheStackQuality )
+{
+    sw::CropCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CropCatalog currency="Copper">
+  <Crop id="turnip" name="Turnip" seed="turnip_seed" produce="turnip" days="2" seasons="Spring" seedPrice="20" sellPrice="60"/>
+  <HarvestQuality quality="2" maxDryDays="0" sellPercent="150"/>
+  <HarvestQuality quality="1" maxDryDays="1"/>
+</CropCatalog>)",
+                                                   "FarmingTest" ) );
+    SW_EXPECT_EQUAL( 150, catalog.findSellPercent( 2 ) );
+    SW_EXPECT_EQUAL( 100, catalog.findSellPercent( 1 ) );
+    SW_EXPECT_EQUAL( 100, catalog.findSellPercent( 0 ) ); // 줄이 없는 품질
+    sw::ItemCatalog items;
+    catalog.fillItemCatalog( items, 99 );
+    sw::Inventory bag{ items, 4 };
+    SW_REQUIRE_EQUAL( 2, bag.addItem( kTurnip, 2 ) );
+    SW_REQUIRE_EQUAL( 3, bag.addItem( kTurnip, 3, 2 ) );
+    SW_REQUIRE_EQUAL( 1, bag.addItem( kTurnip, 1, 1 ) );
+
+    sw::FarmShippingBin bin;
+    SW_REQUIRE_TRUE( bin.shipItem( bag, kTurnip, 6 ) );
+    SW_EXPECT_EQUAL( 6, bin.getShippedItemCount() );
+    sw::Archive written;
+    bin.writeState( written );
+    sw::FarmShippingBin restored;
+    sw::Archive         reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+
+    sw::Wallet wallet;
+    SW_EXPECT_EQUAL( int64( 2 * 60 + 3 * 90 + 1 * 60 ), restored.settleShipping( catalog, wallet ) );
+    SW_EXPECT_EQUAL( 0, restored.getShippedItemCount() );
 }
 
 /**

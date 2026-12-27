@@ -14,6 +14,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
+#include <limits>
+
 namespace sw
 {
     FarmField::FarmField( int32 width, int32 height, const CropCatalog& catalog )
@@ -276,34 +278,57 @@ namespace sw
 
     void FarmShippingBin::serializeState( StateIO& io )
     {
-        io.value( _bin );
+        vector<InventorySlot>  listRead;
+        vector<InventorySlot>& listPiece = io.isWriting() ? _listPiece : listRead;
+        io.list( listPiece, Inventory::kSlotStateMinBytes, [&io]( InventorySlot& piece )
+        {
+            Inventory::serializeSlot( io, piece );
+            (void)io.validate( piece.isEmpty() == false ); // 빈 조각은 넣지 않는다 — 실려 있으면 깨진 바이트다
+        } );
+        if ( io.isReading() && io.isOk() )
+            _listPiece = std::move( listRead ); // 읽다 어긋나면 든 것을 그대로 둔다
     }
 
     bool FarmShippingBin::shipItem( Inventory& inoutBag, const hashed_string& itemID, int32 count )
     {
-        if ( count <= 0 || inoutBag.consumeItem( itemID, count ) == false )
-            return false;
-        _bin.addItem( itemID, count );
-        return true;
+        // 조각으로 꺼내 품질째 넣는다(`consumeItem` 은 조각을 버린다)
+        return count > 0 && inoutBag.takeItem( itemID, count, _listPiece );
     }
 
-    void FarmShippingBin::addItem( const hashed_string& itemID, int32 count )
+    void FarmShippingBin::addItem( const hashed_string& itemID, int32 count, int32 quality )
     {
-        if ( 0 < count )
-            _bin.addItem( itemID, count );
+        const bool bNothingToAdd = itemID.empty() || count <= 0;
+        if ( bNothingToAdd || quality < 0 )
+            return;
+        InventorySlot piece;
+        piece._itemID  = itemID;
+        piece._count   = count;
+        piece._quality = quality;
+        _listPiece.push_back( std::move( piece ) );
+    }
+
+    int32 FarmShippingBin::getShippedItemCount() const
+    {
+        int64 total = 0; // 조각마다는 int32 안이어도 합은 넘칠 수 있다
+        for ( const InventorySlot& piece : _listPiece )
+        {
+            total += piece._count;
+        }
+        return static_cast<int32>( MathUtil::min<int64>( total, std::numeric_limits<int32>::max() ) );
     }
 
     int64 FarmShippingBin::settleShipping( const CropCatalog& catalog, Wallet& inoutWallet, const ItemCatalog* pGoods )
     {
-        // 개수는 상태 바이트에서 int32 상한까지 온다 — 값은 지갑과 같은 64 비트로 더한다.
+        // 개수는 상태 바이트에서 int32 상한까지 온다 — 값은 지갑과 같은 64 비트로 더한다. 품질 배율은 정수 백분율이라 한 개 값이 정확하다(내림).
         int64 earned = 0;
-        for ( const auto& [itemID, count] : _bin.getItems() )
+        for ( const InventorySlot& piece : _listPiece )
         {
-            const ItemDef* pGood = pGoods != nullptr ? pGoods->find( itemID ) : nullptr;
-            const int32    price = pGood != nullptr ? pGood->_value : catalog.findSellPrice( itemID );
-            earned += static_cast<int64>( price ) * count;
+            const ItemDef* pGood   = pGoods != nullptr ? pGoods->find( piece._itemID ) : nullptr;
+            const int32    price   = pGood != nullptr ? pGood->_value : catalog.findSellPrice( piece._itemID );
+            const int32    quality = pGood != nullptr ? pGood->computeQuality( piece._quality ) : piece._quality;
+            earned += static_cast<int64>( price ) * catalog.findSellPercent( quality ) / kPercentBase * piece._count;
         }
-        _bin.clear();
+        _listPiece.clear();
         if ( 0 < earned )
             inoutWallet.add( catalog.getCurrency(), earned );
         return earned;

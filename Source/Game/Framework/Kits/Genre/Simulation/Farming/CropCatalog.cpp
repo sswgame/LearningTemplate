@@ -38,6 +38,12 @@ namespace sw
         return quality;
     }
 
+    int32 CropCatalog::findSellPercent( int32 quality ) const
+    {
+        const CropQualityTier* const pTier = VectorUtil::findBy<&CropQualityTier::_quality>( _listQualityTier, quality );
+        return pTier != nullptr ? pTier->_sellPercent : CropQualityTier{}._sellPercent;
+    }
+
     expected<int32> CropCatalog::addCrop( const CropDef& crop )
     {
         const expected<int32> added = _catalog.tryAdd( crop );

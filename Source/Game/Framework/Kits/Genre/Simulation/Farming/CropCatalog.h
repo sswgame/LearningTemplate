@@ -68,9 +68,10 @@ namespace sw
     };
 
     /**
-     * @brief 수확 품질 한 단계입니다(`<HarvestQuality quality="2" maxDryDays="0"/>`). 자라는 동안 물을 거른 날이 `_maxDryDays` 이하면 이 품질로 거둡니다.
+     * @brief 수확 품질 한 단계입니다(`<HarvestQuality quality="2" maxDryDays="0" sellPercent="150"/>`). 자라는 동안 물을 거른 날이 `_maxDryDays` 이하면 이 품질로 거둡니다.
      * @details 줄이 없으면 규칙이 꺼져 모두 보통(0)으로 거둔다. 스타듀 밸리는 비료와 농사 레벨로 굴리고 목장 이야기는 돌본 정도로 정한다.
      *          굴림은 시나리오가 단언할 수 없어 거른 날 수로 정했다.
+     *          `sellPercent` 는 이 품질 묶음의 출하 값(판매가의 백분율)이다. 스타듀 밸리가 은 · 금 · 이리듐을 1.25 · 1.5 · 2 배로 사는 자리이고, 적지 않으면 100(품질이 값을 바꾸지 않는다)이다.
      */
     REFLECT()
     struct CropQualityTier
@@ -81,6 +82,8 @@ namespace sw
         int32 _quality{ 1 };
         PROPERTY( Min = 0 )
         int32 _maxDryDays{ 0 };
+        PROPERTY( Min = 100 )
+        int32 _sellPercent{ 100 };
     };
 
     /** @brief `<CropCatalog>` 루트의 속성입니다. */
@@ -127,6 +130,8 @@ namespace sw
         const vector<CropDef>& getCrops() const { return _catalog.getAll(); }
         /** @brief 물을 @p dryDays 번 거른 작물의 수확 품질입니다. 맞는 단계 가운데 가장 높은 것이고, 단계가 없으면 0 입니다. */
         int32 findHarvestQuality( int32 dryDays ) const;
+        /** @brief 품질 @p quality 묶음의 출하 값 백분율입니다(`<HarvestQuality sellPercent>`). 그 품질의 줄이 없으면 100 입니다. 정수라 정산이 정확하다. */
+        int32 findSellPercent( int32 quality ) const;
         /** @brief 가격이 매겨진 통화입니다(루트 `currency`). 출하 정산 · 씨앗 값 · 시작 돈이 같은 통화를 쓴다. */
         const hashed_string& getCurrency() const { return _currency; }
 

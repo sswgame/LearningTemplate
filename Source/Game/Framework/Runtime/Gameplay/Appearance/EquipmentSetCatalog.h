@@ -72,6 +72,21 @@ namespace sw
         hashed_string _completeVisual{}; ///< 세트 완성 표현의 외형. 비어 있으면 없음(`<Complete visual slots>`)
     };
 
+    /**
+     * @brief 태그 수 효과(`<TagSet tag="Engraving.Flame"><Bonus count effects/></TagSet>`)입니다. 낀 장비 가운데 그 태그(하위 태그 포함)를 단 것의 수로 단계가 걸립니다(스컬의 각인).
+     * @details 조각 목록이 없어 `<Set>` 에 넣지 않았다 — `<Set>` 은 조각이 필수이고 외형 · 프리셋 · 장착 조건이 조각 목록으로 읽는다. 단계 줄은 세트와 같은 `<Bonus>` 다.
+     *          끼운 아이템(보석)의 태그는 세지 않는다. 단계의 개수가 낄 수 있는 수를 넘거나 겹치면 읽기 오류다(`AppearanceDatabase` 가 칸 표 · 아이템 표와 대조한다).
+     */
+    REFLECT()
+    struct SW_GAME_API EquipmentTagSetDef
+    {
+        REFLECT_BODY();
+
+        vector<EquipmentSetBonusDef> _listBonus{};
+        PROPERTY( Required )
+        TagID _tag{};
+    };
+
     /** @brief 세트 완성 표현(`<Complete visual slots/>`)의 칸입니다. */
     REFLECT()
     struct SW_GAME_API EquipmentSetCompleteParams
@@ -87,9 +102,10 @@ namespace sw
     /**
      * @class EquipmentSetCatalog
      * @brief `<EquipmentSetCatalog><Set id="Recon"><Piece slot="Head" items="recon_helmet"/><Variant bodyType="Female"><Piece slot="Body" items="recon_vest_f"/></Variant>
-     *        <Complete visual="recon_full" slots="Head,Body"/><Bonus count="2" effects="GE_Recon"/></Set><Exclusive items="ring_a,ring_b"/></EquipmentSetCatalog>` 형식으로 읽습니다.
+     *        <Complete visual="recon_full" slots="Head,Body"/><Bonus count="2" effects="GE_Recon"/></Set><Exclusive items="ring_a,ring_b"/>
+     *        <TagSet tag="Engraving.Flame"><Bonus count="2" effects="GE_Flame"/></TagSet></EquipmentSetCatalog>` 형식으로 읽습니다.
      * @details 장착 조건(`Equipment`)에는 `IEquipmentSetLookup` 으로 세트 정보를 넘겨 준다. 소유권은 넘기지 않는다. 함께 끼면 생기는 시너지도 조각 몇 개짜리 세트의 `<Bonus>` 다.
-     *          `<Exclusive>` 의 아이템은 둘 이상을 함께 낄 수 없다.
+     *          `<Exclusive>` 의 아이템은 둘 이상을 함께 낄 수 없다. `<TagSet>` 은 낀 장비의 태그 수로 거는 단계다(`EquipmentTagSetDef`).
      */
     class SW_GAME_API EquipmentSetCatalog : public IEquipmentSetLookup
     {
@@ -100,10 +116,12 @@ namespace sw
         {
             _setCatalog.clear();
             _listExclusive.clear();
+            _listTagSet.clear();
         }
 
         const EquipmentSetDef*               findSet( const hashed_string& id ) const { return _setCatalog.find( id ); }
         const vector<EquipmentSetDef>&       getSets() const { return _setCatalog.getAll(); }
+        const vector<EquipmentTagSetDef>&    getTagSets() const { return _listTagSet; }
         const vector<vector<hashed_string>>& getExclusiveGroups() const { return _listExclusive; }
         /** @brief @p bodyType 의 조각 목록입니다. 기본 조각에 몸 변형을 슬롯별로 덮어쓴 결과입니다. */
         void computePieces( const EquipmentSetDef& def, const hashed_string& bodyType, vector<EquipmentSetPieceDef>& outListPiece ) const;
@@ -139,10 +157,11 @@ namespace sw
         EquipmentSetProgress computeProgress( const hashed_string& setID, const vector<EquipmentSlot>& listSlot, const hashed_string& bodyType ) const override;
         void                 collectSetItems( const hashed_string& setID, vector<hashed_string>& outListItemID ) const override;
         bool                 isExclusive( const hashed_string& itemA, const hashed_string& itemB ) const override;
-        void                 collectBonusEffects( const vector<EquipmentSlot>& listSlot, const hashed_string& bodyType, vector<EquipmentWornEffect>& outListEffect ) const override;
+        void                 collectBonusEffects( const vector<EquipmentSlot>& listSlot, const hashed_string& bodyType, const ItemCatalog& catalog, vector<EquipmentWornEffect>& outListEffect ) const override;
 
     private:
         GameCatalog<EquipmentSetDef>  _setCatalog{};
         vector<vector<hashed_string>> _listExclusive{}; ///< 함께 낄 수 없는 아이템 묶음
+        vector<EquipmentTagSetDef>    _listTagSet{};    ///< 태그 수 효과(`<TagSet>`, 태그마다 하나)
     };
 } // namespace sw
