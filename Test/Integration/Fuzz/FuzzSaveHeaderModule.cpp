@@ -11,7 +11,7 @@
 
 extern "C" SW_MODULE_API void swFuzzSaveHeader( const uint8_t* pData, size_t size )
 {
-    (void)sw::GameStateSnapshot::readSaveHeader( pData, static_cast<uint32>( size ) );
+    (void)sw::GameStateSnapshot::readSaveHeader( pData, static_cast<uint32>( size ) ); // 퍼저는 죽지 않는지만 본다 — 거절도 정상 결과다
     // 장치 키 없이 None 슬롯으로 연다 — 봉인한 봉투는 봉인 검사에서 거절된다. 봉인하지 않은 봉투는 꼬리 체크섬을 맞춰 준다(틀리면 첫 검사에서 버려 코덱 · 크기 상한을 보지 못한다).
     constexpr size_t  kChecksumSize = sizeof( uint32 );
     sw::vector<uint8> envelope( pData, pData + size );
@@ -24,5 +24,5 @@ extern "C" SW_MODULE_API void swFuzzSaveHeader( const uint8_t* pData, size_t siz
     sw::vector<uint8> body;
     uint32            formatVersion = 0;
     if ( sw::LocalSealContext::open( sw::LocalSealContext{}, sw::LocalStoreSeal::None, envelope.data(), envelope.size(), body, formatVersion ) == sw::LocalStoreResult::Ok )
-        (void)sw::GameStateSnapshot::readSaveHeader( body.data(), static_cast<uint32>( body.size() ) );
+        (void)sw::GameStateSnapshot::readSaveHeader( body.data(), static_cast<uint32>( body.size() ) ); // 퍼저는 죽지 않는지만 본다 — 거절도 정상 결과다
 }

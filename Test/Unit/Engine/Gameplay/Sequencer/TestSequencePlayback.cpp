@@ -1346,7 +1346,7 @@ SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
     const auto read = [pLight]( const utf8* pPath )
     {
         AnimatedValue current{};
-        (void)pLight->readAnimatedValue( pPath, current );
+        (void)pLight->readAnimatedValue( pPath, current ); // 못 읽으면 0 이라 부르는 쪽의 비교가 진다
         return static_cast<float32>( current._arrChannel[0] );
     };
 

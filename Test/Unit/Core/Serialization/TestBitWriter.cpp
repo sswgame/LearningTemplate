@@ -559,17 +559,17 @@ SW_TEST_CASE( BitStreamTest, HandBodyReadHelpersRejectOutOfRangeAndTrailingBits 
     writer.clear();
     writer.writeVarUint( 5u );
     BitReader exactReader( writer.getBytes().data(), writer.getByteCount() );
-    (void)exactReader.readVarUint();
+    (void)exactReader.readVarUint(); // 읽는 자리만 끝으로 옮긴다
     SW_EXPECT_TRUE( exactReader.readEnd() );
     writer.writeBits( 0xFFu, 8 );
     BitReader trailingReader( writer.getBytes().data(), writer.getByteCount() );
-    (void)trailingReader.readVarUint();
+    (void)trailingReader.readVarUint(); // 읽는 자리만 옮긴다 — 뒤에 한 바이트가 남는다
     SW_EXPECT_FALSE( trailingReader.readEnd() );
     SW_EXPECT_TRUE( trailingReader.hasFailed() );
     writer.clear();
     writer.writeBits( 0x7u, 3 );
     BitReader paddingReader( writer.getBytes().data(), writer.getByteCount() );
-    (void)paddingReader.readBits( 1 );
+    (void)paddingReader.readBits( 1 ); // 읽는 자리만 옮긴다
     SW_EXPECT_FALSE( paddingReader.readEnd() ); // 남은 2 비트가 0 이 아니다
 }
 

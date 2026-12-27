@@ -99,7 +99,7 @@ SW_TEST_CASE( ServiceCommitRunnerTest, EveryAttemptReadsAgain )
     const ServiceStoreResult result       = ServiceCommitRunner::run<ServiceStoreResult>( database, "Test.Race", [&]( ServiceCommitAttempt& attempt ) -> optional<ServiceStoreResult>
           {
         ServiceRecord record;
-        (void)attempt.readRecord( kTable, "row", record );
+        (void)attempt.readRecord( kTable, "row", record ); // 행이 없어도 빈 값으로 이어 간다 — 결과는 끝의 행 크기로 본다
         if ( ++attemptCount == 1 ) // 읽은 뒤 커밋 앞에 다른 서버가 쓴다
         {
             ServiceTransaction other;
