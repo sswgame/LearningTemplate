@@ -3,6 +3,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -13,6 +14,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
+#include "Game/Framework/Client/View/DirectionalSpriteComponent.h"
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewPool.h"
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/Client/JRPGBattleHUDViewModel.h"
@@ -44,11 +46,25 @@ namespace sw
         static constexpr float32 kRowSpacing      = 1.0f; ///< 한 줄에 선 몸 사이
         static constexpr float32 kBattleDistance  = 3.0f; ///< 전투 중 파티와 적 줄 사이
         static constexpr float32 kTargetThreshold = 0.5f; ///< 축이 이보다 기울어야 고른 적을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
+        static constexpr float3  kGateSize        = float3( 0.8f, 2.0f, 0.8f );
+        static constexpr float3  kPlaceSize       = float3( 1.0f, 0.6f, 1.0f ); ///< 세계 지도 판 위의 장소 표식
+        // 방향 스프라이트 몸이 보는 쪽(요, +Z 가 0 · +X 가 +π/2)입니다. 전투 줄은 파티가 +X 의 적을 마주 본다.
+        static constexpr float32 kPartyBattleYaw = MathUtil::kHalfPi;
+        static constexpr float32 kEnemyBattleYaw = -MathUtil::kHalfPi;
+        static constexpr float32 kStandingYaw    = MathUtil::kPi; ///< 길가에 선 사람은 -Z 를 본다
+        static constexpr float32 kJumpDistance   = 1.0f;          ///< 한 프레임에 이보다 멀리 옮겨졌으면 걸은 것이 아니다(지도 이동 · 불러오기 · 판 열기)
 
         /** @brief 줄 가운데가 0 이 되는 @p index 번째의 어긋남입니다. */
         static float32 computeRowOffset( size_t index, size_t count )
         {
             return ( static_cast<float32>( index ) - static_cast<float32>( count - 1 ) * 0.5f ) * kRowSpacing;
+        }
+
+        /** @brief 고르기 커서가 @p visited 번째로 볼 번호입니다 — 축을 기울였으면(@p freshStep) 그 방향으로 한 칸 옮긴 데서, 아니면 @p current 에서 시작해 @p count 를 돈다. */
+        static int32 computeCandidate( int32 current, int32 freshStep, int32 visited, int32 count )
+        {
+            const int32 direction = freshStep != 0 ? freshStep : 1;
+            return MathUtil::wrapIndex( current + freshStep + visited * direction, count );
         }
 
         /** @brief HP 가 가장 낮은 산 멤버입니다. */
@@ -97,15 +113,21 @@ namespace sw
         void submitInput( const GameModeInput& input, JRPGGameModeComponent& director );
         void submitExploreInput( JRPGGameModeComponent& director, const GameModeInput& input );
         void submitBattleInput( JRPGGameModeComponent& director, const GameModeInput& input );
+        /** @brief 세계 지도: `Move` 축으로 갈 장소를 고르고 공격 키로 가며, 지도 키로 닫습니다. */
+        void submitWorldMapInput( JRPGGameModeComponent& director, const GameModeInput& input );
         /** @brief 고른 적을 살아 있는 적으로 맞추고, `Move` 축을 한 번 기울였으면 다음 산 적으로 옮깁니다. */
         void updateTarget( const JRPGGameModeComponent& director, float32 axis );
+        /** @brief 고른 장소를 지금 있지 않은 장소로 맞추고, `Move` 축을 한 번 기울였으면 다음 장소로 옮깁니다. */
+        void updateDestination( const JRPGGameModeComponent& director, float32 axis );
         /** @brief 명령 멤버가 지금 쓸 수 있는 첫 주문을 명령으로 냅니다(피해는 고른 적, 회복은 HP 가 가장 낮은 멤버, 부활은 쓰러진 멤버). 쓸 주문이 없으면 아무 일도 없습니다. */
         void castFirstSpell( JRPGGameModeComponent& director, int32 memberIndex );
         void updateHUD( const JRPGGameModeComponent& director );
-        /** @brief 길 · 파티 · 적을 그립니다. */
+        /** @brief 길 · 파티 · 적을 그립니다. 세계 지도가 열린 동안은 지도 판의 장소 표식만 그립니다. */
         void draw( const JRPGGameModeComponent& director, GameObjectManager& manager );
-        /** @brief 도트 스프라이트 몸 하나를 @p foot 에 @p tint 로 세웁니다. */
-        void showSprite( GameObjectManager& manager, const AbsolutePosition& foot, const SRGBColor& tint );
+        /** @brief 파티가 지난 프레임에서 걸어온 쪽으로 보는 쪽(`_partyYaw`)을 맞춥니다(방향 스프라이트 몸이 쓴다). @return 이번 프레임에 걸었으면 true 입니다. */
+        bool updatePartyFacing( const JRPGGameModeComponent& director );
+        /** @brief 도트 스프라이트 몸 하나를 @p foot 에 @p tint 로 세웁니다. 프리팹이 방향 스프라이트면 @p facingYaw · @p bMoving 으로 클립을 고릅니다. */
+        void showSprite( GameObjectManager& manager, const AbsolutePosition& foot, const SRGBColor& tint, float32 facingYaw, bool bMoving );
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that walks the party and cycles the battle target (required)" )
@@ -150,6 +172,8 @@ namespace sw
         hashed_string _fieldAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Party Chat Action", Tooltip = "InputMap action that plays a party chat at the inn (required)" )
         hashed_string _chatAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "World Map Action", Tooltip = "InputMap action that opens the world map at a gate and closes it (required)" )
+        hashed_string _worldMapAction{};
         PROPERTY( Category = "Input", DisplayName = "Class Change Member", Tooltip = "Party member whose class the action changes", Min = 0 )
         int32 _classChangeMember{ 0 };
 
@@ -183,7 +207,13 @@ namespace sw
         PROPERTY( Transient )
         int32 _boost; ///< 다음 공격 · 피해 주문에 걸 부스트 점수
         PROPERTY( Transient )
-        AxisStepEdge _targetEdge; ///< 놓아야 다음 적을 고른다
+        AxisStepEdge _targetEdge; ///< 놓아야 다음 적 · 다음 장소를 고른다
+        PROPERTY( Transient )
+        int32 _destination; ///< 세계 지도에서 고른 장소
+        PROPERTY( Transient )
+        float3 _lastPlayer; ///< 지난 프레임에 그린 파티 자리(절대) — 걸어온 쪽을 잰다
+        PROPERTY( Transient )
+        float32 _partyYaw; ///< 파티가 마지막으로 걸은 쪽
     };
 
     JRPGViewComponent::JRPGViewComponent( GameObject& owner )
@@ -194,6 +224,9 @@ namespace sw
         , _target{ 0 }
         , _boost{ 0 }
         , _targetEdge{}
+        , _destination{ 0 }
+        , _lastPlayer{ 0.0f, 0.0f, 0.0f }
+        , _partyYaw{ kPartyBattleYaw }
     {
     }
 
@@ -205,6 +238,8 @@ namespace sw
         _target = 0;
         _boost  = 0;
         _targetEdge.reset();
+        _destination = 0;
+        _partyYaw    = kPartyBattleYaw; // 걷기 전에는 길이 난 쪽(+X)을 본다
     }
 
     void JRPGViewComponent::destroyViews( GameObjectManager& manager )
@@ -229,6 +264,10 @@ namespace sw
         else if ( director.getPhase() == JRPGGamePhase::Battle )
         {
             submitBattleInput( director, input );
+        }
+        else if ( director.getPhase() == JRPGGamePhase::WorldMap )
+        {
+            submitWorldMapInput( director, input );
         }
         else if ( director.getPhase() == JRPGGamePhase::Timing )
         {
@@ -266,6 +305,23 @@ namespace sw
             (void)director.submitFieldCommand();
         if ( input.wasActionTriggered( _chatAction ) )
             (void)director.submitPartyChat();
+        if ( input.wasActionTriggered( _worldMapAction ) )
+            (void)director.submitWorldMap(); // 문 밖 · 장소가 없는 판은 디렉터가 거절한다
+    }
+
+    void JRPGViewComponent::submitWorldMapInput( JRPGGameModeComponent& director, const GameModeInput& input )
+    {
+        updateDestination( director, input.getVector2D( _moveAction )._x );
+        const vector<JRPGPlaceDef>& listPlace = director.getPlaceList();
+        if ( input.wasActionTriggered( _attackAction ) )
+        {
+            if ( static_cast<size_t>( _destination ) < listPlace.size() )
+                (void)director.submitTravel( listPlace[static_cast<size_t>( _destination )]._id ); // 지금 있는 장소는 디렉터가 거절한다
+        }
+        else if ( input.wasActionTriggered( _worldMapAction ) )
+        {
+            (void)director.submitWorldMap();
+        }
     }
 
     void JRPGViewComponent::updateTarget( const JRPGGameModeComponent& director, float32 axis )
@@ -273,14 +329,26 @@ namespace sw
         const int32                   freshStep = _targetEdge.consume( axis, kTargetThreshold );
         const vector<JRPGEnemyState>& listEnemy = director.getBattle().getEnemies();
         const int32                   count     = static_cast<int32>( listEnemy.size() );
-        const int32                   direction = freshStep != 0 ? freshStep : 1;
-        int32                         target    = freshStep != 0 ? _target + freshStep : _target;
         for ( int32 visited = 0; visited < count; ++visited )
         {
-            const int32 candidate = MathUtil::wrapIndex( target + visited * direction, count );
+            const int32 candidate = computeCandidate( _target, freshStep, visited, count );
             if ( listEnemy[static_cast<size_t>( candidate )].isAlive() == false )
                 continue;
             _target = candidate;
+            return;
+        }
+    }
+
+    void JRPGViewComponent::updateDestination( const JRPGGameModeComponent& director, float32 axis )
+    {
+        const int32 freshStep = _targetEdge.consume( axis, kTargetThreshold );
+        const int32 count     = static_cast<int32>( director.getPlaceList().size() );
+        for ( int32 visited = 0; visited < count; ++visited )
+        {
+            const int32 candidate = computeCandidate( _destination, freshStep, visited, count );
+            if ( candidate == director.getPlaceIndex() )
+                continue;
+            _destination = candidate;
             return;
         }
     }
@@ -393,6 +461,11 @@ namespace sw
         _hudViewModel->setLeaderAttack( director.getLeaderAttack() );
         _hudViewModel->setRestShown( director.getPhase() == JRPGGamePhase::Explore && director.isNearRest() );
         _hudViewModel->setMessage( director.getMessage() );
+        const JRPGPlaceDef* const   pPlace       = director.findPlace();
+        const vector<JRPGPlaceDef>& listPlace    = director.getPlaceList();
+        const JRPGPlaceDef* const   pDestination = static_cast<size_t>( _destination ) < listPlace.size() ? &listPlace[static_cast<size_t>( _destination )] : nullptr;
+        _hudViewModel->setPlace( pPlace != nullptr ? string_view{ pPlace->_name } : string_view{}, pDestination != nullptr ? string_view{ pDestination->_name } : string_view{},
+                                 director.getPhase() == JRPGGamePhase::Explore && director.isNearGate() );
         const JRPGMember&   member = party.getMember( director.findCommandMember().value_or( 0 ) ); // 열린 판의 파티는 비지 않는다 — 걷는 동안은 맨 앞 멤버를 보인다
         const JRPGClassDef* pClass = pCatalog->findClass( member._classID );
         _hudViewModel->setMember( pClass != nullptr ? string_view{ pClass->_name } : string_view{}, member._hp, member.getStat( JRPGStat::MaxHP ), member._mp );
@@ -407,21 +480,39 @@ namespace sw
 
     void JRPGViewComponent::draw( const JRPGGameModeComponent& director, GameObjectManager& manager )
     {
+        const bool bPartyMoving = updatePartyFacing( director );
+        if ( director.getPhase() == JRPGGamePhase::WorldMap )
+        {
+            // 지도 판: 지금 있는 장소는 파티 색, 고른 장소는 고른 적의 색, 나머지는 목표 색이다
+            const vector<JRPGPlaceDef>& listPlace = director.getPlaceList();
+            for ( size_t placeIndex = 0; placeIndex < listPlace.size(); ++placeIndex )
+            {
+                const bool       bCurrent   = static_cast<int32>( placeIndex ) == director.getPlaceIndex();
+                const bool       bSelected  = static_cast<int32>( placeIndex ) == _destination;
+                const SRGBColor& otherColor = bCurrent ? _partyColor : _goalColor;
+                _markers.showStanding( manager, _markerPrefab, AbsolutePosition::fromGround( listPlace[placeIndex]._mapPosition ), kPlaceSize, bSelected ? _targetColor : otherColor );
+            }
+            return;
+        }
         _markers.showStanding( manager, _markerPrefab, director.getGoalPosition(), kGoalSize, _goalColor );
         _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), kRestSize, _restColor );
+        const JRPGPlaceDef* const pPlace = director.findPlace();
+        if ( pPlace != nullptr )
+            _markers.showStanding( manager, _markerPrefab, AbsolutePosition::fromGround( pPlace->_gate ), kGateSize, _targetColor );
         for ( const JRPGFieldNPCDef& npc : director.getNPCList() )
         {
             if ( director.isNPCDone( npc._id ) == false )
-                showSprite( manager, AbsolutePosition::fromGround( npc._position ), _npcColor );
+                showSprite( manager, AbsolutePosition::fromGround( npc._position ), _npcColor, kStandingYaw, false );
         }
         const AbsolutePosition player      = director.getPlayerPosition();
         const JRPGParty&       party       = director.getParty();
         const size_t           memberCount = static_cast<size_t>( party.getMemberCount() );
+        const float32          partyYaw    = director.isInBattle() ? kPartyBattleYaw : _partyYaw;
         for ( size_t memberIndex = 0; memberIndex < memberCount; ++memberIndex )
         {
             const bool   bAlive = party.getMember( static_cast<int32>( memberIndex ) ).isAlive();
             const float3 offset( 0.0f, 0.0f, computeRowOffset( memberIndex, memberCount ) );
-            showSprite( manager, player + offset, bAlive ? _partyColor : _fallenColor );
+            showSprite( manager, player + offset, bAlive ? _partyColor : _fallenColor, partyYaw, bPartyMoving && bAlive );
         }
         if ( director.isInBattle() == false )
             return;
@@ -431,11 +522,23 @@ namespace sw
             if ( listEnemy[enemyIndex].isAlive() == false )
                 continue;
             const float3 offset( kBattleDistance, 0.0f, computeRowOffset( enemyIndex, listEnemy.size() ) );
-            showSprite( manager, player + offset, static_cast<int32>( enemyIndex ) == _target ? _targetColor : _enemyColor );
+            showSprite( manager, player + offset, static_cast<int32>( enemyIndex ) == _target ? _targetColor : _enemyColor, kEnemyBattleYaw, false );
         }
     }
 
-    void JRPGViewComponent::showSprite( GameObjectManager& manager, const AbsolutePosition& foot, const SRGBColor& tint )
+    bool JRPGViewComponent::updatePartyFacing( const JRPGGameModeComponent& director )
+    {
+        const float3  player   = director.getPlayerPosition()._value;
+        const float3  step     = player - _lastPlayer;
+        const float32 distance = step.getLength();
+        _lastPlayer            = player;
+        const bool bWalked     = MathUtil::kLooseEpsilon < distance && distance < kJumpDistance;
+        if ( bWalked )
+            _partyYaw = OrientationUtil::computeYaw( step );
+        return bWalked && director.getPhase() == JRPGGamePhase::Explore;
+    }
+
+    void JRPGViewComponent::showSprite( GameObjectManager& manager, const AbsolutePosition& foot, const SRGBColor& tint, float32 facingYaw, bool bMoving )
     {
         // 색은 머티리얼 인스턴스가 아니라 스프라이트에 건다 — 인스턴스를 바꾸면 도트 텍스처가 빠진다. 실패는 배치가 한 번 알린다.
         GameObject* const pBody = _bodies.showBody( manager, _bodyPrefab, foot, 0.0f );
@@ -444,6 +547,10 @@ namespace sw
         SpriteComponent* const pSprite = pBody->getComponent<SpriteComponent>();
         if ( pSprite != nullptr )
             pSprite->setTint( tint );
+        // 방향 스프라이트 프리팹이면 카메라에서 본 방향의 클립을 고른다(배치가 방금 회전을 덮었으니 놓은 뒤에 부른다). 아닌 프리팹(등불 길)은 제 애니메이션 그대로다.
+        DirectionalSpriteComponent* const pDirectional = pBody->getComponent<DirectionalSpriteComponent>();
+        if ( pDirectional != nullptr )
+            pDirectional->face( manager, facingYaw, bMoving );
     }
 } // namespace sw
 

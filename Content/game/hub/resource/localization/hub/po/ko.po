@@ -172,6 +172,7 @@ msgstr "돌격 소총"
 
 #. Context: TextWidget._text
 #: game/ui/classic_jrpg/hud.ui.xml
+#: game/ui/star_road/hud.ui.xml
 msgctxt "Attack (J)   Spell (K)   Defend (L)   Flee (R)"
 msgid "Attack (J)   Spell (K)   Defend (L)   Flee (R)"
 msgstr "공격 (J)   주문 (K)   방어 (L)   도망 (R)"
@@ -357,6 +358,12 @@ msgctxt "Card cost"
 msgid "Card cost"
 msgstr "카드 비용"
 
+#. Context: TextWidget._text
+#: game/ui/star_road/hud.ui.xml
+msgctxt "Carry the star lamp to the Hollow Observatory"
+msgid "Carry the star lamp to the Hollow Observatory"
+msgstr "별 등불을 빈 천문대까지 나르세요"
+
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
 msgctxt "Catfish"
@@ -375,6 +382,12 @@ msgstr "포획"
 msgctxt "Charred Fish"
 msgid "Charred Fish"
 msgstr "구운 생선"
+
+#. Context: TextWidget._text
+#: game/ui/star_road/hud.ui.xml
+msgctxt "Choose (A / D)   Travel (J)   Close (Z)"
+msgid "Choose (A / D)   Travel (J)   Close (Z)"
+msgstr "고르기 (A / D)   가기 (J)   닫기 (Z)"
 
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
@@ -522,6 +535,18 @@ msgctxt "Dark rooms"
 msgid "Dark rooms"
 msgstr "어두운 방"
 
+#. Context: JRPG name
+#: game/definitions/star_road/star_road.jrpg.xml
+msgctxt "Dawn Hymn"
+msgid "Dawn Hymn"
+msgstr "새벽 찬가"
+
+#. Context: JRPGPlaceDef._name
+#: game/maps/star_road/pilgrimage.scene.xml
+msgctxt "Dawnrest"
+msgid "Dawnrest"
+msgstr "새벽 쉼터"
+
 #. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
 msgctxt "Day"
@@ -620,6 +645,12 @@ msgctxt "Dusk Moth"
 msgid "Dusk Moth"
 msgstr "땅거미 나방"
 
+#. Context: JRPG name
+#: game/definitions/star_road/star_road.jrpg.xml
+msgctxt "Dust Wisp"
+msgid "Dust Wisp"
+msgstr "먼지 도깨비불"
+
 #. Context: ForensicTest._name
 #: game/maps/court/case.scene.xml
 msgctxt "Dust the rope for prints"
@@ -643,6 +674,12 @@ msgstr "E: 줍기 · 짓기 · 함정 · 치료 · 구출 - J: 휘두르기 - K:
 msgctxt "Eagle Tattoo"
 msgid "Eagle Tattoo"
 msgstr "독수리 문신"
+
+#. Context: JRPG name
+#: game/definitions/star_road/star_road.jrpg.xml
+msgctxt "Eclipse Warden"
+msgid "Eclipse Warden"
+msgstr "식의 문지기"
 
 #. Context: Item name
 #: game/definitions/harvest_valley/harvest_valley.items.xml
@@ -788,6 +825,12 @@ msgstr "확장 탄창"
 msgctxt "Fair-day film"
 msgid "Fair-day film"
 msgstr "장터 날의 필름"
+
+#. Context: JRPG name
+#: game/definitions/star_road/star_road.jrpg.xml
+msgctxt "Fallen Star Knight"
+msgid "Fallen Star Knight"
+msgstr "떨어진 별의 기사"
 
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
@@ -1005,6 +1048,12 @@ msgctxt "Gilded Knight Helmet"
 msgid "Gilded Knight Helmet"
 msgstr "금박 기사 투구"
 
+#. Context: JRPG name
+#: game/definitions/star_road/star_road.jrpg.xml
+msgctxt "Glass Beetle"
+msgid "Glass Beetle"
+msgstr "유리 딱정벌레"
+
 #. Context: Monster name
 #: game/definitions/monster_collector/glade.monstercollector.xml
 msgctxt "Glintbug"
@@ -1022,6 +1071,7 @@ msgstr "어스름"
 #: game/ui/classic_jrpg/hud.ui.xml
 #: game/ui/restaurant_sim/hud.ui.xml
 #: game/ui/side_scroll_conquest/hud.ui.xml
+#: game/ui/star_road/hud.ui.xml
 msgctxt "Gold"
 msgid "Gold"
 msgstr "금"
@@ -1072,6 +1122,7 @@ msgstr "경비: 수사슴이 쓰러졌다. 나방은 기다려 주지 않아."
 #: game/ui/classic_jrpg/hud.ui.xml
 #: game/ui/monster_collector/hud.ui.xml
 #: game/ui/monster_hunt_rpg/hud.ui.xml
+#: game/ui/star_road/hud.ui.xml
 msgctxt "HP"
 msgid "HP"
 msgstr "체력"
@@ -1172,6 +1223,12 @@ msgstr "'저녁'이라는 말에 그의 손이 떨렸소. 공방에서 종을 �
 msgctxt "Hold it!"
 msgid "Hold it!"
 msgstr "잠깐!"
+
+#. Context: JRPGPlaceDef._name
+#: game/maps/star_road/pilgrimage.scene.xml
+msgctxt "Hollow Observatory"
+msgid "Hollow Observatory"
+msgstr "빈 천문대"
 
 #. Context: JRPG name
 #: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
@@ -1702,6 +1759,12 @@ msgctxt "Knight Sword (Merged)"
 msgid "Knight Sword (Merged)"
 msgstr "기사 검(병합)"
 
+#. Context: JRPGFieldNPCDef._line
+#: game/maps/star_road/pilgrimage.scene.xml
+msgctxt "Knight: The road is yours, lamp bearer."
+msgid "Knight: The road is yours, lamp bearer."
+msgstr "기사: 길은 그대의 것이오, 등불을 든 이여."
+
 #. Context: Dialogue evidence description
 #: game/dialogue/court/trial.dialogue.xml
 msgctxt "Lamp oil, sold to the witness at eleven at night."
@@ -1860,6 +1923,7 @@ msgstr "레벨"
 
 #. Context: TextWidget._text
 #: game/ui/classic_jrpg/hud.ui.xml
+#: game/ui/star_road/hud.ui.xml
 msgctxt "MP"
 msgid "MP"
 msgstr "마력"
@@ -2067,6 +2131,12 @@ msgstr "한 장면에 열한 시의 종탑 계단을 오르는 긴 외투가 찍
 msgctxt "Only the defendant had a reason to be there."
 msgid "Only the defendant had a reason to be there."
 msgstr "거기 갈 이유가 있는 사람은 피고인뿐이었어요."
+
+#. Context: TextWidget._text
+#: game/ui/star_road/hud.ui.xml
+msgctxt "Open the world map (Z)"
+msgid "Open the world map (Z)"
+msgstr "세계 지도 열기 (Z)"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -2285,6 +2355,12 @@ msgid "Rest at the camp (E)"
 msgstr "야영지에서 쉬기 (E)"
 
 #. Context: TextWidget._text
+#: game/ui/star_road/hud.ui.xml
+msgctxt "Rest at the inn (E)"
+msgid "Rest at the inn (E)"
+msgstr "여관에서 쉬기 (E)"
+
+#. Context: TextWidget._text
 #: game/ui/classic_jrpg/hud.ui.xml
 msgctxt "Rest at the inn (E)   Change class (F)"
 msgid "Rest at the inn (E)   Change class (F)"
@@ -2325,6 +2401,12 @@ msgstr "물결이"
 msgctxt "Riveted Hauberk"
 msgid "Riveted Hauberk"
 msgstr "리벳 사슬 갑옷"
+
+#. Context: JRPG name
+#: game/definitions/star_road/star_road.jrpg.xml
+msgctxt "Road Warden"
+msgid "Road Warden"
+msgstr "길지기"
 
 #. Context: Monster name
 #: game/definitions/monster_collector/glade.monstercollector.xml
@@ -2675,6 +2757,18 @@ msgctxt "Stamina"
 msgid "Stamina"
 msgstr "기력"
 
+#. Context: JRPG name
+#: game/definitions/star_road/star_road.jrpg.xml
+msgctxt "Star Reader"
+msgid "Star Reader"
+msgstr "별 읽는 이"
+
+#. Context: JRPG name
+#: game/definitions/star_road/star_road.jrpg.xml
+msgctxt "Starfall"
+msgid "Starfall"
+msgstr "별내림"
+
 #. Context: ForensicTest._name
 #: game/maps/court/case.scene.xml
 msgctxt "Step through the film"
@@ -2805,6 +2899,7 @@ msgstr "길들이기 밧줄"
 #. Context: TextWidget._text
 #: game/ui/battlefield/hud.ui.xml
 #: game/ui/classic_jrpg/hud.ui.xml
+#: game/ui/star_road/hud.ui.xml
 msgctxt "Target"
 msgid "Target"
 msgstr "대상"
@@ -2930,6 +3025,12 @@ msgid "The hunter has fallen"
 msgstr "사냥꾼이 쓰러졌습니다"
 
 #. Context: TextWidget._text
+#: game/ui/star_road/hud.ui.xml
+msgctxt "The lamp went dark on the road"
+msgid "The lamp went dark on the road"
+msgstr "등불이 길 위에서 꺼졌습니다"
+
+#. Context: TextWidget._text
 #: game/ui/side_scroll_conquest/hud.ui.xml
 msgctxt "The land is yours!"
 msgid "The land is yours!"
@@ -3012,6 +3113,12 @@ msgstr "열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습
 msgctxt "The silver hand bell is gone. It was in the belfry at noon."
 msgid "The silver hand bell is gone. It was in the belfry at noon."
 msgstr "은 손종이 사라졌소. 정오에는 종루에 있었는데."
+
+#. Context: TextWidget._text
+#: game/ui/star_road/hud.ui.xml
+msgctxt "The star lamp burns over the observatory"
+msgid "The star lamp burns over the observatory"
+msgstr "별 등불이 천문대 위에서 타오릅니다"
 
 #. Context: TextWidget._text
 #: game/ui/classic_jrpg/hud.ui.xml
@@ -3338,6 +3445,12 @@ msgstr "나무 판자"
 msgctxt "Wooden Pickaxe"
 msgid "Wooden Pickaxe"
 msgstr "나무 곡괭이"
+
+#. Context: TextWidget._text
+#: game/ui/star_road/hud.ui.xml
+msgctxt "World map"
+msgid "World map"
+msgstr "세계 지도"
 
 #. Context: TextWidget._text
 #: game/ui/survival_horde/hud.ui.xml

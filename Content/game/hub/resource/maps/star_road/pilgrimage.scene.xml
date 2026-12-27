@@ -1,0 +1,377 @@
+<Scene formatVersion="0" name="StarRoadPilgrimage">
+	<!-- 별길 순례(maps/star_road) — 3D 맵 셋이 한 씬에 떨어져 있다: 새벽 쉼터 마을(원점 둘레), 빈 천문대(X 100..114), 세계 지도 판(X 200 둘레).
+	     디렉터(JRPGGameModeComponent)의 장소(_listPlace)가 걷는 네모 · 조우 지역 · 문 · 지도 표식 자리를 정하고, 카메라는 디렉터의 초점(파티, 지도가 열리면 지도 판)을 비스듬히 따라간다.
+	     몸은 방향 스프라이트(prefabs/star_road/sprite_body)라 카메라가 보는 각도(오프셋 -5,10,-8 — 요 32 도)에서 본 쪽의 구간을 튼다. 벽 · 기둥 · 집은 정적 바디라 파티의 걸음을 막는다 — 길(Z 0)은 비워 둔다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<gameObjects>
+		<node id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="-5,10,-8" _localRotation="0.81,0.56,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
+					                 _fovY="40.107045" _nearZ="0.1" _farZ="120" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+					<FollowCameraComponent _localID="15357652970512560881" _gameMode="90" _offset="-5,10,-8" _minFarPlane="120" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.6,0.4,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
+					                           _color="0.85,0.88,1,1" _intensity="1.1" _ambient="0.4" _shadowExtent="30" _shadowDistance="60" _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+
+		<!-- 새벽 쉼터: 걷는 네모 X -8..8 · Z -5..5. 길은 Z 0 을 따라 동쪽 문(6, 0)으로 간다. 여관(쉼터 자리 -4, 1.5)은 북쪽 집 앞이다. -->
+		<node id="20" name="TownGround">
+			<GameObject _schemaVersion="0" _name="TownGround" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="20,1,14" _attachOwner="None" _attachComponent="None"
+					               _meshID="Plane" _materialPath="guid:22316f8b0773f7b5ce4f19a9ae0db021" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="21" name="TownRoad">
+			<GameObject _schemaVersion="0" _name="TownRoad" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.01,0" _localRotation="0,0,0" _localScale="17,1,2" _attachOwner="None" _attachComponent="None"
+					               _meshID="Plane" _materialPath="guid:e008c61f4630344a9417725cd9a9bf5e" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="22" name="Inn">
+			<GameObject _schemaVersion="0" _name="Inn" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-4,1.2,3.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
+					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.4,1.2,1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0.003,-1.2,0.077" _localRotation="0,0,0" _localScale="1.333,1.333,1.333" _attachOwner="None" _attachComponent="#63e709ac676dd304"
+					               _meshID="guid:cd5224efcbfdded5866c9a90978aad57" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="1.509" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="23" name="ChartHouse">
+			<GameObject _schemaVersion="0" _name="ChartHouse" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="2,1.2,3.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
+					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.4,1.2,1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0.003,-1.2,0.077" _localRotation="0,0,0" _localScale="1.333,1.333,1.333" _attachOwner="None" _attachComponent="#63e709ac676dd304"
+					               _meshID="guid:0088c30ceac7ccf20746cbc84d1757a0" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="1.509" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="24" name="LampWest">
+			<GameObject _schemaVersion="0" _name="LampWest" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-2,0.6,1.5" _localRotation="0,0,0" _localScale="0.4,1.2,0.4" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.562,0.521,1.562" _attachOwner="None" _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:2246b2737e3c00aee471875cce5963ad" _materialPath="guid:e5d1f198c53b359e15bf4f83fbe191a3" _boundsRadius="1.03" _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025"
+					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="25" name="LampEast">
+			<GameObject _schemaVersion="0" _name="LampEast" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="3,0.6,-1.5" _localRotation="0,0,0" _localScale="0.4,1.2,0.4" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.562,0.521,1.562" _attachOwner="None" _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:2246b2737e3c00aee471875cce5963ad" _materialPath="guid:e5d1f198c53b359e15bf4f83fbe191a3" _boundsRadius="1.03" _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025"
+					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 동쪽 문: 기둥 둘은 걸음을 막고(Z ±1.6), 가로대는 장식이다 -->
+		<node id="26" name="TownGatePostNorth">
+			<GameObject _schemaVersion="0" _name="TownGatePostNorth" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="7.2,1.5,1.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
+					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.3,1.5,0.3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,3,0.6" _attachOwner="None" _attachComponent="#63e709ac676dd304"
+					               _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="27" name="TownGatePostSouth">
+			<GameObject _schemaVersion="0" _name="TownGatePostSouth" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="7.2,1.5,-1.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
+					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.3,1.5,0.3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,3,0.6" _attachOwner="None" _attachComponent="#63e709ac676dd304"
+					               _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="28" name="TownGateBeam">
+			<GameObject _schemaVersion="0" _name="TownGateBeam" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="7.2,3.25,0" _localRotation="0,0,0" _localScale="0.6,0.5,3.8" _attachOwner="None" _attachComponent="None"
+					               _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+
+		<!-- 빈 천문대: 걷는 네모 X 100..114 · Z -3..3. 도착 자리(101, 0)에서 동쪽 끝 방의 문지기(111, 0)까지 곧은 복도다. 카메라가 남서쪽에서 보므로 남쪽 벽은 두지 않는다. -->
+		<node id="40" name="ObservatoryFloor">
+			<GameObject _schemaVersion="0" _name="ObservatoryFloor" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="107,0,0" _localRotation="0,0,0" _localScale="16,1,8" _attachOwner="None" _attachComponent="None"
+					               _meshID="Plane" _materialPath="guid:24a3d9d850f0ad2d7b2f5afe788c4acd" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="41" name="ObservatoryWallNorth">
+			<GameObject _schemaVersion="0" _name="ObservatoryWallNorth" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="107,1.5,3.7" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
+					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="8,1.5,0.3" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="16,3,0.6" _attachOwner="None" _attachComponent="#63e709ac676dd304"
+					               _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="42" name="ObservatoryWallEast">
+			<GameObject _schemaVersion="0" _name="ObservatoryWallEast" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="114.7,1.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
+					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.3,1.5,4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,3,8" _attachOwner="None" _attachComponent="#63e709ac676dd304"
+					               _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="43" name="ObservatoryPillarWest">
+			<GameObject _schemaVersion="0" _name="ObservatoryPillarWest" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="104,1.5,2.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
+					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,1.5,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,3,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304"
+					               _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="44" name="ObservatoryPillarEast">
+			<GameObject _schemaVersion="0" _name="ObservatoryPillarEast" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="109,1.5,2.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
+					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,1.5,0.4" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,3,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304"
+					               _meshID="Cube" _materialPath="guid:471ecd88027d1667ea6c02debed07f69" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="45" name="StarLampHall">
+			<GameObject _schemaVersion="0" _name="StarLampHall" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="106.5,0.6,-2" _localRotation="0,0,0" _localScale="0.4,1.2,0.4" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="1.562,0.521,1.562" _attachOwner="None" _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:2246b2737e3c00aee471875cce5963ad" _materialPath="guid:e5d1f198c53b359e15bf4f83fbe191a3" _boundsRadius="1.03" _bVisible="true" />
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025"
+					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+
+		<!-- 세계 지도 판: 장소의 _mapPosition 에 디렉터의 뷰가 표식을 세운다(새벽 쉼터 198, 0 · 빈 천문대 202, 0). 띠는 두 곳을 잇는 별길이다. -->
+		<node id="60" name="WorldMapBoard">
+			<GameObject _schemaVersion="0" _name="WorldMapBoard" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="200,0,0" _localRotation="0,0,0" _localScale="12,1,7" _attachOwner="None" _attachComponent="None"
+					               _meshID="Plane" _materialPath="guid:0ecdade12dbda7e7886bd4499a39c6ed" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="61" name="WorldMapRoad">
+			<GameObject _schemaVersion="0" _name="WorldMapRoad" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="200,0.01,0" _localRotation="0,0,0" _localScale="4,1,0.3" _attachOwner="None" _attachComponent="None"
+					               _meshID="Plane" _materialPath="guid:e008c61f4630344a9417725cd9a9bf5e" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+
+		<!-- 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. 타이밍 창이 없어 마지막 멤버의 명령이 바로 라운드를 돌린다(턴제). 진행 파일은 등불 길(classic_jrpg.story)과 따로 쓴다. -->
+		<node id="90" name="Director">
+			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
+				<_listComponent>
+					<JRPGGameModeComponent _localID="7507309250333822388"
+					                       _elementChart="guid:3bfe8629c189f66bac7263017ff470aa"
+					                       _goalPosition="111,0"
+					                       _restPosition="-4,1.5"
+					                       _useRadius="1"
+					                       _stepLength="1"
+					                       _seed="11"
+					                       _startGold="12"
+					                       _innPrice="4"
+					                       _revivePrice="10"
+					                       _bagSlotCount="8"
+					                       _progressFile="star_road.story"
+					                       _resultHold="3" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
+						<_walkSettings _moveSpeed="4" _min="-8,-5" _max="8,5" />
+						<_arrEventSound>
+							<entry key="Attack"></entry>
+							<entry key="TimedHit">JRPGTimed</entry>
+							<entry key="Damage">JRPGHit</entry>
+							<entry key="TimedBlock">JRPGTimed</entry>
+							<entry key="Defending">JRPGDefend</entry>
+							<entry key="SpellCast"></entry>
+							<entry key="Healed">JRPGHeal</entry>
+							<entry key="Revived">JRPGHeal</entry>
+							<entry key="NotEnoughMP">JRPGRefused</entry>
+							<entry key="NotEnoughInner">JRPGRefused</entry>
+							<entry key="CannotUse">JRPGRefused</entry>
+							<entry key="CastStarted">JRPGCast</entry>
+							<entry key="LockBroken">JRPGLockBroken</entry>
+							<entry key="CastCancelled">JRPGCastCancelled</entry>
+							<entry key="CastReleased"></entry>
+							<entry key="ComboPoints"></entry>
+							<entry key="ComboUsed">JRPGCombo</entry>
+							<entry key="ProficiencyGained"></entry>
+							<entry key="Defeated">JRPGDefeated</entry>
+							<entry key="FleeFailed">JRPGRefused</entry>
+							<entry key="Fled">JRPGFled</entry>
+							<entry key="Parried">JRPGTimed</entry>
+							<entry key="Dodged">JRPGDefend</entry>
+							<entry key="Jumped">JRPGDefend</entry>
+							<entry key="CounterAttack">JRPGCombo</entry>
+							<entry key="WeaknessRevealed"></entry>
+							<entry key="Broken">JRPGCombo</entry>
+							<entry key="Recovered"></entry>
+							<entry key="Shot">JRPGBlade</entry>
+							<entry key="Ultimate">JRPGCombo</entry>
+						</_arrEventSound>
+						<_listHero>
+							<item>road_warden</item>
+							<item>star_reader</item>
+						</_listHero>
+						<_listBoss>
+							<item>eclipse_warden</item>
+						</_listBoss>
+						<!-- 마을의 기사: 길지기가 겨루기를 청하면(필드 커맨드) 싸운다 — 이길 수 없는 상대다 -->
+						<_listNPC>
+							<JRPGFieldNPCDef _id="fallen_star_knight" _position="0.6,0.7" _duelEnemy="fallen_star_knight" _line="Knight: The road is yours, lamp bearer."/>
+						</_listNPC>
+						<!-- 장소: 첫 줄에서 판을 연다. 장소를 더하려면 여기에 한 줄을 더하고 그 네모에 맵을 놓는다 -->
+						<_listPlace>
+							<JRPGPlaceDef _id="dawnrest" _name="Dawnrest" _min="-8,-5" _max="8,5" _arrival="0,0" _gate="6,0" _mapPosition="198,0" />
+							<JRPGPlaceDef _id="hollow_observatory" _name="Hollow Observatory" _area="observatory_halls" _min="100,-3" _max="114,3" _arrival="101,0" _gate="101,-2" _mapPosition="202,0" />
+						</_listPlace>
+					</JRPGGameModeComponent>
+					<JRPGViewComponent _localID="17968816519372616228"
+					                     _moveAction="Move"
+					                     _attackAction="JRPG.Attack"
+					                     _spellAction="JRPG.Spell"
+					                     _comboAction="JRPG.Combo"
+					                     _defendAction="JRPG.Defend"
+					                     _dodgeAction="JRPG.Dodge"
+					                     _jumpAction="JRPG.Jump"
+					                     _fleeAction="JRPG.Flee"
+					                     _restAction="JRPG.Rest"
+					                     _equipAction="JRPG.Equip"
+					                     _classChangeAction="JRPG.ClassChange"
+					                     _heroAction="JRPG.Hero"
+					                     _dungeonAction="JRPG.Dungeon"
+					                     _boostAction="JRPG.Boost"
+					                     _shotAction="JRPG.Shot"
+					                     _ultimateAction="JRPG.Ultimate"
+					                     _skillAction="JRPG.Skill"
+					                     _subJobAction="JRPG.SubJob"
+					                     _equipPassiveAction="JRPG.EquipPassive"
+					                     _fieldAction="JRPG.FieldCommand"
+					                     _chatAction="JRPG.PartyChat"
+					                     _worldMapAction="JRPG.WorldMap"
+					                     _npcColor="0.7,0.8,1,1"
+					                     _classChangeMember="1"
+					                     _bodyPrefab="guid:81e42f5ccfe84144bcd683d8455ff7a7"
+					                     _markerPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
+					                     _partyColor="1,1,1,1"
+					                     _fallenColor="0.35,0.35,0.4,1"
+					                     _enemyColor="1,0.45,0.4,1"
+					                     _targetColor="1,0.9,0.4,1"
+					                     _goalColor="0.45,0.3,0.85,1"
+					                     _restColor="0.95,0.6,0.15,1" />
+					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:05aef1f9a7f54e49a48fe7bbd66ac8fb" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>

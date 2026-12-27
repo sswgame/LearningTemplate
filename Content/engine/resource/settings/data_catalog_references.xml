@@ -441,6 +441,7 @@
 	<Field owner="JRPGChapterDef" field="_listBoss" tag="JRPGEnemyDef"/>
 	<Field owner="JRPGFieldNPCDef" field="_duelEnemy" tag="JRPGEnemyDef"/>
 	<Field owner="JRPGFieldNPCDef" field="_item" tag="ItemDef"/>
+	<Field owner="JRPGPlaceDef" field="_area" tag="JRPGAreaDef"/>
 	<Field owner="JRPGClassDef" field="requires" tag="ItemDef"/>
 	<Element type="JRPGPassiveDef" catalog="JRPGCatalog" path="Passive"/>
 	<Field owner="JRPGPassiveDef" field="item" tag="ItemDef"/>
