@@ -166,7 +166,7 @@ namespace sw
         /** @brief 판의 알림 @p event 의 소리입니다 — 특수기는 슬롯, 근접은 기술 표, 나머지는 알림마다 하나다. 없으면 빈 이름입니다. */
         hashed_string findEventSound( const MechArenaEvent& event ) const;
         void          settle();
-        /** @brief 개발 트리와 저장된 소유를 열고 이번 판의 출격 목록을 정합니다. 트리를 걸지 않은 씬은 덱 전부가 출격합니다. 걸었는데 못 읽으면 false 입니다. */
+        /** @brief 개발 트리와 저장된 소유를 열고 이번 판의 출격 목록을 정합니다. 트리를 걸지 않은 씬은 덱 전부가 출격합니다. 걸었는데 못 읽거나 진행 파일 이름이 틀렸으면 false 입니다. */
         [[nodiscard]] bool openHangar();
         void               saveHangar() const;
 

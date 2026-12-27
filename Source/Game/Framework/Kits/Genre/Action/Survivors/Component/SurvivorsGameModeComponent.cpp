@@ -11,7 +11,6 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
@@ -44,11 +43,8 @@ namespace sw
         _move   = float2{};
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
-        if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
-            return false; // 계정 진행을 남기는 판이라 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
-        if ( _run.initialize( *_pCatalog, _rules, getSeed() ) == false )
+        if ( _run.initialize( *_pCatalog, _rules, getSeed() ) == false || openProgress() == false )
             return false;
-        openProgress();
         _bReady = SW_TRUE;
         return true;
     }
@@ -190,33 +186,32 @@ namespace sw
             saveProgress();
     }
 
-    void SurvivorsGameModeComponent::openProgress()
+    bool SurvivorsGameModeComponent::openProgress()
     {
         RunAccountProgress progress;
-        progress.load( *_pCatalog, *this ); // 거절한 파일이면 빈 진행으로 연다(그 파일은 `PlayerStatsSubsystem` 이 기억해 덮지 않는다)
+        if ( progress.open( *_pCatalog, *this ) == false )
+            return false;
         _run.applyProgress( *_pCatalog, progress );
+        return true;
     }
 
     void SurvivorsGameModeComponent::saveProgress() const
     {
-        _run.captureProgress().save( *this );
+        PlayerStatsSubsystem::saveProgress( *this, _run.captureProgress() );
     }
 
     void SurvivorsGameModeComponent::resetProgress()
     {
         if ( hasRun() == false || _run.initialize( *_pCatalog, _rules, getSeed() ) == false )
             return;
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr )
-            pStats->discardRefusedProgress( *this ); // 일부러 비웠으니 거절한 파일도 덮는다
-        saveProgress();
+        PlayerStatsSubsystem::resetProgress( *this, _run.captureProgress() );
     }
 
     void SurvivorsGameModeComponent::reloadProgress()
     {
         if ( hasRun() == false || _run.initialize( *_pCatalog, _rules, getSeed() ) == false )
             return;
-        openProgress();
+        (void)openProgress(); // 이름은 판을 열 때 보았다
     }
 
     optional<int32> SurvivorsGameModeComponent::findHeat() const

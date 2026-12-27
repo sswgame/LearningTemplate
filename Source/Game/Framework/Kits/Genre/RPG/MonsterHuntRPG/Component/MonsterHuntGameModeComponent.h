@@ -280,10 +280,10 @@ namespace sw
         /** @brief 판이 돌고 흥정이 끝나 사냥꾼이 움직이는 단계면 true 입니다. */
         bool    isAlive() const { return isMatchEnded() == false && ( _phase == MonsterHuntPhase::Investigate || _phase == MonsterHuntPhase::Hunt ); }
         float32 computeMonsterDistance() const;
-        /** @brief 저장한 진행을 읽고 피로도를 오늘로 맞춥니다. 플랫폼 저장이 없으면 컴포넌트가 든 값을 이어 씁니다. */
-        void openProgress();
-        void saveProgress() const;
-        void advanceFatigueDay();
+        /** @brief 저장한 진행을 읽고 피로도를 오늘로 맞춥니다. 플랫폼 저장이 없으면 컴포넌트가 든 값을 이어 쓰고, 진행 파일 이름이 틀렸으면 false 입니다. */
+        [[nodiscard]] bool openProgress();
+        void               saveProgress() const;
+        void               advanceFatigueDay();
         /** @brief 오늘 남은 피로도로 지금 계약을 받을 수 있으면 true 입니다. 모자라면 로그를 남깁니다. */
         [[nodiscard]] bool pollCanPayFatigue();
         /** @brief 흥정이 끝났으면 피로도를 쓰고 명상으로 횟수를 채워 조사로 넘어갑니다. */

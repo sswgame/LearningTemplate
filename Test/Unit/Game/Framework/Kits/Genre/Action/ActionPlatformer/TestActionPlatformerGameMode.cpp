@@ -1,14 +1,12 @@
-// ActionPlatformerGameModeTest — 액션 플랫포머 디렉터의 명령(`submitPlayerInput` · `killPlayer`)은 스테이지가 진행 중일 때만 받고, 로그라이트 판은 진행 파일 이름 없이 열지 않는다(nogpu, 시작 검사만 키트 시연 데이터).
+// ActionPlatformerGameModeTest — 액션 플랫포머 디렉터의 명령(`submitPlayerInput` · `killPlayer`)은 스테이지가 진행 중일 때만 받는다(nogpu, 에셋 없음).
 #include "pch.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Component/ActionPlatformerGameModeComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Base/GameMode/ProgressFileStartCheck.h"
 
 SW_TEST_FILE_BEGIN( TestActionPlatformerGameMode )
 
@@ -59,23 +57,6 @@ SW_TEST_CASE( ActionPlatformerGameModeTest, DashPressSurvivesTheNextFrameAndClea
     SW_EXPECT_FALSE( command.takePress( ActionPlatformerPress::kParry ) );
     SW_EXPECT_TRUE( command._bJumpHeld == SW_TRUE );
     SW_EXPECT_EQUAL( 1.0f, command._move._y );
-}
-
-/** @brief [ActionPlatformerGameModeTest] 결함: 진행 파일 이름(`_progressFile`)을 빠뜨린 로그라이트 판이 오류 로그만 남기고 열려 영구 강화 · 금화를 저장 없이 돌렸다. 이름이 있으면 열리고 없으면 열지 않는다 */
-SW_TEST_CASE( ActionPlatformerGameModeTest, RogueWithoutAProgressFileDoesNotOpen )
-{
-    test::ProgressFileStartCheck::runOnCatalog<ActionPlatformerGameModeComponent, ActionPlatformerCatalog>(
-        "game/definitions/kit_demos/kit_demos.actionplatformer.xml",
-        R"(<ActionPlatformerGameModeComponent _progressFile="action_rogue_test.progress" _stageID="rogue-1" _startPosition="1.5,1.6" _goalX="40" _fallY="-3" _pickupRadius="0.6"
-            _comboID="slash" _moveDataPath="game/definitions/kit_demos/platformer_combat.moves.xml" _rogueID="descent"
-            _upgradeDataPath="game/definitions/kit_demos/kit_demos.runupgrades.xml" _rogueSeed="1">
-  <_terrainRows>
-    <item>........................</item>
-    <item>#......................#</item>
-    <item>#......................#</item>
-    <item>########################</item>
-  </_terrainRows>
-</ActionPlatformerGameModeComponent>)" );
 }
 
 SW_TEST_FILE_END()

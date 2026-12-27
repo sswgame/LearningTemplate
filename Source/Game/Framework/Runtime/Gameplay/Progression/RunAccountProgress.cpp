@@ -3,10 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Log/Logger.h"
 
-#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
@@ -74,27 +71,15 @@ namespace sw
                Internal::isAllowedBuild( catalog, _bondBuild, RunUpgradeType::Keepsake );
     }
 
-    void RunAccountProgress::load( const RunUpgradeCatalog& catalog, const GameModeComponent& gameMode )
+    bool RunAccountProgress::open( const RunUpgradeCatalog& catalog, const GameModeComponent& gameMode )
     {
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr )
-            return;
-        RunAccountProgress read  = *this;
-        const bool         bRead = pStats->readProgress( gameMode, read );
-        if ( bRead && read.isAllowed( catalog ) )
-        {
+        RunAccountProgress read = *this;
+        if ( PlayerStatsSubsystem::openProgress( gameMode, read ) == false )
+            return false;
+        if ( read.isAllowed( catalog ) )
             *this = std::move( read );
-            return;
-        }
-        if ( bRead )
-            pStats->refuseProgress( gameMode ); // 바이트는 읽혀 서브시스템이 거절을 모른다 — 알려야 이 실행의 `save` 가 그 파일을 덮지 않는다
-        SW_LOG_ERROR_ID( "RunAccountProgress.Refused", "Run progress '%#' does not fit the upgrade catalog - this run starts empty and the file is left as it is", string( gameMode.getProgressFile() ).c_str() );
-    }
-
-    void RunAccountProgress::save( const GameModeComponent& gameMode ) const
-    {
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->writeProgress( gameMode, *this ) == false )
-            SW_LOG_WARNING_ID( "RunAccountProgress.NotSaved", "Run progress '%#' could not be saved - it is lost when this game ends", string( gameMode.getProgressFile() ).c_str() );
+        else
+            PlayerStatsSubsystem::refuseProgress( gameMode, "강화 카탈로그에 없는 값이 있다" );
+        return true;
     }
 } // namespace sw

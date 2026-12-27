@@ -361,8 +361,8 @@ namespace sw
         GroundWalkSettings makeWalkSettings() const;
         /** @brief 목표 자리가 든 장소입니다. 장소가 없는 판이면 nullptr 입니다(있는 판은 `validatePlaces` 가 있음을 보았다). */
         const JRPGPlaceDef* findGoalPlace() const;
-        /** @brief 계정 진행 파일을 읽고 오늘 날짜로 맞춥니다. 파일이 없으면 처음 상태입니다. */
-        void openProgress();
+        /** @brief 계정 진행 파일을 읽고 오늘 날짜로 맞춥니다. 파일이 없으면 처음 상태이고, 진행 파일 이름이 틀렸으면 false 입니다. */
+        [[nodiscard]] bool openProgress();
         /** @brief 조종하는 주인공이 없으면 목록의 첫 주인공으로 두고, 던전 입장 횟수를 오늘 날짜로 맞춥니다. */
         void prepareProgress();
         void saveProgress() const;

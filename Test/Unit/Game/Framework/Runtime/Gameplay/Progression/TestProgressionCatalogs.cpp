@@ -21,7 +21,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
-#include "Unit/Game/Framework/Runtime/Base/GameMode/ProgressFileStartCheck.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Progression/ProgressFileFixture.h"
 
 SW_TEST_FILE_BEGIN( TestProgressionCatalogs )
@@ -265,32 +264,29 @@ SW_TEST_CASE( ProgressionCatalogsTest, AchievementTrackerNeedsAllConditionsAndPr
 }
 
 /**
- * @brief [ProgressionCatalogsTest] 진행 파일 이름은 판의 씬 칸에서 온다 — 디렉터 형식이 같은 두 판이 다른 파일을 쓰고, 빈 칸 · 슬롯 규칙 밖 이름 · 통계 파일 이름은 거절한다
- * @details 결함: 이름이 키트 상수라 같은 키트의 둘째 게임이 첫 게임의 진행을 읽었다. 이름 글을 받는 입구는 private 이라 디렉터를 넘기는 길 하나만 남았다.
+ * @brief [ProgressionCatalogsTest] 씬 칸 `_progressFile` 이 비었거나 · 슬롯 규칙 밖이거나 · 통계 파일 이름이면 진행을 열지 않는다(디렉터는 판을 열지 않는다). 저장 자리가 없는 실행에서도 본다
+ * @details 결함: 이름을 빠뜨린 판이 오류 로그만 남기고 열려 저장 없이 돌았다. 진행을 저장하는 디렉터는 모두 `[[nodiscard]]` 인 이 입구로 열므로 디렉터마다 같은 케이스를 두지 않는다.
  */
-SW_TEST_CASE( ProgressionCatalogsTest, TwoGamesOfOneDirectorTypeUseDifferentProgressFiles )
+SW_TEST_CASE( ProgressionCatalogsTest, ProgressWithoutAValidFileNameDoesNotOpen )
 {
     GameObjectManager      manager;
-    GameModeTestComponent* pFirst  = manager.createGameObject( hashed_string( "First" ) )->addComponent<GameModeTestComponent>();
-    GameModeTestComponent* pSecond = manager.createGameObject( hashed_string( "Second" ) )->addComponent<GameModeTestComponent>();
-    SW_REQUIRE_NOT_NULL( pFirst );
-    SW_REQUIRE_NOT_NULL( pSecond );
-    test::ReflectedFieldRead::write( *pFirst, test::ProgressFileStartCheck::kField, string( "first.progress" ) );
-    test::ReflectedFieldRead::write( *pSecond, test::ProgressFileStartCheck::kField, string( "second.progress" ) );
-    SW_EXPECT_TRUE( PlayerStatsSubsystem::findProgressFileName( *pFirst ) == "first.progress" );
-    SW_EXPECT_TRUE( PlayerStatsSubsystem::findProgressFileName( *pSecond ) == "second.progress" );
+    GameModeTestComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeTestComponent>();
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    RunAccountProgress progress;
+    test::ReflectedFieldRead::write( *pGameMode, test::ProgressFileFixture::kField, string( "named.progress" ) );
+    SW_EXPECT_TRUE( PlayerStatsSubsystem::openProgress( *pGameMode, progress ) );
 
     SW_EXPECT_LOG( "PlayerStatsSubsystem.ProgressFileInvalid" );
     for ( const utf8* pName : { "", "Upper.progress", "../outside.progress", PlayerStatsSubsystem::kStatsCloudFile, PlayerStatsSubsystem::kAchievementsCloudFile } )
     {
-        test::ReflectedFieldRead::write( *pSecond, test::ProgressFileStartCheck::kField, string( pName ) );
-        SW_EXPECT_TRUE_MSG( PlayerStatsSubsystem::findProgressFileName( *pSecond ).empty(), pName );
+        test::ReflectedFieldRead::write( *pGameMode, test::ProgressFileFixture::kField, string( pName ) );
+        SW_EXPECT_FALSE_MSG( PlayerStatsSubsystem::openProgress( *pGameMode, progress ), pName );
     }
 }
 
 /**
- * @brief [ProgressionCatalogsTest] 진행은 파일까지 왕복한다 — 한 판이 쓴 진행을 다시 켠 실행의 같은 판이 읽고, 씬 칸이 다른 판은 그 파일을 읽지 않는다
- * @details 서브시스템이 플랫폼을 스스로 만들던 동안에는 이름 고르기까지만 볼 수 있었다. 저장 자리는 호스트가 넣으므로(`setPlatform`) 임시 폴더의 플랫폼에 쓴다.
+ * @brief [ProgressionCatalogsTest] 진행은 파일까지 왕복한다 — 한 판이 쓴 진행을 다시 켠 실행의 같은 판이 읽고, 씬 칸이 다른 판은 디렉터 형식이 같아도 그 파일을 읽지 않는다
+ * @details 결함: 이름이 키트 상수라 같은 키트의 둘째 게임이 첫 게임의 진행을 읽었다. 서브시스템이 플랫폼을 스스로 만들던 동안에는 이름 고르기까지만 볼 수 있었다. 저장 자리는 호스트가 넣으므로(`setPlatform`) 임시 폴더의 플랫폼에 쓴다.
  */
 SW_TEST_CASE( ProgressionCatalogsTest, ProgressFileSurvivesARestartAndStaysWithItsGame )
 {
@@ -299,8 +295,8 @@ SW_TEST_CASE( ProgressionCatalogsTest, ProgressFileSurvivesARestartAndStaysWithI
     GameModeTestComponent* pSecond = manager.createGameObject( hashed_string( "Second" ) )->addComponent<GameModeTestComponent>();
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_REQUIRE_NOT_NULL( pSecond );
-    test::ReflectedFieldRead::write( *pFirst, test::ProgressFileStartCheck::kField, string( "first.progress" ) );
-    test::ReflectedFieldRead::write( *pSecond, test::ProgressFileStartCheck::kField, string( "second.progress" ) );
+    test::ReflectedFieldRead::write( *pFirst, test::ProgressFileFixture::kField, string( "first.progress" ) );
+    test::ReflectedFieldRead::write( *pSecond, test::ProgressFileFixture::kField, string( "second.progress" ) );
 
     test::ProgressFileFixture fixture{ "progress_file" };
     RunAccountProgress  saved;
@@ -308,58 +304,51 @@ SW_TEST_CASE( ProgressionCatalogsTest, ProgressFileSurvivesARestartAndStaysWithI
     saved._runCount = 3;
     saved._rescuedList.push_back( hashed_string( "smith" ) );
     {
-        const unique_ptr<PlayerStatsSubsystem> stats = fixture.makeStats();
-        RunAccountProgress                     fresh;
-        SW_EXPECT_TRUE( stats->readProgress( *pFirst, fresh ) ); // 파일이 없으면 그대로 두고 true
+        const test::ProgressFileRun run{ fixture };
+        RunAccountProgress          fresh;
+        SW_EXPECT_TRUE( PlayerStatsSubsystem::openProgress( *pFirst, fresh ) ); // 파일이 없으면 그대로 둔다
         SW_EXPECT_EQUAL( 0, fresh._gold );
-        SW_REQUIRE_TRUE( stats->writeProgress( *pFirst, saved ) );
-    } // 소멸이 남은 쓰기를 마친다
-    const unique_ptr<PlayerStatsSubsystem> restarted = fixture.makeStats();
-    RunAccountProgress                     read;
-    SW_REQUIRE_TRUE( restarted->readProgress( *pFirst, read ) );
+        PlayerStatsSubsystem::saveProgress( *pFirst, saved );
+    }
+    const test::ProgressFileRun restarted{ fixture };
+    RunAccountProgress          read;
+    SW_REQUIRE_TRUE( PlayerStatsSubsystem::openProgress( *pFirst, read ) );
     SW_EXPECT_EQUAL( 7, read._gold );
     SW_EXPECT_EQUAL( 3, read._runCount );
     SW_REQUIRE_EQUAL( size_t{ 1 }, read._rescuedList.size() );
     SW_EXPECT_TRUE( read._rescuedList[0] == hashed_string( "smith" ) );
     RunAccountProgress other;
-    SW_REQUIRE_TRUE( restarted->readProgress( *pSecond, other ) ); // 둘째 판의 파일은 없다
+    SW_REQUIRE_TRUE( PlayerStatsSubsystem::openProgress( *pSecond, other ) ); // 둘째 판의 파일은 없다
     SW_EXPECT_EQUAL( 0, other._gold );
-
-    // 빈 칸의 판은 쓰지도 읽지도 않는다 — 이름 없는 진행이 남의 파일에 닿지 않는다.
-    SW_EXPECT_LOG( "PlayerStatsSubsystem.ProgressFileInvalid" );
-    test::ReflectedFieldRead::write( *pSecond, test::ProgressFileStartCheck::kField, string{} );
-    SW_EXPECT_FALSE( restarted->writeProgress( *pSecond, saved ) );
-    SW_EXPECT_FALSE( restarted->readProgress( *pSecond, other ) );
 }
 
 /**
- * @brief [ProgressionCatalogsTest] 상태 머리가 다른 진행 파일(다른 형식이 쓴 바이트)은 읽기를 거절하고 받는 상태를 그대로 둔다 — 파일이 없을 때(true)와 갈린다
- * @details 디렉터는 이 false 를 보고 오류를 남긴 뒤 읽기 전 상태로 판을 연다. 거절은 파일을 건드리지 않아 제 형식으로는 다시 읽힌다.
+ * @brief [ProgressionCatalogsTest] 상태 머리가 다른 진행 파일(다른 형식이 쓴 바이트)은 읽기를 거절하고 받는 상태를 그대로 둔다
+ * @details 판은 오류를 남기고 읽기 전 상태로 연다. 거절은 파일을 건드리지 않아 제 형식으로는 다시 읽힌다.
  */
 SW_TEST_CASE( ProgressionCatalogsTest, ProgressFileWithAnotherStateHeaderIsRefused )
 {
     GameObjectManager      manager;
     GameModeTestComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeTestComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    test::ReflectedFieldRead::write( *pGameMode, test::ProgressFileStartCheck::kField, string( "foreign.progress" ) );
+    test::ReflectedFieldRead::write( *pGameMode, test::ProgressFileFixture::kField, string( "foreign.progress" ) );
 
     test::ProgressFileFixture fixture{ "progress_file" };
     ForeignProgress     foreign;
     foreign._value = 9;
     {
-        const unique_ptr<PlayerStatsSubsystem> stats = fixture.makeStats();
-        SW_REQUIRE_TRUE( stats->writeProgress( *pGameMode, foreign ) );
-    } // 소멸이 남은 쓰기를 마친다
-    const unique_ptr<PlayerStatsSubsystem> restarted = fixture.makeStats();
-    RunAccountProgress                     progress;
-    progress._gold = 7;
-    {
-        SW_EXPECT_LOG( "StateIO.HeaderTagMismatch" );
-        SW_EXPECT_FALSE( restarted->readProgress( *pGameMode, progress ) );
+        const test::ProgressFileRun run{ fixture };
+        PlayerStatsSubsystem::saveProgress( *pGameMode, foreign );
     }
+    const test::ProgressFileRun restarted{ fixture };
+    RunAccountProgress          progress;
+    progress._gold = 7;
+    SW_EXPECT_LOG( "StateIO.HeaderTagMismatch" );
+    SW_EXPECT_LOG( "PlayerStatsSubsystem.ProgressRefused" );
+    SW_EXPECT_TRUE( PlayerStatsSubsystem::openProgress( *pGameMode, progress ) );
     SW_EXPECT_EQUAL( 7, progress._gold );
     ForeignProgress kept;
-    SW_REQUIRE_TRUE( restarted->readProgress( *pGameMode, kept ) );
+    SW_REQUIRE_TRUE( PlayerStatsSubsystem::openProgress( *pGameMode, kept ) );
     SW_EXPECT_EQUAL( 9, kept._value );
 }
 

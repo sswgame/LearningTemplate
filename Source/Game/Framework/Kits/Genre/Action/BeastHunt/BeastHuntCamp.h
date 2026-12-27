@@ -24,7 +24,7 @@ namespace sw
 
     /**
      * @class BeastHuntCamp
-     * @brief 야영지 상태입니다. 플랫폼 진행 파일 하나로 저장합니다(`PlayerStatsSubsystem::writeProgress`).
+     * @brief 야영지 상태입니다. 플랫폼 진행 파일 하나로 저장합니다(`PlayerStatsSubsystem::saveProgress`).
      */
     class SW_KIT_API BeastHuntCamp
     {

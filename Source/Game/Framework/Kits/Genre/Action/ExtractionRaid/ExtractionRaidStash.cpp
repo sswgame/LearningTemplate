@@ -2,12 +2,9 @@
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidStash.h"
 
-#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
-#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
@@ -161,18 +158,9 @@ namespace sw
         return count;
     }
 
-    void ExtractionRaidStash::load( const GameModeComponent& gameMode )
+    bool ExtractionRaidStash::openVault( const GameModeComponent& gameMode )
     {
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr && pStats->readProgress( gameMode, _vault ) == false )
-            SW_LOG_ERROR_ID( "ExtractionRaid.StashRefused", "[ExtractionRaid] 보관함 파일 '%#' 을 읽지 못했습니다 - 빈 보관함으로 열고 파일은 그대로 둡니다", string( gameMode.getProgressFile() ).c_str() );
-    }
-
-    void ExtractionRaidStash::save( const GameModeComponent& gameMode ) const
-    {
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->writeProgress( gameMode, _vault ) == false )
-            SW_LOG_WARNING_ID( "ExtractionRaid.StashNotSaved", "[ExtractionRaid] 보관함 파일 '%#' 을 쓰지 못했습니다 - 이 판이 끝나면 보관함이 사라집니다", string( gameMode.getProgressFile() ).c_str() );
+        return PlayerStatsSubsystem::openProgress( gameMode, _vault );
     }
 
     void ExtractionRaidStash::serializeState( StateIO& io )

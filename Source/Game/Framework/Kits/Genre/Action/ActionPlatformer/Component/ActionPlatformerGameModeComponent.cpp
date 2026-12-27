@@ -18,7 +18,6 @@
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionStageRun.h"
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
@@ -165,9 +164,8 @@ namespace sw
                 return false;
             if ( pRogue->validateFacilityUpgrades( *_pUpgrades ) == false || _pCatalog->validateFoodUpgrades( *_pUpgrades ) == false )
                 return false;
-            if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
-                return false; // 로그라이트 판은 계정 진행을 남기므로 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
-            openRogue( *pRogue );
+            if ( openRogue( *pRogue ) == false )
+                return false;
         }
         if ( _comboID.empty() == false )
         {
@@ -445,24 +443,21 @@ namespace sw
         return pFood != nullptr ? string_view{ pFood->_name } : string_view{};
     }
 
-    void ActionPlatformerGameModeComponent::openRogue( const ActionRogueDef& def )
+    bool ActionPlatformerGameModeComponent::openRogue( const ActionRogueDef& def )
     {
         _rogue.initialize( def, *_pUpgrades, _rogueSeed );
         RunAccountProgress progress;
-        progress.load( *_pUpgrades, *this ); // 거절한 파일이면 빈 진행으로 연다(그 파일은 `PlayerStatsSubsystem` 이 기억해 덮지 않는다)
-        if ( _rogue.applyProgress( def, *_pUpgrades, progress ) )
-            return;
-        SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRescued", "[ActionPlatformer] 진행 파일에 판 '%#' 의 시설이 없는 NPC 가 있습니다 - 빈 진행으로 열고 파일은 덮지 않습니다", def._id.c_str() );
-        // 읽은 파일에서만 온다(빈 진행에는 구한 NPC 가 없다). 강화 카탈로그는 통과했으니 이 판의 거절은 여기서 알린다.
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr )
-            pStats->refuseProgress( *this );
+        if ( progress.open( *_pUpgrades, *this ) == false )
+            return false;
+        if ( _rogue.applyProgress( def, *_pUpgrades, progress ) == false )
+            PlayerStatsSubsystem::refuseProgress( *this, "이 판에 시설이 없는 NPC 를 구했다" ); // 읽은 파일에서만 온다(빈 진행에는 구한 NPC 가 없다)
+        return true;
     }
 
     void ActionPlatformerGameModeComponent::saveRogueProgress() const
     {
         if ( _pCatalog->findRogue( _rogueID ) != nullptr )
-            _rogue.captureProgress().save( *this );
+            PlayerStatsSubsystem::saveProgress( *this, _rogue.captureProgress() );
     }
 
     void ActionPlatformerGameModeComponent::resetRogueProgress()
@@ -471,10 +466,7 @@ namespace sw
         if ( pRogue == nullptr )
             return;
         _rogue.initialize( *pRogue, *_pUpgrades, _rogueSeed );
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr )
-            pStats->discardRefusedProgress( *this ); // 일부러 비웠으니 거절한 파일도 덮는다
-        saveRogueProgress();
+        PlayerStatsSubsystem::resetProgress( *this, _rogue.captureProgress() );
     }
 
     void ActionPlatformerGameModeComponent::defeatEnemies()
