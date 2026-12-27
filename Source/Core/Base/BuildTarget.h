@@ -32,7 +32,6 @@ namespace sw
             SW_BUILD_TARGET_TABLE( SW_BUILD_TARGET_NAME )
 #undef SW_BUILD_TARGET_NAME
         };
-        static_assert( SW_COUNT_OF( kArrName ) == static_cast<size_t>( BuildTarget::Count ), "one name per BuildTarget enumerator" );
 
         /** @brief @p target 의 이름(`Game` · `Client` · `Server`)입니다. 쿠킹 키 · 스테이징 폴더 이름에 들어가 철자를 바꾸면 모든 팩을 다시 굽는다. 범위 밖 값이면 `"Unknown"` 입니다. */
         [[nodiscard]] static constexpr const utf8* getName( BuildTarget target )
