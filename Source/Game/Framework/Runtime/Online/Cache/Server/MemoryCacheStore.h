@@ -80,7 +80,8 @@ namespace sw
         void removeExpired( MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
         void executeValue( const CacheRequest& request, MonotonicMilliseconds now, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
         void executeScore( const CacheRequest& request, MonotonicMilliseconds now, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
-        void executePublish( const CacheRequest& request, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 발행은 시각을 쓰지 않습니다. 세 갈래가 같은 꼴이어야 `execute` 가 연산 목록의 키 종류 칸으로 부릅니다. */
+        void executePublish( const CacheRequest& request, MonotonicMilliseconds now, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         const IClock& _clock;

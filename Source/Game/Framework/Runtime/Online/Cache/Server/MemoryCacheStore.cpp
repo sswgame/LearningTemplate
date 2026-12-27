@@ -82,33 +82,14 @@ namespace sw
         const MonotonicMilliseconds now = _clock.nowMilliseconds(); // 만료는 같은 시계 안의 차이로만 잰다
         if ( _mapValue.size() + _mapScoreSet.size() >= _sweepThreshold )
             removeExpired( now );
+        // 키의 종류(값 · 정렬 집합 · 채널)는 연산 목록(`SW_CACHE_OPERATION_LIST`)의 셋째 칸이다 — 그 종류의 `execute<종류>` 가 연산을 맡는다.
         switch ( request._operation )
         {
-            case CacheOperation::Get:
-            case CacheOperation::Set:
-            case CacheOperation::Erase:
-            case CacheOperation::CompareAndSet:
-            case CacheOperation::CompareAndErase:
-            case CacheOperation::Increment:
-            case CacheOperation::Expire:
-            {
-                executeValue( request, now, reply );
-                break;
-            }
-            case CacheOperation::ScoreSet:
-            case CacheOperation::ScoreAdd:
-            case CacheOperation::ScoreRemove:
-            case CacheOperation::ScoreRank:
-            case CacheOperation::ScoreRange:
-            {
-                executeScore( request, now, reply );
-                break;
-            }
-            case CacheOperation::Publish:
-            {
-                executePublish( request, reply );
-                break;
-            }
+            // clang-format off
+#define SW_CACHE_OPERATION_EXECUTE( id, carried, keyKind ) case CacheOperation::id: { execute##keyKind( request, now, reply ); break; }
+            SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_EXECUTE )
+#undef SW_CACHE_OPERATION_EXECUTE
+            // clang-format on
         }
         return reply;
     }
@@ -365,7 +346,7 @@ namespace sw
         }
     }
 
-    void MemoryCacheDatabase::executePublish( const CacheRequest& request, CacheReply& outReply )
+    void MemoryCacheDatabase::executePublish( const CacheRequest& request, MonotonicMilliseconds, CacheReply& outReply )
     {
         // 데이터 잠금을 쥔 채 브로커 잠금을 잡는다(브로커는 데이터를 부르지 않아 거꾸로 잡는 길이 없다). 발행 순서가 실행 순서와 같다.
         outReply._integer = _messageBroker.deliver( request._key, [&request]()
