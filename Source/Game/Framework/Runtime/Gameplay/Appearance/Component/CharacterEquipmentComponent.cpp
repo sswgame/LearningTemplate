@@ -29,6 +29,7 @@
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
+#include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -105,6 +106,35 @@ namespace sw
         {
             return StringUtil::startsWith( effect._spec._context._sourceName.view(), kEquipmentSourcePrefix );
         }
+
+        /** @brief 이름 표에 없는 글을 받은 명령 인자의 이름입니다. 어느 칸 · 아이템 · 오브젝트와도 같지 않다. */
+        constexpr const utf8* kUnknownCommandName = "(unknown command name)";
+
+        /**
+         * @brief 명령이 받은 이름 글(장비 칸 · 아이템 · 오브젝트)을 이름으로 바꿉니다. 이름 표에 새로 넣지 않습니다 — 원격 호출의 글은 클라이언트가 고른다(표는 지우지 않는다).
+         * @details 빈 글은 빈 이름("고르지 않음")이고, 표에 없는 글은 `kUnknownCommandName` 이다. 그래서 모르는 이름이 "고르지 않음" 으로 읽히지 않고 규칙의 거절로 간다.
+         */
+        hashed_string toCommandName( string_view text )
+        {
+            if ( text.empty() )
+                return hashed_string{};
+            const hashed_string name = hashed_string::findInterned( text );
+            return name.empty() ? hashed_string( kUnknownCommandName ) : name;
+        }
+
+        /** @brief 검증 짝이 보는 이름 인자의 꼴입니다 — 명령 호출이 싣는 글의 상한(`GameCommandCall::kMaxNameBytes`) 안이다. */
+        bool isCommandName( string_view name )
+        {
+            return name.size() <= static_cast<size_t>( GameCommandCall::kMaxNameBytes );
+        }
+
+        /** @brief 검증 짝이 보는 대상 인자의 꼴입니다 — 장비 칸 이름을 적었거나, 비우고 가방 칸(0 이상)을 적었다. */
+        bool isCommandTarget( string_view equipSlot, int32 targetSlot )
+        {
+            const bool bBagTarget  = equipSlot.empty() && targetSlot >= 0;
+            const bool bWornTarget = equipSlot.empty() == false && targetSlot >= InventoryCommand::kNoSlot;
+            return isCommandName( equipSlot ) && ( bBagTarget || bWornTarget );
+        }
     } // namespace
 
     CharacterEquipmentComponent::CharacterEquipmentComponent( GameObject& owner )
@@ -117,6 +147,7 @@ namespace sw
         , _restore{}
         , _bStarted{ SW_FALSE }
         , _bSyncingEffects{ SW_FALSE }
+        , _bApplyingCommand{ SW_FALSE }
     {
         setCanEverTick( false ); // 장비 효과를 뒤로 미룬 동안만 켠다
     }
@@ -462,28 +493,6 @@ namespace sw
             setCanEverTick( true );
     }
 
-    InventoryCommandResult CharacterEquipmentComponent::enhanceItem( const InventoryCommand& command )
-    {
-        const InventoryCommandResult checked = command.validate( *_bag, *_equipment );
-        if ( checked != InventoryCommandResult::Ok )
-            return checked;
-        const EnhanceLevelDef* const pNext = ItemWorkshop::findNextEnhanceLevel( *_bag, *_equipment, command._equipSlot, command._toSlot );
-        if ( trySpendGold( pNext->_gold ) == false )
-            return InventoryCommandResult::Refused;
-        return ItemWorkshop::enhance( *_bag, *_equipment, command._equipSlot, command._toSlot, _enhanceRandom, _lastEnhance );
-    }
-
-    InventoryCommandResult CharacterEquipmentComponent::rerollItem( const InventoryCommand& command )
-    {
-        const InventoryCommandResult checked = command.validate( *_bag, *_equipment );
-        if ( checked != InventoryCommandResult::Ok )
-            return checked;
-        const InventorySlot* const pTarget = ItemWorkshop::findTarget( *_bag, *_equipment, command._equipSlot, command._toSlot );
-        if ( trySpendGold( _bag->getCatalog().find( pTarget->_itemID )->_rerollGold ) == false )
-            return InventoryCommandResult::Refused;
-        return ItemWorkshop::reroll( *_bag, *_equipment, command._equipSlot, command._toSlot, command._count, _enhanceRandom );
-    }
-
     bool CharacterEquipmentComponent::trySpendGold( int32 gold )
     {
         if ( gold <= 0 )
@@ -527,67 +536,77 @@ namespace sw
         return false;
     }
 
-    optional<InventoryCommandResult> CharacterEquipmentComponent::applyCommand( const InventoryCommand& command )
+    template <typename... TArgs>
+    optional<InventoryCommandResult> CharacterEquipmentComponent::submitCommand( string_view function, const TArgs&... args )
     {
-        GameObject& owner = getOwner();
-        BitWriter   bytes;
-        if ( command.write( bytes ) == false )
+        BitWriter bytes;
+        if ( GameCommandCall::write( bytes, function, args... ) == false )
             return nullopt;
         optional<InventoryCommandResult> result = nullopt;
-        (void)ControlSystem::acceptCommand( owner, bytes, [this, &command, &result]( const AcceptedGameCommand& /*accepted*/ )
-        { result = runCommand( command ); } );
+        // 라이브도 적은 바이트를 되읽어 부른다 — 기록이 싣는 것과 재생이 부르는 것이 같은 길이다.
+        (void)ControlSystem::acceptCommand( getOwner(), bytes, [this, &bytes, &result]( const AcceptedGameCommand& /*accepted*/ )
+        {
+            BitReader reader( bytes.getBytes().data(), bytes.getByteCount() );
+            result = runRecordedCommand( reader );
+        } );
         return result;
     }
 
-    InventoryCommandResult CharacterEquipmentComponent::runCommand( const InventoryCommand& command )
+    optional<InventoryCommandResult> CharacterEquipmentComponent::runRecordedCommand( BitReader& reader )
     {
         if ( _bStarted == SW_FALSE )
             return InventoryCommandResult::InvalidSlot;
-        if ( command._kind == InventoryCommandKind::SetCustomization )
-        {
-            const InventoryCommandResult checked = command.validate( *_bag, *_equipment );
-            if ( checked != InventoryCommandResult::Ok )
-                return checked;
-            return setEquippedValue( command._equipSlot, command._value ) ? InventoryCommandResult::Ok : InventoryCommandResult::Refused;
-        }
-        if ( command._kind == InventoryCommandKind::PickUp )
-            return pickUpWorldItem( command._pickupName );
-        // 쓰임 이펙트는 아이템을 꺼내기 전에 찾는다 — 걸 수 없으면 소비하지 않는다.
-        AbilitySystemComponent*            pAbility = nullptr;
-        shared_ptr<const AbilityEffectDef> pUseEffect;
-        const ItemDef*                     pDef   = nullptr;
-        const bool                         bUsing = command._kind == InventoryCommandKind::Use || command._kind == InventoryCommandKind::Equip;
-        if ( bUsing )
-        {
-            const InventoryCommandResult checked = command.validate( *_bag, *_equipment );
-            if ( checked != InventoryCommandResult::Ok )
-                return checked;
-            pDef = _equipment->getCatalog().find( _bag->getSlot( command._fromSlot )._itemID );
-            // 이미 낀 것은 `unequipRestrictedItems` 가 벗긴다. 외형 프리셋이 입힌 옷은 아이템이 아니라 여기 닿지 않는다
-            if ( pDef != nullptr && ContentRatingSubsystem::isAllowed( pDef->_contentRule ) == false )
-                return InventoryCommandResult::Refused;
-        }
-        if ( command._kind == InventoryCommandKind::Use )
-        {
-            pAbility                       = getOwner().getComponent<AbilitySystemComponent>();
-            const AbilityCatalog* pCatalog = pAbility != nullptr ? pAbility->findCatalog() : nullptr;
-            pUseEffect                     = pCatalog != nullptr ? pCatalog->findEffect( pDef->_useEffect.key() ) : nullptr;
-            if ( pUseEffect == nullptr )
-            {
-                SW_LOG_ERROR_ID( "CharacterEquipment.UseEffectUnavailable", "'%#' cannot use '%#': no AbilitySystemComponent with effect '%#' - the item is kept",
-                                 getOwnerName().c_str(), pDef->_id.c_str(), pDef->_useEffect.c_str() );
-                return InventoryCommandResult::Refused;
-            }
-        }
-        vector<InventorySlot>        listDropped;
-        const uint32                 equipmentRevision = _equipment->getRevision();
-        const InventoryCommandResult result            = command._kind == InventoryCommandKind::Enhance ? enhanceItem( command )
-                                                       : command._kind == InventoryCommandKind::Reroll  ? rerollItem( command )
-                                                                                                        : command.apply( *_bag, *_equipment, listDropped );
-        if ( pUseEffect != nullptr && result == InventoryCommandResult::Ok )
-            (void)pAbility->applyEffectSpecToSelf( pAbility->makeOutgoingSpec( pUseEffect ) ); // 대상 태그에 막히면 쓰고도 효과가 없다(언리얼 GAS 와 같다)
+        const TypeInfo* const pType = getCachedTypeInfo();
+        if ( pType == nullptr )
+            return nullopt;
+        const uint32 equipmentRevision = _equipment->getRevision();
+        _bApplyingCommand              = SW_TRUE;
+        // 컴포넌트는 기반이 하나라 기반 주소가 객체 주소다(반사 호출기는 `void*` 를 그 형식으로 읽는다).
+        const optional<InventoryCommandResult> result = GameCommandCall::invoke<InventoryCommandResult>( reader, *pType, this );
+        _bApplyingCommand                             = SW_FALSE;
         if ( _equipment->getRevision() != equipmentRevision )
             handleEquipmentChanged();
+        // 명령이 비운 칸으로 넘친 아이템(벗겨진 장비 · 줄어든 가방의 세이브)을 돌려받는다. 명령마다 한 번이라 플레이어가 칸을 비우면 꺼낼 수 있다.
+        (void)_bag->moveOverflowToSlots();
+        return result;
+    }
+
+    void CharacterEquipmentComponent::receiveCommand( BitReader& reader, const AcceptedGameCommand& /*accepted*/ )
+    {
+        if ( runRecordedCommand( reader ).has_value() == false )
+            SW_LOG_ERROR_ID( "CharacterEquipment.RecordedCommandBroken", "'%#' got a broken recorded inventory command - skipped", getOwnerName().c_str() );
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::moveItem( int32 fromSlot, int32 toSlot )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "moveItem", fromSlot, toSlot );
+        return InventoryCommand::moveItem( *_bag, fromSlot, toSlot );
+    }
+
+    bool CharacterEquipmentComponent::validateMoveItem( int32 fromSlot, int32 toSlot ) const
+    {
+        return fromSlot >= 0 && toSlot >= 0;
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::splitItem( int32 fromSlot, int32 count )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "splitItem", fromSlot, count );
+        return InventoryCommand::splitItem( *_bag, fromSlot, count );
+    }
+
+    bool CharacterEquipmentComponent::validateSplitItem( int32 fromSlot, int32 count ) const
+    {
+        return fromSlot >= 0 && count >= 1;
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::dropItem( int32 fromSlot, int32 count )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "dropItem", fromSlot, count );
+        vector<InventorySlot>        listDropped;
+        const InventoryCommandResult result = InventoryCommand::dropItem( *_bag, fromSlot, count, listDropped );
         // 꺼낸 조각은 캐릭터 앞에 줍는 아이템으로 놓는다. 재생도 이 길을 지나 같은 픽업이 선다.
         constexpr float32           kDropForward = 1.0f; // 캐릭터 기준(m) 발 앞 한 걸음
         GameObjectManager* const    pManager     = getOwner().getMutableManager();
@@ -601,39 +620,234 @@ namespace sw
             if ( pPickup == nullptr && addToBag( dropped ) == false )
                 SW_LOG_ERROR_ID( "CharacterEquipment.DroppedItemLost", "Dropped %# x%# could neither be placed in the world nor returned to the bag", dropped._itemID.c_str(), dropped._count );
         }
-        // 명령이 비운 칸으로 넘친 아이템(벗겨진 장비 · 줄어든 가방의 세이브)을 돌려받는다. 명령마다 한 번이라 플레이어가 칸을 비우면 꺼낼 수 있다.
-        (void)_bag->moveOverflowToSlots();
         return result;
     }
 
-    void CharacterEquipmentComponent::receiveCommand( BitReader& reader, const AcceptedGameCommand& /*accepted*/ )
+    bool CharacterEquipmentComponent::validateDropItem( int32 fromSlot, int32 count ) const
     {
-        InventoryCommand command{};
-        if ( command.read( reader ) == false )
+        return fromSlot >= 0 && count >= 1;
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::equipItem( int32 fromSlot, string_view equipSlot )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "equipItem", fromSlot, equipSlot );
+        const hashed_string          slot    = toCommandName( equipSlot );
+        const InventoryCommandResult checked = InventoryCommand::evaluateEquipItem( *_bag, *_equipment, fromSlot, slot );
+        if ( checked != InventoryCommandResult::Ok )
+            return checked;
+        // 이미 낀 것은 `unequipRestrictedItems` 가 벗긴다. 외형 프리셋이 입힌 옷은 아이템이 아니라 여기 닿지 않는다
+        const ItemDef* const pDef = _equipment->getCatalog().find( _bag->getSlot( fromSlot )._itemID );
+        if ( pDef != nullptr && ContentRatingSubsystem::isAllowed( pDef->_contentRule ) == false )
+            return InventoryCommandResult::Refused;
+        return InventoryCommand::equipItem( *_bag, *_equipment, fromSlot, slot );
+    }
+
+    bool CharacterEquipmentComponent::validateEquipItem( int32 fromSlot, string_view equipSlot ) const
+    {
+        return fromSlot >= 0 && isCommandName( equipSlot );
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::unequipItem( string_view equipSlot )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "unequipItem", equipSlot );
+        return InventoryCommand::unequipItem( *_bag, *_equipment, toCommandName( equipSlot ) );
+    }
+
+    bool CharacterEquipmentComponent::validateUnequipItem( string_view equipSlot ) const
+    {
+        return equipSlot.empty() == false && isCommandName( equipSlot );
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::useItem( int32 fromSlot )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "useItem", fromSlot );
+        const InventoryCommandResult checked = InventoryCommand::evaluateUseItem( *_bag, fromSlot );
+        if ( checked != InventoryCommandResult::Ok )
+            return checked;
+        const ItemDef* const pDef = _equipment->getCatalog().find( _bag->getSlot( fromSlot )._itemID ); // 판정을 지났으면 정의가 있다
+        if ( ContentRatingSubsystem::isAllowed( pDef->_contentRule ) == false )
+            return InventoryCommandResult::Refused;
+        // 쓰임 이펙트는 아이템을 꺼내기 전에 찾는다 — 걸 수 없으면 소비하지 않는다.
+        AbilitySystemComponent* const      pAbility = getOwner().getComponent<AbilitySystemComponent>();
+        const AbilityCatalog* const        pCatalog = pAbility != nullptr ? pAbility->findCatalog() : nullptr;
+        shared_ptr<const AbilityEffectDef> pUseEffect;
+        if ( pCatalog != nullptr )
+            pUseEffect = pCatalog->findEffect( pDef->_useEffect.key() );
+        if ( pUseEffect == nullptr )
         {
-            SW_LOG_ERROR_ID( "CharacterEquipment.RecordedCommandBroken", "'%#' got a broken recorded inventory command - skipped", getOwnerName().c_str() );
-            return;
+            SW_LOG_ERROR_ID( "CharacterEquipment.UseEffectUnavailable", "'%#' cannot use '%#': no AbilitySystemComponent with effect '%#' - the item is kept", getOwnerName().c_str(),
+                             pDef->_id.c_str(), pDef->_useEffect.c_str() );
+            return InventoryCommandResult::Refused;
         }
-        (void)runCommand( command );
+        const InventoryCommandResult result = InventoryCommand::useItem( *_bag, fromSlot );
+        if ( result == InventoryCommandResult::Ok )
+            (void)pAbility->applyEffectSpecToSelf( pAbility->makeOutgoingSpec( pUseEffect ) ); // 대상 태그에 막히면 쓰고도 효과가 없다(언리얼 GAS 와 같다)
+        return result;
     }
 
-    bool CharacterEquipmentComponent::unequipToBag( const hashed_string& slot )
+    bool CharacterEquipmentComponent::validateUseItem( int32 fromSlot ) const
     {
-        InventoryCommand command{};
-        command._kind                                 = InventoryCommandKind::Unequip;
-        command._equipSlot                            = slot;
-        const optional<InventoryCommandResult> result = applyCommand( command );
-        return result.has_value() && *result == InventoryCommandResult::Ok;
+        return fromSlot >= 0;
     }
 
-    InventoryCommandResult CharacterEquipmentComponent::pickUpWorldItem( const hashed_string& pickupName )
+    optional<InventoryCommandResult> CharacterEquipmentComponent::sortItems()
     {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "sortItems" );
+        _bag->sortSlots();
+        return InventoryCommandResult::Ok;
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::giveItem( string_view itemID, int32 count )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "giveItem", itemID, count );
+        return InventoryCommand::giveItem( *_bag, toCommandName( itemID ), count );
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::dyeItem( string_view equipSlot, string_view parameter, string_view option, float32 red, float32 green, float32 blue, float32 alpha )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "dyeItem", equipSlot, parameter, option, red, green, blue, alpha );
+        const hashed_string        slot  = toCommandName( equipSlot );
+        const InventorySlot* const pWorn = _equipment->findEquipped( slot );
+        if ( pWorn == nullptr || pWorn->isEmpty() )
+            return InventoryCommandResult::EmptySlot;
+        CustomizationValue value;
+        value._parameter = toCommandName( parameter );
+        value._option    = toCommandName( option );
+        value._number._x = red;
+        value._number._y = green;
+        value._number._z = blue;
+        value._number._w = alpha;
+        return setEquippedValue( slot, value ) ? InventoryCommandResult::Ok : InventoryCommandResult::Refused;
+    }
+
+    bool CharacterEquipmentComponent::validateDyeItem( string_view equipSlot, string_view parameter, string_view option, float32 /*red*/, float32 /*green*/, float32 /*blue*/, float32 /*alpha*/ ) const
+    {
+        // 수는 호출 층이 유한한 값만 넘긴다. 범위는 스키마가 그 매개변수의 것으로 본다(`CustomizationSchemaDef::applyValue`).
+        const bool bSlotNamed      = equipSlot.empty() == false && isCommandName( equipSlot );
+        const bool bParameterNamed = parameter.empty() == false && isCommandName( parameter );
+        return bSlotNamed && bParameterNamed && isCommandName( option );
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::pickUpItem( string_view pickupName )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "pickUpItem", pickupName );
         GameObjectManager* const pManager = getOwner().getMutableManager();
-        GameObject* const        pObject  = pManager != nullptr ? pManager->findGameObjectByName( pickupName ) : nullptr;
+        GameObject* const        pObject  = pManager != nullptr ? pManager->findGameObjectByName( toCommandName( pickupName ) ) : nullptr;
         PickupComponent* const   pPickup  = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
         if ( pPickup == nullptr )
             return InventoryCommandResult::InvalidSlot;
         return pPickup->pickUp( *_bag, getOwner() );
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::socketItem( string_view equipSlot, int32 targetSlot, int32 gemSlot, int32 socket )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "socketItem", equipSlot, targetSlot, gemSlot, socket );
+        return ItemWorkshop::socket( *_bag, *_equipment, toCommandName( equipSlot ), targetSlot, gemSlot, socket );
+    }
+
+    bool CharacterEquipmentComponent::validateSocketItem( string_view equipSlot, int32 targetSlot, int32 gemSlot, int32 socket ) const
+    {
+        return isCommandTarget( equipSlot, targetSlot ) && gemSlot >= 0 && socket >= 0;
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::unsocketItem( string_view equipSlot, int32 targetSlot, int32 socket )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "unsocketItem", equipSlot, targetSlot, socket );
+        return ItemWorkshop::unsocket( *_bag, *_equipment, toCommandName( equipSlot ), targetSlot, socket );
+    }
+
+    bool CharacterEquipmentComponent::validateUnsocketItem( string_view equipSlot, int32 targetSlot, int32 socket ) const
+    {
+        return isCommandTarget( equipSlot, targetSlot ) && socket >= 0;
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::enhanceItem( string_view equipSlot, int32 targetSlot )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "enhanceItem", equipSlot, targetSlot );
+        const hashed_string          slot    = toCommandName( equipSlot );
+        const InventoryCommandResult checked = ItemWorkshop::evaluateEnhance( *_bag, *_equipment, slot, targetSlot );
+        if ( checked != InventoryCommandResult::Ok )
+            return checked;
+        const EnhanceLevelDef* const pNext = ItemWorkshop::findNextEnhanceLevel( *_bag, *_equipment, slot, targetSlot );
+        if ( trySpendGold( pNext->_gold ) == false )
+            return InventoryCommandResult::Refused;
+        return ItemWorkshop::enhance( *_bag, *_equipment, slot, targetSlot, _enhanceRandom, _lastEnhance );
+    }
+
+    bool CharacterEquipmentComponent::validateEnhanceItem( string_view equipSlot, int32 targetSlot ) const
+    {
+        return isCommandTarget( equipSlot, targetSlot );
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::disassembleItem( int32 fromSlot )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "disassembleItem", fromSlot );
+        return ItemWorkshop::disassemble( *_bag, fromSlot );
+    }
+
+    bool CharacterEquipmentComponent::validateDisassembleItem( int32 fromSlot ) const
+    {
+        return fromSlot >= 0;
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::evolveItem( string_view equipSlot, int32 targetSlot, string_view formID )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "evolveItem", equipSlot, targetSlot, formID );
+        return ItemWorkshop::evolve( *_bag, *_equipment, toCommandName( equipSlot ), targetSlot, toCommandName( formID ) );
+    }
+
+    bool CharacterEquipmentComponent::validateEvolveItem( string_view equipSlot, int32 targetSlot, string_view formID ) const
+    {
+        return isCommandTarget( equipSlot, targetSlot ) && formID.empty() == false && isCommandName( formID );
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::devolveItem( string_view equipSlot, int32 targetSlot )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "devolveItem", equipSlot, targetSlot );
+        return ItemWorkshop::devolve( *_bag, *_equipment, toCommandName( equipSlot ), targetSlot );
+    }
+
+    bool CharacterEquipmentComponent::validateDevolveItem( string_view equipSlot, int32 targetSlot ) const
+    {
+        return isCommandTarget( equipSlot, targetSlot );
+    }
+
+    optional<InventoryCommandResult> CharacterEquipmentComponent::rerollItem( string_view equipSlot, int32 targetSlot, int32 lockedCount )
+    {
+        if ( _bApplyingCommand == SW_FALSE )
+            return submitCommand( "rerollItem", equipSlot, targetSlot, lockedCount );
+        const hashed_string          slot    = toCommandName( equipSlot );
+        const InventoryCommandResult checked = ItemWorkshop::evaluateReroll( *_bag, *_equipment, slot, targetSlot, lockedCount );
+        if ( checked != InventoryCommandResult::Ok )
+            return checked;
+        const InventorySlot* const pTarget = ItemWorkshop::findTarget( *_bag, *_equipment, slot, targetSlot );
+        if ( trySpendGold( _bag->getCatalog().find( pTarget->_itemID )->_rerollGold ) == false )
+            return InventoryCommandResult::Refused;
+        return ItemWorkshop::reroll( *_bag, *_equipment, slot, targetSlot, lockedCount, _enhanceRandom );
+    }
+
+    bool CharacterEquipmentComponent::validateRerollItem( string_view equipSlot, int32 targetSlot, int32 lockedCount ) const
+    {
+        return isCommandTarget( equipSlot, targetSlot ) && lockedCount >= 0;
+    }
+
+    bool CharacterEquipmentComponent::unequipToBag( const hashed_string& slot )
+    {
+        const optional<InventoryCommandResult> result = unequipItem( slot.view() );
+        return result.has_value() && *result == InventoryCommandResult::Ok;
     }
 
     bool CharacterEquipmentComponent::setEquippedValue( const hashed_string& slot, const CustomizationValue& value )

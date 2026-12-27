@@ -7,7 +7,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
+#include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
 
@@ -211,24 +211,24 @@ SW_TEST_CASE( ShopPurchaseTest, ProviderReleaseNotifiesTheBoundScreenOnce )
     SW_EXPECT_EQUAL( releasedCount, 1 );
 }
 
-/** @brief [ShopPurchaseTest] 명령 트랙에 싣는 구매 명령(`InventoryCommandKind::Buy`)은 상품 id · 수량을 그대로 돌려주고, 잘린 바이트는 거절한다 */
-SW_TEST_CASE( ShopPurchaseTest, PurchaseBytesRoundTrip )
+/** @brief [ShopPurchaseTest] 명령 트랙에 싣는 구매(`LocalShopPurchaseProvider::kBuyCommand` 호출)는 함수 이름 · 상품 id · 수량의 바이트이고, 상한을 넘는 상품 id 는 쓰지 않는다 */
+SW_TEST_CASE( ShopPurchaseTest, PurchaseCallBytes )
 {
-    sw::InventoryCommand bought{};
-    bought._kind   = sw::InventoryCommandKind::Buy;
-    bought._itemID = sw::hashed_string( "potion" );
-    bought._count  = 3;
     sw::BitWriter writer;
-    SW_REQUIRE_TRUE( bought.write( writer ) );
-    sw::InventoryCommand loaded{};
-    sw::BitReader        reader( writer.getBytes().data(), writer.getByteCount() );
-    SW_REQUIRE_TRUE( loaded.read( reader ) );
-    SW_EXPECT_TRUE( loaded._kind == sw::InventoryCommandKind::Buy );
-    SW_EXPECT_TRUE( loaded._itemID == sw::hashed_string( "potion" ) );
-    SW_EXPECT_EQUAL( 3, loaded._count );
+    SW_REQUIRE_TRUE( sw::GameCommandCall::write( writer, sw::LocalShopPurchaseProvider::kBuyCommand, sw::string_view( "potion" ), 3 ) );
+    sw::BitReader     reader( writer.getBytes().data(), writer.getByteCount() );
+    sw::vector<uint8> text;
+    SW_REQUIRE_TRUE( reader.readBlob( text, sw::GameCommandCall::kMaxNameBytes ) );
+    SW_EXPECT_TRUE( sw::string_view( reinterpret_cast<const utf8*>( text.data() ), text.size() ) == sw::string_view( "buy" ) );
+    SW_REQUIRE_TRUE( reader.readBlob( text, sw::GameCommandCall::kMaxNameBytes ) );
+    SW_EXPECT_TRUE( sw::string_view( reinterpret_cast<const utf8*>( text.data() ), text.size() ) == sw::string_view( "potion" ) );
+    SW_EXPECT_EQUAL( 3, reader.readVarInt<int32>() );
+    SW_EXPECT_FALSE( reader.hasFailed() );
 
-    sw::BitReader cut( writer.getBytes().data(), 2 );
-    SW_EXPECT_FALSE( loaded.read( cut ) );
+    SW_EXPECT_LOG( "GameCommand.TextTooLong" );
+    const sw::string longID( static_cast<size_t>( sw::GameCommandCall::kMaxNameBytes ) + 1, 'p' );
+    sw::BitWriter    tooLong;
+    SW_EXPECT_FALSE( sw::GameCommandCall::write( tooLong, sw::LocalShopPurchaseProvider::kBuyCommand, sw::string_view( longID ), 1 ) );
 }
 
 SW_TEST_FILE_END()

@@ -8,7 +8,6 @@
 
 #include "Game/Framework/Client/Inventory/InventoryScreen.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 
@@ -78,14 +77,5 @@ namespace sw
         InventoryScreen* const pScreen = getTree() != nullptr ? castTo<InventoryScreen>( getTree()->getScreen() ) : nullptr;
         if ( pScreen != nullptr )
             pScreen->onEquipSlotClicked( *this );
-    }
-
-    InventoryCommand InventoryEquipSlotWidget::makeCommand( int32 heldSlot ) const
-    {
-        InventoryCommand command{};
-        command._equipSlot = _equipSlot;
-        command._kind      = heldSlot != InventoryCommand::kNoSlot ? InventoryCommandKind::Equip : InventoryCommandKind::Unequip;
-        command._fromSlot  = heldSlot;
-        return command;
     }
 } // namespace sw

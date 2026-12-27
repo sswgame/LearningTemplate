@@ -311,15 +311,10 @@ SW_TEST_CASE( ItemWorkshopTest, DisassembleReturnsSalvageAndSocketed )
     SW_EXPECT_EQUAL( 3, bag.getItemCount( hashed_string( "shard" ) ) ); // 아이템 2 + +1 단계 1
     SW_EXPECT_EQUAL( 1, bag.getItemCount( hashed_string( "gem" ) ) );
 
-    Equipment             equipment{ items, "MainHand", nullptr, nullptr };
     Inventory             bound{ items, 1 };
     vector<InventorySlot> listDropped;
-    InventoryCommand      drop{};
-    drop._kind     = InventoryCommandKind::Drop;
-    drop._fromSlot = 0;
-    drop._count    = 1;
     SW_REQUIRE_TRUE( bound.addStack( ItemWorkshopTestUtil::makePiece( "sigil" ) ) );
-    SW_EXPECT_TRUE( drop.apply( bound, equipment, listDropped ) == InventoryCommandResult::Refused );
+    SW_EXPECT_TRUE( InventoryCommand::dropItem( bound, 0, 1, listDropped ) == InventoryCommandResult::Refused );
     SW_EXPECT_TRUE( ItemWorkshop::evaluateDisassemble( bound, 0 ) == InventoryCommandResult::NotUsable );
     SW_EXPECT_TRUE( listDropped.empty() );
 }

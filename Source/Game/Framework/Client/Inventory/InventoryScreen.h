@@ -1,6 +1,6 @@
 /**
  * @file InventoryScreen.h
- * @brief 인벤토리 화면입니다. 캐릭터 장비 컴포넌트(`CharacterEquipmentComponent`)의 가방 칸 격자 · 장비 칸 · 능력치 · 무게를 보이고, 모든 조작을 `InventoryCommand` 로 냅니다.
+ * @brief 인벤토리 화면입니다. 캐릭터 장비 컴포넌트(`CharacterEquipmentComponent`)의 가방 칸 격자 · 장비 칸 · 능력치 · 무게를 보이고, 모든 조작을 그 컴포넌트의 가방 명령 함수(`moveItem` · `equipItem` …)로 냅니다.
  * @details 문서(`.ui.xml`)는 호출하는 게임이 준다(견본 `Content/common/resource/ui/inventory/inventory.ui.xml`). 갖출 위젯: 칸을 담을 패널 `Grid`, 장비 칸 단추를 담을 패널 `Equipment`,
  *          글 `Details` · `Stats` · `Weight` · `Status`, 동작 메뉴 패널 `Actions`(명령 `ActUse` · `ActEquip` · `ActSplit` · `ActDrop` · `ActClose` 단추, 처음엔 접힘), 명령 `Sort` · `Filter` · `Close` 단추.
  */
@@ -150,10 +150,12 @@ namespace sw
 
         /** @brief 동작 메뉴의 대상을 읽고 메뉴를 닫습니다. 캐릭터가 없거나 메뉴를 연 칸이 없으면 nullopt 입니다. */
         [[nodiscard]] optional<MenuTarget> takeMenuTarget();
-        /** @brief 메뉴를 연 칸에 수량이 있는 명령(@p kind 는 `Split` · `Drop`)을 냅니다. 둘 이상 고를 수 있으면 수량 대화 상자를 먼저 엽니다. */
-        void runCounted( InventoryCommandKind kind );
-        /** @brief 명령을 적용하고 결과 글을 보입니다. 버린 조각은 캐릭터 앞에 놓습니다. */
-        InventoryCommandResult run( const InventoryCommand& command );
+        /** @brief 메뉴를 연 칸에 수량이 있는 명령(나누기 @p bSplit, 아니면 버리기)을 냅니다. 둘 이상 고를 수 있으면 수량 대화 상자를 먼저 엽니다. */
+        void runCounted( bool bSplit );
+        /** @brief 칸 @p slot 에서 @p count 개를 나누거나(@p bSplit) 버립니다(`splitItem` · `dropItem`). */
+        void applyCounted( int32 slot, bool bSplit, int32 count );
+        /** @brief 가방 명령 함수의 답 @p result 를 상태 줄에 보입니다(@p pCommand 는 로그에 남길 이름). 명령 입구가 거절했으면(재생 중) 지난 결과를 그대로 둡니다. */
+        InventoryCommandResult showResult( const utf8* pCommand, const optional<InventoryCommandResult>& result );
         void                   onSlotActivated( int32 bagSlot );
         void                   openActions( int32 bagSlot );
         void                   closeActions();
@@ -164,9 +166,9 @@ namespace sw
         /** @brief @p position 아래의 칸 번호입니다. 없으면 `kNoSlot` 입니다. */
         int32 findSlotAt( const float2& position ) const;
         /** @brief 수량 대화 상자의 답(나누기 · 버리기)입니다. 화면이 남아 있으면 명령을 냅니다. */
-        static void onQuantityChosen( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result, int32 count );
-        /** @brief 분해 확인의 답입니다. 화면이 남아 있고 확인했으면 명령을 냅니다. */
-        static void onConfirmed( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result );
+        static void onQuantityChosen( UISubsystem& ui, UIScreenHandle screen, int32 slot, bool bSplit, ConfirmDialogResult result, int32 count );
+        /** @brief 분해 확인의 답입니다. 화면이 남아 있고 확인했으면 칸 @p slot 을 분해합니다. */
+        static void onConfirmed( UISubsystem& ui, UIScreenHandle screen, int32 slot, ConfirmDialogResult result );
         /** @brief 동작 메뉴의 끼우기 · 빼기 · 강화 · 분해 단추를 지금 대상에 맞춰 켜고 끕니다. */
         void enableWorkshopActions();
         /** @brief 메뉴를 연 칸의 부옵션에서 남길 앞줄 수입니다(`_lockChoice` 를 붙은 줄 · 정의의 줄 수 안으로 돌린다). */

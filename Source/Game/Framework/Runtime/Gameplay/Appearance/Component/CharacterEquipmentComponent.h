@@ -69,7 +69,7 @@ namespace sw
         /** @brief 외형이 조립할 전개 @p spec 을 알립니다(`CharacterAppearanceComponent` 가 조립 앞에서 부른다). 몸 종류 · 체형 · 프리셋 태그가 바뀌었으면 장착 조건을 다시 봅니다. */
         void setCharacterSpec( const ExpandedAppearance& spec );
 
-        /** @brief 장비 칸을 벗겨 가방에 넣습니다(함께 벗겨진 것도, `InventoryCommandKind::Unequip` 을 `applyCommand` 로 낸다). 재생 중이거나 자리가 없거나 거부되면 그대로 두고 false 입니다. */
+        /** @brief 장비 칸을 벗겨 가방에 넣습니다(함께 벗겨진 것도, 명령 `unequipItem` 을 낸다). 재생 중이거나 자리가 없거나 거부되면 그대로 두고 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Equipment", Exec ) bool unequipToBag( const hashed_string& slot );
         /**
          * @brief 세이브에서 읽은 아이템 인스턴스의 꾸미기 값을 그 아이템 스키마의 지금 판으로 올립니다 — 세이브 · 판 올림 길의 입구다(`setEquippedValue` 의 모르는 매개변수 거절을 거치지 않는다).
@@ -82,19 +82,87 @@ namespace sw
          */
         static CharacterEquipmentComponent* findStarted( GameObjectManager& manager, const hashed_string& objectName );
 
+        // ---- 가방 명령 ----
+        // 명령 하나는 함수 하나다(인벤토리 화면 · 패드 · 개발 명령 · 서버 · 리플레이가 모두 이 함수를 지난다). 명령을 더하면 여기 함수 하나를 더하고 열거 · 분기 · 등록은 없다.
+        // 처음 불리면 제 이름과 인자를 명령 입구(`ControlSystem::acceptCommand`)에 넣고, 입구를 지난 뒤(라이브 · 재생) 같은 함수가 다시 불려 규칙을 적용한다(`GameCommandCall`).
+        // 리플레이를 트는 중이면 입구가 거절해 아무것도 바꾸지 않고 비어 있다(재생 중 화면은 읽기 전용). 기록 중이면 호출이 리플레이에 실려 재생이 같은 틱에 같은 함수를 부른다.
+        // 시작 전이면 `InvalidSlot` 이다. 장비가 바뀌면 외형을 다시 빌려 주고, 명령마다 한 번 넘친 아이템을 빈 칸으로 돌려받는다.
+        // 가방 · 장비를 바꾸는 공개 길은 이 함수들과 증표를 받는 `getMutableBag` 뿐이다(언리얼 GAS 가 상태 변경을 서버 RPC 로 모으는 자리). 시뮬레이션 안의 주기(`IItemCollector` — 상자 · 채집 · 제작 결과, `wearFrom`)만 따로 간다.
+        // - 원격: `Server` 함수는 이 컴포넌트를 원격 대상으로 등록한 서버에서 주인 연결만 부른다(`RemoteCallServer::registerTarget`). 이름 인자는 글(`string_view`)로 받아 이미 있는 이름만 찾는다 —
+        //   클라이언트가 보낸 글을 이름 표에 넣지 않는다. 대상은 장비 칸 이름 `equipSlot` 이고, 비우면 가방 칸 `targetSlot` 이다.
+        // - 검증 짝(`validate<이름>`): 정상 클라이언트가 보낼 수 없는 꼴(음수 칸 · 0 이하 수량 · 상한을 넘는 이름)이면 거짓이고 호출 층이 그 연결을 끊는다.
+        //   게임 규칙의 거절(빈 칸 · 가진 것보다 많은 수량 · 조건 · 돈)은 함수 몸이 서버의 가방 · 장비로 판정해 결과 값으로 돌려준다. 로컬 호출은 검증 짝 없이 몸의 판정만 거친다.
+        // - `giveItem` · `pickUpItem` 은 `Server` 가 아니다: 주기는 서버 · 개발 명령만 하고(클라이언트가 부르면 아이템을 만들어 낸다), 줍기는 거리 판정을 상호작용(`PickupComponent`)이 한다.
+        /** @brief 가방 칸 @p fromSlot 의 것을 칸 @p toSlot 으로 옮깁니다. 같은 아이템이면 합치고(넘치면 남김) 다르면 바꿉니다. */
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> moveItem( int32 fromSlot, int32 toSlot );
+        FUNCTION()
+        bool validateMoveItem( int32 fromSlot, int32 toSlot ) const;
+        /** @brief 가방 칸 @p fromSlot 에서 @p count 개를 떼어 빈 칸에 둡니다. */
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> splitItem( int32 fromSlot, int32 count );
+        FUNCTION()
+        bool validateSplitItem( int32 fromSlot, int32 count ) const;
+        /** @brief 가방 칸 @p fromSlot 에서 @p count 개를 꺼내 캐릭터 앞에 줍는 아이템(`PickupComponent::spawn`)으로 놓습니다. 세우지 못한 조각은 가방에 돌려줍니다. */
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> dropItem( int32 fromSlot, int32 count );
+        FUNCTION()
+        bool validateDropItem( int32 fromSlot, int32 count ) const;
+        /** @brief 가방 칸 @p fromSlot 의 아이템을 장비 칸 @p equipSlot 에 낍니다(비우면 받는 칸을 고른다). 연령 규칙이 꺼진 아이템은 `Refused` 입니다. */
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> equipItem( int32 fromSlot, string_view equipSlot );
+        FUNCTION()
+        bool validateEquipItem( int32 fromSlot, string_view equipSlot ) const;
+        /** @brief 장비 칸 @p equipSlot 을 벗겨 가방에 넣습니다. */
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> unequipItem( string_view equipSlot );
+        FUNCTION()
+        bool validateUnequipItem( string_view equipSlot ) const;
+        /** @brief 가방 칸 @p fromSlot 의 아이템 하나를 쓰고 그 쓰임(`ItemDef::_useEffect`)을 겁니다. 걸 이펙트가 없으면 소비하지 않고 `Refused` 입니다. */
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> useItem( int32 fromSlot );
+        FUNCTION()
+        bool validateUseItem( int32 fromSlot ) const;
+        /** @brief 가방을 정렬하고 겹칠 수 있는 것을 합칩니다. */
+        [[nodiscard]] FUNCTION( Server, Reliable ) optional<InventoryCommandResult> sortItems();
+        /** @brief 새 아이템 @p itemID 를 @p count 개 가방에 넣습니다(개발 명령 · 보상). */
+        [[nodiscard]] FUNCTION() optional<InventoryCommandResult> giveItem( string_view itemID, int32 count );
         /**
-         * @brief 가방 · 장비 명령 하나를 검사하고 적용합니다(인벤토리 화면 · 패드 · 개발 명령 모두 이 길). 장비가 바뀌면 외형을 다시 빌려 줍니다.
-         * @details 먼저 `ControlSystem::acceptCommand` 를 거친다. 리플레이를 트는 중이면 아무것도 바꾸지 않고 비어 있다(재생 중 화면은 읽기 전용).
-         *          기록 중이면 명령이 리플레이에 실려 재생이 같은 틱에 같은 명령을 낸다. 버리기가 꺼낸 조각은 캐릭터 앞에 줍는 아이템(`PickupComponent::spawn`)으로 놓고,
-         *          세우지 못한 조각은 가방에 돌려준다. 시작 전이면 `InvalidSlot` 입니다.
-         *          가방 · 장비를 바꾸는 공개 길은 이것과 증표를 받는 `getMutableBag` 뿐이다(언리얼 GAS 가 상태 변경을 서버 RPC 하나로 모으는 자리). 시뮬레이션 안의 주기(`IItemCollector` — 상자 · 채집 · 제작 결과, `wearFrom`)만 따로 간다.
-         *          `SetCustomization` 는 칸에 낀 인스턴스의 값을 스키마로 올린 뒤 넣고(`CustomizationSchemaDef::applyValue`), 스키마가 없거나 모르는 값이면 `Refused` 다.
-         *          `PickUp` 은 이 캐릭터의 오브젝트 관리자에서 `_pickupName` 의 `PickupComponent` 를 찾아 통째로 줍는다. 없으면 `InvalidSlot`, 다 들어가지 않으면 `NoRoom` 이다.
+         * @brief 장비 칸 @p equipSlot 에 낀 인스턴스의 꾸미기 값 하나를 바꿉니다(염색). 값은 매개변수 @p parameter 의 고른 항목 @p option 과 수(슬라이더는 @p red, 색은 넷)입니다.
+         * @details 값을 그 아이템 스키마로 올린 뒤 넣는다(`CustomizationSchemaDef::applyValue`). 칸이 비었으면 `EmptySlot`, 스키마가 없거나 모르는 값이면 `Refused` 다.
          */
-        [[nodiscard]] optional<InventoryCommandResult> applyCommand( const InventoryCommand& command );
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> dyeItem( string_view equipSlot, string_view parameter, string_view option, float32 red, float32 green, float32 blue,
+                                                                                                       float32 alpha );
+        FUNCTION()
+        bool validateDyeItem( string_view equipSlot, string_view parameter, string_view option, float32 red, float32 green, float32 blue, float32 alpha ) const;
+        /** @brief 이 캐릭터의 오브젝트 관리자에서 이름이 @p pickupName 인 `PickupComponent` 를 통째로 줍습니다. 없으면 `InvalidSlot`, 다 들어가지 않으면 `NoRoom` 입니다. */
+        [[nodiscard]] FUNCTION() optional<InventoryCommandResult> pickUpItem( string_view pickupName );
+        /** @brief 가방 칸 @p gemSlot 의 아이템을 대상의 어빌리티 칸 @p socket 번에 끼웁니다. */
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> socketItem( string_view equipSlot, int32 targetSlot, int32 gemSlot, int32 socket );
+        FUNCTION()
+        bool validateSocketItem( string_view equipSlot, int32 targetSlot, int32 gemSlot, int32 socket ) const;
+        /** @brief 대상의 어빌리티 칸 @p socket 번의 것을 빼 가방에 넣습니다. */
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> unsocketItem( string_view equipSlot, int32 targetSlot, int32 socket );
+        FUNCTION()
+        bool validateUnsocketItem( string_view equipSlot, int32 targetSlot, int32 socket ) const;
+        /** @brief 대상을 한 단계 강화합니다. 굴림은 서버 난수이고 돈은 지갑에서 냅니다 — 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. 굴림의 결과는 `getLastEnhance` 입니다. */
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> enhanceItem( string_view equipSlot, int32 targetSlot );
+        FUNCTION()
+        bool validateEnhanceItem( string_view equipSlot, int32 targetSlot ) const;
+        /** @brief 가방 칸 @p fromSlot 의 아이템 하나를 분해합니다. */
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> disassembleItem( int32 fromSlot );
+        FUNCTION()
+        bool validateDisassembleItem( int32 fromSlot ) const;
+        /** @brief 대상을 아이템 @p formID 로 진화시킵니다. */
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> evolveItem( string_view equipSlot, int32 targetSlot, string_view formID );
+        FUNCTION()
+        bool validateEvolveItem( string_view equipSlot, int32 targetSlot, string_view formID ) const;
+        /** @brief 대상을 진화 앞 아이템으로 되돌립니다. */
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> devolveItem( string_view equipSlot, int32 targetSlot );
+        FUNCTION()
+        bool validateDevolveItem( string_view equipSlot, int32 targetSlot ) const;
+        /** @brief 대상의 부옵션을 앞의 @p lockedCount 줄만 두고 다시 굴립니다. 돈이 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. */
+        [[nodiscard]] FUNCTION( Server, Reliable, Validate ) optional<InventoryCommandResult> rerollItem( string_view equipSlot, int32 targetSlot, int32 lockedCount );
+        FUNCTION()
+        bool validateRerollItem( string_view equipSlot, int32 targetSlot, int32 lockedCount ) const;
+
         /**
          * @brief 다른 가방 @p source 의 @p item 하나를 개체 상태(부옵션 · 내구도)째 꺼내 받는 칸에 낍니다. 벗은 것은 @p source 로 돌아갑니다.
-         * @details 행동 `equipment.wear(item)` 의 몸통이다. 시뮬레이션이 낸 일이라 명령 입구(`applyCommand`)를 지나지 않는다 — 입구는 재생 중에 거절해 행동이 실패한다.
+         * @details 행동 `equipment.wear(item)` 의 몸통이다. 시뮬레이션이 낸 일이라 명령 입구(가방 명령 함수)를 지나지 않는다 — 입구는 재생 중에 거절해 행동이 실패한다.
          */
         [[nodiscard]] bool wearFrom( Inventory& source, const hashed_string& item );
 
@@ -181,7 +249,7 @@ namespace sw
         [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return IItemCollector::addStackToBag( findStartedBag(), stack ); }
         /** @brief `IItemCollector` 포트의 몸통입니다 — 받은(주운) @p stack 과 내용이 같은 것을 가방에서 도로 뺍니다. 걸쳤으면 가방에 없어 false 입니다. */
         [[nodiscard]] bool removeStack( const InventorySlot& stack );
-        /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 가방 명령을 다시 냅니다. 입구 검사(`acceptCommand`)를 거치지 않고 `runCommand` 로 간다. 읽지 못하면 알리고 건너뛴다. */
+        /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 가방 명령을 다시 냅니다. 입구 검사(`acceptCommand`)를 거치지 않고 기록된 이름의 명령 함수를 부른다. 읽지 못하면 알리고 건너뛴다. */
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
         /** @brief 화면(엔진 UI 소유 — 컴포넌트보다 오래 살 수 있다)이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }
@@ -211,10 +279,6 @@ namespace sw
         void handleRatingChanged();
         /** @brief 연령 규칙(`ItemDef::_contentRule`)이 꺼진 낀 장비를 벗겨 가방에 넣습니다. */
         void unequipRestrictedItems();
-        /** @brief `Enhance` 명령의 적용입니다. 돈이 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. */
-        [[nodiscard]] InventoryCommandResult enhanceItem( const InventoryCommand& command );
-        /** @brief `Reroll` 명령의 적용입니다. 돈이 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. */
-        [[nodiscard]] InventoryCommandResult rerollItem( const InventoryCommand& command );
         /** @brief 플레이어 지갑의 통화로 @p gold 를 냅니다(0 이하면 늘 true). 지갑이 없거나 모자라면 false 입니다. */
         [[nodiscard]] bool trySpendGold( int32 gold );
         /** @brief 오브젝트의 태그가 바뀌었습니다(`GameObjectEvents::_tagsChanged`). */
@@ -225,14 +289,15 @@ namespace sw
         Inventory* findStartedBag() { return _bStarted == SW_TRUE ? &*_bag : nullptr; }
         /** @brief 외형에 장비를 다시 빌려 줍니다 — 장비의 판이 바뀌었으면 다시 해석한다. */
         void updateAppearance();
-        /** @brief 입구를 지난 명령을 적용하고 버린 조각을 월드에 놓습니다(`applyCommand` 와 재생이 함께 쓴다). */
-        InventoryCommandResult runCommand( const InventoryCommand& command );
+        /** @brief 명령 함수의 첫머리가 제 이름 @p function 과 인자로 부릅니다 — 호출을 적어 명령 입구에 넣고, 입구가 받으면 그 함수가 적용 중으로 다시 불립니다. 입구가 거절하면 비어 있습니다. */
+        template <typename... TArgs>
+        [[nodiscard]] optional<InventoryCommandResult> submitCommand( string_view function, const TArgs&... args );
+        /** @brief 입구를 지난 명령 호출 @p reader 의 함수를 적용 중으로 부르고 뒤처리(외형 · 넘친 아이템)를 합니다(라이브와 재생이 함께 쓴다). 읽지 못하면 비어 있습니다. */
+        [[nodiscard]] optional<InventoryCommandResult> runRecordedCommand( BitReader& reader );
         /** @brief 가방에 아이템 인스턴스를 넣습니다. 시작 전이거나 자리가 없으면 false 입니다(게임 안 주기 포트 · 버린 조각 돌려주기만 쓴다). */
         [[nodiscard]] bool addToBag( const InventorySlot& item );
-        /** @brief `SetCustomization` 명령의 적용입니다. 칸이 비었거나 스키마가 값을 받지 않으면 false 이고 인스턴스는 그대로입니다. */
+        /** @brief `dyeItem` 의 적용입니다. 칸이 비었거나 스키마가 값을 받지 않으면 false 이고 인스턴스는 그대로입니다. */
         [[nodiscard]] bool setEquippedValue( const hashed_string& slot, const CustomizationValue& value );
-        /** @brief `PickUp` 명령의 적용입니다. */
-        [[nodiscard]] InventoryCommandResult pickUpWorldItem( const hashed_string& pickupName );
 
     private:
         PROPERTY( Transient )
@@ -257,7 +322,9 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bStarted;
         PROPERTY( Transient )
-        uint8        _bSyncingEffects; ///< 효과를 맞추는 동안 우리가 거두는 것은 `handleEffectRemoved` 가 무시한다
+        uint8 _bSyncingEffects; ///< 효과를 맞추는 동안 우리가 거두는 것은 `handleEffectRemoved` 가 무시한다
+        PROPERTY( Transient )
+        uint8        _bApplyingCommand; ///< 입구를 지난 명령의 함수를 부르는 중이다(`runRecordedCommand`) — 명령 함수가 넣기와 적용을 가른다
         Subscription _effectRemovedSubscription;
         Subscription _ratingSubscription;
         PROPERTY( CustomState )

@@ -9,8 +9,11 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Reflection/FunctionInfo.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -530,6 +533,28 @@ SW_TEST_CASE( RemoteCallTest, RegistrationChecksTheContract )
     SW_EXPECT_TRUE( registered.isActive() );
     SW_EXPECT_LOG( "RemoteCall.ServerTargetRefused" );
     SW_EXPECT_FALSE( server.registerTarget( 3, *RemoteCallTestAvatar::StaticType(), &avatar, 0 ).isActive() );
+}
+
+/**
+ * @brief [RemoteCallTest] 장비 컴포넌트의 가방 명령은 원격 호출 계약을 지키고(인자가 있는 서버 함수마다 검증 짝 · 이름은 글 인자), 주기 · 줍기는 서버 함수가 아니다
+ * @details 주기(`giveItem`)가 서버 함수면 클라이언트가 아이템을 만들어 내고, 줍기(`pickUpItem`)는 거리 판정 없이 어느 픽업이든 줍는다 — 둘은 서버 · 개발 명령만 부른다.
+ */
+SW_TEST_CASE( RemoteCallTest, InventoryCommandsKeepTheContract )
+{
+    RemoteCallTargets targets;
+    const TypeInfo&   type = *CharacterEquipmentComponent::StaticType();
+    SW_REQUIRE_TRUE( targets.validateRemoteCallContract( type, FunctionNetRole::Server ) );
+
+    const FunctionInfo* const pMove = type.findMethod( hashed_string( "moveItem" ) );
+    SW_REQUIRE_NOT_NULL( pMove );
+    SW_EXPECT_TRUE( pMove->_metadata->_netRole == FunctionNetRole::Server );
+    SW_EXPECT_NOT_NULL( targets.findFunctionByID( type, hashed_string::computeHash( "moveItem" ) )._pValidator );
+    for ( const utf8* pLocalOnly : { "giveItem", "pickUpItem" } )
+    {
+        const FunctionInfo* const pFunction = type.findMethod( hashed_string( pLocalOnly ) );
+        SW_REQUIRE_NOT_NULL( pFunction );
+        SW_EXPECT_TRUE( pFunction->_metadata->_netRole != FunctionNetRole::Server );
+    }
 }
 
 /** @brief [RemoteCallTest] 와이어 번호는 타입마다 한 번 지은 색인으로 찾는다 — 검증 짝이 함께 들고, 타입 테이블 세대가 바뀌면 다시 짓는다. */

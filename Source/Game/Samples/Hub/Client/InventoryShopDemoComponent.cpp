@@ -30,10 +30,10 @@
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
 #include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
@@ -59,8 +59,13 @@ namespace sw
         ~InventoryShopDemoComponent() override;
 
         void onEndPlay() override;
-        /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 구매(`InventoryCommandKind::Buy`)를 다시 냅니다. 화면 · 공급자 없이 가게에서 바로 산다. */
+        /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 명령 함수 호출(`buy`)을 다시 냅니다. 화면 · 공급자 없이 가게에서 바로 산다. */
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
+        /**
+         * @brief 기록된 구매의 명령 함수입니다(이름은 `LocalShopPurchaseProvider::kBuyCommand`). 상품 @p productID 를 @p count 개 가게에서 사 캐릭터 가방에 넣습니다.
+         * @details 입구를 지난 기록을 다시 낼 때(`receiveCommand`)만 산다 — 그 밖에서 부르면 비어 있고 아무것도 바뀌지 않는다. 라이브 구매는 화면의 공급자가 입구를 거쳐 낸다.
+         */
+        [[nodiscard]] FUNCTION() optional<ShopResult> buy( string_view productID, int32 count );
 
         /** @brief 인벤토리 화면을 엽니다. 이미 열렸거나 캐릭터가 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openInventory();
@@ -127,6 +132,8 @@ namespace sw
         UIOwnedScreen _inventoryScreen;
         PROPERTY( Transient )
         UIOwnedScreen _shopScreen;
+        PROPERTY( Transient )
+        Inventory* _pCommandBag{ nullptr }; ///< 기록된 구매를 다시 내는 동안만 캐릭터 가방을 가리킨다(`receiveCommand`)
         PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<InventoryShopDemoComponent> _commandReceiverPort{ *this };
     };
@@ -256,18 +263,23 @@ namespace sw
 
     void InventoryShopDemoComponent::receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted )
     {
-        CharacterEquipmentComponent* pCharacter = findCharacter();
-        Inventory*                   pBag       = pCharacter != nullptr ? pCharacter->getMutableBag( accepted ) : nullptr;
-        InventoryCommand             command{};
-        const bool                   bBuyRead   = command.read( reader ) && command._kind == InventoryCommandKind::Buy;
-        const bool                   bShopReady = pBag != nullptr && isStarted();
-        if ( bBuyRead == false || bShopReady == false )
-        {
+        CharacterEquipmentComponent* const pCharacter = findCharacter();
+        const TypeInfo* const              pType      = getCachedTypeInfo();
+        _pCommandBag                                  = pCharacter != nullptr && isStarted() ? pCharacter->getMutableBag( accepted ) : nullptr;
+        // 컴포넌트는 기반이 하나라 기반 주소가 객체 주소다(반사 호출기는 `void*` 를 그 형식으로 읽는다).
+        const bool bShopReady = _pCommandBag != nullptr && pType != nullptr;
+        const bool bReplayed  = bShopReady && GameCommandCall::invoke<ShopResult>( reader, *pType, this ).has_value();
+        _pCommandBag          = nullptr;
+        if ( bReplayed == false )
             SW_LOG_ERROR_ID( "InventoryShopDemo.RecordedPurchaseSkipped", "A recorded purchase could not be replayed (broken bytes, or no started character '%#' or shop) - skipped", _characterName.c_str() );
-            return;
-        }
-        // 기록 때와 같은 사기다. 결과(재고 · 지갑 · 가방)는 가게가 정하므로 같은 상태면 같은 답이 나온다.
-        (void)requireShop().buy( _shopID, command._itemID, command._count, _wallet, *pBag );
+    }
+
+    optional<ShopResult> InventoryShopDemoComponent::buy( string_view productID, int32 count )
+    {
+        if ( _pCommandBag == nullptr )
+            return nullopt;
+        // 기록 때와 같은 사기다. 결과(재고 · 지갑 · 가방)는 가게가 정하므로 같은 상태면 같은 답이 나온다. 기록의 글은 이름 표에 새로 넣지 않는다.
+        return requireShop().buy( _shopID, hashed_string::findInterned( productID ), count, _wallet, *_pCommandBag );
     }
 
     bool InventoryShopDemoComponent::openInventory()
