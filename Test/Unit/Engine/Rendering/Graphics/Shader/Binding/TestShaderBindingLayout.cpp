@@ -377,7 +377,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
     cb._listVariable.push_back( Util::makeVariable( "g_FirstIndexOffset", 12, 4 ) );
     cb._listVariable.push_back( Util::makeVariable( "g_WideIndex", 16, 8 ) );
     cb._listVariable.push_back( Util::makeVariable( "g_Time", 24, 4 ) );
-    cb._listVariable.push_back( Util::makeVariable( "g_SwPrevInstanceWorldsIndex", 28, 4 ) );
+    cb._listVariable.push_back( Util::makeVariable( "g_SwPreviousInstanceWorldsIndex", 28, 4 ) );
     cb._listVariable.push_back( Util::makeVariable( "g_FooIndex", 32, 4 ) );
 
     const ShaderBindingLayout layout        = Util::makeSingleStage( reflection );
@@ -406,7 +406,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
     };
 
     expectTexture( "g_ShadowMapIndex", EngineTextureRole::ShadowMap );
-    expectBuffer( "g_SwPrevInstanceWorldsIndex", EngineStructuredBuffer::PreviousInstanceWorlds ); // 구조 버퍼의 칸 — 레지스트리는 열거자로 찾는다
+    expectBuffer( "g_SwPreviousInstanceWorldsIndex", EngineStructuredBuffer::PreviousInstanceWorlds ); // 구조 버퍼의 칸 — 레지스트리는 열거자로 찾는다
     expectNone( "g_IndexCount" );
     expectNone( "g_FirstIndexOffset" );
     expectNone( "g_Index" );
@@ -424,7 +424,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ResourceBindOpsCoverEngineStructuredBuffe
     using Util = ShaderBindingLayoutTestUtil;
     ShaderReflectionData reflection;
     Util::addResource( reflection, "g_SwMaterials", "StructuredBuffer", 0, 5 );
-    Util::addResource( reflection, "g_SwPrevInstanceWorlds", "StructuredBuffer", 0, 15 );
+    Util::addResource( reflection, "g_SwPreviousInstanceWorlds", "StructuredBuffer", 0, 15 );
     Util::addResource( reflection, "g_Particles", "StructuredBuffer", 0, 6 );
     Util::addResource( reflection, "ShadowMap", "Texture", 0, 7 );
     Util::addResource( reflection, "g_Write", "UAV", 0, 0 );
@@ -441,7 +441,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ResourceBindOpsCoverEngineStructuredBuffe
     SW_EXPECT_EQUAL( 5u, listOp[0]._registerIndex );
 
     SW_EXPECT_TRUE( listOp[1]._buffer == EngineStructuredBuffer::PreviousInstanceWorlds );
-    SW_EXPECT_TRUE( listOp[1]._lookupKey == Util::name( "g_SwPrevInstanceWorlds" ) );
+    SW_EXPECT_TRUE( listOp[1]._lookupKey == Util::name( "g_SwPreviousInstanceWorlds" ) );
     SW_EXPECT_EQUAL( 15u, listOp[1]._registerIndex );
     SW_EXPECT_TRUE( layout.usesMaterialData() );
 }

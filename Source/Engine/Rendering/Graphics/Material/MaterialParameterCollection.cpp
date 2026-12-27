@@ -139,31 +139,16 @@ namespace sw
 
     bool MaterialParameterCollection::writeGlobals( MaterialGlobals& inoutGlobals ) const
     {
-        bool bWeather{ false };
-        bool bRain{ false };
+        uint32 fedMask{ 0 };
         for ( const Entry& entry : _listEntry )
         {
-            switch ( entry._global )
-            {
-                case MaterialGlobalSlot::None:
-                {
-                    break;
-                }
-                case MaterialGlobalSlot::Weather:
-                {
-                    inoutGlobals._weather = entry._value;
-                    bWeather              = true;
-                    break;
-                }
-                case MaterialGlobalSlot::Rain:
-                {
-                    inoutGlobals._rain = entry._value;
-                    bRain              = true;
-                    break;
-                }
-            }
+            if ( entry._global == MaterialGlobalSlot::None )
+                continue;
+            const MaterialGlobal global    = MaterialGlobals::getGlobal( entry._global );
+            inoutGlobals._arrValue[global] = entry._value;
+            fedMask |= 1u << static_cast<uint32>( global );
         }
-        return bWeather && bRain;
+        return fedMask == MaterialGlobals::kCollectionGlobalMask;
     }
 
     SW_BUILT_IN_ASSET_CACHE( MaterialParameterCollection, AssetCache<MaterialParameterCollectionCachePolicy> );

@@ -80,6 +80,7 @@
 #include "common/common.hlsli"
 #include "common/octahedral.hlsli"
 #include "shared/binding/engine_constants.hlsli"
+#include "shared/binding/engine_structured_buffers.hlsli"
 #include "shared/instance/instance_data.hlsli"
 #include "shared/lighting/light_grid_common.hlsli"
 
@@ -342,6 +343,11 @@ struct ShadowCascade
 SW_DECLARE_CBUFFER( FrameCB, SW_SLOT_FRAME_CB )
 {
     SW_ENGINE_FRAME_CONSTANTS( SW_ENGINE_CONSTANT_FIELD )
+    // 전역 머티리얼 값(C++ MaterialGlobals) — 목록 줄 하나가 `float4 g_MaterialGlobal<이름>` 하나다.
+#define SW_MATERIAL_GLOBAL_FIELD( name ) float4 g_MaterialGlobal##name;
+    SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_FIELD )
+    SW_MATERIAL_SCENE_GLOBALS( SW_MATERIAL_GLOBAL_FIELD )
+#undef SW_MATERIAL_GLOBAL_FIELD
 };
 
 // 1-2) ViewCB — b3. 뷰 시드(C++ FrameRecorder::applyView*)가 뷰마다 한 번 채운다.
@@ -355,29 +361,15 @@ SW_DECLARE_CBUFFER( ViewCB, SW_SLOT_VIEW_CB )
 SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
 {
     SW_ENGINE_PASS_CONSTANTS( SW_ENGINE_CONSTANT_FIELD )
-    // bindless 번호 칸(C++ shaderslot::BindlessIndexField) — C++ 가 패스 레지스트리의 번호로 채우는 칸은 표에서 나온 이름으로만 선언한다.
-    // 엔진 텍스처 `g_<역할>Index` 는 역할 목록(engine_texture_roles.hlsli)이 펴고, 엔진 구조 버퍼는 컴파일러가 넣는 SW_ENGINE_BUFFER_INDEX_<선언 이름>(표 kEngineStructuredBufferNames 의 줄 그대로)다.
-    // 바인더는 표에 있는 칸만 채운다. 표 밖 이름으로 번호 칸을 두면 채우는 쪽이 없어 굽기 검사가 멈춘다. 걸려 있지 않은 칸은 kInvalidIndex 다. 버퍼의 원소 수는 위 목록의 g_Sw*Count 다.
-#if !defined( SW_ENGINE_BUFFER_INDEX_g_SwInstances ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwVisibleInstanceIDs ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwShadowTiles ) ||           \
-    !defined( SW_ENGINE_BUFFER_INDEX_g_SwMorphVertices ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwSkinResultOffsets ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwPrevInstanceWorlds ) || \
-    !defined( SW_ENGINE_BUFFER_INDEX_g_SwLights ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwLightGrid ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwLightProbes ) ||                       \
-    !defined( SW_ENGINE_BUFFER_INDEX_g_SwBatches ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwVertexAnimation )
-    #error "SW_ENGINE_BUFFER_INDEX_* missing - ShaderCompiler::appendEngineDefines injects one per shaderslot::kEngineStructuredBufferNames row; a renamed row must rename the PassCB field below"
-#endif
+    // bindless 번호 칸(C++ shaderslot::BindlessIndexField) — C++ 가 패스 레지스트리의 번호로 채우는 칸은 목록에서 나온 이름으로만 선언한다.
+    // 엔진 텍스처 `g_<역할>Index` 는 역할 목록(engine_texture_roles.hlsli)이, 엔진 구조 버퍼 `g_Sw<이름>Index` 는 버퍼 목록(engine_structured_buffers.hlsli 의 번호 칸이 있는 목록)이 편다.
+    // 바인더는 목록에 있는 칸만 채운다. 목록 밖 이름으로 번호 칸을 두면 채우는 쪽이 없어 굽기 검사가 멈춘다. 걸려 있지 않은 칸은 kInvalidIndex 다. 버퍼의 원소 수는 위 목록의 g_Sw*Count 다.
 #define SW_ENGINE_TEXTURE_INDEX_FIELD( role, slot ) uint g_##role##Index;
     SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_INDEX_FIELD )
 #undef SW_ENGINE_TEXTURE_INDEX_FIELD
-    uint SW_ENGINE_BUFFER_INDEX_g_SwInstances;          // 인스턴스 구조버퍼가 걸려 있으면 유효, kInvalidIndex 면 단위 월드 행렬 폴백 (풀스크린·픽스처)
-    uint SW_ENGINE_BUFFER_INDEX_g_SwVisibleInstanceIDs; // 컬링이 만든 가시 ID 목록이 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint SW_ENGINE_BUFFER_INDEX_g_SwShadowTiles;        // 그림자 타일 표(g_SwShadowTiles, t11)가 걸려 있으면 유효. 그림자 패스가 타일을 묶어 그릴 때만 건다(View::getInstanceViewProjection)
-    uint SW_ENGINE_BUFFER_INDEX_g_SwMorphVertices;      // GPU 가 변형한 정점 풀이 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint SW_ENGINE_BUFFER_INDEX_g_SwSkinResultOffsets;  // 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets, t14)가 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint SW_ENGINE_BUFFER_INDEX_g_SwPrevInstanceWorlds; // 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds, t15)가 걸려 있으면 유효, 아니면 kInvalidIndex — 지난 행렬이 이번 행렬이다(속도는 카메라 움직임뿐)
-    uint SW_ENGINE_BUFFER_INDEX_g_SwLights;             // 씬 라이트 버퍼가 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint SW_ENGINE_BUFFER_INDEX_g_SwLightGrid;          // 라이트 그리드 버퍼(g_SwLightGrid, t12)가 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint SW_ENGINE_BUFFER_INDEX_g_SwLightProbes;        // 라이트 프로브 SH9 버퍼(g_SwLightProbes, t13)가 걸려 있으면 유효, 아니면 kInvalidIndex — 프로브 볼륨 원소는 이것이 유효할 때만 읽는다
-    uint SW_ENGINE_BUFFER_INDEX_g_SwBatches;            // 씬 배치 표가 걸려 있으면 유효, 아니면 kInvalidIndex (풀스크린·픽스처)
-    uint SW_ENGINE_BUFFER_INDEX_g_SwVertexAnimation;    // 정점 애니메이션(VAT) 표가 걸려 있으면 유효, 아니면 kInvalidIndex
+#define SW_ENGINE_BUFFER_INDEX_FIELD( name, slot, elementBytes ) uint g_Sw##name##Index;
+    SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_BUFFER_INDEX_FIELD )
+#undef SW_ENGINE_BUFFER_INDEX_FIELD
     // 풀스크린 패스(`_type="Fullscreen"`, C++ FrameRecorder::executeFullscreenPass)의 칸 — 셰이더가 binding.hlsli 를 include 하기 전에 적는다:
     //     #define SW_PASS_CB_USER_PARAMS uint g_<입력>Index; uint g_<출력>HistoryIndex; float g_<값>;
     // 엔진 칸과 같은 규칙으로 C++ 가 리플렉션 이름으로 채운다(미러 없음). 유니티 Full Screen Pass 가 셰이더 프로퍼티 이름으로 거는 쪽이고, 언리얼은 패스마다 C++ 매개변수 구조체를 따로 선언한다.
@@ -921,17 +913,17 @@ struct InstancePrevWorld
 {
     float4x4 _world;
 };
-SW_DECLARE_STRUCTURED_BUFFER( InstancePrevWorld, g_SwPrevInstanceWorlds, SW_SLOT_PREV_INSTANCE_WORLD_SRV );
+SW_DECLARE_STRUCTURED_BUFFER( InstancePrevWorld, g_SwPreviousInstanceWorlds, SW_SLOT_PREV_INSTANCE_WORLD_SRV );
 
 /** @brief 인스턴스 슬롯의 지난 월드 행렬입니다. 버퍼가 없거나 범위 밖이거나 기록이 없는 칸(`_44` 가 0)이면 @p currentWorld 입니다. early-return 없이 값을 고른다. */
 static float4x4 InstanceData::loadPreviousWorld( uint instanceSlot, float4x4 currentWorld )
 {
     float4x4   previous = currentWorld;
     const uint element  = InstanceData::resolveID( instanceSlot );
-    const bool bValid   = ( g_SwPrevInstanceWorldsIndex != kInvalidIndex ) && ( element < g_SwPreviousInstanceWorldCount );
+    const bool bValid   = ( g_SwPreviousInstanceWorldsIndex != kInvalidIndex ) && ( element < g_SwPreviousInstanceWorldCount );
     if ( bValid )
     {
-        const float4x4 stored = g_SwPrevInstanceWorlds[element]._world;
+        const float4x4 stored = g_SwPreviousInstanceWorlds[element]._world;
         previous              = ( stored[3][3] != 0.0f ) ? stored : currentWorld;
     }
     return previous;

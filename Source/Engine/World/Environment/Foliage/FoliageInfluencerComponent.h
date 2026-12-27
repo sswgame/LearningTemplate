@@ -7,7 +7,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Rendering/Graphics/Material/MaterialGlobals.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -15,6 +14,7 @@
 namespace sw
 {
     class GameObjectManager;
+    struct MaterialGlobals;
 
     /**
      * @class FoliageInfluencerComponent
@@ -36,8 +36,8 @@ namespace sw
         float32 getRadius() const { return _radius; }
         void    setRadius( float32 radius ) { _radius = radius; }
 
-        /** @brief @p manager 의 구 가운데 @p viewPosition 에 가까운 것부터 넷을 (중심 xyz, 반지름 w) 로 채웁니다. 빈 슬롯은 반지름 0 입니다. */
-        static void collectNearest( const GameObjectManager& manager, const float3& viewPosition, float4 ( &outArrSphere )[MaterialGlobals::kFoliageInfluencerCount] );
+        /** @brief @p manager 의 구 가운데 @p viewPosition 에 가까운 것부터 넷을 @p inoutGlobals 의 구 칸(`MaterialGlobals::getFoliageInfluencer`)에 (중심 xyz, 반지름 w) 로 채웁니다. 빈 슬롯은 반지름 0 입니다. */
+        static void collectNearest( const GameObjectManager& manager, const float3& viewPosition, MaterialGlobals& inoutGlobals );
 
     private:
         PROPERTY( Category = "Foliage", DisplayName = "Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )

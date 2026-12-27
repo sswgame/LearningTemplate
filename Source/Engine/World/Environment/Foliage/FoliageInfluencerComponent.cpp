@@ -4,13 +4,14 @@
 
 #include "Core/Algorithm/NearestTracker.h"
 
+#include "Engine/Rendering/Graphics/Material/MaterialGlobals.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 namespace sw
 {
-    void FoliageInfluencerComponent::collectNearest( const GameObjectManager& manager, const float3& viewPosition, float4 ( &outArrSphere )[MaterialGlobals::kFoliageInfluencerCount] )
+    void FoliageInfluencerComponent::collectNearest( const GameObjectManager& manager, const float3& viewPosition, MaterialGlobals& inoutGlobals )
     {
         NearestList<float4, MaterialGlobals::kFoliageInfluencerCount> nearest;
         for ( const FoliageInfluencerComponent* pInfluencer : manager.getComponentRegistry().getAll<FoliageInfluencerComponent>() )
@@ -23,7 +24,7 @@ namespace sw
         }
         for ( uint32 slot = 0; slot < MaterialGlobals::kFoliageInfluencerCount; ++slot )
         {
-            outArrSphere[slot] = slot < nearest.size() ? nearest[slot] : float4{ 0.0f, 0.0f, 0.0f, 0.0f };
+            inoutGlobals.getFoliageInfluencer( slot ) = slot < nearest.size() ? nearest[slot] : float4{ 0.0f, 0.0f, 0.0f, 0.0f };
         }
     }
 } // namespace sw

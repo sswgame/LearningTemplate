@@ -1,7 +1,7 @@
 /**
  * engine_constants.hlsli — 엔진 상수 버퍼(FrameCB · ViewCB · PassCB) 칸의 **유일한 정본**. HLSL 과 C++ 가 같은 파일을 include 한다.
  *
- * 한 줄이 칸 하나다: X( 형식, 이름 ). 목록 하나가 버퍼 하나이고, 칸이 드는 버퍼는 그 줄이 적힌 목록이 정한다. 여기서 나오는 것 —
+ * 한 줄이 칸 하나다: X( 형식, 이름 ). 목록 하나가 버퍼 하나이고, 칸이 드는 버퍼는 그 줄이 적힌 목록이 정한다(FrameCB 에는 전역 머티리얼 값의 두 목록이 뒤에 붙는다). 여기서 나오는 것 —
  *   HLSL 그 버퍼의 필드 `형식 g_<이름>`(binding.hlsli 1 절)
  *   C++  열거 `EngineConstant`(열거자 = 이름, 차례는 Frame → View → Pass 목록의 줄 차례) · 이름과 버퍼의 표 `shaderslot::kEngineConstants`(ShaderBindingSlots.h)
  * 칸을 더할 때는 C++ 가 그 값을 쓰는 때에 맞는 목록에 한 줄을 더한다: 프레임 시드(FrameRenderer::updateEngineConstants)만 쓰면 Frame, 뷰 시드(FrameRecorder::applyView*)만 쓰면 View,
@@ -10,7 +10,7 @@
  *
  * 번호가 붙은 칸(SkyLightAmbient0..6 · MaterialGlobalFoliageInfluencer0..3 · ShadowCascade0..3 · GradeWhiteBalance0..2 · 그레이딩 범위)은 줄을 이어 적는다. C++ 가 첫 열거자와 서수로
  * 고른다(EngineConstantNames::get( first, offset )). 배열로 선언하지 않는 까닭: C++ 가 리플렉션 이름으로 채우는데 배열 멤버의 이름이 백엔드마다 다르다(GL 은 `[0]` 이 붙는다).
- * 엔진 텍스처 번호 칸(`g_<역할>Index`)은 engine_texture_roles.hlsli 가, 구조 버퍼 번호 칸은 SW_ENGINE_BUFFER_INDEX_* 가 펴고 여기 없다.
+ * 엔진 텍스처 번호 칸(`g_<역할>Index`)은 engine_texture_roles.hlsli 가, 구조 버퍼 번호 칸(`g_Sw<이름>Index`)은 engine_structured_buffers.hlsli 가 펴고 여기 없다.
  *
  * FXC 는 함수형 매크로의 이름을 다른 매크로의 몸통 안에서 넘기지 못한다(X1516). 이 목록은 쓰는 자리의 소스에서 바로 부른다.
  */
@@ -60,22 +60,33 @@
     /* 물 잔물결 층(C++ WaterRippleRenderer, water/water_ripple.hlsli). 텍스처는 엔진 칸 WaterRipple */ \
     X( float4, WaterRippleParams )  /* 창 최소 x, 창 최소 z, 1 / 창 너비, 켬 1. w 가 0 이면 층이 없고 물 셰이더가 읽지 않는다 */ \
     X( float4, WaterRippleControl ) /* 텍셀 크기(m), 0, 0, 0 */ \
-    /* 전역 머티리얼 값(C++ MaterialGlobals) — 머티리얼마다 같은 값을 원소에 들지 않고 여기서 읽는다. 값이 바뀌어도 머티리얼을 다시 패킹하지 않는다 */ \
-    X( float4, MaterialGlobalWeather )     /* x 젖음(0..1), y 웅덩이(0..1), z 눈(0..1), w 설선 높이(m) — 파라미터 묶음 engine/materials/nature/weather.matparams.xml 의 Weather */ \
-    X( float4, MaterialGlobalRain )        /* x 비 세기(0..1 — 웅덩이 빗방울 링), yzw 0(예비) — 같은 묶음의 Rain */ \
-    X( float4, MaterialGlobalEnvironment ) /* xyz 환경의 기준 시점(게임 카메라 위치 — 식생 거리 페이드), w 환경 시간(초 — 바람, 결정적 사진은 멈춘다) */ \
-    X( float4, MaterialGlobalWind )        /* xy 바람 방향(xz), z 풍속(m/s), w 흔들림 세기(m) — 씬의 WindComponent. 없으면 0(C++ MaterialGlobals::_wind) */ \
-    /* 시점에 가까운 식생을 눕히는 구 넷(xyz 중심, w 반지름 — 0 이면 빈 칸, C++ MaterialGlobals::_arrFoliageInfluencer). 모든 식생이 같은 넷을 읽는다(foliage.hlsl computeBend) */ \
-    X( float4, MaterialGlobalFoliageInfluencer0 ) \
-    X( float4, MaterialGlobalFoliageInfluencer1 ) \
-    X( float4, MaterialGlobalFoliageInfluencer2 ) \
-    X( float4, MaterialGlobalFoliageInfluencer3 ) \
     /* 비 가림 맵(C++ FrameRainOcclusion). 텍스처는 엔진 칸 RainOcclusion */ \
     X( float4x4, RainOcclusionViewProj ) /* 위에서 내려다본 정사영 뷰-투영 */ \
     X( float4, RainOcclusionParams )     /* 깊이 바이어스(NDC), 노멀 오프셋(m), 1 / 한 변, 켬 1. 맵이 없는 프레임은 w 가 0 이다 */ \
     /* 지난번 그린 프레임의 환경 시간(초, g_MaterialGlobalEnvironment.w 의 지난 값 — C++ MaterialGlobals::selectPreviousEnvironmentTime). */ \
     /* 화면 속도가 위치 오프셋 훅을 이 시간으로 한 번 더 푼다(VertexContext::computePreviousWorldPosition) */ \
     X( float, PreviousEnvironmentTime )
+
+// 전역 머티리얼 값 — FrameCB 의 `float4 g_MaterialGlobal<이름>` 이다. 머티리얼마다 같은 값을 원소에 들지 않고 여기서 읽어, 값이 바뀌어도 머티리얼을 다시 패킹하지 않는다.
+// 한 줄이 값 하나다: X( 이름 ). 여기서 C++ 열거 `MaterialGlobal`(값은 `MaterialGlobals::_arrValue`) · 엔진 상수 `EngineConstant::MaterialGlobal<이름>` · 셰이더 필드가 나오고,
+// 프레임 시드(FrameRenderer::updateEngineConstants)가 열거를 돌며 쓴다. 값을 더할 때는 그 값을 대는 쪽에 맞는 목록에 한 줄을 더한다.
+
+// 파라미터 묶음(*.matparams.xml)의 값이 `_global="<이름>"` 으로 먹이는 값 — 줄을 더하면 데이터가 적는 C++ 열거 `MaterialGlobalSlot` 에도 같은 차례로 열거자를 더한다
+// (그 열거는 데이터 이름 검사가 읽어 목록으로 펴지 않는다. 빠뜨리면 MaterialGlobals.h 의 단언이 컴파일을 멈춘다). 엔진 기본 묶음
+// (engine/materials/nature/weather.matparams.xml)이 줄마다 값을 하나씩 대야 한다(빠지면 MaterialParameterCollection::writeGlobals 가 알린다).
+#define SW_MATERIAL_COLLECTION_GLOBALS( X ) \
+    X( Weather ) /* x 젖음(0..1), y 웅덩이(0..1), z 눈(0..1), w 설선 높이(m) */ \
+    X( Rain )    /* x 비 세기(0..1 — 웅덩이 빗방울 링), yzw 0(예비) */
+
+// 씬이 프레임마다 모으는 값(C++ SceneEnvironmentSubsystem::collectMaterialGlobals).
+#define SW_MATERIAL_SCENE_GLOBALS( X ) \
+    X( Environment ) /* xyz 환경의 기준 시점(게임 카메라 위치 — 식생 거리 페이드), w 환경 시간(초 — 바람, 결정적 사진은 멈춘다) */ \
+    X( Wind )        /* xy 바람 방향(xz), z 풍속(m/s), w 흔들림 세기(m) — 씬의 WindComponent. 없으면 0 */ \
+    /* 시점에 가까운 식생을 눕히는 구 넷(xyz 중심, w 반지름 — 0 이면 빈 칸, C++ MaterialGlobals::getFoliageInfluencer). 모든 식생이 같은 넷을 읽는다(foliage.hlsl computeBend) */ \
+    X( FoliageInfluencer0 ) \
+    X( FoliageInfluencer1 ) \
+    X( FoliageInfluencer2 ) \
+    X( FoliageInfluencer3 )
 
 // ViewCB — b3. 뷰 시드(C++ FrameRecorder::applyViewProjection · applyViewEngineConstants · applyViewShadowConstants)가 뷰마다 한 번 채운다.
 // CCTV 같은 추가 뷰는 제 ViewCB 를 받는다(언리얼 View 유니폼 버퍼 · 유니티 UnityPerCamera 자리).
@@ -184,7 +195,7 @@
     X( uint, SwMaskVolumeFirst ) /* 라이트 버퍼 안 첫 원소(그림자 타일 뒤, C++ GPULightBuffer::getMaskVolumeFirst) */ \
     X( uint, SwMaskVolumeCount ) /* 원소 수. 0 이면 읽지 않는다 */ \
     X( uint, Flags )             /* 패스 플래그(binding_slots.hlsli 9 절 SW_PASS_FLAG_*) */ \
-    /* 엔진 구조 버퍼의 원소 수 — 셰이더가 그 밖을 읽지 않는다. 버퍼가 걸렸는지는 PassCB 의 번호 칸(SW_ENGINE_BUFFER_INDEX_*)이 말한다 */ \
+    /* 엔진 구조 버퍼의 원소 수 — 셰이더가 그 밖을 읽지 않는다. 버퍼가 걸렸는지는 PassCB 의 번호 칸(g_Sw<이름>Index — engine_structured_buffers.hlsli)이 말한다 */ \
     X( uint, SwInstanceCount )              /* 인스턴스 버퍼 원소 수(DX12 루트 SRV 는 경계 검사가 없다, InstanceData::load) */ \
     X( uint, SwVisibleSlotCount )           /* 가시 인스턴스 ID 목록의 칸 수(가시 구간의 합 — LOD 그룹이 없으면 인스턴스 수, InstanceData::resolveID) */ \
     X( uint, SwVisiblePerSlot )             /* 컬링 슬롯 하나의 가시 목록 칸 수(C++ GPUCullLayout::_visiblePerSlot). 인스턴스 슬롯 ÷ 이 값이 그 인스턴스의 컬링 슬롯이다(그림자 패스의 타일 고르기) */ \
@@ -193,7 +204,7 @@
     X( uint, SwSkinResultOffsetCount )      /* 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets)의 칸 수 */ \
     X( uint, SwSkinResultShift )            /* 스킨 결과의 이번 벌 이동(정점) — 스킨 구간은 두 벌이고 표의 시작은 앞 벌 기준이다(C++ GPUDeformPool::getSkinCurrentShift) */ \
     X( uint, SwSkinPreviousShift )          /* 지난 프레임 스킨 결과가 든 벌의 이동(정점). kInvalidIndex 면 기록이 없다(배치가 바뀐 프레임) — 화면 속도의 지난 위치가 이번 위치다 */ \
-    X( uint, SwPreviousInstanceWorldCount ) /* 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds)의 원소 수(인스턴스 수) */ \
+    X( uint, SwPreviousInstanceWorldCount ) /* 지난 월드 행렬 버퍼(g_SwPreviousInstanceWorlds)의 원소 수(인스턴스 수) */ \
     X( uint, SwLightCount )                 /* 씬 라이트 버퍼의 빛 원소 수. 0 이면 빛 없음 — 앰비언트만 받는다 */ \
     X( uint, SwLightElementCount )          /* 씬 라이트 버퍼의 전체 원소 수(빛 + 뒤에 붙은 그림자 타일 원소, LightBuffer::loadElement) */ \
     X( uint, SwLightGridBase )              /* 지금 뷰의 라이트 그리드 첫 단어(g_SwLightGrid 안). kInvalidIndex 면 그리드 없이 목록 전체를 돈다(gv_lightCulling 0) */ \

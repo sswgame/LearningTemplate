@@ -298,28 +298,16 @@ namespace sw
             // 루트/푸시 상수 블록: DX12 b0 space2, DX11 · GL b2 에뮬. Vulkan 은 푸시 상수라 바인딩 자리가 없다(리플렉션에 안 나온다).
             addReserved( list, shaderslot::cbname::kRootConstants, ShaderBindingKind::ConstantBuffer,
                          slotAt( 0, shaderslot::kRootConstantEmulationSlot ), at( shaderslot::kRootConstantSpace, shaderslot::kRootConstantRegister ), none(), slotAt( 0, shaderslot::kRootConstantEmulationSlot ) );
-            // 엔진 구조 버퍼(네 백엔드 공통): 인스턴스 t4 · 머티리얼 데이터 t5 · 가시 인스턴스 ID t6 · 변형 정점 t7 · 라이트 t8 · 배치 표 t9 · VAT t10.
-            const auto addEngineBuffer = [&list]( EngineStructuredBuffer buffer, uint32 reg )
-            { addSlot( list, shaderslot::kEngineStructuredBufferNames[buffer], ShaderBindingKind::StructuredBuffer, reg ); };
-            addEngineBuffer( EngineStructuredBuffer::Instances, shaderslot::kInstanceBuffer );
-            addEngineBuffer( EngineStructuredBuffer::Materials, shaderslot::kMaterialBuffer );
-            addEngineBuffer( EngineStructuredBuffer::VisibleInstanceIDs, shaderslot::kVisibleInstanceBuffer );
-            addEngineBuffer( EngineStructuredBuffer::MorphVertices, shaderslot::kMorphVertexBuffer );
-            addEngineBuffer( EngineStructuredBuffer::Lights, shaderslot::kLightBuffer );
-            addEngineBuffer( EngineStructuredBuffer::Batches, shaderslot::kBatchBuffer );
-            addEngineBuffer( EngineStructuredBuffer::VertexAnimation, shaderslot::kVertexAnimationBuffer );
+            // 엔진 구조 버퍼(네 백엔드 공통): 이름과 칸은 목록 engine_structured_buffers.hlsli 의 줄이다. 그림자 타일 · 데칼 · 지역 안개처럼 패스 전용 칸 t11 을 나눠 쓰는 버퍼도 든다.
+            for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
+            {
+                addSlot( list, shaderslot::kEngineStructuredBufferNames[buffer], ShaderBindingKind::StructuredBuffer, shaderslot::kEngineStructuredBufferSlots[buffer] );
+            }
             // 패스 전용 버퍼 t11 (네 백엔드 공통): 캔버스 사각형(canvas.hlsl) · 입자(particle.hlsl). 정점 · 픽셀 셰이더가 (루트 상수의 시작 + SV_InstanceID) 번째를 읽는다.
-            // 그림자 패스의 타일 표도 같은 칸이다(binding.hlsli — 인스턴스의 컬링 슬롯으로 원소를 고른다).
             addSlot( list, shaderslot::resname::kCanvasQuads, ShaderBindingKind::StructuredBuffer, shaderslot::kPassBuffer );
             addSlot( list, shaderslot::resname::kParticles, ShaderBindingKind::StructuredBuffer, shaderslot::kPassBuffer );
-            addEngineBuffer( EngineStructuredBuffer::ShadowTiles, shaderslot::kPassBuffer );
             // 입자 순서 목록 t3 (네 백엔드 공통 — 비어 있던 t0..t3 의 칸): 입자 정점 셰이더가 (루트 상수의 구간 + SV_InstanceID) 번째 칸에서 입자 번호를 읽는다.
             addSlot( list, shaderslot::resname::kParticleOrder, ShaderBindingKind::StructuredBuffer, shaderslot::kParticleOrderBuffer );
-            // 라이트 그리드 t12 · 라이트 프로브 t13 · 스킨 칸 표 t14 · 지난 월드 행렬 t15 (네 백엔드 공통).
-            addEngineBuffer( EngineStructuredBuffer::LightGrid, shaderslot::kLightGridBuffer );
-            addEngineBuffer( EngineStructuredBuffer::LightProbes, shaderslot::kLightProbeBuffer );
-            addEngineBuffer( EngineStructuredBuffer::SkinResultOffsets, shaderslot::kSkinResultOffsetBuffer );
-            addEngineBuffer( EngineStructuredBuffer::PreviousInstanceWorlds, shaderslot::kPreviousInstanceWorldBuffer );
             // light_grid 컴퓨트: 라이트 t0 · 뷰 정보 t1 읽기, 그리드 u0 쓰기.
             addSlot( list, LightGridShader::kParameters[LightGridShader::Lights]._pName, ShaderBindingKind::StructuredBuffer, 0 );
             addSlot( list, LightGridShader::kParameters[LightGridShader::Views]._pName, ShaderBindingKind::StructuredBuffer, 1 );

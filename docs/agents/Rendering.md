@@ -23,6 +23,7 @@
 - 사용자 컴퓨트 패스 `_inputBinding="Name"` 은 루트 상수를 선언 차례로 받는다: 크기 둘 · `g_<출력>Index` · 출력이 기록 첨부면 `g_<출력>HistoryIndex` · 입력마다 `g_<입력>Index` · `_listValue` 마다 `g_<이름>`(`compute_pass.hlsli` 머리말). 입력 수는 루트 상수 32 칸(`SW_ROOT_DWORD_COUNT`)과 머티리얼 텍스처 칸 띠(기록 + 입력 16, `MATERIAL_TEXTURE_COUNT`)가 정하고 깊이 형식도 읽는다. RW 칸 바인딩(기본)은 입력 둘 · 깊이 없음이다.
 - 사용자 픽셀 패스는 `_type="Fullscreen"` + `_inputBinding="Name"` + `_shaderPath`. 셰이더는 include 전에 `SW_PASS_CB_USER_PARAMS` 로 PassCB 끝에 같은 이름의 칸(`g_<입력>Index` · `g_<출력>HistoryIndex` · `g_<이름>`)을 적고 `PassTexture::sampleNamed` · `sampleNamedPrevious` 로 읽는다(16 개까지). 에뮬 백엔드(DX11 · GL · 웹)는 입력 · 기록을 머티리얼 칸 띠에 차례로 걸므로 셰이더 머리에 그 수를 `MATERIAL_TEXTURE_COUNT` 로 적는다(없으면 컴파일이 멈춘다). 이름 바인딩 컴퓨트는 `loadNamed` · `getNamedSize`.
 - 엔진 상수 칸의 버퍼는 C++ 가 값을 쓰는 때로 고른다(binding_slots.hlsli 1 절): 프레임 시드만이면 FrameCB, 뷰 시드(`applyView*`)만이면 ViewCB, 패스 기록 중 고쳐 쓰면 PassCB. 칸은 `shared/binding/engine_constants.hlsli` 의 그 버퍼 목록에 `X( 형식, 이름 )` 한 줄로만 더한다. 셰이더 필드 `g_<이름>` · C++ 열거 `EngineConstant` · 표 `shaderslot::kEngineConstants` 가 거기서 나오고, `binding.hlsli` 의 버퍼 몸통에 필드를 손으로 적지 않는다(패스가 뷰 · 프레임 칸을 고쳐 쓰면 바인더가 알린다). 드로우마다 바뀌는 값은 상수 버퍼에 두지 않고 루트 상수(`FramePassContext::_drawRoot` → 셰이더 `SW_ROOT( g_SwDraw* )`, 32 dword 안)나 인스턴스 버퍼에 싣는다.
+- 엔진이 거는 구조 버퍼는 `shared/binding/engine_structured_buffers.hlsli` 의 목록에 `X( 이름, 칸, C++ 원소 바이트 )` 한 줄로만 더한다. C++ 열거 `EngineStructuredBuffer` · 선언 이름 `g_Sw<이름>` · 칸 · 원소 크기 표의 줄 · 굽기 검사의 예약 자리 · PassCB 번호 칸 `g_Sw<이름>Index`(번호 칸이 있는 목록만)가 거기서 나온다. 띠(t4..t15)는 차 있어 새 버퍼는 패스 전용 칸(`SW_SLOT_PASS_SRV`)에 두고, 셰이더는 `SW_DECLARE_STRUCTURED_BUFFER` 로 선언하며 렌더러는 `FrameResourceRegistry::registerBuffer` 로 건다.
 
 ### 머티리얼 칸
 
@@ -34,7 +35,7 @@
 - 인스턴스 모델은 둘이다. 에셋 변형은 자식 머티리얼(`_base` — 렌더 상태 · `alphaMode` · `renderQueue` · 정적 스위치 · 멀티 컴파일 · 값), 실행 중 값은 `MaterialInstance::create`(값 · 텍스처 · 런타임 스위치만, 드로우마다 PSO 를 가르지 않는다). 자식의 `_permutations` 는 부모와 이름으로 합치니 더할 define · 바꿀 스위치만 적는다.
 - 머티리얼을 묻는 게임 · 도구 코드는 배포에서도 되는 멤버를 쓴다(`isKeywordEnabled` · `isDrawnByPass` · `getShaderPath` · `getCachedShaderDefines`; `Material` · `MaterialInstance` 같은 이름). define 목록을 훑어 판정하지 않는다.
 - 읽지 않은 머티리얼은 `MaterialTagIndex::loadMounted` 의 `findByKeyword` · `findByShaderPath` · `findDrawnByPass` 로 찾는다. 실행 중 켠 런타임 스위치는 색인에 없다.
-- 모든 머티리얼이 읽고 자주 바뀌는 값(날씨 · 환경 시간)은 전역 값(`MaterialGlobals` → FrameCB `g_MaterialGlobal*`)으로 둔다. 파라미터 묶음 값은 `_global` 로 먹이고, 전역 값에 프로퍼티를 묶으면 오류다.
+- 모든 머티리얼이 읽고 자주 바뀌는 값(날씨 · 환경 시간)은 전역 값(`MaterialGlobals` → FrameCB `g_MaterialGlobal*`)으로 둔다. 파라미터 묶음 값은 `_global` 로 먹이고, 전역 값에 프로퍼티를 묶으면 오류다. 전역 값은 `shared/binding/engine_constants.hlsli` 의 전역 머티리얼 값 목록(묶음이 먹이면 `SW_MATERIAL_COLLECTION_GLOBALS`, 씬이 모으면 `SW_MATERIAL_SCENE_GLOBALS`)에 `X( 이름 )` 한 줄로 더한다. 열거 `MaterialGlobal` · 값 칸 · 엔진 상수 · 셰이더 필드 · 프레임 시드의 쓰기가 거기서 나온다. 묶음이 먹이는 값은 데이터가 적는 열거 `MaterialGlobalSlot` 에도 열거자를 더한다(데이터 이름 검사가 다른 파일의 목록을 펴지 않아 손으로 적는다. 빠뜨리면 컴파일이 멈춘다).
 - 퍼뮤테이션을 바꾸는 값(정적 스위치 · 키워드 칸)은 자식 머티리얼에 적거나 부모가 선언한 런타임 스위치(`bShaderFeature="0"`)를 `enableKeyword` 로 켠다. `setParameter` 는 키워드 칸을 오류로 거절한다(런타임 값은 쿠킹하지 않은 조합이다).
 
 ### 화면 속도 · 왜곡

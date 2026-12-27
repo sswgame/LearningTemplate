@@ -48,7 +48,7 @@ struct InstanceData
     float4 _customData0 SW_SHADER_SHARED_VALUE_INIT; // 사용자 값 0(C++ InstanceCustomData) — 머티리얼 셰이더가 getCustomData 로 읽는다. 배치 키가 아니다
     float4 _customData1 SW_SHADER_SHARED_VALUE_INIT; // 사용자 값 1
     // 움직임 기록의 열쇠(C++ 는 GPUInstance::getMotionKey 로 64 비트를 읽는다, [0] 이 아래 32 비트). FXC 에 64 비트 정수가 없어 uint2 다.
-    // 렌더 쪽 기록이 쓰고 셰이더는 읽지 않는다. 지난 월드 행렬은 g_SwPrevInstanceWorlds(binding.hlsli 8-2)
+    // 렌더 쪽 기록이 쓰고 셰이더는 읽지 않는다. 지난 월드 행렬은 g_SwPreviousInstanceWorlds(binding.hlsli 8-2)
     uint2 _motionKey    SW_SHADER_SHARED_VALUE_INIT;
     uint _slotSerial    SW_SHADER_SHARED_VALUE_INIT;                          // 이 GPUScene 칸에 들어온 차례 — gpu_cull 이 LOD 전환 상태와 견주어 칸을 다시 쓴 것을 알아챈다
     uint _instanceFlags SW_SHADER_SHARED_DEFAULT( SW_INSTANCE_FLAG_DEFAULT ); // kInstanceFlag* — 패스 · 조명 채널 · 레이어 비트는 C++ 가 올리고 빈 칸 비트는 GPU 가 쓴다
