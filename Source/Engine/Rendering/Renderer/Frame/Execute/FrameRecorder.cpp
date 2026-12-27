@@ -3014,7 +3014,7 @@ namespace sw
     }
 
     // 종류가 정하는 사실(비트 · 깃발 · 재사용 조건)은 `RenderPassKindInfo` 표와 XML 에 두고, CPU 상태를 읽는 패스 몸통만 여기 코드로 둔다(언리얼 RDG · 유니티 SRP · Godot 도 패스 몸통은 코드다).
-    // 실행 함수는 종류 → 함수 표(`PassExecutorTable`)에서 배열 칸 하나로 찾는다. 뷰 패스 종류를 더하고 칸을 빠뜨리면 `findPassExecutor` 의 static_assert 가 멈춘다.
+    // 실행 함수는 종류의 줄이 적은 원형 이름으로 컴파일 때 풀어 둔 표(`PassExecutorTable`)에서 배열 칸 하나로 찾는다. 줄이 적은 원형이 없으면 `findPassExecutor` 의 static_assert 가 멈춘다.
     void FrameRecorder::executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc )
     {
         SW_PROFILE_SCOPE( "RT.Pass.execute" );
@@ -3089,43 +3089,38 @@ namespace sw
 
     FrameRecorder::PassExecutor FrameRecorder::findPassExecutor( RenderPassKind type )
     {
-        // 일반 풀스크린 종류는 패스 종류 표의 깃발(`kGenericFullscreen`)이 고르고, 전용 실행이 있는 종류만 줄을 둔다.
+        // 줄은 실행 원형이다 — 어느 종류가 어느 원형으로 도는지는 패스 종류 표의 줄이 이름으로 고른다(`RenderPassKindInfo::getExecutorName`). 일반 풀스크린 종류는 표의 깃발(`kGenericFullscreen`)이 고른다.
         using Table = PassExecutorTable<PassExecutor>;
         // clang-format off
         static constexpr Table::Row kArrRow[] = {
-            { RenderPassKind::Shadow,                &FrameRecorder::executeShadowPass },
-            { RenderPassKind::DepthPrepass,          &FrameRecorder::executeDepthPrepass },
-            { RenderPassKind::LateOcclusion,         &FrameRecorder::executeLateOcclusionPass },
-            { RenderPassKind::ForwardOpaque,         &FrameRecorder::executeForwardOpaquePass },
-            { RenderPassKind::ForwardOnlyOpaque,     &FrameRecorder::executeForwardOpaquePass },
-            { RenderPassKind::GBuffer,               &FrameRecorder::executeGBufferPass },
-            { RenderPassKind::Transparent,           &FrameRecorder::executeTransparentPass },
-            { RenderPassKind::WeightedTransparent,   &FrameRecorder::executeWeightedTransparentPass },
-            { RenderPassKind::Compute,               &FrameRecorder::executeComputePass },
-            { RenderPassKind::Fullscreen,            &FrameRecorder::executeFullscreenPass },
-            { RenderPassKind::SceneColorCopy,        &FrameRecorder::executeSceneColorCopyPass },
-            { RenderPassKind::MeshOutline,           &FrameRecorder::executeMeshOutlinePass },
-            { RenderPassKind::MeshOutlineDepth,      &FrameRecorder::executeMeshOutlineDepthPass },
-            { RenderPassKind::HighlightOutline,      &FrameRecorder::executeHighlightPass },
-            { RenderPassKind::HighlightSense,        &FrameRecorder::executeHighlightPass },
-            { RenderPassKind::HighlightOccludedMask, &FrameRecorder::executeHighlightPass },
-            { RenderPassKind::HighlightOccluded,     &FrameRecorder::executeHighlightPass },
-            { RenderPassKind::Sky,                   &FrameRecorder::executeSkyPass },
-            { RenderPassKind::Fog,                   &FrameRecorder::executeFogPass },
-            { RenderPassKind::ScreenSpaceReflection, &FrameRecorder::executeScreenSpaceReflectionPass },
-            { RenderPassKind::LensFlare,             &FrameRecorder::executeLensFlarePass },
-            { RenderPassKind::PostProcessMaterial,   &FrameRecorder::executePostProcessMaterialPass },
-            { RenderPassKind::Decal,                 &FrameRecorder::executeDecalPass },
-            { RenderPassKind::TAA,                   &FrameRecorder::executeOverOutputPass },
-            { RenderPassKind::Distortion,            &FrameRecorder::executeDistortionPass },
-            { RenderPassKind::DistortionApply,       &FrameRecorder::executeOverOutputPass },
-            { RenderPassKind::Present,               &FrameRecorder::executePresentPass },
-            { RenderPassKind::Canvas,                &FrameRecorder::executeCanvasPass },
+            { "Shadow",                &FrameRecorder::executeShadowPass },
+            { "DepthPrepass",          &FrameRecorder::executeDepthPrepass },
+            { "LateOcclusion",         &FrameRecorder::executeLateOcclusionPass },
+            { "ForwardOpaque",         &FrameRecorder::executeForwardOpaquePass },
+            { "GBuffer",               &FrameRecorder::executeGBufferPass },
+            { "Transparent",           &FrameRecorder::executeTransparentPass },
+            { "WeightedTransparent",   &FrameRecorder::executeWeightedTransparentPass },
+            { "Compute",               &FrameRecorder::executeComputePass },
+            { "NamedFullscreen",       &FrameRecorder::executeFullscreenPass },
+            { "Copy",                  &FrameRecorder::executeSceneColorCopyPass },
+            { "MeshOutline",           &FrameRecorder::executeMeshOutlinePass },
+            { "MeshOutlineDepth",      &FrameRecorder::executeMeshOutlineDepthPass },
+            { "Highlight",             &FrameRecorder::executeHighlightPass },
+            { "Sky",                   &FrameRecorder::executeSkyPass },
+            { "Fog",                   &FrameRecorder::executeFogPass },
+            { "ScreenSpaceReflection", &FrameRecorder::executeScreenSpaceReflectionPass },
+            { "LensFlare",             &FrameRecorder::executeLensFlarePass },
+            { "PostProcessMaterial",   &FrameRecorder::executePostProcessMaterialPass },
+            { "Decal",                 &FrameRecorder::executeDecalPass },
+            { "FullscreenOverOutput",  &FrameRecorder::executeOverOutputPass },
+            { "Distortion",            &FrameRecorder::executeDistortionPass },
+            { "Present",               &FrameRecorder::executePresentPass },
+            { "Canvas",                &FrameRecorder::executeCanvasPass },
         };
         // clang-format on
         static constexpr Table kTable =
             Table::make( kArrRow, &RenderPassKindInfo::isViewPass, &RenderPassKindInfo::isGenericFullscreen, &FrameRecorder::executeGenericFullscreenPass );
-        static_assert( kTable._bValid, "뷰 패스 종류마다 실행 함수가 하나 있어야 하고 다른 종류는 칸이 없어야 한다(FrameRecorder::findPassExecutor)" );
+        static_assert( kTable._bValid, "뷰 패스 종류의 줄이 적은 실행 원형이 이 표에 하나씩 있어야 하고, 쓰이지 않는 원형이 없어야 한다(FrameRecorder::findPassExecutor)" );
         return kTable.find( type );
     }
 

@@ -302,26 +302,27 @@ namespace sw
 
     FramePassRecorder::PassExecutor FramePassRecorder::findPassExecutor( RenderPassKind type )
     {
+        // 줄은 실행 원형이고, 프레임 패스 종류의 줄이 이름으로 고른다(`RenderPassKindInfo::getExecutorName`).
         using Table = PassExecutorTable<PassExecutor>;
         // clang-format off
         static constexpr Table::Row kArrRow[] = {
-            { RenderPassKind::DepthHistory,      &FramePassRecorder::recordDepthHistories },
-            { RenderPassKind::HZBBuild,          &FramePassRecorder::recordFrameHZBs },
-            { RenderPassKind::VFXSimulation,     &FramePassRecorder::recordVFXSimulation },
-            { RenderPassKind::VFXParticleSort,   &FramePassRecorder::recordVFXParticleSort },
-            { RenderPassKind::VFXMeshInstance,   &FramePassRecorder::recordVFXMeshInstances },
-            { RenderPassKind::InstanceAnimation, &FramePassRecorder::dispatchInstanceAnimation },
-            { RenderPassKind::MeshMorph,         &FramePassRecorder::dispatchMeshMorph },
-            { RenderPassKind::MeshSkin,          &FramePassRecorder::dispatchMeshSkin },
-            { RenderPassKind::GPUCull,           &FramePassRecorder::dispatchGPUCull },
-            { RenderPassKind::LightGrid,         &FramePassRecorder::dispatchLightGrid },
-            { RenderPassKind::SceneVoxelize,     &FramePassRecorder::dispatchSceneVoxelize },
-            { RenderPassKind::ProbeUpdate,       &FramePassRecorder::dispatchRealtimeProbes },
-            { RenderPassKind::CanvasMarker,      &FramePassRecorder::dispatchCanvasMarkers },
+            { "DepthHistory",      &FramePassRecorder::recordDepthHistories },
+            { "HZBBuild",          &FramePassRecorder::recordFrameHZBs },
+            { "VFXSimulation",     &FramePassRecorder::recordVFXSimulation },
+            { "VFXParticleSort",   &FramePassRecorder::recordVFXParticleSort },
+            { "VFXMeshInstance",   &FramePassRecorder::recordVFXMeshInstances },
+            { "InstanceAnimation", &FramePassRecorder::dispatchInstanceAnimation },
+            { "MeshMorph",         &FramePassRecorder::dispatchMeshMorph },
+            { "MeshSkin",          &FramePassRecorder::dispatchMeshSkin },
+            { "GPUCull",           &FramePassRecorder::dispatchGPUCull },
+            { "LightGrid",         &FramePassRecorder::dispatchLightGrid },
+            { "SceneVoxelize",     &FramePassRecorder::dispatchSceneVoxelize },
+            { "ProbeUpdate",       &FramePassRecorder::dispatchRealtimeProbes },
+            { "CanvasMarker",      &FramePassRecorder::dispatchCanvasMarkers },
         };
         // clang-format on
         static constexpr Table kTable = Table::make( kArrRow, &RenderPassKindInfo::isFramePass );
-        static_assert( kTable._bValid, "프레임 패스 종류마다 실행 함수가 하나 있어야 하고 다른 종류는 칸이 없어야 한다(FramePassRecorder::findPassExecutor)" );
+        static_assert( kTable._bValid, "프레임 패스 종류의 줄이 적은 실행 원형이 이 표에 하나씩 있어야 하고, 쓰이지 않는 원형이 없어야 한다(FramePassRecorder::findPassExecutor)" );
         return kTable.find( type );
     }
 

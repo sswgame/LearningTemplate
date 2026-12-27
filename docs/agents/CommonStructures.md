@@ -256,7 +256,7 @@
 | 번호 칸(64 초과 가능) 켜짐 표시 · 켜진 칸 돌기 | `RHISlotMask<SlotCount>`(`set` · `reset` · `any` · `forEachSet`), 리소스 칸은 `RHIShaderSlots::Mask` | Engine/Rendering/Graphics/RHI/RHISlotMask.h | `uint64` 마스크 |
 | 펜스 지나 놀고 있는 전송 작업 재사용(DX12 · Vulkan) | `RHITransferJobPool<Job>`(잎 뮤텍스, 회수 콜백에서도 `give`) | Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h | 백엔드 빈 목록 · 잠금 |
 | 간접 드로우를 내는 길 | `RHIIndirectDrawPathInfo::select` → `RHIIndirectDrawPath` | Engine/Rendering/Graphics/RHI/Backend/RHIIndirectDrawPath.h | 백엔드마다 지원 분기 |
-| 패스 종류 → 실행 함수 | `PassExecutorTable<TExecutor>::make` | Engine/Rendering/Renderer/Frame/Execute/PassExecutorTable.h | 실행기마다 switch |
+| 패스 종류 → 실행 함수(종류의 줄이 원형 이름 `executor` 로 고른다) | `PassExecutorTable<TExecutor>::make` | Engine/Rendering/Renderer/Frame/Execute/PassExecutorTable.h | 실행기마다 switch · 종류마다 한 줄인 실행 표 |
 | 프로브의 베이크 데이터 · 개정 번호 | `BakedProbeData<에셋>`(`reload` · `assignIfFits` · `getRevision`). 에셋 읽기 `loadFromAsset` | Engine/Rendering/Graphics/Lighting/BakedProbeData.h | 컴포넌트 손 데이터 · 검증 |
 | 점 · 스폿 거리 감쇠와 0 나눗셈 하한 | `ShadingMath::computeRadiusFalloff` · `kLightFalloffEpsilon`(C++ `shadermath::`) | Content/engine/resource/shaders/shared/surface/shading_math.hlsli | 감쇠 함수 · 최소 거리 사본 |
 

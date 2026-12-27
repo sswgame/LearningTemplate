@@ -4,9 +4,8 @@
  * @details 기본 셰이더, PSO 상태, 패스 define, 그리는 대상(씬 메시, 풀스크린, 컴퓨트), 입력 계약이 여기 있습니다.
  *          엔진 PSO 등록(`FrameRenderer::ensurePassResources`), 셰이더 쿠킹 요청(`ShaderBatchCooker`), 패스 실행
  *          (`FrameRecorder::executePass`), 파이프라인 검증(`RenderPipelineAsset::validate`)이 모두 이 테이블을 enum 으로 읽습니다.
- *          패스 종류를 하나 추가하려면 enum 에 한 줄을 더하고 표(`RenderPassKindTable::makeRows`)에 줄 하나를 더합니다(뷰에서 켜지는 조건도 그 줄의 `viewCondition` 이다. 전용 실행이 있는 뷰 패스는 `FrameRecorder::findPassExecutor` 에,
- *          프레임 패스는 `FramePassRecorder::findPassExecutor` 에 줄을 더한다. 빠뜨리면 static_assert 가 멈춘다).
- *          실행 칸을 이 표에 두지 않는 까닭: 이 표는 파이프라인 층(쿠커도 읽는다)이라 프레임 층 실행기의 멤버를 알면 층이 뒤집힌다.
+ *          패스 종류를 하나 추가하려면 enum 에 한 줄을 더하고 표(`RenderPassKindTable::makeRows`)에 줄 하나를 더합니다. 뷰에서 켜지는 조건(`viewCondition`)과 실행 원형(`executor`)도 그 줄이 고른다.
+ *          새 실행 원형이 필요할 때만 실행기의 원형 표(`FrameRecorder::findPassExecutor` · `FramePassRecorder::findPassExecutor`)에 줄을 더한다. 줄이 적은 이름이 그 표에 없으면 static_assert 가 멈춘다.
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
@@ -472,6 +471,12 @@ namespace sw
         constexpr RenderPassCacheInputs getCacheInputs() const { return _cacheInputs; }
         /** @brief 이 패스가 이번 뷰에서 할 일이 있는 조건입니다(Always 면 늘 돈다). 뷰 패스 고르기가 본다. */
         constexpr RenderPassViewCondition getViewCondition() const { return _viewCondition; }
+        /**
+         * @brief 이 종류를 그리는 실행 원형의 이름입니다. nullptr 이면 일반 풀스크린 깃발이 원형을 고르거나 파이프라인 패스가 아니다.
+         * @details 이 표는 파이프라인 층(쿠커도 읽는다)이라 프레임 층 실행기의 멤버를 모른다 — 이름만 적는다. 이름과 함수의 짝은 실행기 쪽 표가 컴파일 때 맞춘다
+         *          (`PassExecutorTable` — `FrameRecorder::findPassExecutor` · `FramePassRecorder::findPassExecutor`. 표에 없는 이름은 static_assert 가 멈춘다).
+         */
+        constexpr const utf8* getExecutorName() const { return _pExecutor; }
 
         // 깃발(`RenderPassTraitFlag`)은 private 칸이고 아래 이름 있는 질의로만 읽는다 — 깃발을 직접 묻던 곳이 같은 질문을 서로 다른 깃발 조합으로 물어 갈라졌다.
         // 깃발 하나를 읽는 질의의 뜻은 그 깃발 상수의 설명이다. 깃발 둘 이상에서 나오는 질의만 따로 적는다.
@@ -682,6 +687,7 @@ namespace sw
         // 칸의 뜻은 같은 이름의 getter 에 적는다.
         DataPath EngineDefaultAssets::*   _pDefaultShader{ nullptr };
         const utf8*                       _pPassDefine{ nullptr };
+        const utf8*                       _pExecutor{ nullptr };
         const utf8*                       _pRequiredMaterialDefine{ nullptr };
         const utf8*                       _pExcludedMaterialDefine{ nullptr };
         const RHIFormat*                  _pColorFormat{ nullptr };

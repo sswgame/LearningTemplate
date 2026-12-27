@@ -184,6 +184,12 @@ namespace sw
                 _info._cacheInputs = value;
                 return *this;
             }
+            /** @brief 이 종류를 그리는 실행 원형의 이름입니다. 이름과 함수의 짝은 실행기 쪽 표가 든다(`PassExecutorTable`). */
+            constexpr Row& executor( const utf8* pName )
+            {
+                _info._pExecutor = pName;
+                return *this;
+            }
             constexpr Row& viewCondition( RenderPassViewCondition value )
             {
                 _info._viewCondition = value;
@@ -221,6 +227,7 @@ namespace sw
                 // 패스 define 은 머티리얼 셰이더로 그리는 배치(알파 컷오프 · 정점 변형)가 빛 행렬 퍼뮤테이션을 고르는 데 쓴다.
                 Row( RenderPassKind::Shadow )
                     .scope( Scope::RepeatableView )
+                    .executor( "Shadow" )
                     .viewCondition( RenderPassViewCondition::ShadowTiles )
                     .shader( &EngineDefaultAssets::_shaderShadowDepth )
                     .passDefine( kPassShadowDefine )
@@ -231,6 +238,7 @@ namespace sw
                 // 그림자와 같은 셰이더 파일을 카메라 행렬로 그린다(패스 define 이 행렬을 고른다).
                 Row( RenderPassKind::DepthPrepass )
                     .scope( Scope::View )
+                    .executor( "DepthPrepass" )
                     .viewCondition( RenderPassViewCondition::FilledSurfaces )
                     .shader( &EngineDefaultAssets::_shaderShadowDepth )
                     .passDefine( kPassDepthPrepassDefine )
@@ -240,12 +248,14 @@ namespace sw
                 // AO(깊이 프리패스 뒤의 SSAO 패스)이고 모두 선택이다. 모멘트 · 접촉 그림자 · DBuffer · 구름 그림자 · AO 는 꺼지면 출력이 없다.
                 Row( RenderPassKind::ForwardOpaque )
                     .scope( Scope::View )
+                    .executor( "ForwardOpaque" )
                     .shader( &EngineDefaultAssets::_shaderForwardLit )
                     .contract( makeContract( {}, { Role::ShadowMap, Role::ShadowMoment, Role::LocalShadowMap, Role::ContactShadow, Role::DBufferA, Role::DBufferB, Role::DBufferC, Role::CloudShadow, Role::AmbientOcclusion } ) )
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kMaterialFixedState | Flag::kMaterialBlend | Flag::kWritesVelocity | kSceneColorPassFlags ),
                 // define 은 이 PSO 를 물려받는 머티리얼 변형까지 MRT 서명으로 컴파일되게 한다. 입력은 DBuffer 셋(Decal 패스 — 데칼이 없는 뷰는 출력이 없다)뿐이고 선택이다.
                 Row( RenderPassKind::GBuffer )
                     .scope( Scope::View )
+                    .executor( "GBuffer" )
                     .shader( &EngineDefaultAssets::_shaderGBuffer )
                     .passDefine( kPassGBufferDefine )
                     .excludedMaterialDefine( kMaterialForwardOnlyDefine )
@@ -262,6 +272,7 @@ namespace sw
                 // 블렌드를 켜고 깊이 쓰기를 끄는 것까지가 패스의 몫이다. 어떤 퍼뮤테이션으로 그릴지는 머티리얼이 정한다.
                 Row( RenderPassKind::Transparent )
                     .scope( Scope::View )
+                    .executor( "Transparent" )
                     .shader( &EngineDefaultAssets::_shaderForwardLit )
                     .blend( RenderPassBlend::Straight )
                     .flags( Flag::kDepthTest | Flag::kDrawsTransparentBatch | Flag::kMaterialFixedState | Flag::kMaterialBlend | kSceneColorPassFlags ),
@@ -269,6 +280,7 @@ namespace sw
                 // 무게의 거리 · 상한은 XML 퍼뮤테이션이 준다(kRequiresPassDesc — 이 패스가 없는 파이프라인은 PSO 도 쿠킹 요청도 없다).
                 Row( RenderPassKind::WeightedTransparent )
                     .scope( Scope::View )
+                    .executor( "WeightedTransparent" )
                     .viewCondition( RenderPassViewCondition::OrderIndependentBatches )
                     .shader( &EngineDefaultAssets::_shaderForwardLit )
                     .passDefine( kPassWeightedTransparentDefine )
@@ -325,6 +337,7 @@ namespace sw
                 // 기록(지난 출력)을 거는 칸. 실행의 공통 단계가 건다(FrameRecorder::bindOutputHistory)
                 Row( RenderPassKind::TAA )
                     .scope( Scope::View )
+                    .executor( "FullscreenOverOutput" )
                     .viewCondition( RenderPassViewCondition::TemporalAntiAliasing )
                     .shader( &EngineDefaultAssets::_shaderTAA )
                     .contract( makeContract( { Role::SourceColor, Role::SceneDepth, Role::Velocity }, {} ) )
@@ -341,6 +354,7 @@ namespace sw
                 // 후처리 체인(post_chain.hlsl)을 겸하면 깊이를 읽는다. BloomBright(BloomDownsample 출력)를 선언하면 체인의 블룸이 그것을 업샘플한다(모바일 파이프라인의 1/4 블룸).
                 Row( RenderPassKind::Present )
                     .scope( Scope::View )
+                    .executor( "Present" )
                     .shader( &EngineDefaultAssets::_shaderFullscreenBlit )
                     .passDefine( kPassPresentDefine )
                     // 깊이 · BloomBright · 가림 · 속도는 톤맵을 겸한 체인(개발 파이프라인)만 읽는다(Tonemap 과 같은 계약).
@@ -350,6 +364,7 @@ namespace sw
                 // 깊이는 테스트 · 쓰기 모두 한다(뒤에 오는 반투명이 외곽선에 가려진다). 뷰 모드는 받지 않는다(와이어프레임에서는 패스가 빠진다).
                 Row( RenderPassKind::MeshOutline )
                     .scope( Scope::View )
+                    .executor( "MeshOutline" )
                     .shader( &EngineDefaultAssets::_shaderToon )
                     .passDefine( kPassMeshOutlineDefine )
                     .requiredMaterialDefine( kMaterialOutlineDefine )
@@ -357,6 +372,7 @@ namespace sw
                 // 외곽선을 멀티샘플에 그리는 파이프라인만 선언한다(kRequiresPassDesc — 나머지는 PSO 도 쿠킹 요청도 없다).
                 Row( RenderPassKind::MeshOutlineDepth )
                     .scope( Scope::View )
+                    .executor( "MeshOutlineDepth" )
                     .shader( &EngineDefaultAssets::_shaderToon )
                     .passDefine( kPassMeshOutlineDepthDefine )
                     .requiredMaterialDefine( kMaterialOutlineDefine )
@@ -366,18 +382,21 @@ namespace sw
                 // 볼륨 구름(VolumetricClouds 출력)과 대기 LUT 둘(하늘 보기 · 전달률)만 읽는다 — 그 패스가 돌지 않은 뷰는 걸지 않는다.
                 Row( RenderPassKind::Sky )
                     .scope( Scope::View )
+                    .executor( "Sky" )
                     .shader( &EngineDefaultAssets::_shaderSky )
                     .contract( makeContract( {}, { Role::SourceColor, Role::SceneDepth, Role::SkyClouds, Role::SkyTransmittance, Role::SkyView } ) )
                     .flags( Flag::kDepthTest | Flag::kDrawsDeclaredColor ),
                 // 입력 계약은 비어 있다 — 첨부를 읽지 않으므로 선언한 입력은 검증 오류다.
                 Row( RenderPassKind::Canvas )
                     .scope( Scope::View )
+                    .executor( "Canvas" )
                     .shader( &EngineDefaultAssets::_shaderCanvas )
                     .contract( makeContract( {}, {} ) )
                     .blend( RenderPassBlend::Premultiplied )
                     .flags(Flag::kOutputPass ),
                 Row( RenderPassKind::ForwardOnlyOpaque )
                     .scope( Scope::View )
+                    .executor( "ForwardOpaque" )
                     .shader( &EngineDefaultAssets::_shaderForwardLit )
                     .requiredMaterialDefine( kMaterialForwardOnlyDefine )
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kMaterialFixedState | Flag::kMaterialBlend | Flag::kWritesVelocity | kSceneColorPassFlags ),
@@ -392,11 +411,13 @@ namespace sw
                 // 깊이는 테스트만 한다(쓰면 뒤의 반투명이 껍질에 가려진다). 앞면을 컬링한 껍질이라 몸 둘레만 보인다. 타깃은 선언한 컬러 출력이다.
                 Row( RenderPassKind::HighlightOutline )
                     .scope( Scope::View )
+                    .executor( "Highlight" )
                     .shader( &EngineDefaultAssets::_shaderHighlightOutline )
                     .highlightStyles( { InstanceHighlightStyle::Outline } )
                     .flags( Flag::kDepthTest | Flag::kDrawsSceneMeshes | Flag::kCullFront | Flag::kDrawsDeclaredColor | Flag::kRequiresPassDesc ),
                 Row( RenderPassKind::HighlightSense )
                     .scope( Scope::View )
+                    .executor( "Highlight" )
                     .shader( &EngineDefaultAssets::_shaderHighlightOutline )
                     .passDefine( kPassHighlightSenseDefine )
                     .highlightStyles( { InstanceHighlightStyle::Sense } )
@@ -404,12 +425,14 @@ namespace sw
                 // 실루엣 두 패스 — 같은 셰이더의 퍼뮤테이션이다. 깊이 비교 · 스텐실 · 블렌드는 패스 서술(XML)이 정한다. 스텐실을 쓰므로 깊이 첨부가 있어야 한다.
                 Row( RenderPassKind::HighlightOccludedMask )
                     .scope( Scope::View )
+                    .executor( "Highlight" )
                     .shader( &EngineDefaultAssets::_shaderHighlightOutline )
                     .passDefine( kPassHighlightOccludedMaskDefine )
                     .highlightStyles( { InstanceHighlightStyle::OccludedFill, InstanceHighlightStyle::OccludedOutline } )
                     .flags( Flag::kDepthTest | Flag::kDrawsSceneMeshes | Flag::kDrawsDeclaredColor | Flag::kRequiresPassDesc ),
                 Row( RenderPassKind::HighlightOccluded )
                     .scope( Scope::View )
+                    .executor( "Highlight" )
                     .shader( &EngineDefaultAssets::_shaderHighlightOutline )
                     .passDefine( kPassHighlightOccludedDefine )
                     .highlightStyles( { InstanceHighlightStyle::OccludedFill, InstanceHighlightStyle::OccludedOutline } )
@@ -418,6 +441,7 @@ namespace sw
                 // 볼륨 안개(VolumetricFogIntegrate 출력)는 선택이다. 그 패스가 돌지 않은 뷰는 걸지 않아 평범한 안개다.
                 Row( RenderPassKind::Fog )
                     .scope( Scope::View )
+                    .executor( "Fog" )
                     .shader( &EngineDefaultAssets::_shaderFog )
                     .contract( makeContract( { Role::SceneDepth }, { Role::SkyAerialPerspective, Role::FogVolume } ) )
                     .blend( RenderPassBlend::Premultiplied )
@@ -425,6 +449,7 @@ namespace sw
                 // 멀티샘플을 푸는 패스와 굴절이 읽을 사본을 뜨는 패스가 한 파이프라인에 함께 있을 수 있다. PSO · 종류 상태가 없어 서술만으로 돈다.
                 Row( RenderPassKind::SceneColorCopy )
                     .scope( Scope::RepeatableView )
+                    .executor( "Copy" )
                     .contract( makeContract( { Role::SourceColor }, {} ) )
                     .flags(Flag::kDrawsDeclaredColor | Flag::kCullWhenUnconsumed ),
                 // 꺼지는 조건이 없다 — 반투명이 읽는 입력이라 늘 돈다.
@@ -436,6 +461,7 @@ namespace sw
                 // 가산 블렌드는 파이프라인 XML 이 적는다. 뷰 모드는 받지 않는다(값 보기에서는 왜곡이 없다).
                 Row( RenderPassKind::Distortion )
                     .scope( Scope::View )
+                    .executor( "Distortion" )
                     .viewCondition( RenderPassViewCondition::DistortionBatches )
                     .shader( &EngineDefaultAssets::_shaderDistortion )
                     .passDefine( kPassDistortionDefine )
@@ -445,6 +471,7 @@ namespace sw
                     .flags( Flag::kDepthTest | Flag::kDrawsSceneMeshes | Flag::kUsesMaterialShader | Flag::kDrawsTransparentBatch | Flag::kDrawsDeclaredColor ),
                 Row( RenderPassKind::DistortionApply )
                     .scope( Scope::View )
+                    .executor( "FullscreenOverOutput" )
                     .viewCondition( RenderPassViewCondition::DistortionBatches )
                     .shader( &EngineDefaultAssets::_shaderDistortionApply )
                     .contract( makeContract( { Role::SceneColorCopy, Role::Distortion, Role::SceneDepth }, {} ) )
@@ -453,6 +480,7 @@ namespace sw
                 // 알베도 알파 = 셰이딩 모델(그려짐 판정)
                 Row( RenderPassKind::ScreenSpaceReflection )
                     .scope( Scope::View )
+                    .executor( "ScreenSpaceReflection" )
                     .viewCondition( RenderPassViewCondition::ScreenSpaceReflection )
                     .shader( &EngineDefaultAssets::_shaderScreenSpaceReflection )
                     .contract( makeContract( { Role::SceneColorCopy, Role::SceneDepth, Role::GBufferNormal, Role::GBufferAlbedo }, { Role::GBufferMaterial } ) )
@@ -489,6 +517,7 @@ namespace sw
                 // 가림은 장면 깊이를 읽는다.
                 Row( RenderPassKind::LensFlare )
                     .scope( Scope::View )
+                    .executor( "LensFlare" )
                     .shader( &EngineDefaultAssets::_shaderLensFlare )
                     .contract( makeContract( { Role::SceneDepth }, {} ) )
                     .blend( RenderPassBlend::Straight )
@@ -496,6 +525,7 @@ namespace sw
                 // 깊이 붙임 없이 장면 깊이를 입력으로 읽는다(깊이 프리패스가 쓴 깊이). 블렌드는 XML 이 적는다(프리멀티플라이).
                 Row( RenderPassKind::Decal )
                     .scope( Scope::View )
+                    .executor( "Decal" )
                     .viewCondition( RenderPassViewCondition::Decals )
                     .shader( &EngineDefaultAssets::_shaderDecal )
                     .contract( makeContract( { Role::SceneDepth }, {} ) )
@@ -506,6 +536,7 @@ namespace sw
                 // 블렌더블 자리마다 패스 하나다(자리는 패스 서술의 `_blendableLocation` — 검증이 자리 하나에 패스 하나를 본다).
                 Row( RenderPassKind::PostProcessMaterial )
                     .scope( Scope::RepeatableView )
+                    .executor( "PostProcessMaterial" )
                     .viewCondition( RenderPassViewCondition::PostProcessMaterials )
                     .contract( makeContract( { Role::SourceColor }, { Role::SceneDepth, Role::GBufferAlbedo, Role::GBufferNormal, Role::GBufferMaterial, Role::GBufferCustomData } ) )
                     .flags( Flag::kDrawsDeclaredColor | Flag::kBypassesToSource )
@@ -601,15 +632,18 @@ namespace sw
                 // 셰이더 없이 엔진 PSO(HZB 짓기 · 컬링)로 도는 전용 실행이다(`FramePassRecorder::recordLateOcclusion`). 입력 · 출력 선언은 종류가 한다(`ViewGraphResource`).
                 Row( RenderPassKind::LateOcclusion )
                     .scope( Scope::View )
+                    .executor( "LateOcclusion" )
                     .engineResources( { RenderPassEngineResource::SceneDepthAttachment, RenderPassEngineResource::DepthHistory, RenderPassEngineResource::HZB, RenderPassEngineResource::HZBTiles, RenderPassEngineResource::CullArgs, RenderPassEngineResource::CullVisibleInstances, RenderPassEngineResource::CullLODState, RenderPassEngineResource::OccludedOrders } ),
                 // 셰이더는 XML 이 고른다 — 표의 기본값이 없고, 첨부를 RW 텍스처로 묶는 전용 실행이다(`FrameRecorder::executeComputePass`).
                 Row( RenderPassKind::Compute )
                     .scope( Scope::RepeatableView )
+                    .executor( "Compute" )
                     .execution( Execution::PipelineCompute )
                     .flags( Flag::kDrawsDeclaredColor | Flag::kHasSideEffects ), // XML 셰이더가 첨부 밖 UAV 를 쓸 수 있다 — 읽는 쪽이 없어도 빼지 않는다
                 // 셰이더는 XML 이 고르고 첨부는 이름으로 건다 — 입력 계약(역할)이 없는 전용 실행이다(`FrameRecorder::executeFullscreenPass`). 에뮬 백엔드는 입력을 머티리얼 칸 띠에 건다.
                 Row( RenderPassKind::Fullscreen )
                     .scope( Scope::RepeatableView )
+                    .executor( "NamedFullscreen" )
                     .flags( Flag::kDrawsDeclaredColor ),
                 // 깊이 프리패스가 돈 프레임의 불투명 패스다. 깊이는 테스트만 하고, 그리는 대상은 ForwardOpaque 패스의 선언이다.
                 Row( RenderPassKind::ForwardOpaqueNoDepthWrite )
@@ -619,12 +653,14 @@ namespace sw
                     .targetSource( RenderPassKind::ForwardOpaque ),
                 Row( RenderPassKind::GPUCull )
                     .scope( Scope::Frame )
+                    .executor( "GPUCull" )
                     .shader( &EngineDefaultAssets::_shaderGPUCull )
                     .compute<GPUCullShader>()
                     .flags( Flag::kRequiresGPUCulling | Flag::kUsesWaveOperations ),
                 // 인스턴스 버퍼 UAV 하나만 쓰므로 컬링 능력(간접 인자 제약)과 무관하다.
                 Row( RenderPassKind::InstanceAnimation )
                     .scope( Scope::Frame )
+                    .executor( "InstanceAnimation" )
                     .shader( &EngineDefaultAssets::_shaderInstanceAnimation )
                     .compute<InstanceAnimationShader>(),
                 // 컬링이 압축한 가시 목록을 정렬하므로 컬링과 같은 조건이다.
@@ -641,10 +677,12 @@ namespace sw
                     .flags( Flag::kRequiresGPUCulling ),
                 Row( RenderPassKind::MeshMorph )
                     .scope( Scope::Frame )
+                    .executor( "MeshMorph" )
                     .shader( &EngineDefaultAssets::_shaderMeshMorph )
                     .compute<MeshMorphShader>(),
                 Row( RenderPassKind::MeshSkin )
                     .scope( Scope::Frame )
+                    .executor( "MeshSkin" )
                     .shader( &EngineDefaultAssets::_shaderMeshSkin )
                     .compute<MeshSkinShader>(),
                 // 가닥 머리카락 시뮬레이션 — 구조 버퍼 UAV 만 쓴다(DX11 도 돈다). 파이프라인 선언 없이 머리카락이 있는 프레임에 `StrandHairRenderer` 가 디스패치한다.
@@ -660,26 +698,31 @@ namespace sw
                 // 구조 버퍼 UAV 와 그룹 공유 메모리 원자 연산만 쓴다 — 간접 인자 능력과 무관하다(DX11 도 돈다).
                 Row( RenderPassKind::LightGrid )
                     .scope( Scope::Frame )
+                    .executor( "LightGrid" )
                     .shader( &EngineDefaultAssets::_shaderLightGrid )
                     .compute<LightGridShader>(),
                 // 입자 상태 · 렌더 입력은 구조 버퍼 UAV, 간접 인자는 따로 둔 버퍼(DX11 은 RAW UAV)라 구조 버퍼와 간접 인자 겸용 능력이 필요 없다(DX11 도 돈다).
                 Row( RenderPassKind::VFXSimulation )
                     .scope( Scope::Frame )
+                    .executor( "VFXSimulation" )
                     .shader( &EngineDefaultAssets::_shaderVFXSimulation )
                     .compute<VFXSimulationShader>(),
                 // 인스턴스 버퍼 UAV 에 쓰고 구조 버퍼만 읽는다 — 간접 인자 능력과 무관하다(컬링이 없는 DX11 은 CPU 개수로 모두 그린다).
                 Row( RenderPassKind::VFXMeshInstance )
                     .scope( Scope::Frame )
+                    .executor( "VFXMeshInstance" )
                     .shader( &EngineDefaultAssets::_shaderVFXMeshInstance )
                     .compute<VFXMeshInstanceShader>(),
                 // 렌더 입력 · 인자를 구조 버퍼로 읽고 순서 버퍼 UAV 에 쓴다 — 그룹공유 바이토닉 정렬이라 간접 인자 능력과 무관하다(DX11 도 돈다).
                 Row( RenderPassKind::VFXParticleSort )
                     .scope( Scope::Frame )
+                    .executor( "VFXParticleSort" )
                     .shader( &EngineDefaultAssets::_shaderVFXParticleSort )
                     .compute<VFXParticleSortShader>(),
                 // 깊이 없이 R32 실수 RT 하나에 풀스크린 삼각형을 그린다(입력은 C++ 가 직접 건다 — 파이프라인 패스가 아니라 입력 계약이 없다).
                 Row( RenderPassKind::DepthHistory )
                     .scope( Scope::Frame )
+                    .executor( "DepthHistory" )
                     .shader( &EngineDefaultAssets::_shaderDepthHistory )
                     .colorFormats( kArrDepthHistoryFormat ),
                 // 1x1 R32G32 실수 RT 하나에 적응한 EV(R) · 목표 EV(G)를 쓴다. 입력(원본 · 지난 EV)은 C++ 가 루트 상수 · 엔진 슬롯으로 직접 건다(깊이 히스토리와 같은 모양).
@@ -702,11 +745,13 @@ namespace sw
                 // 구조 버퍼 UAV 와 RW 텍스처 읽기만 쓴다 — 간접 인자 능력과 무관하다(DX11 도 화면 공간 반사의 hi-z trace 에 짓는다. 컬링용 짓기는 실행기가 컬링 능력으로 가린다).
                 Row( RenderPassKind::HZBBuild )
                     .scope( Scope::Frame )
+                    .executor( "HZBBuild" )
                     .shader( &EngineDefaultAssets::_shaderHZBBuild )
                     .compute<HZBBuildShader>(),
                 // 구조 버퍼 UAV 와 읽기 버퍼만 쓴다 — 간접 인자 능력과 무관하다(컴퓨트 능력이 없는 백엔드는 렌더러가 마커 입력을 오류로 거절한다).
                 Row( RenderPassKind::CanvasMarker )
                     .scope( Scope::Frame )
+                    .executor( "CanvasMarker" )
                     .shader( &EngineDefaultAssets::_shaderCanvasMarker )
                     .compute<CanvasMarkerShader>(),
                 // 그림자 아틀라스(깊이만)에 그리는 풀스크린 — 깊이 테스트(지운 1 위라 늘 통과) · 쓰기를 하고 컬러 RT 는 없다. 입력(캐시 층)은 C++ 가 ShadowMap 역할 이름으로 직접 건다.
@@ -775,11 +820,13 @@ namespace sw
                 // 구조 버퍼의 원자 쓰기만 쓴다 — 컴퓨트 능력 하나면 된다(DX11 도 돈다).
                 Row( RenderPassKind::SceneVoxelize )
                     .scope( Scope::Frame )
+                    .executor( "SceneVoxelize" )
                     .shader( &EngineDefaultAssets::_shaderSceneVoxelize )
                     .compute<SceneVoxelizeShader>(),
                 // 구조 버퍼 UAV 와 읽기 버퍼만 쓴다 — 간접 인자 능력과 무관하다(DX11 도 돈다).
                 Row( RenderPassKind::ProbeUpdate )
                     .scope( Scope::Frame )
+                    .executor( "ProbeUpdate" )
                     .shader( &EngineDefaultAssets::_shaderProbeUpdate )
                     .compute<ProbeUpdateShader>(),
                 // 백버퍼 포맷 하나에 그리는 고정 포맷 패스다(엔진 PSO) — 백버퍼 포맷이 색 공간에서 정해지므로 출력 패스처럼 포맷마다 만들 까닭이 없다. 원본은 C++ 가 루트 상수 · 엔진 슬롯으로 건다.
@@ -889,6 +936,10 @@ namespace sw
                     return false;
                 // 남은 출력을 다시 읽는 판정은 뷰 패스 고르기 하나가 한다 — 다른 범위의 패스에 적으면 아무도 보지 않는다.
                 if ( row._cacheInputs != RenderPassCacheInputs::None && row.isViewPass() == false )
+                    return false;
+                // 실행 원형은 파이프라인 패스만 고른다. 일반 풀스크린 종류는 깃발이 원형을 고르므로 이름을 적지 않고, 나머지 파이프라인 패스는 이름이 있어야 한다.
+                const bool bNamesExecutor = row.isPipelinePass() && row.hasFlag( Flag::kGenericFullscreen ) == false;
+                if ( ( row._pExecutor != nullptr ) != bNamesExecutor )
                     return false;
                 // 뷰에서 켜지는 조건도 뷰 패스 고르기만 본다.
                 if ( row._viewCondition != RenderPassViewCondition::Always && row.isViewPass() == false )
