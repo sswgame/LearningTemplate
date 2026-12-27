@@ -438,7 +438,8 @@ namespace sw
             /**
              * @brief 인스턴스 아이템 다리의 개체 레코드를 보고 고칩니다. 모든 통로(거래 · 우편 · 장터 · 창고)가 이 한 곳을 지난다.
              * @details 발행은 상태(`_listMintItem`)를 새 레코드로 붙인다(이미 있는 id 는 복제라 거절). 계정에서 소각이 아닌 곳으로 나가려면 귀속이 아니고 남은 이전 횟수가 있어야
-             *          하며, 본인 창고 맡김만 예외다. 횟수는 마지막 주인과 다른 계정에 들어갈 때 하나 줄어 반송 · 취소 · 창고 찾기는 세지 않는다. 개체가 늘어난 계정은 상한을 본다(`CapExceeded`).
+             *          하며, 본인 창고 맡김만 예외다. 횟수는 마지막 주인과 다른 계정에 들어갈 때 하나 줄어 반송 · 취소 · 창고 찾기는 세지 않는다. 주인이 없던 개체(맡김으로 발행)의 첫 주인도 세지 않는다.
+             *          개체가 늘어난 계정은 상한을 본다(`CapExceeded`).
              */
             [[nodiscard]] static LedgerResult stageItems( IServiceStoreConnection& connection, const LedgerTransferRequest& request, ServiceTransaction& inoutTransaction )
             {
@@ -496,11 +497,13 @@ namespace sw
                         return LedgerResult::Invalid;
                     if ( bArrive == false || record._ownerID == static_cast<uint64>( posting._to._accountID ) )
                         continue;
-                    if ( record._state._transferLeft == 0 )
+                    // 맡김으로 발행한 개체(주인 0)의 첫 주인은 넘겨받은 것이 아니다 — 횟수를 세지 않고 고친 표시도 하지 않는다. 주인 칸은 발행과 여기서만 쓰여 0 으로 되돌아가지 않는다.
+                    const bool bHandOver = record._ownerID != 0;
+                    if ( bHandOver && record._state._transferLeft == 0 )
                         return LedgerResult::Invalid;
-                    if ( record._state._transferLeft > 0 )
+                    if ( bHandOver && record._state._transferLeft > 0 )
                         --record._state._transferLeft;
-                    record._bModified = record._ownerID != 0 ? SW_TRUE : record._bModified; // 맡김으로 발행한 개체의 첫 주인은 넘겨받은 것이 아니다
+                    record._bModified = bHandOver ? SW_TRUE : record._bModified;
                     record._ownerID   = static_cast<uint64>( posting._to._accountID );
                     inoutTransaction.put( LedgerStore::getItemTable(), posting._assetID.getText(), record, version );
                 }

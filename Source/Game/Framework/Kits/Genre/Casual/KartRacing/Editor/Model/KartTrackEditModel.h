@@ -1,6 +1,7 @@
 /**
  * @file KartTrackEditModel.h
  * @brief 카트 코스 목록(`*.karttracks.xml`)의 편집 모델 — 중심선 조절점의 자리, 한 바퀴 위의 표지(체크포인트 · 코인 · 아이템 상자 · 부스트 패드)와 노면 구간. ImGui 를 모릅니다.
+ *        표지 · 구간 · 조절점의 나머지 칸(옆 비킴 · 패드 크기 · 노면 성질 · 높이)은 반사 칸 줄(`CatalogDomainEditModel::collectFieldRows`)로 고친다 — 그 줄이 읽을 런타임 값을 `CatalogFieldSource` 로 준다.
  * @details 조절점 값은 런타임 카탈로그(`KartTrackCatalog`)가 읽은 것을 쓴다(`<Point>` 는 문서 순서로 들어가 번호가 맞는다). 표지 · 노면 구간은 원문의 원소 하나가 한 행이다
  *          (체크포인트는 런타임이 거리 순으로 다시 세워 번호가 문서와 맞지 않는다). 트랙마다 달리는 길(`KartTrack`)을 세워 중심선 꺾은선과 길이를 준다 — 게임이 달리는 길과 같은 계산이다.
  *          범위 · 조절점 수의 판정은 로더의 것이고 기반(`CatalogDomainEditModel`)이 로더가 거절하는 편집을 넣지 않는다. 마리오 카트식 코스를 언리얼 스플라인 편집으로 고치는 자리다.
@@ -35,6 +36,7 @@ namespace sw::editor
         float32        _at{ 0.0f };
         float32        _offset{ 0.0f }; ///< 옆 비킴(m, 오른쪽이 +). 체크포인트는 0 이다
         int32          _element{ 0 };   ///< 원소 번호
+        uint32         _index{ 0 };     ///< 같은 종류 안의 문서 차례 — 런타임 목록(`KartTrackDef::_listCoin` …)의 번호다
         KartMarkerType _type{ KartMarkerType::Checkpoint };
     };
 
@@ -44,6 +46,7 @@ namespace sw::editor
         float32 _from{ 0.0f };
         float32 _to{ 0.0f };
         int32   _element{ 0 }; ///< `<Surface>` 원소 번호
+        uint32  _zone{ 0 };    ///< `<Surface>` 의 문서 차례 — 런타임 목록(`KartTrackDef::_listSurfaceZone`)의 번호다(행이 아닌 구간도 센다)
     };
 
     /** @brief 트랙 하나의 원문 원소와 달리는 길입니다. 번호는 런타임 카탈로그(`KartTrackCatalog::getAt`)와 같다. */
@@ -90,6 +93,16 @@ namespace sw::editor
         /** @brief 표지를 한 바퀴 위에서 @p deltaAt 만큼 옮깁니다(0..1 안에서). 바뀐 것이 없으면 false 입니다. */
         [[nodiscard]] bool moveMarker( uint32 track, uint32 marker, float32 deltaAt );
         [[nodiscard]] bool removeMarker( uint32 track, uint32 marker );
+        /** @brief 표지의 반사 칸(옆 비킴 · 부스트 패드의 크기)을 읽을 자리입니다. 칸이 `at` 하나뿐인 체크포인트와 없는 표지는 비어 있습니다(`at` 은 시간축에서 끈다). */
+        [[nodiscard]] optional<CatalogFieldSource> findMarkerParams( uint32 track, uint32 marker ) const;
+        /** @brief 노면 구간의 반사 칸(옆 범위 · 속도 배율 · 구름 저항 · 그립 · 종류)을 읽을 자리입니다. 없는 구간은 비어 있습니다. */
+        [[nodiscard]] optional<CatalogFieldSource> findSurfaceParams( uint32 track, uint32 surface ) const;
+        /**
+         * @brief 한 바퀴의 @p at 에서 시작하는 길이 @p length(비율) 의 노면 구간을 더합니다. 새 구간의 번호를 돌려줍니다. 한 바퀴 끝을 넘으면 앞으로 당긴다(감기는 구간은 행이 아니다).
+         * @details 성질은 적지 않아 정의의 기본값(속도 배율 1 — 바닥 그대로)이다. 창이 새 구간을 골라 반사 칸 줄로 성질을 적는다.
+         */
+        [[nodiscard]] optional<uint32> addSurface( uint32 track, float32 at, float32 length );
+        [[nodiscard]] bool             removeSurface( uint32 track, uint32 surface );
         /** @brief 노면 구간의 @p edge 를 @p deltaAt 만큼 끕니다. 0..1 안에서, @p minLength 보다 짧아지지 않게 움직인다. 바뀐 것이 없으면 false 입니다. */
         [[nodiscard]] bool moveSurfaceEdge( uint32 track, uint32 surface, EditorTimelineDragTarget target, float32 deltaAt, float32 minLength );
 

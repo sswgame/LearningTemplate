@@ -7369,6 +7369,28 @@
 				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorDestruction.DrawLinks" source="Links">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.DrawLinksTip"
+		       source="Draw a line between the pieces that still hold together; a broken link disappears">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.DrawPieces" source="Piece boxes">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.DrawPiecesTip"
+		       source="Draw the bounds of every piece over the preview, where the piece is now">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorDestruction.EditRefused"
 		       source="The value does not fit the destruction profile rules - see the log">
 			<origins>
@@ -7415,6 +7437,7 @@
 		<entry key="EditorDestruction.NoSubject" source="No destructible yet - enter a mesh path and press Spawn">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorDestruction.OpenProfileHint"
@@ -7435,6 +7458,51 @@
 			</origins>
 		</entry>
 		<entry key="EditorDestruction.ProfileUnreadable" source="The destruction profile does not read - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.Refracture" source="Fracture again">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.RefractureNoSource"
+		       source="This mesh has no import source - only an imported model can be fractured again">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.RefractureNotWritten"
+		       source="The fracture settings could not be written to the model's .meta">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.RefracturePieces" source="Pieces">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.RefractureRulesUnreadable"
+		       source="The import rules of this model cannot be read - see the log">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.RefractureSeed" source="Seed">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.RefractureTip"
+		       source="Write the piece count and seed to the import settings of the source model and import it again; the .fracture beside the mesh is rebuilt">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDestruction.Refractured"
+		       source="Fracturing again - the subject takes the new pieces when the import finishes">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp</item>
 			</origins>

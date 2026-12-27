@@ -2,9 +2,17 @@
 	<entries>
 		<entry key="EdRhythmChart.Judgments" text="판정" sourceHash="e5e13f50b63c8ba6" />
 		<entry key="EdRhythmChart.Length" text="길이" sourceHash="202fffd5a2e1c595" />
+		<entry key="EdRhythmChart.Listen" text="여기서부터 듣기" sourceHash="dcc6ea4d20d750a4" />
+		<entry key="EdRhythmChart.ListenRefused"
+		       text="음악을 낼 수 없습니다 — 음악 경로와 오디오 장치를 확인하세요."
+		       sourceHash="ead06d9b6805fdcb" />
 		<entry key="EdRhythmChart.LongNotes" text="롱노트" sourceHash="a2b17727b786e4d6" />
 		<entry key="EdRhythmChart.MakeLong" text="롱노트로" sourceHash="ebfc94aee0a480a1" />
 		<entry key="EdRhythmChart.MakeTap" text="탭 노트로" sourceHash="25e989d1931b2742" />
+		<entry key="EdRhythmChart.Music" text="음악" sourceHash="9ca372a6096ddd54" />
+		<entry key="EdRhythmChart.MusicTip"
+		       text="듣기가 내는 적응형 음악 파일(*.music.xml)입니다. 처음 값은 채보 옆의 같은 이름 파일이고, 채보에는 저장하지 않습니다."
+		       sourceHash="87712356453d01d8" />
 		<entry key="EdRhythmChart.NoFileHint"
 		       text="Open... 으로 리듬 채보(*.chart.xml)를 열면 노트를 놓을 수 있습니다."
 		       sourceHash="dbd2c838ffa77ca7" />
@@ -13,9 +21,11 @@
 		       text="레인을 누르면 노트가 놓입니다. 노트를 누르면 골라지고 끌면 옮겨집니다."
 		       sourceHash="716176d6ba2303d9" />
 		<entry key="EdRhythmChart.RemoveNote" text="노트 빼기" sourceHash="000b93e04482d2b7" />
+		<entry key="EdRhythmChart.RemoveTiming" text="표지 빼기" sourceHash="f57945c6409a86c5" />
 		<entry key="EdRhythmChart.Snap" text="맞춤" sourceHash="82ecc924edf6cb1d" />
 		<entry key="EdRhythmChart.SnapTip"
 		       text="놓고 끄는 노트가 맞춰지는 박의 분수입니다(1/3 · 1/6 은 셋잇단)"
 		       sourceHash="2a902d9a9ba6bb50" />
+		<entry key="EdRhythmChart.StopListening" text="멈춤" sourceHash="d9ad53251f2330a5" />
 	</entries>
 </TranslationTable>

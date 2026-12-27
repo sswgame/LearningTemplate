@@ -135,6 +135,10 @@ namespace sw
         float32 computeItemChance( int32 place, int32 racerCount, const hashed_string& itemID ) const;
         /** @brief 그 순위가 쓰는 테이블을 반환합니다. 없으면 nullptr 입니다. */
         const KartRankTable* findRankTable( int32 place, int32 racerCount ) const;
+        /** @brief 순위 구간 표입니다(읽은 순서 = 문서 순서). 아이템 표 편집기가 구간마다 줄의 확률을 보인다. */
+        const vector<KartRankTable>& getRankTables() const { return _listRankTable; }
+        /** @brief 구간 @p rank 의 표를 한 번 굴릴 때 @p itemID 가 나올 확률입니다(`computeItemChance` 가 순위로 구간을 고른 뒤 부르는 값). */
+        float32 computeTableChance( const KartRankTable& rank, const hashed_string& itemID ) const;
 
         /** @brief 표들이 가리키는 아이템 id 입니다(겹침 없이 처음 나온 순서). 경기를 열 때 아이템 카탈로그와 대조한다(`KartRace::initialize`). */
         const vector<hashed_string>& getItemIDs() const { return _listItemID; }

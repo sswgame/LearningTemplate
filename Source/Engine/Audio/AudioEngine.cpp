@@ -509,7 +509,7 @@ namespace sw
         return instance._busIndex.has_value() && isBusHeldByGamePause( *instance._busIndex );
     }
 
-    SoundPlayingID AudioEngine::startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds )
+    SoundPlayingID AudioEngine::startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds, Duration startOffset )
     {
         // 코드로 만든 설명자도 파일과 같은 검사를 거친다 — 믹서 · 이벤트 라이브러리 입구와 같고, 오디오 스레드는 곡선에 키가 있다고 믿고 읽는다.
         if ( pMusic == nullptr || ValidationContext::validateAndReport( *pMusic, "music" ) == false )
@@ -525,9 +525,10 @@ namespace sw
         {
             _clipStore.requestClip( transition._stinger.getKey() );
         }
-        Command command = Command::make( CommandType::StartMusic );
-        command._pMusic = std::move( pMusic );
-        command._fade   = fadeSeconds;
+        Command command      = Command::make( CommandType::StartMusic );
+        command._pMusic      = std::move( pMusic );
+        command._fade        = fadeSeconds;
+        command._startOffset = startOffset;
         return pushCommand( std::move( command ) );
     }
 
@@ -1004,7 +1005,7 @@ namespace sw
             case CommandType::StartMusic:
             {
                 _appliedPlayingID = MathUtil::max( _appliedPlayingID, command._playingID.getValue() );
-                _musicPlayer.start( *this, command._pMusic, command._playingID, command._fade );
+                _musicPlayer.start( *this, command._pMusic, command._playingID, command._fade, AudioBlockView::secondsToFrames( command._startOffset ) );
                 break;
             }
             case CommandType::SetMusicSegment:

@@ -7204,6 +7204,26 @@ msgctxt "EditorDestruction.AnchorBottomTip"
 msgid "Pieces touching the lowest face hold the rest up (walls, pillars). Off: the whole object is loose (crates)"
 msgstr "가장 낮은 면에 닿은 조각이 나머지를 받칩니다(벽 · 기둥). 끄면 전체가 풀려 있습니다(상자)"
 
+#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.DrawLinks"
+msgid "Links"
+msgstr "연결"
+
+#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.DrawLinksTip"
+msgid "Draw a line between the pieces that still hold together; a broken link disappears"
+msgstr "아직 붙어 있는 조각 사이에 선을 그립니다. 끊긴 연결은 사라집니다"
+
+#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.DrawPieces"
+msgid "Piece boxes"
+msgstr "조각 상자"
+
+#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.DrawPiecesTip"
+msgid "Draw the bounds of every piece over the preview, where the piece is now"
+msgstr "조각마다 지금 있는 자리의 경계 상자를 미리보기 위에 그립니다"
+
 #: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
 msgctxt "EditorDestruction.EditRefused"
 msgid "The value does not fit the destruction profile rules - see the log"
@@ -7245,6 +7265,7 @@ msgid "No fracture data yet - the mesh needs a .fracture beside it (import the m
 msgstr "파괴 데이터가 없습니다 — 메시 옆에 .fracture 가 있어야 합니다(파괴를 켜고 모델을 임포트하세요)"
 
 #: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+#: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
 msgctxt "EditorDestruction.NoSubject"
 msgid "No destructible yet - enter a mesh path and press Spawn"
 msgstr "파괴 대상이 없습니다 — 메시 경로를 넣고 스폰을 누르세요"
@@ -7268,6 +7289,46 @@ msgstr "파괴 프로필을 읽지 못했습니다"
 msgctxt "EditorDestruction.ProfileUnreadable"
 msgid "The destruction profile does not read - see the log"
 msgstr "파괴 프로필이 읽히지 않습니다 — 로그를 보세요"
+
+#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.Refracture"
+msgid "Fracture again"
+msgstr "다시 쪼개기"
+
+#: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
+msgctxt "EditorDestruction.RefractureNoSource"
+msgid "This mesh has no import source - only an imported model can be fractured again"
+msgstr "이 메시에는 임포트 원본이 없습니다 — 임포트한 모델만 다시 쪼갤 수 있습니다"
+
+#: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
+msgctxt "EditorDestruction.RefractureNotWritten"
+msgid "The fracture settings could not be written to the model's .meta"
+msgstr "쪼개기 설정을 모델의 .meta 에 쓰지 못했습니다"
+
+#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.RefracturePieces"
+msgid "Pieces"
+msgstr "조각 수"
+
+#: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
+msgctxt "EditorDestruction.RefractureRulesUnreadable"
+msgid "The import rules of this model cannot be read - see the log"
+msgstr "이 모델의 임포트 규칙을 읽지 못했습니다 — 로그를 보세요"
+
+#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.RefractureSeed"
+msgid "Seed"
+msgstr "시드"
+
+#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+msgctxt "EditorDestruction.RefractureTip"
+msgid "Write the piece count and seed to the import settings of the source model and import it again; the .fracture beside the mesh is rebuilt"
+msgstr "조각 수와 시드를 원본 모델의 임포트 설정에 쓰고 다시 임포트합니다. 메시 옆의 .fracture 가 다시 만들어집니다"
+
+#: Source/Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.cpp
+msgctxt "EditorDestruction.Refractured"
+msgid "Fracturing again - the subject takes the new pieces when the import finishes"
+msgstr "다시 쪼개는 중입니다 — 임포트가 끝나면 대상이 새 조각을 받습니다"
 
 #: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
 msgctxt "EditorDestruction.ReloadTip"

@@ -1,9 +1,10 @@
 /**
  * @file RhythmChartPanel.cpp
  * @brief 리듬 채보 편집 창입니다. 채보(`*.chart.xml`)의 노트를 레인마다 한 행인 박 시간축에 놓고 지우고 옮기며, 롱노트의 길이를 가장자리로 끕니다.
+ *        레인 아래 세 행에 변속 · 정지 · 변박(`<Bpm>` · `<Stop>` · `<Measure>`)을 놓고 옮기고, 음악을 재생 머리 자리부터 들으며 재생 머리가 따라가는 것을 봅니다.
  * @details StepMania 편집 모드 · ArrowVortex · osu!mania 편집기의 자리다 — 레인의 빈 자리를 누르면 박 맞춤 걸음에 탭 노트가 놓이고, 노트를 누르면 골라지며 끌면 옮겨진다.
  *          문서 · 되돌리기 · 저장 · 검증은 틀(`CatalogDomainPanel`)이, 노트 행과 편집 명령은 `RhythmChartEditModel`(Model/, ImGui 없음)이 든다. 이 파일은 그리기와 누름 · 끌기 결과를 명령으로 넘기는 일만 한다.
- *          노트 놓기는 누를 때, 옮기기 · 길이 바꾸기는 놓을 때 한 번 명령을 불러 한 번이 되돌리기 한 단계다. 음악(`*.music.xml`)은 듣지 않는다 — 박 격자와 마디선으로 놓는다.
+ *          노트 놓기는 누를 때, 옮기기 · 길이 바꾸기는 놓을 때 한 번 명령을 불러 한 번이 되돌리기 한 단계다. 미리 듣기는 보기라 문서에 남지 않는다 — 오디오 서비스는 모델이 찾는다.
  */
 #include "pch.h"
 
@@ -27,6 +28,8 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/Editor/Model/RhythmChartEditModel.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <imgui.h>
 
@@ -73,41 +76,80 @@ namespace sw::editor
             EditorTimelineDragTarget _target{ EditorTimelineDragTarget::Section };
         };
 
+        /** @brief 빠르기 표지 행의 빈 자리를 누른 자리입니다(박은 맞춘 값). */
+        struct TimingPress
+        {
+            RhythmTimingType _type{ RhythmTimingType::Bpm };
+            float32          _beat{ 0.0f };
+        };
+
         /**
-         * @brief 레인마다 한 행인 시간축 행입니다 — 탭 노트는 키, 롱노트는 구간이다. 누름 · 끌기는 적어 두고 시간축을 다 그린 뒤 창이 명령으로 넘긴다
-         *        (그리는 중에 노트 행을 다시 짓지 않는다).
+         * @brief 레인마다 한 행인 시간축 행입니다 — 탭 노트는 키, 롱노트는 구간이다. 레인 아래로 빠르기 표지(변속 · 정지 · 변박) 종류마다 한 행이 선다(키).
+         *        누름 · 끌기는 적어 두고 시간축을 다 그린 뒤 창이 명령으로 넘긴다(그리는 중에 행을 다시 짓지 않는다).
          */
         struct LaneTrack final : IEditorTimelineTrackSource
         {
-            const vector<RhythmNoteRow>& _listNote;
-            const vector<float32>&       _listMeasureBeat;
-            optional<uint32>             _selectedNote;
-            int32                        _laneCount;
-            vector<uint32>               _listRowKeyNote{};     ///< 지금 행의 키 → 노트 번호(`collectRow` 순서)
-            vector<uint32>               _listRowSectionNote{}; ///< 지금 행의 구간 → 노트 번호
-            optional<uint32>             _pressedNote{};        ///< 누른 노트(고른다)
-            optional<LanePress>          _place{};              ///< 빈 자리를 눌렀다(놓는다)
-            optional<NoteDrag>           _drag{};               ///< 롱노트를 끌어 놓았다
-            float32                      _keysDelta{ 0.0f };    ///< 고른 탭 노트를 끌어 놓았다(0 이면 없다)
+            const vector<RhythmNoteRow>&   _listNote;
+            const vector<RhythmTimingRow>& _listTiming;
+            const vector<float32>&         _listMeasureBeat;
+            optional<uint32>               _selectedNote;
+            optional<uint32>               _selectedTiming;
+            int32                          _laneCount;
+            vector<uint32>                 _listRowKeyNote{};     ///< 지금 행의 키 → 노트 번호(`collectRow` 순서)
+            vector<uint32>                 _listRowSectionNote{}; ///< 지금 행의 구간 → 노트 번호
+            vector<uint32>                 _listRowKeyTiming{};   ///< 지금 행의 키 → 빠르기 표지 번호
+            optional<uint32>               _pressedNote{};        ///< 누른 노트(고른다)
+            optional<uint32>               _pressedTiming{};      ///< 누른 빠르기 표지(고른다)
+            optional<LanePress>            _place{};              ///< 레인의 빈 자리를 눌렀다(노트를 놓는다)
+            optional<TimingPress>          _placeTiming{};        ///< 빠르기 표지 행의 빈 자리를 눌렀다(표지를 놓는다)
+            optional<NoteDrag>             _drag{};               ///< 롱노트를 끌어 놓았다
+            float32                        _keysDelta{ 0.0f };    ///< 고른 키(탭 노트 · 빠르기 표지)를 끌어 놓았다(0 이면 없다)
 
-            LaneTrack( const vector<RhythmNoteRow>& listNote, const vector<float32>& listMeasureBeat, const optional<uint32>& selectedNote, int32 laneCount )
-                : _listNote{ listNote }
+            LaneTrack( const RhythmChartEditModel& model, const vector<float32>& listMeasureBeat, const optional<uint32>& selectedNote, const optional<uint32>& selectedTiming )
+                : _listNote{ model.getNoteRows() }
+                , _listTiming{ model.getTimingRows() }
                 , _listMeasureBeat{ listMeasureBeat }
                 , _selectedNote{ selectedNote }
-                , _laneCount{ laneCount }
+                , _selectedTiming{ selectedTiming }
+                , _laneCount{ model.getLaneCount() }
             {
             }
 
             bool isSelected( uint32 note ) const { return _selectedNote.has_value() && *_selectedNote == note; }
+            /** @brief 행 @p row 가 레인 아래의 빠르기 표지 행이면 true 입니다. 그 종류는 `getTimingType` 다. */
+            bool             isTimingRow( int32 row ) const { return row >= _laneCount; }
+            RhythmTimingType getTimingType( int32 row ) const { return RhythmChartEditModel::getTimingTypeAt( static_cast<uint32>( row - _laneCount ) ); }
 
-            int32   getRowCount() const override { return _laneCount; }
-            float32 getRowHeightLines( int32 /*row*/ ) const override { return kLaneLines; }
-            void    drawRowLabel( int32 row, float32 /*width*/ ) override { ImGui::Text( "%d", row ); }
+            int32   getRowCount() const override { return _laneCount + static_cast<int32>( RhythmChartEditModel::getTimingTypeCount() ); }
+            float32 getRowHeightLines( int32 row ) const override { return isTimingRow( row ) ? 1.0f : kLaneLines; }
+
+            void drawRowLabel( int32 row, float32 /*width*/ ) override
+            {
+                // 빠르기 표지 행의 이름표는 원소 이름(데이터 철자)이라 번역하지 않는다
+                if ( isTimingRow( row ) )
+                    ImGui::TextUnformatted( getEnumName( getTimingType( row ) ) );
+                else
+                    ImGui::Text( "%d", row );
+            }
 
             void collectRow( int32 row, vector<EditorTimelineKey>& outListKey, vector<EditorTimelineSection>& outListSection ) override
             {
                 _listRowKeyNote.clear();
                 _listRowSectionNote.clear();
+                _listRowKeyTiming.clear();
+                if ( isTimingRow( row ) )
+                {
+                    const RhythmTimingType type = getTimingType( row );
+                    for ( uint32 timing = 0; timing < static_cast<uint32>( _listTiming.size() ); ++timing )
+                    {
+                        if ( _listTiming[timing]._type != type )
+                            continue;
+                        const bool bSelected = _selectedTiming.has_value() && *_selectedTiming == timing;
+                        outListKey.emplace_back( static_cast<float64>( _listTiming[timing]._beat ), bSelected );
+                        _listRowKeyTiming.push_back( timing );
+                    }
+                    return;
+                }
                 const uint32 color = ImGui::GetColorU32( ImGuiCol_PlotHistogram );
                 for ( uint32 note = 0; note < static_cast<uint32>( _listNote.size() ); ++note )
                 {
@@ -158,6 +200,11 @@ namespace sw::editor
                     EditorAutomationTags::recordRectFormat( float2{ area.computeX( static_cast<float64>( beat ) ), area._top }, float2{ area.computeX( static_cast<float64>( beat + 1 ) ), area._bottom },
                                                             "rhythmChart.cell.%#.%#", row, beat );
                 }
+                for ( const uint32 timing : _listRowKeyTiming )
+                {
+                    const float32 x = area.computeX( static_cast<float64>( _listTiming[timing]._beat ) );
+                    EditorAutomationTags::recordRectFormat( float2{ x - halfMark, area._top }, float2{ x + halfMark, area._bottom }, "rhythmChart.timingKey.%#", timing );
+                }
                 for ( uint32 note = 0; note < static_cast<uint32>( _listNote.size() ); ++note )
                 {
                     const RhythmNoteRow& item = _listNote[note];
@@ -179,6 +226,15 @@ namespace sw::editor
 
             void onRowPressed( int32 row, const EditorTimelinePress& press ) override
             {
+                if ( isTimingRow( row ) )
+                {
+                    const bool bTimingKey = 0 <= press._keyIndex && static_cast<size_t>( press._keyIndex ) < _listRowKeyTiming.size();
+                    if ( bTimingKey )
+                        _pressedTiming = _listRowKeyTiming[static_cast<size_t>( press._keyIndex )];
+                    else
+                        _placeTiming = TimingPress{ getTimingType( row ), static_cast<float32>( press._time ) };
+                    return;
+                }
                 const bool bKey     = 0 <= press._keyIndex && static_cast<size_t>( press._keyIndex ) < _listRowKeyNote.size();
                 const bool bSection = 0 <= press._sectionIndex && static_cast<size_t>( press._sectionIndex ) < _listRowSectionNote.size();
                 if ( bKey )
@@ -200,7 +256,13 @@ namespace sw::editor
                 _drag = NoteDrag{ _listRowSectionNote[static_cast<size_t>( sectionIndex )], static_cast<float32>( delta ), target };
             }
 
-            void recordRowMark( int32 row ) const override { EditorAutomationTags::recordFormat( "rhythmChart.lane.%#", row ); }
+            void recordRowMark( int32 row ) const override
+            {
+                if ( isTimingRow( row ) )
+                    EditorAutomationTags::recordFormat( "rhythmChart.timingRow.%#", getEnumName( getTimingType( row ) ) );
+                else
+                    EditorAutomationTags::recordFormat( "rhythmChart.lane.%#", row );
+            }
         };
 
     public:
@@ -209,6 +271,7 @@ namespace sw::editor
 
         RhythmChartPanel();
 
+        void        shutdown() override { _model.stopPreview(); }
         const utf8* getPanelTitle() const override { return "Rhythm Chart Editor"; }
 
         /** @brief 연 채보의 노트 수입니다(감시 값 `Editor.RhythmNoteCount`). */
@@ -238,15 +301,24 @@ namespace sw::editor
         void drawLaneTimeline();
         /** @brief 시간축이 적어 둔 누름 · 끌기를 모델 명령으로 넘깁니다. */
         void applyLaneInput( const LaneTrack& track );
+        /** @brief 고른 빠르기 표지의 빼기 단추와 칸(박 · 빠르기 · 정지 길이 · 마디 길이 — 반사 칸 줄)입니다. 고른 표지가 없으면 아무것도 그리지 않는다. */
+        void drawTimingBar();
+        /** @brief 미리 듣기의 음악 칸과 듣기 · 멈춤 단추입니다. 음악 경로는 보기 상태라 문서에 적지 않는다 — 처음 값은 채보와 같은 줄기의 `*.music.xml` 이다. */
+        void drawPreviewBar();
 
     private:
         RhythmChartEditModel _model;
-        EditorTimelineState  _timelineState;   ///< 레인 시간축의 끌기 · 입력 칸 상태
-        RhythmChartViewRange _view;            ///< 보이는 박 범위(보기 상태)
-        vector<float32>      _listMeasureBeat; ///< 보이는 범위의 마디선 박(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
-        optional<uint32>     _selectedNote;    ///< 고른 노트. 없으면 비어 있다
-        float64              _previewBeat;     ///< 시간축의 재생 머리(보기 상태)
-        int32                _snapDivision;    ///< 맞춤 걸음 — 한 박을 나누는 수
+        EditorTimelineState  _timelineState;       ///< 레인 시간축의 끌기 · 입력 칸 상태
+        RhythmChartViewRange _view;                ///< 보이는 박 범위(보기 상태)
+        EditorTextFieldDraft _musicDraft;          ///< 음악 경로 칸의 초안
+        vector<float32>      _listMeasureBeat;     ///< 보이는 범위의 마디선 박(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
+        string               _previewMusic;        ///< 미리 듣기가 내는 음악(`*.music.xml` 에셋 경로, 보기 상태)
+        string               _previewChartPath;    ///< `_previewMusic` 의 처음 값을 정한 채보 경로 — 다른 채보를 열면 다시 정한다
+        optional<uint32>     _selectedNote;        ///< 고른 노트. 없으면 비어 있다
+        optional<uint32>     _selectedTiming;      ///< 고른 빠르기 표지. 노트와 함께 고르지 않는다
+        float64              _previewBeat;         ///< 시간축의 재생 머리(보기 상태). 미리 듣는 동안은 음악이 흐른 자리다
+        int32                _snapDivision;        ///< 맞춤 걸음 — 한 박을 나누는 수
+        uint8                _bPreviewRefused : 1; ///< 마지막 듣기 요청이 거절됐다(음악을 읽지 못했다 · 오디오가 없다)
     };
 
     SW_EDITOR_PANEL( RhythmChartPanel, RhythmChartPanel::kPanelID, EditorPanelCategory::Custom, Extension );
@@ -266,10 +338,15 @@ namespace sw::editor
         , _model{ getDocumentCommandStack(), SW_DELEGATE_FUNCTION( CatalogDocument::InteractionDelegate, &EditorWidgets::getEditInteraction ) } // 기반이 먼저 섰다 — 편집이 이 창의 문서 스택에 오른다
         , _timelineState{}
         , _view{}
+        , _musicDraft{}
         , _listMeasureBeat{}
+        , _previewMusic{}
+        , _previewChartPath{}
         , _selectedNote{}
+        , _selectedTiming{}
         , _previewBeat{ 0.0 }
         , _snapDivision{ kDefaultSnap }
+        , _bPreviewRefused{ SW_FALSE }
     {
     }
 
@@ -299,9 +376,11 @@ namespace sw::editor
 
     void RhythmChartPanel::onDomainDocumentLoaded()
     {
+        _model.stopPreview(); // 앞 채보의 음악을 듣던 중이면 멈춘다
         _view        = RhythmChartViewRange{};
         _previewBeat = 0.0;
         _selectedNote.reset();
+        _selectedTiming.reset();
     }
 
     void RhythmChartPanel::drawCatalogList()
@@ -333,6 +412,34 @@ namespace sw::editor
                     _snapDivision = division; // 보기만 바꾼다 — 기록하지 않는다
             }
         }
+        ImGui::Separator();
+        drawPreviewBar();
+    }
+
+    void RhythmChartPanel::drawPreviewBar()
+    {
+        // 다른 채보를 열었으면 음악의 처음 값을 다시 정한다(그 뒤로 친 경로는 그대로 둔다)
+        if ( _previewChartPath != getLoadedAssetPath() )
+        {
+            _previewChartPath = getLoadedAssetPath();
+            _previewMusic     = RhythmChartEditModel::makeSiblingMusicPath( _previewChartPath );
+            _bPreviewRefused  = SW_FALSE;
+        }
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdRhythmChart", "Music" ), SW_LOCKEY( "EdRhythmChart", "MusicTip" ) );
+        string entered;
+        if ( EditorWidgets::drawCommittedText( "##rhythmMusic", _musicDraft, _previewMusic, entered, EditorWidth::inherit() ) )
+            _previewMusic = entered; // 보기만 바꾼다 — 기록하지 않는다
+        EditorAutomationTags::record( "rhythmChart.music" );
+
+        const bool bPreviewActive = _model.isPreviewActive();
+        const bool bToggle        = EditorWidgets::drawButton( { EditorButtonType::Text, bPreviewActive ? SW_LOCKEY( "EdRhythmChart", "StopListening" ) : SW_LOCKEY( "EdRhythmChart", "Listen" ) } );
+        EditorAutomationTags::record( "rhythmChart.listen" );
+        if ( bToggle && bPreviewActive )
+            _model.stopPreview();
+        else if ( bToggle )
+            _bPreviewRefused = _model.startPreview( _previewMusic, static_cast<float32>( _previewBeat ) ) ? SW_FALSE : SW_TRUE; // 재생 머리 자리부터 듣는다
+        if ( _bPreviewRefused == SW_TRUE )
+            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdRhythmChart", "ListenRefused" ) );
     }
 
     void RhythmChartPanel::drawCatalogEditor()
@@ -342,6 +449,31 @@ namespace sw::editor
         // 편집 명령은 노트 행을 다시 짓는다 — 구역마다 행을 새로 읽고, 명령을 부른 뒤에는 앞서 읽은 행을 쓰지 않는다.
         drawNoteBar();
         drawLaneTimeline();
+        drawTimingBar();
+    }
+
+    void RhythmChartPanel::drawTimingBar()
+    {
+        const bool bAlive = _selectedTiming.has_value() && *_selectedTiming < _model.getTimingRows().size();
+        if ( bAlive == false )
+        {
+            _selectedTiming.reset(); // 되돌리기 · 다른 문서로 사라진 표지
+            return;
+        }
+        ImGui::SeparatorText( getEnumName( _model.getTimingRows()[*_selectedTiming]._type ) ); // 원소 이름은 데이터 철자다
+        const bool bRemove = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdRhythmChart", "RemoveTiming" ) } );
+        EditorAutomationTags::record( "rhythmChart.removeTiming" );
+        if ( bRemove )
+        {
+            const bool bRemoved = _model.removeTiming( *_selectedTiming );
+            reportEdit( bRemoved );
+            if ( bRemoved )
+                _selectedTiming.reset(); // 뺀 표지 뒤의 번호가 하나씩 당겨진다
+            return;
+        }
+        const optional<CatalogFieldSource> params = _model.findTimingParams( *_selectedTiming );
+        if ( params.has_value() )
+            drawFieldRows( "timingValue", params->_element, *params->_pType, params->_pValue );
     }
 
     void RhythmChartPanel::drawNoteBar()
@@ -380,6 +512,15 @@ namespace sw::editor
     void RhythmChartPanel::drawLaneTimeline()
     {
         const float64 totalBeats = MathUtil::max( static_cast<float64>( _model.getEndBeat() ) + kTailBeats, RhythmChartViewRange::kDefaultBeats );
+        // 미리 듣는 동안 재생 머리는 음악이 흐른 자리다. 보이는 범위를 벗어나면 그 자리가 범위의 처음이 되게 넘긴다(악보 넘기기).
+        const optional<float32> heardBeat = _model.updatePreview();
+        if ( heardBeat.has_value() )
+        {
+            _previewBeat          = MathUtil::clamp( static_cast<float64>( *heardBeat ), 0.0, totalBeats );
+            const bool bOutOfView = _previewBeat < _view._begin || _previewBeat > _view._end;
+            if ( bOutOfView )
+                _view.scroll( _previewBeat - _view._begin, totalBeats );
+        }
         _model.getChart().fillMeasureLineBeats( static_cast<float32>( _view._end ), _listMeasureBeat );
 
         EditorTimeline timeline;
@@ -392,7 +533,7 @@ namespace sw::editor
         timeline._labelWidth       = EditorWidth::columns( kLabelColumns );
         timeline._pTimeLabelFormat = "%.2f";
         timeline._pMark            = "rhythmChart.ruler";
-        LaneTrack                  track{ _model.getNoteRows(), _listMeasureBeat, _selectedNote, _model.getLaneCount() };
+        LaneTrack                  track{ _model, _listMeasureBeat, _selectedNote, _selectedTiming };
         const EditorTimelineResult rulerResult = timeline.drawRuler( _timelineState );
         const EditorTimelineResult trackResult = timeline.drawTracks( _timelineState, track );
         for ( const EditorTimelineResult* pResult : { &rulerResult, &trackResult } )
@@ -410,8 +551,17 @@ namespace sw::editor
 
     void RhythmChartPanel::applyLaneInput( const LaneTrack& track )
     {
+        // 고르기는 보기만 바꾼다 — 기록하지 않는다. 노트와 빠르기 표지는 하나만 고른다(끌어 놓은 키가 어느 쪽인지 고른 것으로 가른다).
         if ( track._pressedNote.has_value() )
-            _selectedNote = *track._pressedNote; // 보기만 바꾼다 — 기록하지 않는다
+        {
+            _selectedNote = *track._pressedNote;
+            _selectedTiming.reset();
+        }
+        if ( track._pressedTiming.has_value() )
+        {
+            _selectedTiming = *track._pressedTiming;
+            _selectedNote.reset();
+        }
         if ( track._place.has_value() )
         {
             // 맞춘 박에 이미 노트가 있으면(키 옆을 눌렀다) 그 노트를 고른다 — 겹치는 노트는 로더가 거절한다
@@ -420,17 +570,36 @@ namespace sw::editor
             if ( existing.has_value() == false )
                 reportEdit( placed.has_value() );
             if ( placed.has_value() )
+            {
                 _selectedNote = *placed;
+                _selectedTiming.reset();
+            }
             return;
         }
-        const bool bKeysMoved = track._keysDelta != 0.0f && _selectedNote.has_value();
-        if ( bKeysMoved )
+        if ( track._placeTiming.has_value() )
+        {
+            const optional<uint32> placed = _model.addTiming( track._placeTiming->_type, track._placeTiming->_beat );
+            reportEdit( placed.has_value() );
+            if ( placed.has_value() )
+            {
+                _selectedTiming = *placed;
+                _selectedNote.reset();
+            }
+            return;
+        }
+        const bool bKeysMoved = track._keysDelta != 0.0f;
+        if ( bKeysMoved && _selectedTiming.has_value() )
+        {
+            reportEdit( _model.moveTiming( *_selectedTiming, track._keysDelta ) );
+        }
+        else if ( bKeysMoved && _selectedNote.has_value() )
         {
             reportEdit( _model.moveNoteEdge( *_selectedNote, EditorTimelineDragTarget::Keys, track._keysDelta, getSnapBeats() ) );
         }
         else if ( track._drag.has_value() )
         {
             _selectedNote = track._drag->_note;
+            _selectedTiming.reset();
             reportEdit( _model.moveNoteEdge( track._drag->_note, track._drag->_target, track._drag->_deltaBeat, getSnapBeats() ) );
         }
     }

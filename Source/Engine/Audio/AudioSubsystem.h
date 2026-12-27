@@ -214,9 +214,10 @@ namespace sw
         bool playMusic( const AssetID& assetID );
         /**
          * @brief 적응형 음악(`*.music.xml`: 구간, 레이어, 전환)을 시작합니다. 구간은 `getEngine().setMusicSegment` 로 바꾸고, 레이어는 게임 파라미터로 조절합니다.
+         * @param startOffset 시작 구간 안으로 이만큼 들어간 자리부터 냅니다(`AudioEngine::startMusic`). 같은 음악이 나고 있으면 자리를 옮기지 않으니, 옮기려면 먼저 `stopMusic` 한다.
          * @return 파일을 읽지 못하거나 검사를 통과하지 못하면 false 를 반환합니다.
          */
-        bool playAdaptiveMusic( const AssetID& assetID );
+        bool playAdaptiveMusic( const AssetID& assetID, Duration startOffset = Duration::zero() );
         /** @brief 현재 재생 중인 배경음악(BGM)을 중지합니다. */
         void stopMusic();
         /** @brief 배경음악을 일시정지합니다. 적응형 음악은 구간 시계도 함께 섭니다. */

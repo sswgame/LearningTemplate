@@ -5,6 +5,7 @@
   ② Add depth 로 임계값이 셋이 된다.
   ③ 저장 왕복: 저장 → 글 붙잡기 → 디스크에서 다시 읽기 → 저장 → 같은 바이트. 다시 읽어도 임계값은 셋이다.
   ④ 메시 칸에 표본 상자(dev/editor/models/fracture/crate_medium.mesh — 곁에 .fracture)를 적어 Spawn 하면 대상이 파쇄 에셋을 읽고(조각 수), Impact 가 조각을 떼어 내며(떨어진 조각 수), Reset 이 온전한 대상을 다시 놓는다.
+  ⑤ 조각 상자 겹쳐 그리기를 켜면 조각마다 모서리 열두 선이 서고(조각 둘 이상이라 24 선 이상), 끄면 0 이다(Editor.DestructionPreviewOverlayLines).
   감시 값: Editor.DestructionPreviewThresholds · Editor.DirtyDocumentCount → Editor.DestructionPreviewPieces → Editor.DestructionPreviewDetachedPieces → Editor.DestructionPreviewSceneFrames.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/destruction_preview.scenario.xml -unattended
 -->
@@ -55,6 +56,14 @@
 	<EditorClick mark="destruction.spawn"/>
 	<WaitUntil watch="Editor.DestructionPreviewPieces" atLeast="2" timeoutFrames="600"/>
 	<Expect watch="Editor.DestructionPreviewDetachedPieces" equals="0"/>
+	<EditorWaitStable/>
+	<!-- ⑤ 겹쳐 그리기 -->
+	<Expect watch="Editor.DestructionPreviewOverlayLines" equals="0"/>
+	<EditorClick mark="destruction.drawPieces"/>
+	<WaitUntil watch="Editor.DestructionPreviewOverlayLines" atLeast="24" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="destruction.drawPieces"/>
+	<WaitUntil watch="Editor.DestructionPreviewOverlayLines" equals="0" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<EditorClick mark="destruction.impact"/>
 	<WaitUntil watch="Editor.DestructionPreviewDetachedPieces" atLeast="1" timeoutFrames="300"/>

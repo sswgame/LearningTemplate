@@ -27,6 +27,8 @@ namespace sw
 {
     class GameObjectManager;
     enum class PawnAutoPossess : uint8;
+    class ShooterGameModeComponent;
+    struct ShooterPlayerView;
     class StateIO;
 
     /** @brief 적 하나의 행동 단계입니다. */
@@ -35,7 +37,7 @@ namespace sw
     {
         Rising = 0, ///< 땅에서 일어나는 중(스폰 클립) — 움직이지 않는다
         Chasing,    ///< 플레이어 쪽으로 온다
-        Attacking,  ///< 휘두르는 중 — 클립의 맞는 알림(`_attackHitEvent`)이 오면 손이 닿을 때 플레이어를 때린다
+        Attacking,  ///< 휘두르는 중 — 클립의 맞는 알림(`_attackHitEvent`)이 오면 손이 닿을 때 플레이어를 때린다. 연사가 있는 적(보스)은 같은 단계에서 서서 쏜다
         Staggered,  ///< 맞아 움찔 — 잠깐 멈춘다
         Dying,      ///< 쓰러지는 중 — 시체 시간이 지나면 디렉터가 걷는다
     };
@@ -65,6 +67,9 @@ namespace sw
      *          `RagdollComponent`(물리 에셋 `skeleton_warrior.physics.xml` — 뼈마다 바디와 히트 존 배율)이고, 피해는 기본 피해 × 히트 존 배율이다.
      *          쓰러지면 치명 사건을 낸다(`CharacterHitResult::deliverFatalHit`). 래그돌이 맞은 바디에 충격량을 받으며 넘어가고, 절단이 있는 해골은 맞은 영역이 떨어진다. 쓰러지지 않은 맞음의 몸 흔들림은 래그돌 컴포넌트가 같은 맞음으로 스스로 한다.
      *          `_radius` · `_height` 는 몸 이동 · 내비 에이전트 · 자동 조준이 쓰는 몸 크기다(판정에는 쓰지 않는다).
+     *          연사(`_burstRange` 가 0 보다 큰 적 — 보스의 전용 공격): 손이 닿지 않는 거리의 플레이어가 사거리 안에 보이면 `_burstInterval` 마다 서서 겨눈 뒤(`_burstWindup`) `_burstShotCount` 발을 쏜다.
+     *          발마다 그때의 선을 다시 보아 막는 상자 뒤로 들어간 플레이어는 맞지 않는다(데스티니 · 디비전의 보스 사격처럼 예고 동안 엄폐로 피한다). 발 시각은 연사 속도 데이터다 — 총은 클립 알림이 아니라
+     *          발사 간격이 정한다(플레이어 무기와 같다). 그래프는 `Burst` 트리거를 선언한다(`trilobite_boss.animgraph.xml`). 복제 모습은 같은 거리 규칙(`isBurstDistance`)으로 클립을 고른다.
      */
     REFLECT( Category = "Shooter", DisplayName = "Shooter Enemy", Tooltip = "Skeleton enemy that rises, walks to the player, swings, staggers when hit and collapses" )
     class ShooterEnemyComponent : public GameComponent
@@ -160,6 +165,15 @@ namespace sw
         float32 getChestHeight() const { return _height * _chestFraction; }
         /** @brief 휘두르기를 시작하고 맞히는 거리입니다(AI 조종자가 `Attack` 을 누르는 거리). */
         float32 getReach() const { return _reach; }
+        /** @brief 공격(휘두르기 · 연사)을 시작하는 거리입니다 — 손 닿는 거리와 연사 사거리 중 큰 쪽. AI 조종자가 이 안에서 `Attack` 을 누르고 있고, 어느 공격인지는 폰의 규칙이 거리로 정합니다. */
+        float32 getAttackRange() const { return _burstRange > _reach ? _burstRange : _reach; }
+        /**
+         * @brief 거리 @p distance 의 플레이어를 연사로 쏘는 띠 안이면 true 입니다 — 손 닿는 거리 @p reach 이상, 사거리 @p burstRange 이하. 사거리 0 은 연사가 없는 적입니다.
+         * @details 서버의 시작 판단과 복제 모습의 클립 고르기가 같이 쓴다(공격 종류를 따로 복제하지 않는다).
+         */
+        [[nodiscard]] static bool isBurstDistance( float32 distance, float32 reach, float32 burstRange ) { return burstRange > 0.0f && reach <= distance && distance <= burstRange; }
+        /** @brief 연사를 시작한 지 @p elapsed 에 나갔어야 할 발 수입니다(0 .. @p shotCount). 예고 @p windup 이 지나면 첫 발, 그 뒤 @p shotInterval 마다 한 발입니다. */
+        [[nodiscard]] static int32 countBurstShotsDue( GameSeconds elapsed, Duration windup, Duration shotInterval, int32 shotCount );
         /** @brief 손 닿는 거리의 이 비율 안이면 멈춰 섭니다(내비 에이전트 정지 거리와 AI 조종자가 같이 읽습니다). */
         float32 getStopFraction() const { return _stopFraction; }
         /** @brief 복제 객체 번호입니다(감독이 스폰할 때 매깁니다). 랙 보정 · 맞음 주장이 이 번호로 적을 가리킵니다. */
@@ -186,6 +200,14 @@ namespace sw
         void updateAnimator( float32 horizontalSpeed );
         /** @brief 플레이어를 때리는 것을 틱 뒤로 미룹니다. */
         void requestPlayerDamage( GameObjectHandle player ) const;
+        /** @brief 이 월드에서 가장 가까운 플레이어가 연사 띠 안이면 true 입니다(게임 스레드 · 틱 밖 — 복제 모습이 공격 클립을 고른다). */
+        bool isNearestPlayerInBurstBand() const;
+        /** @brief 연사의 총구(절대) — 몸통 높이입니다. */
+        float3 computeBurstMuzzle() const { return _position + float3{ 0.0f, getChestHeight(), 0.0f }; }
+        /** @brief 이번 틱까지 나갔어야 할 발을 냅니다. 발마다 @p gameMode 의 막는 상자로 선을 보고, 맞힘 · 궤적은 틱 뒤로 미룹니다. */
+        void stepBurst( const ShooterGameModeComponent& gameMode, const ShooterPlayerView& target );
+        /** @brief 연사 한 발입니다(틱 뒤 · 게임 스레드) — 궤적을 그리고, @p damage 가 0 보다 크면(선이 트였다) 플레이어를 깎습니다. */
+        void fireBurstShot( GameObjectManager& manager, GameObjectHandle player, float32 damage );
         /**
          * @brief 쓰러질 때 외형의 소켓 부품 가운데 강체(`RigidBodyComponent`)가 있는 것(무기 · 방패 프리팹)을 물리로 뗍니다(틱 뒤 · 게임 스레드).
          * @details 어느 부품을 떨어뜨릴지는 데이터(부품 프리팹에 강체가 있는가)가 정한다. 뗀 부품은 시체와 함께 외형이 걷는다(`despawnParts`).
@@ -228,6 +250,22 @@ namespace sw
         float32 _turnRate{ 6.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Walk Clip Speed", Tooltip = "Below this speed the standing clip plays", Min = 0.0, Units = "m/s" )
         float32 _walkClipSpeed{ 0.3f };
+        PROPERTY( Category = "Burst", DisplayName = "Burst Range", Tooltip = "Fires bursts at a player between the reach and this distance with a clear line (0: no burst; an enemy with a burst needs the Burst trigger in its animation graph)", Min = 0.0, Units = m )
+        float32 _burstRange{ 0.0f };
+        PROPERTY( Category = "Burst", DisplayName = "Burst Damage", Tooltip = "Damage of each shot of a burst that has a clear line to the player", Min = 0.0 )
+        float32 _burstDamage{ 2.0f };
+        PROPERTY( Category = "Burst", DisplayName = "Burst Shots", Tooltip = "Shots in one burst", Min = 1, Max = 32 )
+        int32 _burstShotCount{ 5 };
+        PROPERTY( Category = "Burst", DisplayName = "Burst Shot Interval", Tooltip = "Seconds between the shots of a burst", Min = 0.01, Units = s )
+        Duration _burstShotInterval{ Duration::fromMilliseconds( 120 ) };
+        PROPERTY( Category = "Burst", DisplayName = "Burst Windup", Tooltip = "Seconds the enemy stands aiming before the first shot (the tell - time to reach cover)", Min = 0.0, Units = s )
+        Duration _burstWindup{ Duration::fromMilliseconds( 700 ) };
+        PROPERTY( Category = "Burst", DisplayName = "Burst Interval", Tooltip = "Seconds between bursts", Min = 0.0, Units = s )
+        Duration _burstInterval{ Duration::fromSeconds( 5 ) };
+        PROPERTY( Category = "Burst", DisplayName = "Burst Target Height", Tooltip = "Height above the player's feet the shots aim at", Min = 0.0, Units = m )
+        float32 _burstTargetHeight{ 1.1f };
+        PROPERTY( Category = "Burst", DisplayName = "Burst Tracer Color", Tooltip = "Linear HDR color of the shot lines" )
+        float4 _burstTracerColor{ 3.0f, 0.7f, 0.3f, 1.0f };
 
         // 다음 틱 결과를 바꾸는 칸은 상태 칸이다. 코덱(`serializeState`)이 싣고 감독이 다시 세운 몸에 입힌다(`launchRestored`).
         // 싣지 않는 칸은 붙을 때 다시 정하는 것(넷 번호 · 붙음)과 복제 모습의 값이다.
@@ -245,6 +283,10 @@ namespace sw
         float32 _phaseTime{ 0.0f };
         PROPERTY( RuntimeState )
         Countdown _attackCooldown{}; ///< 휘두르기 간격(늦음을 잇는다)
+        PROPERTY( RuntimeState )
+        Countdown _burstCooldown{}; ///< 연사 간격(늦음을 잇는다)
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _burstShotsFired{ 0 }; ///< 이번 연사에서 나간 발 수
         PROPERTY( Transient )
         uint32 _netObjectID; ///< 복제 객체 번호(0 은 아직 없음)
         PROPERTY( RuntimeState )
@@ -266,8 +308,9 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bHitEventMissingReported : 1; ///< 맞는 알림 없이 끝난 휘두름을 이미 오류로 알렸다(한 번만)
         PROPERTY( Transient )
-        uint8                  _bReplica : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
-        [[maybe_unused]] uint8 _reserved : 1;
+        uint8 _bReplica : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
+        PROPERTY( RuntimeState )
+        uint8 _bBurst : 1; ///< 이번 공격(`Attacking`)이 휘두르기가 아니라 연사다
         PROPERTY( RuntimeState )
         ShooterCorpseGrip _corpseGrip{ ShooterCorpseGrip::Free };
         PROPERTY( RuntimeState )

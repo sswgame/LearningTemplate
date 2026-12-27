@@ -1,6 +1,7 @@
 /**
  * @file DestructionPreviewViewModel.h
- * @brief 파괴 미리보기 창의 모델 — 파괴 재질 프로필(`*.destruction.xml`) 원문과 그 편집, 미리보기 씬의 파괴 대상(메시 + 곁 `.fracture`) 놓기, 충격 주기, 조각 · 떨어진 조각 수. ImGui 를 모릅니다.
+ * @brief 파괴 미리보기 창의 모델 — 파괴 재질 프로필(`*.destruction.xml`) 원문과 그 편집, 미리보기 씬의 파괴 대상(메시 + 곁 `.fracture`) 놓기, 충격 주기, 조각 · 떨어진 조각 수,
+ *        조각 상자 · 연결을 겹쳐 그릴 선분, 대상 메시를 다시 쪼개기(원본의 임포트 예외 `fracture` 를 고쳐 다시 임포트). ImGui 를 모릅니다.
  * @details 패널(`DestructionPreviewPanel`)은 미리보기 씬 · 뷰포트를 쥐고(`EditorPreviewPanel`) 단추 · 속성 격자를 그리기만 한다 — 래그돌 미리보기(`RagdollPreviewViewModel`)와 같은 선이다
  *          (언리얼 Fracture 모드 · Geometry Collection 에디터에서 피해 임계값을 고치고 뷰포트에서 부숴 보는 자리). 씬은 패널이 넘긴다(모델은 씬을 갖지 않는다).
  *          문서는 파일 원문 그대로다 — 주석을 지키려고 원문의 그 절만 고친다. 고친 원문을 다시 읽어 프로필 규칙을 본다(틀리면 고치지 않는다).
@@ -10,8 +11,11 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
@@ -20,10 +24,14 @@
 
 namespace sw
 {
+    struct BoneTransform;
     struct DestructionProfile;
+    struct FractureAsset;
+    struct FractureSettings;
     struct PropertyInfo;
     struct TypeInfo;
 
+    class DestructionState;
     class DiskPath;
     class FractureComponent;
     class Scene;
@@ -53,6 +61,14 @@ namespace sw::editor
         uint8  _bHasSubject{ SW_FALSE };      ///< 미리보기 씬에 대상이 있다
         uint8  _bHasFractureData{ SW_FALSE }; ///< 대상이 파쇄 에셋을 읽었다(메시 곁에 `.fracture` 가 있다)
         uint8  _bFractured{ SW_FALSE };       ///< 대상이 쪼개졌다
+    };
+
+    /** @brief 미리보기 위에 겹쳐 그릴 선분 하나입니다(월드 — 대상은 미리보기 씬의 원점에 놓여 메시 공간과 같다). 값만 든다(MVVM 계약 — 창은 이 값만 그린다). */
+    struct DestructionPreviewLine
+    {
+        float3 _from{};
+        float3 _to{};
+        uint8  _bLink{ SW_FALSE }; ///< 조각 사이의 연결 선이다(아니면 조각 상자의 모서리)
     };
 
     /**
@@ -128,6 +144,40 @@ namespace sw::editor
         bool isBottomAnchored() const { return _bAnchorBottom == SW_TRUE; }
         void setBottomAnchored( bool bAnchorBottom );
 
+        // ------------------------------------------------------------------------------
+        // 겹쳐 그리기 — 조각 상자와 연결 선(언리얼 Geometry Collection 의 Bone Color · Connectivity 보기 자리). 보기 상태라 되돌리기에 남지 않는다
+        // ------------------------------------------------------------------------------
+        uint8& editDrawPieces() { return _bDrawPieces; }
+        uint8& editDrawLinks() { return _bDrawLinks; }
+        /** @brief 켠 겹쳐 그리기의 선분을 @p outListLine 에 모읍니다(비우고 채운다). 대상이 없거나 파쇄 에셋을 아직 읽지 못했으면 비어 있습니다. */
+        void collectOverlayLines( Scene* pScene, vector<DestructionPreviewLine>& outListLine ) const;
+        /**
+         * @brief 파쇄 에셋 @p asset 의 조각 상자 모서리(@p bPieces)와 연결 선(@p bLinks)을 @p inoutListLine 끝에 더합니다.
+         * @param listPose 잎마다의 본 로컬 변환입니다(`FractureBaseComponent::getPiecePoses` — 조각이 날아간 자리). 비면(상태를 시작하기 전) 쪼개기 전 자리다. 사라진 조각(배율 0)은 그리지 않는다.
+         * @param pState 구조 상태입니다. 시작한 상태면 끊긴 연결을 뺀다. nullptr 이면 모든 연결을 그린다.
+         */
+        static void appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> listPose, const DestructionState* pState, bool bPieces, bool bLinks,
+                                        vector<DestructionPreviewLine>& inoutListLine );
+
+        // ------------------------------------------------------------------------------
+        // 다시 쪼개기 — `.fracture` 는 모델 임포트의 산출물이라 직접 쓰지 않는다. 원본의 임포트 예외 `fracture` 를 고쳐 그 원본만 다시 임포트한다
+        // ------------------------------------------------------------------------------
+        /** @brief 다시 쪼갤 조각 수 · 시드 칸입니다(Re-fracture 를 눌러야 적용한다). */
+        int32& editFracturePieceCount() { return _fracturePieceCount; }
+        int32& editFractureSeed() { return _fractureSeed; }
+        /**
+         * @brief 대상 메시의 임포트 원본을 찾아, 지금 해석되는 쪼개기 설정(폴더 규칙 + 서술 예외)의 조각 수 · 시드만 칸의 값으로 바꿔 서술 예외에 쓰고 다시 임포트합니다.
+         * @details 서술 쓰기 · 되돌리기 단계 · 다시 임포트는 인스펙터의 Import Settings 와 같은 길이다(`InspectorImportEditModel::setOverride`). 대상은 다시 놓는다 —
+         *          온전한 대상은 새 `.fracture` 가 오면 스스로 다시 받는다(`FractureComponent::isFractureStale`).
+         * @return 원본이 없거나(손으로 둔 메시) 규칙을 읽지 못하거나 임포터의 해석이 값을 거절하면 상태 줄에 까닭을 두고 false 입니다.
+         */
+        [[nodiscard]] bool rebuildFracture();
+        /**
+         * @brief 쪼개기 설정 @p base 의 조각 수 · 시드를 바꾼 값을 임포트 예외의 글(JSON 객체)로 만듭니다. 모든 칸을 적는다 — 예외는 규칙 값 위에 겹쳐 읽혀 기본값과 같은 칸을 빼면 규칙 값이 남는다.
+         * @return 조각 수 · 시드가 1 보다 작거나 설정의 상한(`FractureSettings::isWithinLimits`)을 넘으면 그 이유입니다.
+         */
+        [[nodiscard]] static expected<string> makeFractureOverrideText( const FractureSettings& base, int32 pieceCount, int32 seed );
+
     private:
         ToolAssetLoadResult readDocument( string_view path, string& outStaged, string& outStatus ) const override;
         void                applyDocument( string_view path, string&& staged, ToolAssetLoadResult result ) noexcept override;
@@ -150,6 +200,10 @@ namespace sw::editor
         float32                        _impactStrain;        ///< 충격의 변형
         float32                        _impactRadius;        ///< 충격의 반경(m)
         float32                        _impactImpulse;       ///< 떨어진 조각에 줄 충격량(N*s)
+        int32                          _fracturePieceCount;  ///< 다시 쪼갤 조각 수 칸
+        int32                          _fractureSeed;        ///< 다시 쪼갤 시드 칸
+        uint8                          _bDrawPieces;         ///< 조각 상자를 겹쳐 그린다(체크 상자가 주소로 고친다)
+        uint8                          _bDrawLinks;          ///< 연결 선을 겹쳐 그린다
         uint8                          _bAnchorBottom   : 1; ///< 바닥에 닿은 조각을 앵커로 둔다
         uint8                          _bRespawnPending : 1; ///< 다음 `syncSubject` 가 대상을 다시 놓는다
     };

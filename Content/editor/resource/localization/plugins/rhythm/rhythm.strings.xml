@@ -10,6 +10,17 @@
 				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdRhythmChart.Listen" source="Listen from here">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdRhythmChart.ListenRefused"
+		       source="The music could not be played - check the music path and the audio device.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdRhythmChart.LongNotes" source="Long notes">
 			<origins>
 				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
@@ -21,6 +32,17 @@
 			</origins>
 		</entry>
 		<entry key="EdRhythmChart.MakeTap" source="Tap note">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdRhythmChart.Music" source="Music">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdRhythmChart.MusicTip"
+		       source="Adaptive music file (*.music.xml) played by Listen; starts as the file next to the chart with the same name. Not saved in the chart.">
 			<origins>
 				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
 			</origins>
@@ -46,6 +68,11 @@
 				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdRhythmChart.RemoveTiming" source="Remove marker">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdRhythmChart.Snap" source="Snap">
 			<origins>
 				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
@@ -53,6 +80,11 @@
 		</entry>
 		<entry key="EdRhythmChart.SnapTip"
 		       source="Fraction of a beat that placed and dragged notes snap to (1/3 and 1/6 are triplets)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdRhythmChart.StopListening" source="Stop">
 			<origins>
 				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
 			</origins>

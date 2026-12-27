@@ -275,6 +275,11 @@ namespace sw
         /** @brief 셰이더 핫 리로드를 알립니다(렌더 스레드, 프레임 기록 전 — `ShaderHotReloadSubsystem::onShaderRecompiled`). 그 셰이더를 쓰는 PSO 만 빼고 빠진 패스 PSO 를 한 번 다시 만듭니다(패스 자원은 그대로). 다시 만들지 못한 칸은 리로드 앞의 PSO 로 계속 그립니다. */
         void onShaderRecompiled( const vector<string>& listShaderPath );
         /**
+         * @brief 셰이더 리로드 뒤 다시 만들지 못한 PSO 를 앞의 것으로 되돌렸다는 알림을 겁니다(`RenderPSOCache::subscribeKeptPrevious` — 어느 스레드에서나 걸고, 알림은 렌더 스레드에서 온다).
+         * @details 미리보기 씬 렌더러도 이 저장소를 빌려 써 함께 알린다. 개발 도구의 셰이더 리로드 알림(`ShaderHotReloadSubsystem`)이 건다.
+         */
+        [[nodiscard]] Subscription subscribePSOKeptPrevious( RenderPSOCache::KeptPreviousDelegate observer );
+        /**
          * @brief 이 렌더러의 캡처 · 되읽기입니다(Present 결과 캡처, 트랜지언트 첨부와 임의 텍스처 읽기). 개발 도구가 없는 구성(배포 · 전용 서버)은 nullptr 입니다.
          * @details 읽기는 GPU 를 기다리므로 프레임 경로에서 부르지 않는다.
          */

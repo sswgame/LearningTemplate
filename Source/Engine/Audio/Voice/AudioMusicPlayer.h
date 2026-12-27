@@ -52,8 +52,12 @@ namespace sw
 
         AudioMusicPlayer();
 
-        /** @brief 음악을 시작합니다. 재생 중인 음악은 @p fadeSeconds 동안 줄이고, 지금 블록에서 시작 구간을 재생합니다. */
-        void start( AudioEngine& voices, shared_ptr<const AudioMusicDef> pMusic, SoundPlayingID playingID, Duration fadeSeconds );
+        /**
+         * @brief 음악을 시작합니다. 재생 중인 음악은 @p fadeSeconds 동안 줄이고, 지금 블록에서 시작 구간을 재생합니다.
+         * @param startOffsetFrames 시작 구간 안으로 이만큼 들어간 자리부터 냅니다 — 구간 시계와 레이어 클립이 그 자리에서 시작한다(채보 편집기의 미리 듣기, 언리얼 `UAudioComponent::Play( StartTime )` 자리).
+         *                          구간 시작을 음악 시계의 과거에 두므로 시계가 흐른 것보다 멀리는 가지 못하고 흐른 만큼만 건너뛴다(구간 시계가 실제 자리를 그대로 알린다).
+         */
+        void start( AudioEngine& voices, shared_ptr<const AudioMusicDef> pMusic, SoundPlayingID playingID, Duration fadeSeconds, uint32 startOffsetFrames );
         /** @brief 구간 전환을 전환 규칙의 맞춤 지점(박, 마디, 구간 끝)에 예약하고 스팅어를 냅니다. 같은 구간이면 아무것도 하지 않습니다. */
         void requestSegment( AudioEngine& voices, const hashed_string& segment ) { scheduleTransition( voices, segment, false ); }
         /** @brief 음악 보이스를 @p fadeSeconds 로 멈춥니다. */

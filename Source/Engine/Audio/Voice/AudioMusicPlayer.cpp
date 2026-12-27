@@ -21,7 +21,7 @@ namespace sw
     {
     }
 
-    void AudioMusicPlayer::start( AudioEngine& voices, shared_ptr<const AudioMusicDef> pMusic, SoundPlayingID playingID, Duration fadeSeconds )
+    void AudioMusicPlayer::start( AudioEngine& voices, shared_ptr<const AudioMusicDef> pMusic, SoundPlayingID playingID, Duration fadeSeconds, uint32 startOffsetFrames )
     {
         if ( _playback._pDesc != nullptr )
             stop( voices, fadeSeconds );
@@ -37,11 +37,14 @@ namespace sw
             reset();
             return;
         }
-        const int32 startSegment  = static_cast<int32>( *startFound );
+        // 건너뛸 길이만큼 구간 시작을 과거에 둔다 — 레이어 보이스는 시작 프레임이 지난 만큼 클립을 건너뛰어 시작한다(클립이 늦게 온 보이스와 같은 길).
+        const int32  startSegment = static_cast<int32>( *startFound );
+        const uint64 now          = voices.getMusicClock();
+        const uint64 segmentStart = now - MathUtil::min( static_cast<uint64>( startOffsetFrames ), now );
         _playback._segment        = startSegment;
-        _playback._segmentStart   = voices.getMusicClock();
+        _playback._segmentStart   = segmentStart;
         _playback._pendingSegment = nullopt;
-        scheduleSegment( voices, startSegment, voices.getMusicClock(), fadeSeconds );
+        scheduleSegment( voices, startSegment, segmentStart, fadeSeconds );
     }
 
     void AudioMusicPlayer::stop( AudioEngine& voices, Duration fadeSeconds )

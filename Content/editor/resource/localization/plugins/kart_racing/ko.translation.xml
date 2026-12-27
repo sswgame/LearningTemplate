@@ -1,5 +1,18 @@
 <TranslationTable culture="ko">
 	<entries>
+		<entry key="EdKartItems.AddEntry" text="아이템 더하기" sourceHash="e8e6a39f5369c253" />
+		<entry key="EdKartItems.AddRank" text="순위 구간 더하기" sourceHash="933ce93b48fd6503" />
+		<entry key="EdKartItems.Entries" text="상자 하나에서 나오는 아이템" sourceHash="36da8fd9ce3e1315" />
+		<entry key="EdKartItems.NoFileHint"
+		       text="Open... 으로 카트 아이템 표 파일(*.kartitems.xml)을 열면 순위 구간을 고칠 수 있습니다."
+		       sourceHash="943ad7cf5baa2c20" />
+		<entry key="EdKartItems.PickRankHint"
+		       text="왼쪽에서 순위 구간을 고르세요."
+		       sourceHash="4b3705c184857af5" />
+		<entry key="EdKartItems.Rank" text="순위 구간" sourceHash="64524c4fda0a0572" />
+		<entry key="EdKartItems.RemoveEntry" text="아이템 빼기" sourceHash="08df8d0a773a3ea0" />
+		<entry key="EdKartItems.RemoveRank" text="순위 구간 빼기" sourceHash="18d57203fc3f3d14" />
+		<entry key="EdKartItems.Table" text="표" sourceHash="337a1e9022a8d19f" />
 		<entry key="EdKartTrack.AddPoint" text="조절점 더하기" sourceHash="bd0d53e79eb92a92" />
 		<entry key="EdKartTrack.LapHeader" text="한 바퀴" sourceHash="7a44b03bb328eec2" />
 		<entry key="EdKartTrack.Length" text="길이" sourceHash="202fffd5a2e1c595" />
@@ -7,12 +20,13 @@
 		       text="Open... 으로 카트 코스 파일(*.karttracks.xml)을 열면 코스를 고칠 수 있습니다."
 		       sourceHash="e55a5c6dcba1ea6e" />
 		<entry key="EdKartTrack.PickMarkerHint"
-		       text="행을 누르면 표지가 놓입니다. 표지를 누르면 골라지고 끌면 옮겨집니다."
-		       sourceHash="e64cf4746f9dddbf" />
+		       text="행을 누르면 표지나 노면 구간이 놓입니다. 누르면 골라지고 끌면 옮겨집니다."
+		       sourceHash="56c4ed17b158242f" />
 		<entry key="EdKartTrack.PickTrackHint" text="왼쪽에서 트랙을 고르세요." sourceHash="1bf56ee965c4b713" />
 		<entry key="EdKartTrack.Points" text="조절점" sourceHash="5db9c22b88b7b92d" />
 		<entry key="EdKartTrack.RemoveMarker" text="표지 빼기" sourceHash="f57945c6409a86c5" />
 		<entry key="EdKartTrack.RemovePoint" text="조절점 빼기" sourceHash="f48356f4d161499f" />
+		<entry key="EdKartTrack.RemoveSurface" text="노면 구간 빼기" sourceHash="3c717a63902c6cb2" />
 		<entry key="EdKartTrack.SceneSplineHint"
 		       text="이 트랙에는 조절점이 없습니다 — 씬의 스플라인을 달리므로 여기서 고칠 중심선이 없습니다."
 		       sourceHash="d675b7981261d2eb" />

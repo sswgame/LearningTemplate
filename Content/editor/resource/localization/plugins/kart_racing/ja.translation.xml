@@ -1,5 +1,18 @@
 <TranslationTable culture="ja">
 	<entries>
+		<entry key="EdKartItems.AddEntry" text="アイテムを追加" sourceHash="e8e6a39f5369c253" />
+		<entry key="EdKartItems.AddRank" text="順位区間を追加" sourceHash="933ce93b48fd6503" />
+		<entry key="EdKartItems.Entries" text="ボックス 1 個から出るアイテム" sourceHash="36da8fd9ce3e1315" />
+		<entry key="EdKartItems.NoFileHint"
+		       text="Open... でカートアイテム表ファイル(*.kartitems.xml)を開くと順位区間を編集できます。"
+		       sourceHash="943ad7cf5baa2c20" />
+		<entry key="EdKartItems.PickRankHint"
+		       text="左で順位区間を選んでください。"
+		       sourceHash="4b3705c184857af5" />
+		<entry key="EdKartItems.Rank" text="順位区間" sourceHash="64524c4fda0a0572" />
+		<entry key="EdKartItems.RemoveEntry" text="アイテムを削除" sourceHash="08df8d0a773a3ea0" />
+		<entry key="EdKartItems.RemoveRank" text="順位区間を削除" sourceHash="18d57203fc3f3d14" />
+		<entry key="EdKartItems.Table" text="表" sourceHash="337a1e9022a8d19f" />
 		<entry key="EdKartTrack.AddPoint" text="制御点を追加" sourceHash="bd0d53e79eb92a92" />
 		<entry key="EdKartTrack.LapHeader" text="1 周" sourceHash="7a44b03bb328eec2" />
 		<entry key="EdKartTrack.Length" text="長さ" sourceHash="202fffd5a2e1c595" />
@@ -7,14 +20,15 @@
 		       text="Open... でカートコースファイル(*.karttracks.xml)を開くとコースを編集できます。"
 		       sourceHash="e55a5c6dcba1ea6e" />
 		<entry key="EdKartTrack.PickMarkerHint"
-		       text="行をクリックするとマーカーを配置します。マーカーをクリックで選択し、ドラッグで移動します。"
-		       sourceHash="e64cf4746f9dddbf" />
+		       text="行をクリックするとマーカーまたは路面区間を配置します。クリックで選択し、ドラッグで移動します。"
+		       sourceHash="56c4ed17b158242f" />
 		<entry key="EdKartTrack.PickTrackHint"
 		       text="左でトラックを選んでください。"
 		       sourceHash="1bf56ee965c4b713" />
 		<entry key="EdKartTrack.Points" text="制御点" sourceHash="5db9c22b88b7b92d" />
 		<entry key="EdKartTrack.RemoveMarker" text="マーカーを削除" sourceHash="f57945c6409a86c5" />
 		<entry key="EdKartTrack.RemovePoint" text="制御点を削除" sourceHash="f48356f4d161499f" />
+		<entry key="EdKartTrack.RemoveSurface" text="路面区間を削除" sourceHash="3c717a63902c6cb2" />
 		<entry key="EdKartTrack.SceneSplineHint"
 		       text="このトラックには制御点がありません。シーンのスプラインを走るため、ここで編集する中心線はありません。"
 		       sourceHash="d675b7981261d2eb" />
