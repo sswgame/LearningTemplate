@@ -131,4 +131,18 @@ SW_TEST_CASE( WesternEncounterTest, EntryThatIsNoRaiderRefusesToOpen )
     SW_EXPECT_FALSE( WesternEncounter::make( rig._catalog, rig._table, 7 ).has_value() );
 }
 
+/**
+ * @brief [WesternEncounterTest] 결함: 카탈로그 표의 칸으로 읽는 스키마 정의 줄(구성 표의 `<Entry>`)에 적힌 자식 원소가 말없이 버려졌다 — 칸이 아닌 자식은 오류이고 표를 읽지 않는다
+ * @details 표의 칸 읽기(`GameDataValueReader`)가 보는 판정이라 스키마로 읽는 모든 표 칸 줄에 같다. 자식이 없는 같은 줄은 위 테스트들이 읽는다.
+ */
+SW_TEST_CASE( WesternEncounterTest, UnknownChildOfATableRowFailsTheRead )
+{
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_LOG( "SpawnDirector.SpawnTableInvalidParams" );
+    SpawnTable table;
+    SW_EXPECT_FALSE( table.loadFromDetachedText( R"(<SpawnTable budgetPerMinute="0" maxBudget="1" startBudget="1"><Entry id="stranger" cost="1"><Reward gold="3"/></Entry></SpawnTable>)",
+                                                 "WesternEncounterTestTable" ) );
+    SW_EXPECT_TRUE( table.getEntries().empty() );
+}
+
 SW_TEST_FILE_END()
