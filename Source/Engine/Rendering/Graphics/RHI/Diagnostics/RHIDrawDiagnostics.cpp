@@ -176,17 +176,18 @@ namespace sw
                 continue;
             if ( countReport() >= kMaxReportedDraw )
                 return false;
+            const string caller = symbolizeReportCaller(); // 그 드로우를 기록한 패스(줄에 패스 이름 · PSO 가 없어 로그만으로 패스를 가를 수 없었다)
             if ( binding._buffer == nullptr )
             {
                 SW_LOG_ERROR_ID( "RHI.DrawSkippedVertexSlotUnbound",
-                                 "%# draw skipped: its vertex shader reads vertex buffer slot %# but no buffer is bound - bind the mesh streams (slots 0 and 2) or instance slot stream (slot 1), or drop VertexInput from a shader that builds its vertices",
-                                 getBackendName(), slot );
+                                 "%# draw skipped: its vertex shader reads vertex buffer slot %# but no buffer is bound - bind the mesh streams (slots 0 and 2) or instance slot stream (slot 1), or drop VertexInput from a shader that builds its vertices\n%#",
+                                 getBackendName(), slot, caller.c_str() );
             }
             else
             {
                 SW_LOG_ERROR_ID( "RHI.DrawSkippedVertexStrideMismatch",
-                                 "%# draw skipped: vertex buffer slot %# has %#-byte elements but the PSO's mesh vertex format (%#) reads %#-byte elements - build the PSO with the mesh's vertex format",
-                                 getBackendName(), slot, binding._stride, static_cast<uint32>( meshVertexFormat ), expectedStride );
+                                 "%# draw skipped: vertex buffer slot %# has %#-byte elements but the PSO's mesh vertex format (%#) reads %#-byte elements - build the PSO with the mesh's vertex format\n%#",
+                                 getBackendName(), slot, binding._stride, static_cast<uint32>( meshVertexFormat ), expectedStride, caller.c_str() );
             }
             return false;
         }
