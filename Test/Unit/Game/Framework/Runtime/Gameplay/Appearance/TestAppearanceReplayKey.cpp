@@ -34,6 +34,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyProbe.h"
 
@@ -45,6 +46,10 @@ namespace
 {
     struct AppearanceReplayKeyTestUtil
     {
+        static constexpr const utf8* kPartSyncCountField = "_partSyncCount"; ///< `CharacterAppearanceComponent` 가 부품 목록을 해석과 다시 맞춘 횟수
+
+        static uint64 getPartSyncCount( const CharacterAppearanceComponent& appearance ) { return test::ReflectedFieldRead::readReference<DevCounter>( appearance, kPartSyncCountField ).get(); }
+
         /** @brief 상자 셰이프 강체 하나만 든 프리팹 글입니다(소켓 무기 · 방패 자리). */
         static string makeBodyPrefab( const utf8* pName, const utf8* pHalfExtents )
         {
@@ -365,6 +370,74 @@ SW_TEST_CASE( AppearanceSocketPartTest, PartFollowsBodyMeshMovedUnderPrimary )
     SW_EXPECT_EQUAL( revision, pUnit->getModelSpaceRevision() );
     SW_EXPECT_NEAR( 1.0f, pPartScene->getLocalPosition()._z, 1e-5f );
     SW_EXPECT_NEAR( -0.5f, pPartScene->getLocalPosition()._y, 1e-5f );
+    manager.endPlay();
+}
+
+/**
+ * @brief [AppearanceSocketPartTest] 같은 차림을 다시 조립하면 부품 목록을 다시 맞추지 않고, 부품 오브젝트가 지워졌거나 걷혔으면 같은 차림이어도 다시 세운다
+ * @details load/appearance_churn 200 명에서 교체 프레임의 조립 200 번 가운데 50 번이 같은 차림이었고 모두 부품 × 부품 대조와 목록 사본을 치렀다(`GT.Appearance.syncParts` 3.78 ms).
+ */
+SW_TEST_CASE( AppearanceSocketPartTest, SameOutfitSyncsPartsOnlyWhenTheyAreGone )
+{
+    using Util = AppearanceReplayKeyTestUtil;
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
+    constexpr float32               kStep = 1.0f / 60.0f;
+    const test::ScopedScratchDomain domain;
+    const utf8* const               pPartPrefab = R"(<Prefab formatVersion="0" name="Sword"><GameObject _schemaVersion="0" _name="Sword" _bActive="true"><_listComponent>)"
+                                                  R"(<SceneComponent _localID="7001"/></_listComponent></GameObject></Prefab>)";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sword.prefab.xml" ), pPartPrefab ).has_value() );
+    const string partID = test::ScopedScratchDomain::makeID( "sword.prefab.xml" ).str();
+
+    ItemCatalog        catalog;
+    AppearanceDatabase database;
+    Util::loadKnight( catalog, database, partID, partID, "", R"(<SocketOverride name="Grip" parent="root" offset="0 0 1"/>)" );
+
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &database ) );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/appearancesync.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    GameObjectManager& manager = *pScene->getObjectManager();
+
+    GameObject* const             pKnight     = manager.createGameObject( hashed_string( "Knight" ) );
+    SkeletalMeshComponent* const  pUnit       = pKnight->addComponent<SkeletalMeshComponent>();
+    CharacterAppearanceComponent* pAppearance = pKnight->addComponent<CharacterAppearanceComponent>();
+    SW_REQUIRE_TRUE( pUnit != nullptr && pAppearance != nullptr );
+    pAppearance->setPreset( hashed_string( "Knight" ) );
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    manager.update( GameSeconds{ kStep } );
+    const GameObjectHandle sword = pAppearance->findPartObject( hashed_string( "Blade" ) );
+    SW_REQUIRE_NOT_NULL( manager.resolveGameObject( sword ) );
+    const uint64 firstSyncCount = Util::getPartSyncCount( *pAppearance );
+    SW_EXPECT_TRUE( firstSyncCount > 0 );
+
+    // 같은 차림을 다시 입힌다 — 부품은 그대로이고 목록을 다시 맞추지 않는다.
+    pAppearance->setPreset( hashed_string( "Knight" ) );
+    manager.update( GameSeconds{ kStep } );
+    SW_EXPECT_TRUE( pAppearance->findPartObject( hashed_string( "Blade" ) ).objectID() == sword.objectID() );
+    SW_EXPECT_EQUAL( firstSyncCount, Util::getPartSyncCount( *pAppearance ) );
+
+    // 누가 부품 오브젝트를 지웠으면 같은 차림이어도 다시 세운다.
+    manager.destroyGameObject( manager.resolveGameObject( sword ) );
+    manager.update( GameSeconds{ kStep } );
+    pAppearance->setPreset( hashed_string( "Knight" ) );
+    manager.update( GameSeconds{ kStep } );
+    const GameObjectHandle respawnedSword = pAppearance->findPartObject( hashed_string( "Blade" ) );
+    SW_REQUIRE_NOT_NULL( manager.resolveGameObject( respawnedSword ) );
+    SW_EXPECT_TRUE( respawnedSword.objectID() != sword.objectID() );
+    const uint64 respawnSyncCount = Util::getPartSyncCount( *pAppearance );
+    SW_EXPECT_TRUE( respawnSyncCount > firstSyncCount );
+
+    // 풀 반환이 부품을 걷었으면 다시 켜진 틱이 같은 차림을 다시 세운다.
+    SW_EXPECT_TRUE( pAppearance->resetToSpawnState() == SpawnStateReset::Reset );
+    SW_EXPECT_FALSE( pAppearance->findPartObject( hashed_string( "Blade" ) ).isValid() );
+    manager.update( GameSeconds{ kStep } );
+    manager.update( GameSeconds{ kStep } );
+    SW_EXPECT_NOT_NULL( manager.resolveGameObject( pAppearance->findPartObject( hashed_string( "Blade" ) ) ) );
+    SW_EXPECT_TRUE( Util::getPartSyncCount( *pAppearance ) > respawnSyncCount );
     manager.endPlay();
 }
 

@@ -431,6 +431,8 @@ namespace sw
         , _socketPoseRevision{ constant::invalid_index::kUint64 }
         , _surfaceRegionCount{ 0 }
         , _skinBake{}
+        , _syncedPartsKey{}
+        , _partSyncCount{}
     {
     }
 
@@ -946,6 +948,7 @@ namespace sw
             }
         }
         _listSpawnedPart.clear();
+        _syncedPartsKey.reset(); // 같은 차림을 다시 조립해도 부품을 다시 세운다
     }
 
     void CharacterAppearanceComponent::retirePart( GameObjectManager& manager, GameObject& object, const SpawnedPart& spawned, bool bPool ) const
@@ -1328,7 +1331,6 @@ namespace sw
             pWorn->setCharacterSpec( spec );
         CharacterAppearanceComponentInternal::applySlotOverrides( _listSlotOverride, spec._listSlot );
         // 해석은 외형 상태 하나가 한다 — 장비 덮어쓰기와 떨어져 나감 판정이 같은 길을 지난다. 데이터 서비스가 바뀌었으면(다시 띄움) 처음부터 다시 잡는다.
-        const uint64 syncedHash = _state.getResolved()._hash; // 지난 `syncParts` 가 본 해석(해석을 바꾸는 곳은 이 함수뿐이다)
         if ( _state.usesDatabase( *pDatabase ) == false )
             _state.initialize( *pDatabase, spec );
         else
@@ -1364,9 +1366,6 @@ namespace sw
         }
         _socketBoneRequirement = pBody->requireBones( std::move( listSocketBone ) );
 
-        // 계측만 한다(건너뛰지 않는다). 해석 해시가 그대로인 채 온 수가 `GT.Appearance.syncParts` 호출 수에 가까우면 입구에서 돌아가는 고침이 값을 한다.
-        // 판 번호(`getResolvedSerial`)로는 못 가린다 — `setSpec` 이 같은 값에도 올려 조립마다 다시 해석한다.
-        SW_PROFILE_COUNT( "GT.Appearance.syncParts.sameResolved", _state.getResolved()._hash == syncedHash ? 1 : 0 );
         syncParts( *pManager, *pBody, _bodyPart, listDetachEvent );
         // 남긴 부품의 리그가 붙은 몸이 바뀌었으면(메시 · 본 비율) 그 시뮬레이션을 새 몸의 포즈에서 다시 시작한다(`restartPartDynamics`). 새 부품은 원래 처음부터다.
         const bool bBodyMoved = string_view( pBody->getMeshID() ) != string_view( _dynamicsBodyMesh ) ||
@@ -1629,8 +1628,18 @@ namespace sw
                                                   const vector<AppearanceDetachEvent>& listDetachEvent )
     {
         using Internal = CharacterAppearanceComponentInternal;
+        // 같은 차림을 다시 조립하면(에셋을 기다리는 동안의 재조립 · 같은 선택 다시 입히기) 부품 목록은 이미 이 해석과 맞다 — 부품 × 부품 대조와 목록 사본을 건너뛴다.
+        // 해석 해시가 부품의 주인 · 이름 · 에셋 · 머티리얼 · 구간을 모두 담는다(`ResolvedAppearance::computeHash`). 그 밖에 이 함수가 읽는 것은 몸 부품 번호 · 병합 여부 · 부품 오브젝트의 생사다.
+        const uint64 syncKey     = Hasher{}.add( _state.getResolved()._hash ).add( bodyPart ).add( _bMergeParts == SW_TRUE ).finish();
+        const bool   bPartsAlive = VectorUtil::allOf( _listSpawnedPart, [&manager]( const SpawnedPart& spawned )
+        { return spawned._bMerged == SW_TRUE || manager.resolveGameObject( spawned._object ) != nullptr; } );
+        const bool   bSynced     = _syncedPartsKey.has_value() && *_syncedPartsKey == syncKey;
+        if ( bSynced && bPartsAlive )
+            return;
         // 부품을 스폰하는 비용(풀이 내주지 못한 부품, 계획 ShooterCharacterIntegration S6)이 이 구간에 든다.
         SW_PROFILE_SCOPE( "GT.Appearance.syncParts" );
+        _partSyncCount.add();
+        _syncedPartsKey = syncKey; // 스폰하지 못한 부품이 있으면 아래에서 비운다 — 다음 조립이 다시 스폰을 시도한다
         // 남길 것을 고르고 없어진 것은 지운다. 같은 부품(주인, 이름, 에셋)은 그 오브젝트를 그대로 쓴다. 그래서 무기를 바꿔도 투구는 그대로 남는다.
         vector<SpawnedPart> listKeep;
         vector<uint8>       listPartCovered( _state.getResolved()._listPart.size(), SW_FALSE );
@@ -1726,6 +1735,7 @@ namespace sw
             if ( pObject == nullptr )
             {
                 SW_LOG_WARNING_ID( "CharacterAppearance.AppearancePartCouldNot", "Appearance '%#' part '%#' (%#) could not be spawned", _presetID.c_str(), part._partName.c_str(), part._asset.c_str() );
+                _syncedPartsKey.reset();
                 continue;
             }
             pObject->setTransient( true ); // 부품은 프리셋 · 장비에서 다시 세운다 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)
