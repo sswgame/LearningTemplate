@@ -21,8 +21,7 @@
 - `Engine/Data/Compression` 을 `Foundation/Compression` 으로 옮긴다. 먼저 `Foundation_objects` 가 zlib · LZ4 · Zstd · Opus 의 include · 정의를 받게 CMake 를 고치고 Windows · Linux 링크로 확인한다.
 - code-simplifier 의 범위: 폴더별로 `Source` 전체. 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 · 단일화 / 공통화를 보고 `new-api-names` 이름 검토 · 컨벤션 위반 · 헤더와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 잔여 · 어긋난 주석을 함께 끝낸다. 새 헤더 · 파일 분리는 하지 않는다.
 - 코딩 컨벤션 위반을 고치고 린트로 올린다: 해시된 이름을 값으로 받기 · `ENUM()` 빠진 열거 · 목록 접두사 · 복수형 이름 · 생성자 괄호 초기화 · Internal 이름 · 포인터 접두사 · 지역 epsilon · 소유자 도우미 풀어 쓰기 · bool 접두사 · 셰이더 낱말과 약어 · `Tools/DCC` 파이썬.
-- `LoopbackNetworkState` 의 칸과 `StreamMessageEndpoint::Connection` 의 디코더 · 스크래치 · TLS 세션 칸에 `SW_GUARDED_BY` 를 붙인다.
-- `relayTo` 판정이 읽기 앞의 오류 수를 넘겨받게 한다.
+- `StreamMessageEndpoint::Connection` 의 `_bReceivePaused` · `_bLocalClosing` · `_bDetached` · `_pingBucket` 에 잠금 계약(`SW_GUARDED_BY`)을 붙인다.
 - 하나를 더할 때 고치는 곳이 2 이상인 확장 지점을 1 로 줄이고 `CommonStructures.md` 를 맞춘다:
   - `WatchRule` · `TamerComponent::Action`(`serialized_rename.py` 의 `_read_members` 와 리플렉션 파서가 매크로 안 `PROPERTY` 를 읽게 한다)
   - `RHIBackendInfo.h` 의 플랫폼 `#elif` 3 곳
@@ -30,7 +29,7 @@
   - `MaterialPacking.cpp` 의 크기 → 셰이더 타입 갈래
   - 열거와 표를 따로 적는 곳, CMake 명단, 띠 구조 버퍼, 손 표 단언, `kFeaturePassTable`, `XMLCatalog` 키트의 카탈로그 원소
 - 리플렉션 칸 밖에서 끝 표식 `Count` 를 "없음" 으로 쓰는 곳을 `optional` 로 바꾼다: 멤버 9 곳, 모르는 버튼을 `Count` 로 돌려주는 조회 함수 7 개(목록은 `af4bb42be7b` 본문의 남은 것).
-- 진행 파일: 플랫폼이 읽지 못한 파일(`LocalPlatformServices.CloudFileUnreadable`)을 없는 파일과 가른다. 지금은 `PlayerStatsSubsystem::readStateFile` 이 둘 다 true 로 돌려 다음 저장이 덮는다. 카탈로그 거절(`RunAccountProgress::isAllowed`)까지 서브시스템이 받으면 디렉터 셋의 손 깃발(`_bKeepProgress` · `_bKeepRogueProgress` · `_bKeepStashFile`)을 지운다.
+- 진행 파일: 카탈로그 거절(`RunAccountProgress::isAllowed`)을 서브시스템이 받게 하고 디렉터 셋의 손 깃발(`_bKeepProgress` · `_bKeepRogueProgress` · `_bKeepStashFile`)을 지운다. 읽지 못했거나 틀린 `stats.bin` · `achievements.bin` 을 버리는 입구를 둔다.
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
 - 게임 프리셋의 `_packRoot` 칸을 지울지 통합 빌드에서 정한다.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
@@ -131,6 +130,7 @@
 
 - `linux-verify` 를 돌려 진 것을 고친다(TestNetTransport · include 대소문자 · dzn · 시퀀서 · 에디터 입력 초점 · theme_park · lavapipe blend · screen_rect_view · 오디오 3 TU · Debug 긴 테스트 시한).
 - `.linux` 골든을 다시 뜨고 editor.flowterrain GL 크래시를 본다.
+- Linux · Android clang 빌드에서 `-Wthread-safety` 경고가 없는지 본다(`SW_GUARDED_BY` 를 붙인 `LoopbackNetworkState` · `StreamMessageEndpoint::Connection`).
 
 ## 8. 플랫폼 · 실기기
 
