@@ -13,6 +13,7 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -620,6 +621,41 @@ namespace sw
         // 강체와 같이 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::queuePoseWrite` 가 한다.
         _writtenGravityFrame = _gravityFrame;
         physics.queuePoseWrite( *this, position, _gravityFrame == quaternion{} ? _worldRotation : quaternion::concatenate( _worldRotation, _gravityFrame ), _worldScale );
+    }
+
+    void CharacterControllerComponent::onSimulationStateRestored( ScenePhysicsSubsystem& physics )
+    {
+        const IPhysicsScene3D* const pScene       = physics.findScene3D();
+        const bool                   bNoCharacter = pScene == nullptr || _character.isValid() == false;
+        if ( bNoCharacter || pScene->getCharacterState( _character, _state ) == false )
+            return;                     // 캐릭터가 서지 않았다 — 되돌릴 걸음 결과가 없다
+        _state._bGrounded = _bGrounded; // 걸음 계산의 "디딤" 은 앞 걸음의 결과다(`setMotionState` 와 같다)
+        _previousPosition = _state._position;
+    }
+
+    void CharacterControllerComponent::serializeStepState( StateIO& io )
+    {
+        if ( io.isWriting() && _character.isValid() == false )
+            return;                // 캐릭터가 없으면 보간할 두 자리도 걸음 결과도 없다
+        _physicsStep.assertHeld(); // 게임 스레드, 물리 스텝 밖 — 스텝 훅과 겹치지 않는다
+        float3 previousPosition = _previousPosition;
+        float3 position         = _state._position;
+        float3 velocity         = _state._velocity;
+        float3 groundNormal     = _state._groundNormal;
+        float3 stepVelocity     = _queuedStepVelocity;
+        io.value( previousPosition );
+        io.value( position );
+        io.value( velocity );
+        io.value( groundNormal );
+        io.value( stepVelocity );
+        if ( io.isWriting() || io.isOk() == false )
+            return;
+        // 캐릭터를 지을 때 두 자리를 트랜스폼(두 스텝 사이를 그린 자리)으로 잡는다 — 그대로 두면 스텝이 없는 프레임의 프레임 끝이 그린 자리끼리 다시 보간해 기록과 갈린다.
+        _previousPosition    = previousPosition;
+        _state._position     = position;
+        _state._velocity     = velocity;
+        _state._groundNormal = groundNormal;
+        _queuedStepVelocity  = stepVelocity;
     }
 
     void CharacterControllerComponent::setManualSimulation( bool bManual )

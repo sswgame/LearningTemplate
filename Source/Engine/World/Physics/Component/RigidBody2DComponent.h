@@ -83,6 +83,8 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
         void onPhysicsFrameBegin( const FixedStepContext& context );
         void onPrePhysicsStep( const FixedStepContext& context );
+        /** @brief 3D 와 같은 창구입니다. 2D 씬은 시뮬레이션 상태를 뜨지 못해 지금은 싣는 것이 없다(`RigidBodyMotion::serializeStepState`). */
+        void serializeStepState( StateIO& io ) override { _motion.serializeStepState( io ); }
         void onPhysicsFrameEnd( const FixedStepContext& context ) { _motion.endFrame( context ); }
         void releasePhysics( ScenePhysicsSubsystem& physics ) override { _motion.releaseBody( physics ); }
 

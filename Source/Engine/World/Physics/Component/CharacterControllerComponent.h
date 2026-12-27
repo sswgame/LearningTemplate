@@ -279,6 +279,13 @@ namespace sw
         void onPostPhysicsStep( const FixedStepContext& context );
         void onPhysicsFrameEnd( const FixedStepContext& context );
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
+        /** @brief 캐릭터를 다시 지으며 트랜스폼(두 스텝 사이를 그린 자리)에서 잡은 걸음 결과(`_state`)를 키에서 되돌린 백엔드 캐릭터의 것으로 바꿉니다. */
+        void onSimulationStateRestored( ScenePhysicsSubsystem& physics ) override;
+        /**
+         * @brief 보간하는 앞 스텝 자리와 마지막 걸음의 자리 · 속도 · 바닥 법선 · 내려 한 속도를 리플레이 키에 싣고 되읽습니다(`PhysicsComponent::serializeStepState`). 캐릭터가 없으면 싣지 않는다.
+         * @details 자리 둘은 프레임 끝의 그리는 보간이, 속도는 상태 해시(`hashCombineState`)가, 나머지는 이동기가 다음 스텝 앞에 읽는다. 되읽기는 캐릭터가 서기 전(되돌린 직후)에도 받는다.
+         */
+        void serializeStepState( StateIO& io ) override;
 
     private:
         /**
