@@ -49,7 +49,7 @@
 - `<WaitUntil>` 이 기다리지 않고 지나가면 로그에 `was already true` 가 남는다. 고정 대기를 조건 대기로 바꿀 때 부정형 단언을 가려내는 표지다.
 - 프로파일 감시 값(`Profile.Count` · `Profile.ScopeCalls` · `Profile.ScopeMicros`)의 창 하나는 시나리오 실행에서 렌더 프레임 하나다(계측을 켠 프레임의 창만 그때 그리던 프레임의 뒷부분이 섞인다). GPU 구간(`GPU.<패스>`)은 타임스탬프가 읽힌 창에만 값이 있고 몇 프레임 늦으므로 `<Expect>` 로 읽지 않고 `<WaitUntil … atLeast="1">` · `<WaitUntil … equals="0">` 로 읽힌 창을 기다린다. 읽힌 것이 없는 창을 읽는 `<Expect>` 는 값 없음으로 진다.
 - 그리지 않는 프레임(`<AdvanceSimulation>` 구간 · 게임 상태만 읽는 `<WaitUntil>`)에는 실행기가 배속을 건다(`-gv_scenarioTimeScale`, 기본 8 · 1 이면 걸지 않는다). 걸음마다 프레임을 세고 판정하므로 단계는 1 배속과 같은 걸음에서 돈다. 시나리오의 입력이 모두 끝난 뒤에만 걸고(쥔 채 끝나면 걸지 않는다), 호스트 프레임마다 한 번 바뀌는 감시 값(`HostFrame` — `UI.*` · `Input.GlyphStyle` · `Camera.DrawnAspect`)의 대기, 부하를 재는 실행(라벨 `load`)과 시나리오가 `gv_timeScale` 을 1 이 아니게 둔 구간에는 걸지 않는다. 에디터 실행은 플레이하는 동안 걸린다(편집 상태는 게임 걸음이 없다). 재지 않는 부하 실행(`-scenario-load-check`)은 `render="true"` 진행도 묶되 호스트 프레임마다 그린다. 배속을 받은 시나리오는 끝에 `Automation.TimeScaleSteps` 줄을 남긴다 — 판정이 달라 보이면 `-gv_scenarioTimeScale=1` 실행과 견준다.
-- 그리며 기다리는 구간(Render 감시 값 — 메워짐 · 노출 적응)만 시나리오가 `<Variable name="gv_timeScale" value="4"/>` … `value="1"` 로 감싼다(그 안에서는 호스트 프레임 하나가 시나리오 프레임 하나다). 사진과 그 앞 프레임은 배율 1. 시간을 멈춘 시나리오는 진행 길이를 가장 긴 갱신 주기의 배수까지 줄인다.
+- 게임 시계가 정하는 Render 감시 값(노출 적응 `Render.ExposureAdaptation`)을 그리며 기다리는 구간만 시나리오가 `<Variable name="gv_timeScale" value="4"/>` … `value="1"` 로 감싼다(그 안에서는 호스트 프레임 하나가 시나리오 프레임 하나다). 사진과 그 앞 프레임은 배율 1. 시간을 멈춘 시나리오는 진행 길이를 가장 긴 갱신 주기의 배수까지 줄인다.
 
 ### 에디터 시나리오
 
