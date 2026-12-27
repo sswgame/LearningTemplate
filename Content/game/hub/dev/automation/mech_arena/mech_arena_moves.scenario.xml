@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  기체 대전의 조작 — 록온 넘기기 · 특수기 → 부유와 과열 → 대시 → 근접 두 단과 다운 · 기상 무적 → 수동 스킬과 위기 스킬 → 격추 중 기체 교체 → 변형.
+  기체 대전의 조작 — 록온 넘기기 · 특수기 → 부유와 과열 → 대시 → 근접 두 단과 다운 · 기상 무적 → 수동 스킬과 위기 스킬 → 격추 중 기체 교체 → 변형 → 지는 판.
   컴퓨터 조종사는 개발 명령으로 세우고(mecharena.pacify) 자리는 mecharena.place 로 놓는다. 조종사 번호: 0 플레이어, 1 동료, 2 결투기, 3 초계기.
   프레임 수는 definitions/mech_arena 의 수치에서 나온다: 부유 초당 30(가득 100), 대시 초속 22 로 0.3 초, 베기 발생 8 · 캔슬 10~25, 결투기 다운 1.2 초 · 기상 무적 1.5 초.
   실행: App -scenario=dev/game/automation/mech_arena/mech_arena_moves.scenario.xml -unattended
@@ -116,5 +116,18 @@
 	<Expect watch="Object.X" target="PlayerMech" increaseFrom="flight" increaseBy="7"/>
 	<Release slot="Key.D"/>
 	<Expect watch="MechArena.Ended" equals="0"/>
+
+	<!-- ⑧ 지는 판: 우리 게이지는 800 - trooper 300(⑥) = 500 이다. 동료 초계기(조종사 1, 비용 200)가 격추되면 300,
+	     부활 무적 1.5 초가 지난 플레이어의 결투기(비용 400)가 격추되면 -100 이라 진다(이긴 판은 mech_arena_hangar) -->
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<DevCommand line="mecharena.hurt MechArenaGameMode 1 100000"/>
+	<AdvanceSimulation frames="60"/> <!-- ⑥ 의 부활 뒤 ⑦ 까지 37 프레임이 지났다. 부활 무적 90 프레임을 넘긴다(시간이 내용) -->
+	<Expect watch="MechArena.Ended" equals="0"/>
+	<DevCommand line="mecharena.hurt MechArenaGameMode 0 100000"/>
+	<WaitUntil watch="MechArena.Ended" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="10"/>
+	<ExpectLog id="MechArena.Destroyed" contains="pilot 1 destroyed, gauge 300 against" count="1"/>
+	<ExpectLog id="MechArena.Destroyed" contains="pilot 0 destroyed, gauge -100 against" count="1"/>
+	<ExpectLog id="MechArena.MatchEnd" contains="winning team 1" count="1"/>
 	<Pass/>
 </Scenario>

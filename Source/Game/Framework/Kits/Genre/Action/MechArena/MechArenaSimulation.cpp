@@ -445,6 +445,9 @@ namespace sw
     void MechArenaSimulation::applyDamage( int32 attacker, int32 victim, float32 damage, float32 downValue, Duration staggerTime )
     {
         resolveHit( attacker, victim, damage, downValue, 0.0f, staggerTime, false, MechWeaponKind::Shot, hashed_string{} );
+        // 걸음 밖의 피해(개발 명령)가 판을 끝내면 여기서 끝을 알린다. 디렉터는 끝난 판의 걸음을 돌리지 않아 다음 걸음의 `stepMatch` 를 기다리면 결과가 나가지 않는다.
+        if ( isMatchEnded() )
+            stepMatch();
     }
 
     void MechArenaSimulation::teleport( int32 pilot, const float3& position )

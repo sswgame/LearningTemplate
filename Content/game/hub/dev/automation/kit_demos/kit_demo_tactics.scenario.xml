@@ -7,9 +7,10 @@
   감시 값: SRPG.PhaseTeam(0 아군, 1 적, 2 제3) · .Turn · Match.Result(MatchResult 이름: Ongoing · Win · Lose) · SRPG.CursorX · .CursorY · .Selected · .EnemiesAlive · .PlayersAlive · .ThreatCells.
   캠페인 경로: 씬의 작전 지도(두 층 Battle → Boss)와 시작 명단(기사)이 디렉터의 SRPGCampaign 으로 열린다. 1 작전을 이기면 명단(레벨 · 개발)이 2 작전의 전장에 서고(감시 값 SRPG.Mission), 2 작전을 이기면 판이 끝난다.
   규칙 경로: 씬의 작전 규칙(적 지휘관 격파 승리, 둘째 경비병이 지휘관) · 지형 칠하기(숲) · 위협 범위(커서 밑 유닛) · 개발(KitDemo.Develop, 기사 → 기사 EX) · MAP 병기(기사 EX 의 demo_blast, Fire). 2 작전의 지휘관은 높은 칸에 서서 밀치기 · 낙하 피해 · MAP 병기 · 풀밭 불을 더해야 격파된다.
+  지는 판(다시 들어가 차례만 넘긴다): 1 작전의 규칙은 턴 제한 5(_turnLimit)다. 경비병은 이동 0 · 사거리 1 이라 (0,1)의 기사에 닿지 않고, 다섯 번 넘겨 6 턴이 되면 제한을 넘겨 진다.
   실행: ctest -R Scenario.game.testbed.kitdemo_tactics
 -->
-<Scenario name="game.kit_demos.kit_demo_tactics" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.kit_demos.kit_demo_tactics" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="kitdemo_tactics"/>
 	<WaitUntil watch="SRPG.EnemiesAlive" equals="2" timeoutFrames="120"/>
 	<Expect watch="SRPG.Turn" equals="1"/>
@@ -111,5 +112,35 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[tacticsgrowth] unit 0: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="LevelUp unit " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="(no source)" count="0"/>
+	<ExpectLog id="SRPG.Defeat" count="0"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<!-- 지는 판: 다시 들어간 1 작전(지휘관 격파 · 턴 제한 5)에서 차례만 넘긴다. 5 턴까지는 이어지고 6 턴이 되면 진다 -->
+	<DevCommand line="minigame.enter kitdemo_tactics"/>
+	<WaitUntil watch="Minigame.Active" is="kitdemo_tactics" timeoutWall="60"/>
+	<WaitUntil watch="SRPG.EnemiesAlive" equals="2" timeoutFrames="120"/>
+	<Expect watch="SRPG.Mission" equals="1"/>
+	<Expect watch="SRPG.Turn" equals="1"/>
+	<Expect watch="SRPG.PhaseTeam" equals="0"/>
+	<DevCommand line="srpg.endPhase"/>
+	<WaitUntil watch="SRPG.Turn" equals="2" timeoutFrames="120"/>
+	<WaitUntil watch="SRPG.PhaseTeam" equals="0" timeoutFrames="60"/>
+	<DevCommand line="srpg.endPhase"/>
+	<WaitUntil watch="SRPG.Turn" equals="3" timeoutFrames="120"/>
+	<WaitUntil watch="SRPG.PhaseTeam" equals="0" timeoutFrames="60"/>
+	<DevCommand line="srpg.endPhase"/>
+	<WaitUntil watch="SRPG.Turn" equals="4" timeoutFrames="120"/>
+	<WaitUntil watch="SRPG.PhaseTeam" equals="0" timeoutFrames="60"/>
+	<DevCommand line="srpg.endPhase"/>
+	<WaitUntil watch="SRPG.Turn" equals="5" timeoutFrames="120"/>
+	<WaitUntil watch="SRPG.PhaseTeam" equals="0" timeoutFrames="60"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Expect watch="SRPG.PlayersAlive" equals="1"/>
+	<DevCommand line="srpg.endPhase"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="120"/>
+	<ExpectLog id="SRPG.Defeat" contains="defeat on turn 6" count="1"/>
+	<Expect watch="SRPG.PlayersAlive" equals="1"/> <!-- 기사는 살아 있다 — 턴 제한으로 졌다 -->
+	<Expect watch="SRPG.EnemiesAlive" equals="2"/>
 	<Pass/>
 </Scenario>

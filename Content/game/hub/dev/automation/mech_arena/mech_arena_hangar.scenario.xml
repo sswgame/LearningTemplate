@@ -1,20 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  기체 대전의 기체 개발 트리 — vanguard 가 잠긴 덱(출격 2) → 판을 끝내 개발 포인트 → 다음 판에서 N 으로 개발 → 나갔다 다시 들어와 출격 3.
+  기체 대전의 기체 개발 트리 — vanguard 가 잠긴 덱(출격 2) → 판을 이겨 개발 포인트 100 → 다음 판에서 N 으로 개발 → 나갔다 다시 들어와 출격 3.
   앞 시나리오가 판을 끝냈으면 포인트가 남아 있어 0 은 판정하지 않는다(포인트 부족 거절은 단위 테스트). vanguard 를 개발하는 시나리오는 이것 하나다.
+  이기는 판의 값(maps/mech_arena/colony · definitions/mech_arena): 팀 게이지 800, 적은 결투기(조종사 2, 비용 400)와 초계기(조종사 3, 비용 200), 부활 대기 3 초 · 부활 무적 1.5 초.
+  격추마다 그 기체의 비용이 게이지에서 빠지고 0 이하가 되면 그 팀이 진다: 800 - 400 - 200 = 200, 다시 나온 초계기를 한 번 더 격추하면 0 이다. 지는 판은 mech_arena_moves 가 본다.
   실행: App -scenario=dev/game/automation/mech_arena/mech_arena_hangar.scenario.xml -unattended
 -->
-<Scenario name="game.mech_arena.mech_arena_hangar" fixedDelta="0.0166667" timeoutFrames="12000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.mech_arena.mech_arena_hangar" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="mecharena"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Minigame.Active" is="mecharena" timeoutWall="60"/>
 	<WaitUntil watch="MechArena.PlayerState" is="Active" timeoutFrames="120"/>
 	<Expect watch="MechArena.SortieCount" equals="2"/>
-	<!-- 자동 플레이로 판을 끝내 포인트를 받는다(이기면 100, 지거나 비기면 50) -->
-	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="MechArena.Ended" equals="1" timeoutFrames="6000"/>
-	<Expect watch="MechArena.DevelopPoints" atLeast="50"/>
-	<Variable name="gv_hubAutoPlay" value="0"/>
+	<!-- 이기는 판: 컴퓨터를 세워 두고 적 둘을 격추한다(게이지 800 → 200). 판을 끝내 포인트를 받는다(이기면 100, 지거나 비기면 50) -->
+	<DevCommand line="mecharena.pacify MechArenaGameMode 1"/>
+	<Store watch="MechArena.DevelopPoints" as="points_before"/>
+	<DevCommand line="mecharena.hurt MechArenaGameMode 2 100000"/>
+	<DevCommand line="mecharena.hurt MechArenaGameMode 3 100000"/>
+	<WaitUntil watch="MechArena.EnemyGauge" equals="200" timeoutFrames="10"/>
+	<Expect watch="MechArena.Ended" equals="0"/>
+	<!-- 둘이 3 초 뒤 다시 나오고, 부활 무적 1.5 초가 지난 초계기(비용 200)를 격추하면 게이지가 0 이 되어 이긴다 -->
+	<WaitUntil watch="Log.Count" key="MechArena.Respawned" atLeast="2" timeoutFrames="300"/>
+	<AdvanceSimulation frames="100"/> <!-- 부활 무적 1.5 초(90 프레임, 시간이 내용) -->
+	<DevCommand line="mecharena.hurt MechArenaGameMode 3 100000"/>
+	<WaitUntil watch="MechArena.Ended" equals="1" timeoutFrames="10"/>
+	<Expect watch="MechArena.EnemyGauge" equals="0"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="10"/>
+	<ExpectLog id="MechArena.MatchEnd" contains="winning team 0" count="1"/>
+	<Expect watch="MechArena.DevelopPoints" increaseFrom="points_before" increaseBy="100"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<AdvanceSimulation frames="2"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>

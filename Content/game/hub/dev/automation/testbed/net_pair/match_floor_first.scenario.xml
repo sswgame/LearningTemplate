@@ -28,8 +28,10 @@
 	<Record watch="Shooter.FloorZ"/>
 	<WaitUntil watch="Shooter.ServerHealth" atMost="0" timeout="120"/>
 	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeout="30"/>
+	<Expect watch="Match.Result" is="Ongoing"/> <!-- 한 번 쓰러져도 판은 이어진다(맵의 _matchDownLimit 3) -->
 	<DevCommand line="minigame.quit"/>
 	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeout="60"/>
+	<WaitUntil watch="Minigame.LastResult" is="quit" timeout="60"/> <!-- 그만둔 판의 결과는 quit 이다(판의 끝은 쓰러짐 한도 3 의 lose 하나 — match_overrun) -->
 	<WaitUntil watch="Hub.MatchState" is="None" timeout="60"/>
 	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="60"/>
 	<DevCommand line="online.disconnect"/>
