@@ -83,6 +83,9 @@
         "*.prefab.xml": "xml",
         "*.input.xml": "xml"
     },
+    // HLSL 언어 서버(antaalt.shader-validator)가 include 폴더 · define 을 읽는 파일. 확장 Tools/shader-assist 가 쿠커의 컴파일 계획에서 쓴다
+    // (명령 "Shader Assist: Update Shader Server Config", 변형 목록은 그 옆 variants.json)
+    "shader-validator.configOverride": "${workspaceFolder}/build/ShaderServer/config.json",
     // ==========================================
     // 6. C++ Semantic Highlighting (ReSharper Custom)
     // ==========================================

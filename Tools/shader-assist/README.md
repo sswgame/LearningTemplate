@@ -1,6 +1,6 @@
 # Shader Assist
 
-이 저장소의 HLSL 작성을 돕는 VS Code 확장입니다. 색칠은 하지 않습니다(`slevesque.shader` 같은 확장이 맡습니다).
+이 저장소의 HLSL 작성을 돕는 VS Code 확장입니다. 색칠 · 치는 동안의 진단 · 자동 완성 · 꺼진 `#if` 구역 흐리게 하기는 HLSL 언어 서버 확장 `antaalt.shader-validator`(MIT, DXC)가 맡고, 이 확장은 그 서버에 쿠커의 include 폴더 · define · 변형을 넘깁니다.
 
 ## 쓰는 법
 
@@ -11,6 +11,7 @@
 | 매크로를 켜는 머티리얼 | `#if` 에 쓰거나 머티리얼이 켜는 매크로 위의 호버 | 켠 머티리얼 수(직접 · 물려받음)와 목록을 여는 `Show list` 링크를 보입니다. 머티리얼이 정하지 않으면 정하는 곳(파일:줄)을 보입니다 |
 | `Shader Assist: Find Materials by Macro or Switch` | 명령 팔레트 | 매크로 · 정적 스위치 · 멀티 컴파일 이름을 고르면 켜는 머티리얼을 도메인 · 상대 경로 · 값과 함께 보이고, 고른 머티리얼을 엽니다. 직접 켠 것은 그 줄로 갑니다 |
 | 자동 완성 | `SW_GPU` 를 칠 때 | 메시지 매크로의 조각을 넣습니다. 헤더의 "쓰는 법" 에 적힌 매크로가 대상이고, `SW_GPU_CHECKS_BEGIN` 은 `END` 까지 넣습니다 |
+| `Shader Assist: Update Shader Server Config` | 명령 팔레트. 설정 파일이 아직 없으면 셰이더를 처음 열 때 한 번 저절로 | 쿠커의 컴파일 계획에서 언어 서버의 설정 둘을 쓰고, 서버 확장이 있으면 변형 목록을 올리고 서버를 다시 띄웁니다 |
 
 머티리얼 목록은 이렇게 나뉩니다.
 
@@ -30,6 +31,21 @@
 | `Shader: 3` | 지금까지 검사한 셰이더에 문제가 3 개 있습니다 |
 | `Shader: not cooked` | 어느 쿠킹 요청도 이 파일을 쓰지 않아 컴파일하지 않았습니다 |
 | `Shader: not checked` | 검사하지 못했습니다. 까닭은 알림과 풍선 도움말에 있습니다 |
+
+## 언어 서버(shader-validator)
+
+서버 확장은 직접 설치합니다(작업 폴더의 권장 확장 목록에 있습니다). 없어도 이 확장의 나머지는 그대로 돕니다.
+
+| 파일 | 내용 |
+| --- | --- |
+| `build/ShaderServer/config.json` | 모든 파일에 드는 것: include 뿌리, 엔진 define, 형식 define, 스테이지마다의 매크로, 셰이더 모델. 자리는 `.vscode/settings.json` 의 `shader-validator.configOverride` 가 정합니다 |
+| `build/ShaderServer/variants.json` | 진입점 셰이더마다의 변형(진입점 · 스테이지 · 쿠킹 요청의 define). 서버 확장 옆막대의 `variants` 창에 뜨고, 하나를 체크하면 그 진입점과 define 으로 봅니다 |
+
+- 서버는 DXC 하나로 보므로 계획의 첫 DXC 형식(지금 `dx12`)의 인자를 씁니다. `DX11` · `OPENGL` · `WEBGPU` 갈래는 꺼진 구역으로 보이고 진단되지 않습니다. 그 갈래와 FXC · Tint 는 저장할 때 진단이 봅니다.
+- 변형은 진입점마다 define 하나하나가 한 번은 들게 고른 것입니다(`shader-syntax-check` 의 기본 `cover` 와 같은 규칙. 측정한 계획에서 요청 97,465 개 → 셰이더 100 개의 변형 1,796 개).
+- 변형 이름은 진입점 이름뿐이라(서버가 이름을 진입점으로 씁니다) 같은 이름이 여럿입니다. define 은 변형을 펼쳐 봅니다.
+- 변형은 창 전체에서 하나만 켜집니다. 켠 변형이 없는 파일은 스테이지 없이 `lib` 프로파일로 봅니다. 서버가 넘기는 인자로 이 저장소의 dxc 를 돌려 보면 변형을 켠 진입점은 1,796 개 모두 통과하고, 변형 없이 보면 192 파일 가운데 24 개(패스 define 이 필요한 `.hlsl` 6, 진입점이 먼저 정의해 줘야 하는 `.hlsli` 18)가 오류를 냅니다. 그 파일은 그것을 쓰는 진입점의 변형을 켜고 봅니다.
+- 머티리얼 · 패스 표 · C++ 의 define 표가 바뀌면 명령을 다시 돌립니다. App 이 계획을 새로 쓰는 동안(기록된 실행에서 18 초) 본 작업 폴더의 Release 링크와 겹치지 않게 합니다.
 
 ## 준비
 
@@ -56,12 +72,13 @@ py -3 -m Scripts vscode-extension install Tools/shader-assist
 - 머티리얼이 정하지 않는 매크로는 `Source/Engine/Rendering` · `Source/Dev/Tools/Material` 의 글자열에서 찾습니다. 번호나 이름을 붙여 만드는 define 은 앞부분을 적은 줄을 보입니다.
 - `_base` 의 GUID 는 확장 `asset-guid` 와 함께 쓰는 색인(`Tools/vscode-shared`)으로 풉니다. 머티리얼 색인은 처음 물을 때 읽고, 머티리얼 · `.meta` · XML · 위 C++ 이 바뀌면 다시 읽습니다.
 - 자동 완성 조각은 `gpu_message.hlsli` 의 매크로와 쓰는 법 주석에서 만듭니다.
+- 언어 서버 설정의 계획은 `py -3 -m Scripts shader-syntax-check --write-plan <임시 파일>` 로 얻습니다. 변형 목록은 서버 확장이 작업 폴더에서 저절로 읽지 않아 그 확장의 명령 `shader-validator.loadVariantDatabaseFromUri` 로 올립니다. 한 번 올린 파일은 그 확장이 기억하고 바뀌면 다시 읽습니다.
 
 ## 테스트
 
 ```bash
 py -3 -m Scripts vscode-extension test Tools/shader-assist                 # 단위 테스트(이 저장소의 셰이더 include · 머티리얼 전부, 진짜 dxc 로 오류 있는 셰이더 컴파일 포함)
-py -3 -m Scripts vscode-extension test --integration Tools/shader-assist   # + 격리된 VS Code 에서 정의 · 호버 · 자동 완성 · 저장할 때 진단 · 머티리얼 목록
+py -3 -m Scripts vscode-extension test --integration Tools/shader-assist   # + 격리된 VS Code 에서 정의 · 호버 · 자동 완성 · 저장할 때 진단 · 머티리얼 목록 · 언어 서버 설정 쓰기
 ```
 
 ## 알려진 한계
@@ -74,3 +91,5 @@ py -3 -m Scripts vscode-extension test --integration Tools/shader-assist   # + �
 - C++ 의 자리는 글자열을 찾은 것이라 같은 이름을 읽기만 하는 줄이 섞일 수 있습니다.
 - 저장하지 않은 `.material` 은 디스크의 글로 셉니다. 폴더째 지우거나 옮긴 머티리얼은 다른 머티리얼이 바뀌거나 창을 다시 읽을 때 반영됩니다.
 - `a.load()` 처럼 점으로 부르는 멤버 함수는 변수의 형식을 몰라 이름이 같은 멤버를 모두 보입니다.
+- 서버 확장도 정의로 이동 · 호버를 냅니다. 둘 다 켜면 같은 자리가 두 번 보일 수 있습니다. 서버의 것이 이 저장소의 셰이더(`Struct::함수` 정의 · 매크로가 만드는 이름)를 얼마나 푸는지는 서버를 띄워 재지 못해 이 확장의 것을 그대로 둡니다.
+- 서버는 `-Zpr` 같은 쿠커의 나머지 인자와 경고 허용 목록을 받지 않습니다. 서버의 경고는 쿠커의 판정이 아닙니다.
