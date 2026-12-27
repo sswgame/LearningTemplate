@@ -34,7 +34,7 @@
 - 게임 프리셋의 `_packRoot` 칸을 지울지 통합 빌드에서 정한다.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
 - `REFLECT_CONTAINER` 삭제 여부(보류).
-- 키트 HUD 의 코드 영어 문자열을 현지화 표로 옮긴다.
+- 코드의 한글 화면 글(BeastHunt · BossRaid · RuinTrial · StrangerRoad 뷰 65 줄)과 화면 · 키오스크의 영어 글(Client 28 · `Samples/Hub` 71 줄)을 현지화 표로 옮긴다.
 
 ## 3. 게임
 
@@ -106,6 +106,7 @@
 
 - 전체 로그에서 `Serialization.*` · `XMLFields.DefaultUnrestored` · `Xml.ElementReadFailed` 를 보고, `-scenario-backends=all -rhi-validation` 에서 장치 소실 · `RHI.AllocationLeak` 0 을 본다.
 - 골든을 `golden-review` 로 보고 `regen-goldens` 로 다시 뜬다.
+- `App --gather-text -loc-project=all` → `--check-text` 를 돌리고 `LifeCareerTest` 를 본다(키트 HUD 글이 현지화 표 키로 바뀌었다).
 - 그림을 본다: camera_shake · mesh_modifiers · rig_debug_panel · kaykit_rig · taa_line_grid · sky_clouds · pixel_town_slice · water_wake · content_thumbnails · wild_west 동물 · TAA 앨리어싱 제외.
 - 배틀로얄 · harvest_valley · sea_voyage · 대시 · forward_multisample(검증 레이어) · 자기 몸 예측 · 마을 규칙 · `imported` 제거 재임포트를 확인한다.
 - 비어 있는 시나리오 값을 채운다: 화면 분할 이탈 · 클론다이크 씨앗 · 슈터 · JRPG · 사냥 흥정 · 서부 · 서식지 상실 · 틸트 시프트.
