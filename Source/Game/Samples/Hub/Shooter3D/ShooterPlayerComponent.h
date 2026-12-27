@@ -429,6 +429,8 @@ namespace sw
         void resolveMelee( GameObjectManager& manager );
         /** @brief 적을 맞힌 표시와 소리를 냅니다(사격 · 근접 · 서버가 인정한 맞음). */
         void showEnemyHit();
+        /** @brief 내가 맞은 표시를 냅니다 — 몸의 움찔(`getHitReactionCount`)과 렌즈의 피. 피해를 정한 쪽(`takeDamage`)과 서버의 체력을 받은 클라이언트(`applyServerReport`)가 부른다. */
+        void showHurt();
         /**
          * @brief 총구의 월드 위치를 찾습니다. 1인칭이면 손에 든 총(무기 외형 소켓 에셋의 `_muzzleSocket`), 아니면 몸 외형의 무기 슬롯 부품의 같은 소켓입니다.
          * @return 소켓 · 외형 데이터가 없으면 무엇이 빠졌는지 오류를 남기고 false 입니다 — 다른 자리로 대신하지 않는다(탄도선 · 섬광을 내지 않는다).

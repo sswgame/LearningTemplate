@@ -328,6 +328,9 @@ namespace sw
 
         // 몸은 발 자리에 서서 보는 쪽을 본다(KayKit 은 +Z 가 앞).
         // 시점이 한 프레임에 크게 돌아도(마우스 휙 · 표적 바꾸기) 몸은 각속도 상한으로 따라간다.
+        // 처음 자세를 읽은 몸은 지금의 맞은 수에서 시작한다 — 남의 몸은 수가 0 이 아닌 채로 보이기 시작해, 그대로 두면 나타나자마자 움찔한다.
+        if ( _bYawReady == SW_FALSE )
+            _lastHitReaction = pose._hitReactionCount;
         _bodyYaw   = _bYawReady == SW_TRUE ? OrientationUtil::turnTowardAngle( _bodyYaw, pose._yaw, _turnRate * step ) : pose._yaw;
         _bYawReady = SW_TRUE;
         pScene->setZeroOriginPosition( pose._feet._value );

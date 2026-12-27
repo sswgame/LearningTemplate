@@ -125,6 +125,9 @@ namespace sw
         PROPERTY( Replicated )
         uint8 _teleportCount{ 0 }; ///< 순간 이동 · 다시 태어남 번호 — 다른 두 표본은 잇지 않는다(`NetSampleRatio`)
 
+        PROPERTY( Replicated )
+        uint8 _hitReactionCount{ 0 }; ///< 맞은 횟수의 아래 8 비트(`ShooterPlayerComponent::getHitReactionCount`). 받는 쪽 몸은 보는 동안 이 수가 바뀌면 움찔한다(처음 본 값은 기준이다)
+
         PROPERTY( Replicated, Min = 0, Max = 8 )
         uint8 _floorNumber{ 0 }; ///< 디딘 움직이는 바닥의 번호(`ShooterGameModeComponent::tryComputeFloorPose`, 0 이면 없다). 받는 쪽은 자기 화면의 바닥에 얹는다
 
