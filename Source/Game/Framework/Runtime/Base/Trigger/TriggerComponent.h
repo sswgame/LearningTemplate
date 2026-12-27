@@ -184,7 +184,7 @@ namespace sw
         Subscription _overlapSubscription;    ///< 겹침 진입 구독(`handleOverlapBegin`)
         Subscription _overlapEndSubscription; ///< 겹침 이탈 구독(`handleOverlapEnd`)
         PROPERTY( Category = "Volume", DisplayName = "On Enter", Meta = "GameActionList",
-                  Tooltip = "Actions run on the activator when it enters, separated by ';' (movement.boost(1); cue.send(Cue.Scare)); wrap text arguments holding ',' or ';' in double quotes" )
+                  Tooltip = "Actions run on the activator when it enters, separated by ';' (movement.boost(1); cue.send(Scare)); wrap text arguments holding ',' or ';' in double quotes" )
         string _onEnter{};
         PROPERTY( Transient )
         vector<GameActionCall> _listEnterCall; ///< `_onEnter` 를 읽은 것(등록 · 글을 고칠 때)
