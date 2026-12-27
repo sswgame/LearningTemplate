@@ -41,6 +41,23 @@ namespace sw
         constexpr uint16 kFieldSound   = makeSequenceFieldBit( SequenceItemField::Sound );
         constexpr uint16 kFieldText    = makeSequenceFieldBit( SequenceItemField::Text );
 
+        /** @brief 칸 하나의 PROPERTY 이름과, 글(`string`)로 든 칸이면 그 멤버입니다(바인딩은 번호, 프리팹은 에셋 참조라 nullptr). */
+        struct SequenceItemFieldRow
+        {
+            const utf8* _pPropertyName;
+            string SequenceTrackItem::* _pText;
+        };
+
+        /** @brief 칸 표입니다. 칸마다 한 줄이라 글 칸을 더할 때 고치는 곳은 열거자와 이 줄이다. */
+        constexpr auto kArrSequenceItemField = EnumArray<SequenceItemField, SequenceItemFieldRow>::makeKeyed( {
+            {SequenceItemField::Binding,                    { "_binding", nullptr }},
+            { SequenceItemField::Prefab,                { "_spawnPrefab", nullptr }},
+            { SequenceItemField::Preset, { "_preset", &SequenceTrackItem::_preset }},
+            {   SequenceItemField::Clip,     { "_clip", &SequenceTrackItem::_clip }},
+            {  SequenceItemField::Sound,   { "_sound", &SequenceTrackItem::_sound }},
+            {   SequenceItemField::Text,     { "_text", &SequenceTrackItem::_text }},
+        } );
+
         /**
          * @brief 항목 종류 표입니다. 종류마다 한 줄이고 순서는 `SequenceItemType` 값 순서입니다. 종류의 칸 · 재생 동작 · 색은 이 줄이 전부다.
          * @details 칸: 필수(`_requiredProperties`)는 비면 읽기 오류, 허용(`_allowedProperties`) 밖의 칸이 차 있어도 읽기 오류다 — 다른 종류의 칸이 남은 파일은 무엇을 뜻하는지 모른다.
@@ -76,11 +93,11 @@ namespace sw
 
         /** @brief 키 트랙 종류 표입니다. 종류마다 한 줄이고 순서는 `SequenceTrackType` 값 순서입니다(언리얼 Sequencer 의 트랙 에디터 등록 한 줄에 해당). */
         constexpr auto kArrSequenceTrackTypeInfo = EnumArray<SequenceTrackType, SequenceTrackTypeInfo>::makeKeyed( {
-            // 종류, 채널 수, 새 이름 머리, 대상 경로를 쓴다, 채널 이름
-            { SequenceTrackType::Transform, { SequenceTrackType::Transform, kSequenceTransformChannelCount, "Transform", false, kArrSequenceTransformChannelName }},
-            {  SequenceTrackType::Property,                                                          { SequenceTrackType::Property, 1, "Property", true, nullptr }},
-            {   SequenceTrackType::RigSlot,                                                           { SequenceTrackType::RigSlot, 1, "Rig Slot", true, nullptr }},
-            {SequenceTrackType::CameraLens,               { SequenceTrackType::CameraLens, kSequenceLensChannelCount, "Lens", false, kArrSequenceLensChannelName }},
+            // 종류, 채널 수, 새 이름 머리, 대상 경로를 쓴다, 채널 이름, 값 처리기
+            { SequenceTrackType::Transform, { SequenceTrackType::Transform, kSequenceTransformChannelCount, "Transform", false, kArrSequenceTransformChannelName, &kSequenceTransformTrackHandler }},
+            {  SequenceTrackType::Property,                                                           { SequenceTrackType::Property, 1, "Property", true, nullptr, &kSequencePropertyTrackHandler }},
+            {   SequenceTrackType::RigSlot,                                                             { SequenceTrackType::RigSlot, 1, "Rig Slot", true, nullptr, &kSequenceRigSlotTrackHandler }},
+            {SequenceTrackType::CameraLens,                    { SequenceTrackType::CameraLens, kSequenceLensChannelCount, "Lens", false, kArrSequenceLensChannelName, &kSequenceLensTrackHandler }},
         } ); // SequenceTrackType 를 늘리고 줄을 잊거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 멈춘다
 
         /** @brief 트랙 종류 표가 값 순서이고 채널 수가 값 버퍼 안인지 확인합니다. */
@@ -230,7 +247,7 @@ namespace sw
             validateFrameLimit( item._prerollFrames, context, "_prerollFrames" );
             if ( item._prerollFrames < SequenceTrackItem::kUseSequencePreroll )
                 context.addError( "SequenceAsset.SequenceItemPrerollFramesMust", "item '%#' _prerollFrames %# must be 0 or more (-1: the sequence value)", item._name, item._prerollFrames );
-            SequenceItemField            field = SequenceItemField::Count;
+            SequenceItemField            field{}; // 어긋난 칸이 있을 때만 `findFieldIssue` 가 적고 아래가 읽는다
             const SequenceItemFieldIssue issue = item.findFieldIssue( &field );
             switch ( issue )
             {
@@ -356,61 +373,24 @@ namespace sw
     {
         if ( field == SequenceItemField::Prefab )
             return _spawnPrefab.path();
-        const string* const pText = findStringField( field );
-        return pText != nullptr ? *pText : string{};
+        string SequenceTrackItem::* const pText = kArrSequenceItemField[field]._pText;
+        return pText != nullptr ? this->*pText : string{};
     }
 
     bool SequenceTrackItem::setFieldText( SequenceItemField field, string_view text )
     {
         if ( field == SequenceItemField::Prefab )
             return _spawnPrefab.assign( text );
-        string* const pText = const_cast<string*>( findStringField( field ) ); // 칸 고르기는 const 쪽 한 곳이다(같은 switch 를 두 벌 두지 않는다)
+        string SequenceTrackItem::* const pText = kArrSequenceItemField[field]._pText;
         if ( pText == nullptr )
             return false;
-        *pText = text;
+        this->*pText = text;
         return true;
-    }
-
-    const string* SequenceTrackItem::findStringField( SequenceItemField field ) const
-    {
-        switch ( field )
-        {
-            case SequenceItemField::Preset:
-                return &_preset;
-            case SequenceItemField::Clip:
-                return &_clip;
-            case SequenceItemField::Sound:
-                return &_sound;
-            case SequenceItemField::Text:
-                return &_text;
-            case SequenceItemField::Prefab:
-            case SequenceItemField::Binding:
-            case SequenceItemField::Count:
-                return nullptr;
-        }
-        return nullptr;
     }
 
     const utf8* SequenceTrackItem::getFieldPropertyName( SequenceItemField field )
     {
-        switch ( field )
-        {
-            case SequenceItemField::Binding:
-                return "_binding";
-            case SequenceItemField::Prefab:
-                return "_spawnPrefab";
-            case SequenceItemField::Preset:
-                return "_preset";
-            case SequenceItemField::Clip:
-                return "_clip";
-            case SequenceItemField::Sound:
-                return "_sound";
-            case SequenceItemField::Text:
-                return "_text";
-            case SequenceItemField::Count:
-                return "?";
-        }
-        return "?";
+        return kArrSequenceItemField[field]._pPropertyName;
     }
 
     string SequenceAsset::toXML() const

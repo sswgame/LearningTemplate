@@ -16,8 +16,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
     /** @brief 라벨 하나입니다. */
@@ -104,13 +102,11 @@ namespace sw
         static vector<float64> makeLatencyBounds();
 
     private:
-        ENUM()
-        enum class Type : uint8
-        {
-            Counter = 0,
-            Gauge,
-            Histogram,
-        };
+        /**
+         * @brief 지표 종류 하나의 줄입니다 — Prometheus 종류 이름, 시리즈의 값 만들기, 샘플 줄 쓰기(`MetricRegistry.cpp`).
+         * @details 종류를 가르는 열거가 없다. 줄은 그 종류의 등록 함수(`registerCounter` …)가 들고 가족(`Family::_pType`)이 줄의 주소를 든다 — 종류를 더할 때 고치는 곳은 등록 함수 하나다.
+         */
+        struct SeriesType;
 
         struct Series
         {
@@ -127,10 +123,10 @@ namespace sw
             vector<float64>            _listUpperBound{};
             string                     _name{};
             string                     _help{};
-            Type                       _type{ Type::Counter };
+            const SeriesType*          _pType{ nullptr }; ///< 만들 때 정해진다
         };
 
-        Series* getOrCreateSeries( Type type, string_view name, string_view help, const vector<MetricLabel>& listLabel, const vector<float64>* pUpperBound );
+        Series* getOrCreateSeries( const SeriesType& type, string_view name, string_view help, const vector<MetricLabel>& listLabel, const vector<float64>* pUpperBound );
 
     private:
         vector<unique_ptr<Family>> _listFamily SW_GUARDED_BY( _mutex );

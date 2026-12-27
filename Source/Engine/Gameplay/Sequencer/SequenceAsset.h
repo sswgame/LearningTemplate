@@ -28,6 +28,7 @@ namespace sw
     class AbsolutePath;
     class DiskPath;
     struct SequenceSpanHandler;
+    struct SequenceTrackHandler;
     class ValidationContext;
 
     /**
@@ -121,16 +122,17 @@ namespace sw
     /**
      * @brief 키 트랙 종류 하나의 특성입니다. 표의 한 줄입니다(`SequenceAsset::findTrackTypeInfo`, 표는 `SequenceAsset.cpp` 의 `kArrSequenceTrackTypeInfo`).
      * @details 새 종류는 값 하나와 이 표의 한 줄이다(static_assert 가 알려 준다) — 채널 수 · 새 이름 · 대상 경로 규칙을 에디터와 파일 검사가 같은 줄에서 읽는다.
-     *          값을 읽고 쓰는 일(`SequenceTimelineUtil::readTrackValues` · `writeTrackValues`)은 종류마다 다른 코드라 그 switch 가 `Count` 를 빠뜨리면 컴파일러가 알린다.
+     *          값을 대상에 쓰고 읽는 코드(`SequenceTimelineUtil::applyFrame` · `readTrackValues` · `writeTrackValues`)도 줄의 처리기(`_pHandler`)라 재생 쪽에 종류를 가르는 분기가 없다.
      *          데이터만으로 새 로직을 저작해야 한다는 요구가 확인되기 전에는 범용 스크립트 트랙 · Lua 트랙을 두지 않는다 — 새 동작은 종류 한 줄과 그 값 코드다.
      */
     struct SequenceTrackTypeInfo
     {
-        SequenceTrackType  _type;              /**< 종류입니다. 표의 순번과 같아야 합니다. */
-        uint32             _channelCount;      /**< 채널 수입니다(`SequenceKeyTrack::getChannelCount`). */
-        const utf8*        _pNamePrefix;       /**< 새 트랙 이름의 머리입니다(에디터가 `Transform 1` 처럼 번호를 붙인다). */
-        bool               _bUsesPropertyPath; /**< `_propertyPath` 로 대상 값을 고르는지입니다(프로퍼티 · 리그 슬롯) — 비어 있으면 재생이 아무것도 몰지 않는다. */
-        const utf8* const* _pArrChannelName;   /**< 채널 표시 이름(채널 수만큼, 에디터)입니다. nullptr 이면 `_propertyPath` 가 이름입니다. */
+        SequenceTrackType           _type;              /**< 종류입니다. 표의 순번과 같아야 합니다. */
+        uint32                      _channelCount;      /**< 채널 수입니다(`SequenceKeyTrack::getChannelCount`). */
+        const utf8*                 _pNamePrefix;       /**< 새 트랙 이름의 머리입니다(에디터가 `Transform 1` 처럼 번호를 붙인다). */
+        bool                        _bUsesPropertyPath; /**< `_propertyPath` 로 대상 값을 고르는지입니다(프로퍼티 · 리그 슬롯) — 비어 있으면 재생이 아무것도 몰지 않는다. */
+        const utf8* const*          _pArrChannelName;   /**< 채널 표시 이름(채널 수만큼, 에디터)입니다. nullptr 이면 `_propertyPath` 가 이름입니다. */
+        const SequenceTrackHandler* _pHandler;          /**< 키 값을 대상에 쓰고, 대상의 지금 값을 읽고 되돌려 쓰는 코드입니다. 모든 줄에 있습니다. */
     };
 
     /** @brief 트랜스폼 트랙 채널의 표시 이름입니다(이동 xyz, 회전 xyz, 크기 xyz). 순서는 채널 순서이고 줄 수가 채널 수다. */
@@ -301,16 +303,12 @@ namespace sw
         void setSpan( int32 start, int32 end );
         /** @brief 칸 @p field 가 차 있는지입니다(바인딩은 0 이 아니면 찼다). */
         [[nodiscard]] bool hasField( SequenceItemField field ) const;
-        /** @brief 칸 @p field 의 글입니다(에셋 칸은 경로). 바인딩 · 범위 밖이면 빈 글입니다(에디터가 칸을 표에서 그린다). */
+        /** @brief 칸 @p field 의 글입니다(에셋 칸은 경로). 바인딩이면 빈 글입니다(에디터가 칸을 표에서 그린다). */
         [[nodiscard]] string getFieldText( SequenceItemField field ) const;
-        /** @brief 칸 @p field 에 글을 넣습니다. 글 칸이 아니거나(바인딩 · 범위 밖) 에셋 칸이 받지 않는 글(다른 종류 — `AssetRefBase::assign` 이 알린다)이면 false 이고 값은 그대로입니다. */
+        /** @brief 칸 @p field 에 글을 넣습니다. 글 칸이 아니거나(바인딩) 에셋 칸이 받지 않는 글(다른 종류 — `AssetRefBase::assign` 이 알린다)이면 false 이고 값은 그대로입니다. */
         [[nodiscard]] bool setFieldText( SequenceItemField field, string_view text );
         /** @brief 칸의 PROPERTY 이름(`_spawnPrefab`)입니다. 오류 · 에디터 표식에 씁니다. */
         static const utf8* getFieldPropertyName( SequenceItemField field );
-
-    private:
-        /** @brief 글(`string`)로 든 칸 @p field 입니다. 바인딩 · 에셋 칸 · 범위 밖이면 nullptr 입니다. */
-        [[nodiscard]] const string* findStringField( SequenceItemField field ) const;
     };
 
     /**
@@ -480,4 +478,10 @@ namespace sw
     extern const SequenceSpanHandler kSequenceAudioSpanHandler;
     /** @brief 자막: 들어갈 때 자막 창구(`ISubtitleSink`)에 줄을 구간 길이만큼 올린다. 창구가 없는 구성(전용 서버 · 테스트)이면 올리지 않는다. */
     extern const SequenceSpanHandler kSequenceSubtitleSpanHandler;
+
+    /* 키 트랙 종류의 처리기입니다(`SequenceTimelineUtil.cpp`). 종류 표(`SequenceAsset.cpp`)만 가리킨다. */
+    extern const SequenceTrackHandler kSequenceTransformTrackHandler;
+    extern const SequenceTrackHandler kSequencePropertyTrackHandler;
+    extern const SequenceTrackHandler kSequenceRigSlotTrackHandler;
+    extern const SequenceTrackHandler kSequenceLensTrackHandler;
 } // namespace sw

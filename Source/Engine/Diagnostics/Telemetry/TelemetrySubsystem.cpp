@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/SampleStats.h"
 #include "Core/Base/BuildConfig.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/PathUtil.h"
 #include "Core/Hash/Hash.h"
@@ -45,59 +46,40 @@ namespace sw
 
             static bool isSampled( float32 rate, float32 unit ) { return rate >= 1.0f || unit < rate; }
 
-            static void setValueJSON( const JSONValue& target, const TelemetryValue& value )
+            using ValueText = StringBuilder<constant::buffer::kMax512>;
+
+            /** @brief 값 형식 하나를 JSON 값과 로그 글로 쓰는 법입니다. */
+            struct ValueWriter
             {
-                switch ( value._type )
-                {
-                    case TelemetryFieldType::Bool:
-                    {
-                        target.setBool( value._bValue == SW_TRUE );
-                        break;
-                    }
-                    case TelemetryFieldType::Int:
-                    {
-                        target.setInt( value._integer );
-                        break;
-                    }
-                    case TelemetryFieldType::Float:
-                    {
-                        target.setFloat( value._number );
-                        break;
-                    }
-                    case TelemetryFieldType::String:
-                    {
-                        target.setString( value._text );
-                        break;
-                    }
-                }
+                void ( *_pSetJSON )( const JSONValue& target, const TelemetryValue& value );
+                void ( *_pAppendText )( ValueText& text, const TelemetryValue& value );
+            };
+
+            static void setBoolJSON( const JSONValue& target, const TelemetryValue& value ) { target.setBool( value._bValue == SW_TRUE ); }
+            static void setIntJSON( const JSONValue& target, const TelemetryValue& value ) { target.setInt( value._integer ); }
+            static void setFloatJSON( const JSONValue& target, const TelemetryValue& value ) { target.setFloat( value._number ); }
+            static void setStringJSON( const JSONValue& target, const TelemetryValue& value ) { target.setString( value._text ); }
+
+            static void appendBoolText( ValueText& text, const TelemetryValue& value ) { text.append( value._bValue == SW_TRUE ? "true" : "false" ); }
+            static void appendIntText( ValueText& text, const TelemetryValue& value ) { text.appendFormat( "%#", value._integer ); }
+            static void appendFloatText( ValueText& text, const TelemetryValue& value ) { text.appendFormat( "%.3f", value._number ); }
+            static void appendStringText( ValueText& text, const TelemetryValue& value ) { text.append( value._text.c_str() ); }
+
+            /** @brief 값 형식 표입니다. 형식마다 한 줄이라 형식을 더할 때 고치는 곳은 열거자와 이 줄이다(줄이 빠지면 컴파일이 멈춘다). */
+            static const ValueWriter& getValueWriter( TelemetryFieldType type )
+            {
+                static constexpr auto kArrWriter = EnumArray<TelemetryFieldType, ValueWriter>::makeKeyed( {
+                    {  TelemetryFieldType::Bool,     { &setBoolJSON, &appendBoolText }},
+                    {   TelemetryFieldType::Int,       { &setIntJSON, &appendIntText }},
+                    { TelemetryFieldType::Float,   { &setFloatJSON, &appendFloatText }},
+                    {TelemetryFieldType::String, { &setStringJSON, &appendStringText }},
+                } );
+                return kArrWriter[type];
             }
 
-            static void appendValueText( StringBuilder<constant::buffer::kMax512>& text, const TelemetryValue& value )
-            {
-                switch ( value._type )
-                {
-                    case TelemetryFieldType::Bool:
-                    {
-                        text.append( value._bValue == SW_TRUE ? "true" : "false" );
-                        break;
-                    }
-                    case TelemetryFieldType::Int:
-                    {
-                        text.appendFormat( "%#", value._integer );
-                        break;
-                    }
-                    case TelemetryFieldType::Float:
-                    {
-                        text.appendFormat( "%.3f", value._number );
-                        break;
-                    }
-                    case TelemetryFieldType::String:
-                    {
-                        text.append( value._text.c_str() );
-                        break;
-                    }
-                }
-            }
+            static void setValueJSON( const JSONValue& target, const TelemetryValue& value ) { getValueWriter( value._type )._pSetJSON( target, value ); }
+
+            static void appendValueText( ValueText& text, const TelemetryValue& value ) { getValueWriter( value._type )._pAppendText( text, value ); }
         };
     } // namespace
 
