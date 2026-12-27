@@ -49,13 +49,8 @@
 - 새 미니게임마다: `hub.minigames.xml` · 맵 · 팩 카탈로그 · 입력 레이어 · 디렉터와 뷰 · `<묶음>_slice` 시나리오 · `hub_portals` 자리.
 - 거점 창고: `EstateStock` · `EstateShipment` 키에 품질을 더한다(수확 작물을 `<Good>` 으로 두는 콘텐츠가 생길 때).
 - 세력 영역 · 여러 지점 순찰을 런타임에 둔다(항구 심부름꾼이 쓸 때).
-- `RunBuild` 에 태그별 덧수를 더한다.
-- 로그라이트 선택지가 영구 강화를 선행으로 걸게 한다.
-- `ActionRogueDef` 에 귀환 금화 상한을 더한다.
-- 로그라이트 콘텐츠 규칙 넷(태그 단계 4 안팎 · 영구 강화는 기본 능력치 · 음식은 회복과 능력치 한 벌 · 재사용 대기는 속도)을 `Gameplay.md` 에 적는다.
-- `ActionMaskDef` 에 랭크와 `<PerRank>` 를 더한다(버린 가면이 남은 가면을 올린다).
-- 로그라이트 `roll` 에 가진 태그의 가중치 배율 칸을 더한다.
-- `*.flags.xml` 에 수명(영구 · 판 · 방) 칸을 더한다.
+- 판 · 방 플래그를 쓰는 게임이 판 끝 · 방 나감에서 `GameFlags::clearLifetime` 을 부르게 잇는다.
+- 가면 랭크를 보이는 HUD · 감시 값을 더하고 시나리오 `mask_relay_slice` 가 랭크를 보게 한다.
 - 임무가 만든 것의 치움 목록을 하나로 모은다(둘째 임무형 미니게임이 생길 때).
 - 무료 상용 리소스를 더 넣는다(모델 · 텍스처 · UI 그림은 메인 폴더에서 임포트).
 - DLC: 스토어 SDK 의 소유 조회를 붙인다.
@@ -106,6 +101,7 @@
 
 - 전체 로그에서 `Serialization.*` · `XMLFields.DefaultUnrestored` · `Xml.ElementReadFailed` 를 보고, `-scenario-backends=all -rhi-validation` 에서 장치 소실 · `RHI.AllocationLeak` 0 을 본다.
 - 골든을 `golden-review` 로 보고 `regen-goldens` 로 다시 뜬다.
+- 로그라이트 · 플래그 선언을 본다: `RunUpgradeCatalogTest` · `ActionRogueRunTest` · `FlagTableTest` · `GameFlagsTest`, `Scenario.game.mask_relay`, `FlagName.h` 의 `ENUM()` 반사 생성.
 - 지오메트리 원형을 본다: `PassKindExecutorTest` · `FrameViewResourcesTest.MeshOutlineRunsOnlyInSceneEffectViews`, 4 백엔드 골든(외곽선 · 깊이 프리패스 · 왜곡 · 가중 누적이 닿는 장면).
 - 화면 · 상거래 명령이 함수 이름으로 바뀐 것을 본다: 상거래 리플레이 골든(바이트 꼴이 바뀌었다), `CustomizationScreenTest` · `InventoryCommandTest`, 재생 막대.
 - 화면의 `onCommand` 사슬이 반사 함수로 바뀐 것을 본다: `ConfirmDialogTest` · `MainMenuTest.CommandsOutsideTheStackAreRefused`, 새 `REFLECT( Abstract )` 화면 8 곳의 반사 호출기, 옵션 메뉴의 닫기(`RequestClose`).
