@@ -257,7 +257,11 @@ namespace sw
         const EstateNodeDef* const pTown = catalog.findNode( town );
         if ( pTown == nullptr || pTown->_town != town )
             return EstateResult::Unknown;
-        if ( count <= 0 || bag.consumeItem( item, count ) == false )
+        // 창고는 id 와 수만 적고(`EstateStock`) 찾을 때 보통 새것으로 돌려준다 — 품질 묶음 · 개체 상태가 있는 것 · 닳은 것은 맡기지 않는다(맡기면 그 값이 사라진다)
+        InventorySlot plain;
+        plain._itemID = item;
+        plain._count  = count;
+        if ( count <= 0 || bag.removeStack( plain ) == false )
             return EstateResult::NoItems;
         addStock( town, item, count );
         return EstateResult::Ok;

@@ -229,10 +229,11 @@ namespace sw
         const hashed_string giftActivity{ BondRules::kGiftActivity };
         if ( _pReputation->canPerform( CreatureTownInternal::makeFactionID( speciesID ), giftActivity, getDay() ) != BondResult::Ok )
             return CreatureInteractResult::LimitReached;
-        vector<InventorySlot> listGift; // 취향이 건넨 조각의 품질을 본다
-        if ( inventory.takeItem( itemID, 1, listGift ) == false )
+        const optional<int32> giftSlot = inventory.findBestSlot( itemID ); // 취향이 건넨 조각의 품질을 보므로 가장 좋은 묶음의 하나를 건넨다
+        if ( giftSlot.has_value() == false )
             return CreatureInteractResult::MissingItem;
-        (void)performActivity( speciesID, BondRules::kGiftActivity, inventory.getCatalog().find( itemID ), listGift.back()._quality ); // 위에서 Ok 를 확인했다
+        const int32 giftQuality = inventory.takeFromSlot( *giftSlot, 1 )._quality;
+        (void)performActivity( speciesID, BondRules::kGiftActivity, inventory.getCatalog().find( itemID ), giftQuality ); // 위에서 Ok 를 확인했다
         return CreatureInteractResult::Ok;
     }
 

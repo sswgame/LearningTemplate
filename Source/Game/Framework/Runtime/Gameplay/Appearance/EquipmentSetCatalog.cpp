@@ -59,17 +59,6 @@ namespace sw
                 inoutListBonus.push_back( std::move( bonus ) );
             }
 
-            /** @brief 낀 장비(빈 칸 · 숨김 칸 제외) 가운데 @p tag 나 그 하위 태그를 단 것의 수입니다. */
-            static int32 countWornTag( const vector<EquipmentSlot>& listSlot, const ItemCatalog& catalog, TagID tag )
-            {
-                return ContainerUtil::countIf( listSlot, [&catalog, tag]( const EquipmentSlot& slot )
-                {
-                    const bool     bWorn = slot._item.isEmpty() == false && slot._bSuppressed == SW_FALSE;
-                    const ItemDef* pDef  = bWorn ? catalog.find( slot._item._itemID ) : nullptr;
-                    return pDef != nullptr && pDef->hasTagUnder( tag );
-                } );
-            }
-
             /** @brief 모은 수 @p count 가 채운 단계의 이펙트를 출처 `<pKind>:<pName>/<단계 개수>` 로 더합니다. */
             static void appendReachedEffects( const vector<EquipmentSetBonusDef>& listBonus, int32 count, const utf8* pKind, const utf8* pName, vector<EquipmentWornEffect>& outListEffect )
             {
@@ -272,7 +261,7 @@ namespace sw
         }
         for ( const EquipmentTagSetDef& tagSet : _listTagSet )
         {
-            const int32 wornCount = EquipmentSetCatalogInternal::countWornTag( listSlot, catalog, tagSet._tag );
+            const int32 wornCount = Equipment::countWornTag( listSlot, catalog, tagSet._tag );
             EquipmentSetCatalogInternal::appendReachedEffects( tagSet._listBonus, wornCount, "tag", tagSet._tag.c_str(), outListEffect );
         }
     }

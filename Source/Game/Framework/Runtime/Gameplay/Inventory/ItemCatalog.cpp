@@ -143,7 +143,7 @@ namespace sw
                 }
                 if ( def._socketKind.empty() == false && def._maxDurability > 0.0f )
                 {
-                    // 끼운 것은 id 만 남아 내구도를 잃는다
+                    // 끼운 것은 겹침 키(id · 품질)만 남아 내구도를 잃는다(`SocketedItem`)
                     context.addError( "ItemCatalog.SocketableDurability", "item '%#' has socketKind and durability - a socketed item keeps no durability", pID );
                     bValid = false;
                 }

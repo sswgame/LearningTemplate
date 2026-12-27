@@ -125,15 +125,11 @@ namespace sw
             static void applyInheritance( const RecipeDef& recipe, const ItemCatalog& catalog, const vector<InventorySlot>& listInput, vector<InventorySlot>& inoutListOutput )
             {
                 int32                 level = 0;
-                vector<hashed_string> listSocketed;
+                vector<InventorySlot> listSocketed; // 재료에서 나온 끼운 것(품질째 한 개짜리 묶음)
                 for ( const InventorySlot& input : listInput )
                 {
                     level = MathUtil::max( level, input._enhanceLevel );
-                    for ( const hashed_string& socketed : input._listSocketed )
-                    {
-                        if ( socketed.empty() == false )
-                            listSocketed.push_back( socketed );
-                    }
+                    input.appendSocketedPieces( listSocketed );
                 }
                 const bool bEnhance = recipe._bInheritEnhance && level > 0;
                 if ( bEnhance == false && listSocketed.empty() )
@@ -152,10 +148,10 @@ namespace sw
                     {
                         for ( size_t index = 0; index < listSocketed.size(); ++index )
                         {
-                            const ItemDef* pSocketed = catalog.find( listSocketed[index] );
+                            const ItemDef* pSocketed = catalog.find( listSocketed[index]._itemID );
                             if ( pSocketed == nullptr || pDef->canSocket( socket, *pSocketed ) == false )
                                 continue;
-                            carrier.setSocketed( socket, listSocketed[index] );
+                            (void)carrier.replaceSocketed( socket, listSocketed[index] ); // 갓 만든 결과의 칸은 비어 있어 돌아오는 것이 없다
                             VectorUtil::removeAt( listSocketed, index );
                             break;
                         }
@@ -166,13 +162,7 @@ namespace sw
                         inoutListOutput.push_back( carrier );
                     break;
                 }
-                for ( const hashed_string& socketed : listSocketed )
-                {
-                    InventorySlot returned;
-                    returned._itemID = socketed;
-                    returned._count  = 1;
-                    inoutListOutput.push_back( returned );
-                }
+                inoutListOutput.insert( inoutListOutput.end(), listSocketed.begin(), listSocketed.end() );
             }
 
             static constexpr uint32 kJobMinBytes = 12; ///< 작업 하나 — 이름(4) + 남은 시간(4) + 개수(4)

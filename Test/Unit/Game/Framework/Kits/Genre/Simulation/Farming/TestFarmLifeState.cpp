@@ -295,13 +295,35 @@ SW_TEST_CASE( FarmLifeTest, HarvestQualityOnTheStackPicksTheRecipeAndTheGiftPoin
     SW_REQUIRE_TRUE( state.collectMachine( data._recipes, station, bag, 160, 0 ) );
     SW_EXPECT_EQUAL( bag.getItemCount( product ), 2 );
 
-    // 선물은 뒤쪽 칸(품질 1)부터 나가 태그 취향 점수를 받고, 다음 날 건넨 보통 달걀은 활동 점수다
+    // 선물은 가장 좋은 묶음(품질 1)부터 나가 태그 취향 점수를 받고, 다음 날 건넨 보통 달걀은 활동 점수다
     SW_EXPECT_TRUE( state.give( data._life.getFamily(), neighbor, egg, reputation, bag, 1 ) == FarmGiftResult::Gifted );
     SW_EXPECT_EQUAL( reputation.getValue( neighbor ), 10 );
     SW_EXPECT_EQUAL( bag.getSlot( 0 )._count, 1 );
     SW_EXPECT_TRUE( state.give( data._life.getFamily(), neighbor, egg, reputation, bag, 2 ) == FarmGiftResult::Gifted );
     SW_EXPECT_EQUAL( reputation.getValue( neighbor ), 18 );
     SW_EXPECT_EQUAL( bag.getItemCount( egg ), 0 );
+}
+
+/**
+ * @brief [FarmLifeTest] 결함: 선물이 뒤쪽 칸의 조각을 건네, 앞 칸에 좋은 묶음이 있어도 보통 조각이 나가 태그 취향을 놓쳤다. 가장 좋은 묶음의 하나를 건넨다
+ * @details 변이: `FarmLifeState::give` 가 `Inventory::findLastSlot` 으로 고르면 뒤쪽의 보통 달걀이 나가 호감이 활동 점수(8)에 그친다.
+ */
+SW_TEST_CASE( FarmLifeTest, GiftHandsOverTheBestQualityStack )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState       state;
+    ReputationState     reputation( data._reputation );
+    Inventory           bag( data._items, 4 );
+    const hashed_string egg( "egg" );
+    const hashed_string neighbor( "neighbor" );
+    (void)bag.addItem( egg, 1, 1 ); // 0 번 칸: 품질 1 달걀
+    (void)bag.addItem( egg, 1 );    // 1 번 칸: 보통 달걀(뒤쪽)
+
+    SW_REQUIRE_TRUE( state.give( data._life.getFamily(), neighbor, egg, reputation, bag, 1 ) == FarmGiftResult::Gifted );
+    SW_EXPECT_EQUAL( reputation.getValue( neighbor ), 10 );
+    SW_EXPECT_TRUE( bag.getSlot( 0 ).isEmpty() );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._count, 1 );
 }
 
 /**

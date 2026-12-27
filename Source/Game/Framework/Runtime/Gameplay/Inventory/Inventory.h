@@ -26,6 +26,19 @@ namespace sw
     struct InventoryRules;
 
     /**
+     * @brief 어빌리티 칸에 끼운 아이템 하나입니다. 가방 묶음의 겹침 키(id · 품질)를 지녀, 빼면 끼우기 전과 같은 묶음으로 돌아갑니다.
+     * @details 개체 상태는 싣지 않는다 — 개체 상태가 있는 것은 끼우지 못한다(`ItemWorkshop::evaluateSocket`). 칸에 넣고 빼는 길은 `InventorySlot::replaceSocketed` 하나다.
+     */
+    struct SocketedItem
+    {
+        hashed_string _itemID{};
+        int32         _quality{ 0 }; ///< 끼우기 전 묶음의 품질(`InventorySlot::_quality`)
+
+        bool isEmpty() const { return _itemID.empty(); }
+        bool operator==( const SocketedItem& other ) const { return _itemID == other._itemID && _quality == other._quality; }
+    };
+
+    /**
      * @brief 슬롯 하나에 담긴 내용입니다.
      * @details 인스턴스 상태(꾸미기 값, 피해, 떨어져 나간 부품)는 그 아이템 하나를 따라다닌다. 세이브와 네트워크도 이 슬롯을 그대로 싣는다.
      *          인스턴스 상태가 있는 아이템은 같은 id 와 겹치지 않는다(`hasInstanceState`).
@@ -38,7 +51,7 @@ namespace sw
         static constexpr uint32 kMaxSockets = 8;
 
         vector<hashed_string> _listDetachedPart{}; ///< 맞아서 떨어져 나간 외형 부품 이름(모자가 날아감, 갑옷 판이 깨짐)
-        vector<hashed_string> _listSocketed{};     ///< 어빌리티 칸에 끼운 아이템 id(칸 번호 순서, 빈 칸은 빈 이름). 뒤의 빈 이름은 지운다(`setSocketed`)
+        vector<SocketedItem>  _listSocketed{};     ///< 어빌리티 칸에 끼운 아이템(칸 번호 순서, 빈 칸은 빈 것). 뒤의 빈 것은 지운다(`replaceSocketed`)
         vector<RolledOption>  _listOption{};       ///< 굴려 붙은 부옵션(`ItemDef::_listOption`). id 가 능력치 이름이다
         hashed_string         _itemID{};
         int32                 _count{ 0 };
@@ -83,19 +96,34 @@ namespace sw
             _customization    = source._customization; // 슬롯이 지킨 값이라 판이 찍혀 있다
         }
 
-        /** @brief 어빌리티 칸 @p socket 에 끼운 아이템 id 입니다. 비었으면 빈 이름입니다. */
-        hashed_string getSocketed( int32 socket ) const { return 0 <= socket && socket < static_cast<int32>( _listSocketed.size() ) ? _listSocketed[static_cast<size_t>( socket )] : hashed_string{}; }
-        /** @brief 어빌리티 칸 @p socket(0 이상 `kMaxSockets` 미만)에 @p itemID 를 적습니다. 빈 이름이면 비웁니다. 끼운 것이 하나도 없으면 목록이 빕니다. */
-        void setSocketed( int32 socket, const hashed_string& itemID )
+        /** @brief 어빌리티 칸 @p socket 에 끼운 것입니다. 비었으면 빈 것입니다. */
+        SocketedItem getSocketed( int32 socket ) const { return 0 <= socket && socket < static_cast<int32>( _listSocketed.size() ) ? _listSocketed[static_cast<size_t>( socket )] : SocketedItem{}; }
+        /**
+         * @brief 어빌리티 칸 @p socket(0 이상 `kMaxSockets` 미만)에 가방 묶음 @p gem 하나를 끼우고, 그 칸에 있던 것을 한 개짜리 묶음으로 돌려줍니다(없었으면 빈 칸).
+         * @details @p gem 이 비었으면 빼기만 한다. 칸에는 @p gem 의 겹침 키(id · 품질)가 남고 나온 묶음은 그 키를 그대로 지닌다 — id 만 적는 길이 없어 끼웠다 뺀 묶음의 품질이 바뀌지 않는다.
+         *          끼운 것이 하나도 없으면 목록이 빈다. 칸 번호가 범위 밖이면 아무것도 끼우지 않고 @p gem 을 그대로 돌려준다.
+         */
+        [[nodiscard]] InventorySlot replaceSocketed( int32 socket, const InventorySlot& gem )
         {
             if ( socket < 0 || socket >= static_cast<int32>( kMaxSockets ) )
-                return;
+                return gem;
             if ( socket >= static_cast<int32>( _listSocketed.size() ) )
                 _listSocketed.resize( static_cast<size_t>( socket ) + 1 );
-            _listSocketed[static_cast<size_t>( socket )] = itemID;
-            while ( _listSocketed.empty() == false && _listSocketed.back().empty() )
+            const InventorySlot previous                 = makeSocketedPiece( _listSocketed[static_cast<size_t>( socket )] );
+            _listSocketed[static_cast<size_t>( socket )] = gem.isEmpty() ? SocketedItem{} : SocketedItem{ gem._itemID, gem._quality };
+            while ( _listSocketed.empty() == false && _listSocketed.back().isEmpty() )
             {
                 _listSocketed.pop_back();
+            }
+            return previous;
+        }
+        /** @brief 끼운 것을 모두 한 개짜리 묶음으로 @p outListPiece 에 덧붙입니다(분해 · 파괴 · 조합이 가방에 돌려주는 것). 이 칸의 목록은 그대로다. */
+        void appendSocketedPieces( vector<InventorySlot>& outListPiece ) const
+        {
+            for ( const SocketedItem& socketed : _listSocketed )
+            {
+                if ( socketed.isEmpty() == false )
+                    outListPiece.push_back( makeSocketedPiece( socketed ) );
             }
         }
 
@@ -116,6 +144,19 @@ namespace sw
 
         /** @brief 상태 코덱입니다(`Inventory::serializeSlot`). 슬롯 하나를 상태 칸(`PROPERTY( RuntimeState )`)으로 든 형식이 값 코덱으로 싣는다(`StateIO::findStateValue`). */
         void serializeState( StateIO& io );
+
+    private:
+        /** @brief 끼운 것 @p socketed 가 가방으로 돌아갈 때의 한 개짜리 묶음입니다. 빈 것이면 빈 칸입니다. */
+        static InventorySlot makeSocketedPiece( const SocketedItem& socketed )
+        {
+            InventorySlot piece;
+            if ( socketed.isEmpty() )
+                return piece;
+            piece._itemID  = socketed._itemID;
+            piece._count   = 1;
+            piece._quality = socketed._quality;
+            return piece;
+        }
 
     private:
         CustomizationValueSet _customization{};
@@ -177,7 +218,7 @@ namespace sw
         /**
          * @brief @p count 개가 모두 있으면 소비(파괴)합니다. 품질이 낮은 칸부터, 같은 품질은 뒤쪽 슬롯부터 빼고 개체 상태는 버립니다. 모자라면 아무것도 빼지 않고 false 입니다.
          * @details 탄약 · 열쇠 · 재료 · 씨앗 · 기부처럼 사라지는 쓰임에만 쓴다. 옮기거나 되돌릴 수 있는 거래(판매 · 제작 대기열 · 상자)는 `takeItem` 조각을 `addStack` 으로 돌려준다 — id 로 다시 넣으면 닳은 장비가 새것이 된다(Lyra `ConsumeItemsByDefinition`).
-         *          품질을 가리지 않는 소비가 좋은 묶음을 먼저 태우지 않게 낮은 품질부터 쓴다(레시피의 태그 재료와 같은 차례, 스타듀 밸리의 요리 재료). 받는 쪽이 품질을 읽는 길(선물 · 출하)은 `takeItem` 조각을 쓴다.
+         *          품질을 가리지 않는 소비가 좋은 묶음을 먼저 태우지 않게 낮은 품질부터 쓴다(레시피의 태그 재료와 같은 차례, 스타듀 밸리의 요리 재료). 받는 쪽이 품질을 읽는 길은 조각째 옮기거나(출하 — `takeItem`) 가장 좋은 칸을 고른다(선물 · 품평회 — `findBestSlot`).
          */
         [[nodiscard]] bool consumeItem( const hashed_string& itemID, int32 count );
         /**
@@ -187,7 +228,7 @@ namespace sw
         [[nodiscard]] bool takeItem( const hashed_string& itemID, int32 count, vector<InventorySlot>& outListTaken );
         /**
          * @brief `addStack` 으로 넣은 조각 @p stack 을 도로 뺍니다(넣기를 되돌릴 때). 내용이 같은 것이 그 수만큼 없으면 아무것도 빼지 않고 false 입니다.
-         * @details 겹치는 아이템(닳지 않고 개체 상태가 없다)은 id 와 품질이 같은 것을 수만큼 뺀다. 닳는 아이템과 개체 상태가 있는 것은 상태까지 같은 칸에서만 뺀다 —
+         * @details 겹치는 아이템(닳지 않고 개체 상태가 없다)은 id 와 품질이 같고 개체 상태가 없는 칸(`InventorySlot::isStackOf`)에서 수만큼 뺀다. 닳는 아이템과 개체 상태가 있는 것은 상태까지 같은 칸에서만 뺀다 —
          *          같은 id 의 다른 개체(닳은 정도 · 강화가 다른 것)를 빼지 않고, 넣은 뒤 닳았거나 바뀐 것은 이미 쓴 것으로 본다. 서버 개체는 빼지 않는다.
          */
         [[nodiscard]] bool removeStack( const InventorySlot& stack );
@@ -233,10 +274,11 @@ namespace sw
         /** @brief 그 아이템이 든 첫 슬롯입니다. 없으면 비어 있습니다. */
         optional<int32> findFirstSlot( const hashed_string& itemID ) const;
         /**
-         * @brief `takeItem( itemID, 1 )` 이 꺼낼 슬롯입니다(뒤쪽부터, 서버 개체 제외). 없으면 비어 있습니다.
-         * @details 받을지를 그 조각의 품질로 정하는 쪽(선물)이 먼저 읽고, 받은 뒤에 `takeFromSlot` 으로 뺀다 — 꺼냈다 돌려놓으면 다른 칸으로 간다.
+         * @brief @p itemID 가 든 칸 가운데 품질이 가장 높은 슬롯입니다(같은 품질은 뒤쪽 칸, 서버 개체 제외). 없으면 비어 있습니다.
+         * @details 받는 쪽이 묶음의 품질을 읽는 길(선물 · 품평회)이 건넬 칸이다 — 뒤쪽 칸부터 꺼내면 보통 묶음이 좋은 묶음을 가려, 가진 것으로 맞출 수 있는 품질 조건을 놓친다.
+         *          받을지를 정한 뒤에 `takeFromSlot` 으로 뺀다(꺼냈다 돌려놓으면 다른 칸으로 간다). 품질을 읽지 않고 사라지는 쓰임은 `consumeItem` 이 낮은 품질부터 쓴다.
          */
-        optional<int32>      findLastSlot( const hashed_string& itemID ) const;
+        optional<int32>      findBestSlot( const hashed_string& itemID ) const;
         int32                countEmptySlots() const;
         float32              computeWeight() const;
         float32              getMaxWeight() const { return _maxWeight; }
@@ -260,7 +302,7 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
         /**
-         * @brief 슬롯 하나의 상태(이름 · 개수 · 품질 · 내구도 · 피해 · 꾸미기 스키마 판 · 꾸미기 · 뗀 부품 · 강화 단계 · 실패 누적 · 어빌리티 칸 · 진화 기록 · 부옵션)입니다. 인벤토리 · 장비 · 제작 대기열의 꺼낸 재료 · 가게의 되사기 · 바닥의 아이템이 같은 형식을 쓴다.
+         * @brief 슬롯 하나의 상태(이름 · 개수 · 품질 · 내구도 · 피해 · 꾸미기 스키마 판 · 꾸미기 · 뗀 부품 · 강화 단계 · 실패 누적 · 어빌리티 칸의 이름과 품질 · 진화 기록 · 부옵션)입니다. 인벤토리 · 장비 · 제작 대기열의 꺼낸 재료 · 가게의 되사기 · 바닥의 아이템이 같은 형식을 쓴다.
          *        읽다 깨지면 io 가 거절 상태다. 꾸미기 값은 쓴 판 그대로 싣고, 스키마를 아는 쪽(외형 해석 · 염색)이 지금 판으로 올린다(`CustomizationSchemaDef::migrate`).
          * @details 이 모양을 바꾸면 이것이나 `Inventory` 를 품은 상태 형식(INVT · CEQP · AUCT · DLVB · DLVJ · STAL · CRFT · SHOP · STVT · HPLT 와 가방을 든 키트의 게임 모드 상태 · VXSV)이 모두 바뀐다. 배포 뒤에는 그 형식마다 올리기 단계를 더한다(`StateFormatDesc`).
          */
@@ -290,6 +332,8 @@ namespace sw
 
         /** @brief @p stack 을 첫 빈 슬롯에 그대로 둡니다. 빈 슬롯이 없으면 false 입니다. */
         bool placeInEmptySlot( const InventorySlot& stack );
+        /** @brief `takeItem( itemID, 1 )` 이 꺼낼 슬롯입니다(뒤쪽부터, 서버 개체 제외). 없으면 비어 있습니다. */
+        optional<int32> findLastSlot( const hashed_string& itemID ) const;
         /** @brief `takeMatching` 이 덜어 낼 칸을 고르는 차례입니다. */
         enum class TakeOrder : uint8
         {

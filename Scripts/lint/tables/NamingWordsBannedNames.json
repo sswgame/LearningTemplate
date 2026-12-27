@@ -11903,6 +11903,7 @@
     "FakeShaderBytecodeScope": "ScopedFakeShaderBytecode — 만들 때 걸고 파괴될 때 푸는 RAII 객체는 Scoped…",
     "resetSceneObjects": "resetGameObjects — SceneObject 는 GameObject 로 통일했다",
     "BaseSceneObjectIsOutsideTheSubLevelMinigame": "BaseGameObjectIsOutsideTheSubLevelMinigame — SceneObject 는 GameObject 로 통일했다",
+    "setSocketed": "InventorySlot::replaceSocketed — 끼우는 것은 id 가 아니라 가방 묶음으로 넣어 칸이 겹침 키(id · 품질)를 지닌다. 있던 것은 묶음으로 돌아온다(2026-12-27)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

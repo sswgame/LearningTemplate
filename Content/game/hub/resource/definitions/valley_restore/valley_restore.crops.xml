@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 골짜기 복구의 작물. days = 물 받고 자라야 하는 날 수, regrow = 거둔 뒤 다시 열리기까지(0 이면 한 번), harvest = 한 번에 받는 수.
-     HarvestQuality 는 수확 품질 단계다: 자라는 동안 물을 거른 날이 maxDryDays 이하면 그 품질로 거둔다(맞는 단계 가운데 가장 높은 것). 줄을 지우면 모두 보통(0)이다. -->
+     HarvestQuality 는 수확 품질 단계다: 자라는 동안 물을 거른 날이 maxDryDays 이하면 그 품질로 거둔다(맞는 단계 가운데 가장 높은 것). 줄을 지우면 모두 보통(0)이다.
+     sellPercent 는 그 품질 묶음의 출하 값(판매가의 백분율, 적지 않으면 100)이다. 스타듀 밸리의 은 · 금 배율(1.25 · 1.5)을 따랐다. -->
 <CropCatalog currency="Gold" seasons="Spring,Summer,Fall,Winter">
   <Crop id="dewroot" name="Dewroot" seed="dewroot_seed" produce="dewroot" days="3" seasons="Spring" seedPrice="60" sellPrice="45" color="0.86,0.9,0.96,1"/>
   <Crop id="marsh_bean" name="Marsh Bean" seed="marsh_bean_seed" produce="marsh_bean" days="6" regrow="2" seasons="Spring" seedPrice="140" sellPrice="40" color="0.3,0.6,0.25,1"/>
   <Crop id="sunmelon" name="Sunmelon" seed="sunmelon_seed" produce="sunmelon" days="10" seasons="Summer" seedPrice="320" sellPrice="210" color="0.97,0.72,0.2,1"/>
   <Crop id="emberleaf" name="Emberleaf" seed="emberleaf_seed" produce="emberleaf" days="5" seasons="Fall" seedPrice="180" sellPrice="95" harvest="2" color="0.8,0.3,0.15,1"/>
-  <HarvestQuality quality="1" maxDryDays="1"/>
-  <HarvestQuality quality="2" maxDryDays="0"/>
+  <HarvestQuality quality="1" maxDryDays="1" sellPercent="125"/>
+  <HarvestQuality quality="2" maxDryDays="0" sellPercent="150"/>
 </CropCatalog>

@@ -370,7 +370,7 @@ namespace sw
             appendEffects( *pDef, equipSlot._name );
             for ( size_t socket = 0; socket < equipSlot._item._listSocketed.size(); ++socket )
             {
-                const ItemDef* pSocketed = _pCatalog->find( equipSlot._item._listSocketed[socket] );
+                const ItemDef* pSocketed = _pCatalog->find( equipSlot._item._listSocketed[socket]._itemID );
                 if ( pSocketed == nullptr )
                     continue;
                 StringBuilder<constant::buffer::kMax128> source;
@@ -380,6 +380,16 @@ namespace sw
         }
         if ( _pSetLookup != nullptr )
             _pSetLookup->collectBonusEffects( _listSlot, _pCharacter != nullptr ? _pCharacter->_bodyType : hashed_string{}, *_pCatalog, outListEffect );
+    }
+
+    int32 Equipment::countWornTag( const vector<EquipmentSlot>& listSlot, const ItemCatalog& catalog, TagID tag )
+    {
+        return ContainerUtil::countIf( listSlot, [&catalog, tag]( const EquipmentSlot& slot )
+        {
+            const bool     bWorn = slot._item.isEmpty() == false && slot._bSuppressed == SW_FALSE;
+            const ItemDef* pDef  = bWorn ? catalog.find( slot._item._itemID ) : nullptr;
+            return pDef != nullptr && pDef->hasTagUnder( tag );
+        } );
     }
 
     const InventorySlot* Equipment::findEquipped( const hashed_string& slot ) const

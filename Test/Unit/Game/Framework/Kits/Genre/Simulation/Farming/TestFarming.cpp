@@ -468,6 +468,35 @@ SW_TEST_CASE( FarmingTest, ShippingBinPaysByTheStackQuality )
 }
 
 /**
+ * @brief [FarmingTest] 출하함 상태에 빈 조각이 실려 있으면 거절하고 든 것을 그대로 둔다. 같은 꼴에 찬 조각을 실으면 읽힌다
+ * @details 변이: `FarmShippingBin::serializeState` 의 빈 조각 검사 줄을 지우면 빈 조각 바이트가 읽혀 든 것이 0 개가 된다.
+ */
+SW_TEST_CASE( FarmingTest, ShippingBinStateRefusesAnEmptyPiece )
+{
+    const auto makeState = []( const sw::InventorySlot& piece, sw::Archive& outWritten )
+    {
+        outWritten << static_cast<int32>( 1 ); // 조각 하나
+        sw::StateIO       io( outWritten );
+        sw::InventorySlot written = piece;
+        sw::Inventory::serializeSlot( io, written );
+    };
+    sw::InventorySlot filled;
+    filled._itemID = kTurnip;
+    filled._count  = 3;
+    sw::Archive filledBytes;
+    makeState( filled, filledBytes );
+    sw::Archive emptyBytes;
+    makeState( sw::InventorySlot{}, emptyBytes );
+
+    sw::FarmShippingBin bin;
+    bin.addItem( kTurnip, 2 );
+    SW_EXPECT_FALSE( sw::StateBytesTestUtil::readFrom( emptyBytes, bin ) );
+    SW_EXPECT_EQUAL( 2, bin.getShippedItemCount() );
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::readFrom( filledBytes, bin ) ); // 손으로 꾸민 꼴 자체는 맞다
+    SW_EXPECT_EQUAL( 3, bin.getShippedItemCount() );
+}
+
+/**
  * @brief [FarmingTest] 결정성: 칸마다 갈기 · 심기 · 물 · 거두기를 걸음 번호로 돌리고 비와 계절(봄 → 여름 → 가을)을 넘긴 밭은 같은 바이트를 내고, 중간에 쓰고 읽은 밭도 같게 이어 돈다
  */
 SW_TEST_CASE( FarmingTest, FieldDeterminism )

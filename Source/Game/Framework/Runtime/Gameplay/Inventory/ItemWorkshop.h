@@ -44,9 +44,9 @@ namespace sw
         /** @brief 대상 장비입니다. @p equipSlot 이 있으면 그 칸에 낀 것, 없으면 가방 칸 @p bagSlot 입니다. 비었거나 서버 개체(`InventorySlot::_instanceID`)면 nullptr 입니다. */
         static const InventorySlot* findTarget( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot );
 
-        /** @brief 가방 칸 @p gemSlot 의 아이템을 대상의 어빌리티 칸 @p socket 에 끼울 수 있는지입니다. 이미 끼운 칸이면 바꿔 끼운다. */
+        /** @brief 가방 칸 @p gemSlot 의 아이템을 대상의 어빌리티 칸 @p socket 에 끼울 수 있는지입니다. 이미 끼운 칸이면 바꿔 끼운다. 개체 상태가 있는 것(강화 · 꾸미기 · 서버 개체)은 끼우면 그 상태를 잃으므로 `Refused` 입니다. */
         [[nodiscard]] static InventoryCommandResult evaluateSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot, int32 socket );
-        /** @brief 끼웁니다. 그 칸에 있던 것은 가방으로 돌아온다(자리가 없으면 `NoRoom`). */
+        /** @brief 끼웁니다. 칸에는 끼운 묶음의 품질까지 남고, 그 칸에 있던 것은 품질째 가방으로 돌아온다(자리가 없으면 `NoRoom`). */
         [[nodiscard]] static InventoryCommandResult socket( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot, int32 socket );
         [[nodiscard]] static InventoryCommandResult evaluateUnsocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 socket );
         /** @brief 가방 칸 @p gemSlot 의 것을 끼울 첫 빈 어빌리티 칸입니다(화면의 "끼우기"). 빈 칸이 없거나 종류가 맞는 칸이 없으면 없음입니다. */
@@ -94,7 +94,7 @@ namespace sw
          * @details 가방의 강화와 온라인 서버의 강화(장비 개체)가 이 판정 하나를 쓴다. 파괴면 장비를 없애는 일도 부르는 쪽이 한다.
          */
         [[nodiscard]] static EnhanceResult rollEnhance( const EnhanceLevelDef& level, DeterministicRandom32& random, int32& inoutEnhanceLevel, int32& inoutFailCount );
-        /** @brief 아이템 @p oldDef 의 개체가 @p newDef 로 바뀌어도 지금 상태(칸 종류 · 끼운 것 @p listSocketed · 강화 단계)를 그대로 받을 수 있는지입니다. 가방의 진화와 온라인 서버의 진화가 함께 씁니다. */
+        /** @brief 아이템 @p oldDef 의 개체가 @p newDef 로 바뀌어도 지금 상태(칸 종류 · 끼운 것의 id @p listSocketed · 강화 단계)를 그대로 받을 수 있는지입니다. 가방의 진화와 온라인 서버의 진화가 함께 씁니다. */
         [[nodiscard]] static bool canHoldForm( const ItemCatalog& catalog, const ItemDef& oldDef, const ItemDef& newDef, const vector<hashed_string>& listSocketed, int32 enhanceLevel );
     };
 } // namespace sw
