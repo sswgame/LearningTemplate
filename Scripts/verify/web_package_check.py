@@ -46,7 +46,7 @@ from common.key_tables import read_script_time_limit
 from common.project_paths import get_build_dir
 from assets.pack_files import PACK_FOLDER_NAME
 from common.app_run import make_server, read_request_body, serve_in_background
-from packaging.web_package_builder import IsolatedRequestHandler, INDEX_HTML, PACK_LOADER_NAME, PRESET_NAME, make_web_package
+from packaging.build_package import IsolatedRequestHandler, INDEX_HTML, PACK_LOADER_NAME, PRESET_NAME, make_web_package
 
 #: Chrome, 없으면 Edge(둘 다 Chromium 이라 같은 DevTools 프로토콜) — 임시 프로필로 띄운다.
 BROWSER_CANDIDATES = (

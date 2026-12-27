@@ -27,7 +27,7 @@ from assets.asset_guid import make_source_disk_path
 
 
 # ------------------------------------------------------------------------------
-# 배포 패키지가 담는 팩 파일 · 라이선스 고지 고르기. 패키지 만들기(`build-package`, 플랫폼 묶기 `android_apk_builder` · `web_package_builder` 포함)와 배포 확인(`shipping-check` · `web-package-check`)이 함께 쓴다.
+# 배포 패키지가 담는 팩 파일 · 라이선스 고지 고르기. 패키지 만들기(`build-package` — Android · 웹 묶기 포함)와 배포 확인(`shipping-check` · `web-package-check`)이 함께 쓴다.
 # ------------------------------------------------------------------------------
 if TYPE_CHECKING:
     import xml.etree.ElementTree as ElementTree
