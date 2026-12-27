@@ -21,17 +21,21 @@ namespace sw
 
     class AutomationScenario;
 
-    /** @brief 단계의 검사가 기대는 이름 가운데, 이 프로세스에 등록돼 있지 않아 답을 낼 수 없는 것의 종류입니다. */
-    enum class AutomationStepDependency : uint8
+    /**
+     * @brief 단계의 검사가 기대는 이름 가운데, 이 프로세스에 등록돼 있지 않아 답을 낼 수 없는 것의 종류입니다. 멤버마다 보고에 적는 이름을 든다.
+     * @details 종류는 이 이름을 고르는 데만 쓰여 서수 열거를 두지 않는다 — 종류를 더할 때 고치는 곳은 멤버 한 줄이고, 종류 값은 멤버를 가리킨다(`&AutomationStepDependencies::_pWatch`).
+     *          엔진 서비스 없이도 도는 검사라 반사 글(`ENUMERATOR( Text )`)을 쓰지 않는다.
+     */
+    struct AutomationStepDependencies
     {
-        Resolved,       ///< 모두 등록돼 있습니다. 검사 함수를 불러도 됩니다.
-        StepKind,       ///< 단계 종류가 이 프로세스에 등록돼 있지 않습니다(그 단계를 등록하는 모듈이 올라오지 않았다).
-        Watch,          ///< `watch` 속성의 감시 값이 등록돼 있지 않습니다.
-        GlobalVariable, ///< `Variable` 의 `name` 이 등록된 전역 변수가 아닙니다(엔진 서비스가 묶이지 않은 경우 포함).
-        DevCommand,     ///< `DevCommand` 의 첫 낱말이 등록된 개발 명령이 아닙니다(Shipping 처럼 개발 명령이 없는 구성 포함).
-        InputKey,       ///< 입력 단계의 `slot` 이름(키 · 마우스 버튼)을 풀 리플렉션 enum 표가 없습니다(엔진 서비스가 묶이지 않았다).
-        Count,          ///< 종류 수(이름 표 크기)
+        const utf8* _pResolved{ "resolved" };                                                 ///< 모두 등록돼 있습니다. 검사 함수를 불러도 됩니다.
+        const utf8* _pStepKind{ "step kind not registered in this process" };                 ///< 단계 종류가 이 프로세스에 등록돼 있지 않습니다(그 단계를 등록하는 모듈이 올라오지 않았다).
+        const utf8* _pWatch{ "watch not registered in this process" };                        ///< `watch` 속성의 감시 값이 등록돼 있지 않습니다.
+        const utf8* _pGlobalVariable{ "global variable not registered in this process" };     ///< `Variable` 의 `name` 이 등록된 전역 변수가 아닙니다(엔진 서비스가 묶이지 않은 경우 포함).
+        const utf8* _pDevCommand{ "dev command not registered in this process" };             ///< `DevCommand` 의 첫 낱말이 등록된 개발 명령이 아닙니다(Shipping 처럼 개발 명령이 없는 구성 포함).
+        const utf8* _pInputKey{ "input slot names need the engine services (TypeRegistry)" }; ///< 입력 단계의 `slot` 이름(키 · 마우스 버튼)을 풀 리플렉션 enum 표가 없습니다(엔진 서비스가 묶이지 않았다).
     };
+    using AutomationStepDependency = const utf8* AutomationStepDependencies::*;
 
     /** @struct AutomationStepValidation @brief 단계를 실행 없이 검사하기 전의 확인 모음입니다. 검사는 `AutomationStepRegistry::find( kind )->_schema.validate( step )` 이다. */
     struct SW_DEV_TOOLS_API AutomationStepValidation
