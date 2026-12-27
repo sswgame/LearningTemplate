@@ -25,12 +25,12 @@ namespace sw
     /** @brief 백엔드 하나의 기술자입니다. 테이블(`RHIBackendInfoTable`)의 항목 하나입니다. */
     struct RHIBackendInfo
     {
-        RHIBackend          _backend;
+        RHIBackend          _backend{};
         const utf8*         _pName{};            ///< 로그와 설정에 쓰는 이름(RHIBackend 열거자와 같다)
         const utf8*         _pModuleName{};      ///< 개발 빌드가 로드하는 장치 모듈 이름(`Bin/Modules/<이름>`)
         const utf8*         _pCommandLineName{}; ///< 명령줄 플래그 철자(`dx12` · `vk` · `wgpu`, 앞의 `-` 없이). 기동 · 쿠커 인자, 골든 꼬리 · 재현 명령이 모두 이것을 읽는다
         const utf8*         _pShaderFolder{};    ///< 쿠킹한 셰이더 바이너리의 하위 폴더 이름
-        ProfilerGraphicsAPI _profilerAPI;        ///< 외부 프로파일러에 알리는 GPU API 종류
+        ProfilerGraphicsAPI _profilerAPI{};      ///< 외부 프로파일러에 알리는 GPU API 종류
         RHICapabilities     _capabilities;       ///< 정적 능력 테이블. 디바이스가 있으면 `IRHIDevice::getCapabilities` 가 런타임 값으로 덮을 수 있다
     };
 

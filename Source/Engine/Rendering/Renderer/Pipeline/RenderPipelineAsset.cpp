@@ -553,7 +553,7 @@ namespace sw
             {
                 uint32 issueCount{ 0 };
                 pass._resolvedRenderState                                   = RenderState{};
-                static_cast<FixedRenderState&>( pass._resolvedRenderState ) = pass;
+                static_cast<FixedRenderState&>( pass._resolvedRenderState ) = static_cast<const FixedRenderState&>( pass );
                 if ( pass._blendPreset.empty() == false && pass._listBlendTarget.empty() == false )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendPresetAndTargets", "[%#] pass '%#': _blendPreset and _listBlendTarget go separately - write one of them", sourcePath, pass._name );

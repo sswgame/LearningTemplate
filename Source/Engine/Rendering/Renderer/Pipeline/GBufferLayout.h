@@ -50,8 +50,8 @@ namespace sw
     struct GBufferAttachmentDesc
     {
         const utf8*        _pName{}; ///< 파이프라인 XML 의 첨부 이름이자 입력 역할 이름
-        EngineTextureRole  _role;
-        RHIFormat          _format;
+        EngineTextureRole  _role{ EngineTextureRole::Invalid };
+        RHIFormat          _format{ RHIFormat::Unknown };
         float4             _clearColor;
         GBufferChannelDesc _arrChannel[4]{};
         uint32             _channelCount{};

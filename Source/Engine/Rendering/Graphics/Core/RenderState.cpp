@@ -118,7 +118,7 @@ namespace sw
     uint64 RenderState::computeHash() const noexcept
     {
         Hasher hasher;
-        RenderStateInternal::hashCombineValueBytes( hasher, *this );
+        RenderStateInternal::hashCombineValueBytes( hasher, static_cast<const FixedRenderState&>( *this ) ); // 블렌드 칸은 아래에서 따로 접는다
         RenderStateInternal::foldBytes( hasher, _arrBlendTarget );
         return hasher.finish();
     }
@@ -220,7 +220,7 @@ namespace sw
         {
             const CullMode  cullMode                 = merged._cullMode;
             const FrontFace frontFace                = merged._frontFace;
-            static_cast<FixedRenderState&>( merged ) = passState;
+            static_cast<FixedRenderState&>( merged ) = static_cast<const FixedRenderState&>( passState );
             merged._cullMode                         = cullMode;
             merged._frontFace                        = frontFace;
         }

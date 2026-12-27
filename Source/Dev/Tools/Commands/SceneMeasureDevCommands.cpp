@@ -127,10 +127,10 @@ namespace sw
                 {
                     const float4   color{ kLineRed, 1.0f, 1.0f, 1.0f };
                     const Duration duration = Duration::fromSeconds( kDrawSeconds );
-                    pQueue->drawLine( fromPosition, toPosition, color, duration );
+                    pQueue->drawLine( fromPosition, toPosition, color, duration, {} );
                     fixed_string<constant::buffer::kMax32> label;
                     formatstring( label, "%.2f m", measure._distance );
-                    pQueue->drawText( ( fromPosition + toPosition ) * 0.5f, label.view(), color, duration );
+                    pQueue->drawText( ( fromPosition + toPosition ) * 0.5f, label.view(), color, duration, {} );
                 }
                 SW_LOG_INFO_ID( "DebugMeasure.Result", "distance %.2f horizontal %.2f heading %.1f pitch %.1f", measure._distance, measure._horizontalDistance,
                                 measure._headingDegrees, measure._pitchDegrees );

@@ -356,12 +356,13 @@ namespace sw
 
         NameHash _hash;
 
+        // 두 생성자는 암시 변환이다 — 종류를 가리키는 코드가 이름을 그대로 적는다(`RenderPassKindInfo::find( "GPUCull" )` · `find( pass._type )`).
         template <size_t N>
-        constexpr RenderPassKindKey( const utf8 ( &name )[N] ) noexcept
+        constexpr RenderPassKindKey( const utf8 ( &name )[N] ) noexcept // NOLINT(misc-explicit-constructor)
             : _hash{ hashed_string::computeHash( string_view{ name, N - 1 } ) }
         {
         }
-        RenderPassKindKey( const hashed_string& name ) noexcept
+        RenderPassKindKey( const hashed_string& name ) noexcept // NOLINT(misc-explicit-constructor)
             : _hash{ name.empty() ? hashed_string::computeHash( kInvalidName ) : name.getHash() }
         {
         }

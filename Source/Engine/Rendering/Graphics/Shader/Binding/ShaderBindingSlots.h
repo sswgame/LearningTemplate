@@ -38,6 +38,7 @@
 
 namespace sw
 {
+    // NOLINTBEGIN(readability-enum-initial-value): `Invalid` 만 값을 적는다 — 역할을 더해도 "없음" 의 값이 움직이지 않게 칸 밖 고정 값이다.
     /**
      * @brief 엔진 텍스처 역할입니다. 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸 하나가 역할 하나이고, 칸 번호가 열거자 순서입니다(`shaderslot::emulated::getSlot`).
      * @details 칸을 이름 문자열로 고르면 실행 식으로 넘긴 이름을 컴파일이 막지 못한다. 열거자로만 고르므로 표에 없는 역할은 쓸 수 없다.
@@ -53,6 +54,7 @@ namespace sw
         /// 역할 없음(첨부 · 기록 칸이 비었다). 칸 번호가 0 부터 열거자 순서라 0 을 비울 수 없어 칸 밖(Count 뒤)에 둔다. `getSlot` 에 넘기지 않는다.
         Invalid = 0xFF,
     };
+    // NOLINTEND(readability-enum-initial-value)
 
     /**
      * @brief 에뮬 백엔드(DX11 · GL)의 컴퓨트 RW 텍스처 칸(u4..u6, 셰이더의 `g_SwRWSlot<n>`)입니다. 열거자 값이 셰이더가 받는 서수(`Bindless::loadRwTexture2D` 의 index)입니다.
@@ -93,6 +95,7 @@ namespace sw
         Count,
     };
 
+    // NOLINTBEGIN(readability-enum-initial-value): `Count` 는 마지막 값 + 1 로 둔다 — 값을 적으면 아래 단언(`kEnumCount<StaticSampler>` == 배열 칸 수)이 빠진 열거자를 잡지 못한다.
     /**
      * @brief 정적 샘플러 배열의 칸입니다(SW_SAMPLER_*, 비교 샘플러는 빠진다). 열거자 값이 셰이더가 고르는 샘플러 번호입니다(binding_slots.hlsli 4).
      * @details DX12 정적 샘플러의 선언 이름(`g_SwSampler<n>`)은 `shaderslot::kStaticSamplerNames` 가 든다. 값은 셰이더 번호 매크로가 정본이라 열거자에 그대로 적는다(`kEnumCount` 가 0 부터 이어짐을 전제로 하므로 아래 `kEnumCount<StaticSampler>` 단언이 본다).
@@ -109,6 +112,7 @@ namespace sw
         PointBorder  = SW_SAMPLER_POINT_BORDER,
         Count,
     };
+    // NOLINTEND(readability-enum-initial-value)
 
     /**
      * @brief 엔진이 거는 구조 버퍼(셰이더의 `g_Sw<열거자>` 선언)입니다. 열거자 · 선언 이름 · 칸 · 원소 크기 · PassCB 번호 칸은 셰이더와 함께 읽는 목록
@@ -739,8 +743,8 @@ namespace sw
          */
         struct SW_API GPUStructSize
         {
-            const utf8* _pName;
-            uint32      _bytes;              ///< `kLayoutFromReflection` 이면 C++ 가 리플렉션 오프셋으로 채워(PassCB · 머티리얼) 크기를 묻지 않는다
+            const utf8* _pName{ nullptr };
+            uint32      _bytes{ 0 };         ///< `kLayoutFromReflection` 이면 C++ 가 리플렉션 오프셋으로 채워(PassCB · 머티리얼) 크기를 묻지 않는다
             const utf8* _pShader{ nullptr }; ///< 셰이더 소스 에셋 경로(`ShaderSourceID`). 루트 상수 줄만 적고, 비어 있으면 모든 셰이더의 같은 이름에 걸린다
 
             /** @brief C++ 가 리플렉션 오프셋으로 채우는 구조체의 `_bytes` 입니다. */
@@ -853,7 +857,7 @@ namespace sw
         static_assert( kInstanceBuffer == 4, "t0..t3 은 띠 밖(t3 입자 순서)이고 띠는 인스턴스 버퍼 t4 부터다 — 띠를 내리면 DX12 테이블 · Vulkan 범위 · GL SSBO 번호가 함께 움직인다" );
         static_assert( kEngineTexture0 >= kMaterialTexture0 + kMaterialTextureCount && kEngineTexture0 >= vk::kRangeSize,
                        "엔진 텍스처 칸(에뮬)은 t 띠 · 머티리얼 칸 위다 — DX11 SRV 128 칸 안이고, GL 은 유닛을 칸 번호로 옮긴다" );
-#define SW_ENGINE_TEXTURE_SLOT_ASSERT( role, slot ) static_assert( slot == kEngineTexture0 + static_cast<uint32>( EngineTextureRole::role ), "engine_texture_roles.hlsli 의 칸은 t32 부터 줄 차례로 빈틈없이 이어진다" );
+#define SW_ENGINE_TEXTURE_SLOT_ASSERT( role, slot ) static_assert( ( slot ) == kEngineTexture0 + static_cast<uint32>( EngineTextureRole::role ), "engine_texture_roles.hlsli 의 칸은 t32 부터 줄 차례로 빈틈없이 이어진다" );
         SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_SLOT_ASSERT )
 #undef SW_ENGINE_TEXTURE_SLOT_ASSERT
         static_assert( kMaterialTexture0 == vk::kRangeSize && kSRVSlotCount <= kMaterialTexture0,

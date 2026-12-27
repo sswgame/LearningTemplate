@@ -121,15 +121,15 @@ namespace sw
     /** @brief 보기 모드 하나의 테이블 항목입니다. 셰이더 define, PSO 조정, 후처리가 한 항목에 들어 있습니다. 이름은 리플렉션 열거자 이름(`getEnumName`)이다. */
     struct SW_API RenderViewModeInfo
     {
-        const utf8* _pShaderDefine;    ///< nullptr 이면 셰이더를 바꾸지 않는다(Lit, Wireframe). `.hlsl` 의 `#if defined(...)` 와 이름이 같아야 한다.
-        bool        _bWireframe;       ///< 채우기 모드를 와이어프레임으로 하고 컬링을 끈다.
-        bool        _bAdditiveNoDepth; ///< Overdraw 용이다. 더하기 블렌드(알파 0 의 프리멀티플라이), 깊이 쓰기 끔(클리어 값 1이 남아 모든 면이 통과), 컬링 끔
-        bool        _bShowsBuffer;     ///< 표면 값을 그대로 보인다(Normals, Depth, Overdraw). 후처리, 톤맵, 외곽선 껍질을 건너뛴다.
+        const utf8* _pShaderDefine{ nullptr };  ///< nullptr 이면 셰이더를 바꾸지 않는다(Lit, Wireframe). `.hlsl` 의 `#if defined(...)` 와 이름이 같아야 한다.
+        bool        _bWireframe{ false };       ///< 채우기 모드를 와이어프레임으로 하고 컬링을 끈다.
+        bool        _bAdditiveNoDepth{ false }; ///< Overdraw 용이다. 더하기 블렌드(알파 0 의 프리멀티플라이), 깊이 쓰기 끔(클리어 값 1이 남아 모든 면이 통과), 컬링 끔
+        bool        _bShowsBuffer{ false };     ///< 표면 값을 그대로 보인다(Normals, Depth, Overdraw). 후처리, 톤맵, 외곽선 껍질을 건너뛴다.
         /**
          * @brief 겹침 모드다(ShadedWireframe). 배치를 Lit PSO 로 먼저 그리고, 이 모드의 PSO 로 한 번 더 그린다.
          * @details 이 모드의 PSO 는 깊이 쓰기를 끄고 카메라 쪽 깊이 바이어스를 걸어(`FramePSOManager.cpp` applyViewModeToDesc) 같은 삼각형 위에서 선이 LessEqual 을 통과한다.
          */
-        bool _bOverlay;
+        bool _bOverlay{ false };
         /// 톤맵하는 패스가 출력 대신 보일 화면 버퍼입니다. None 이 아니면 가림 · 자동 노출 패스가 돌아야 해서 `_bShowsBuffer` 는 false 로 둔다.
         RenderViewScreenBuffer _screenBuffer{ RenderViewScreenBuffer::None };
         /// 파이프라인에 있어야 하는 패스입니다. 그 패스가 입력으로 걸어야 하는 첨부 역할은 `_screenBuffer` 에서 렌더러가 정한다(`RenderPipelineAsset::supportsViewMode`) — 이 헤더는 셰이더 칸 헤더를 끌지 않는다.
