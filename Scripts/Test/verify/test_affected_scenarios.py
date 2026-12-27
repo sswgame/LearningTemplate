@@ -28,9 +28,10 @@ from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E4
 from common.git import move_tracked_file, read_head_commit  # noqa: E402
 from common.key_tables import ReportKey, ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.project_paths import SCRIPT_TEST_ROOT, get_project_root  # noqa: E402
-from assets.asset_guid import ImportedFolder, make_meta_text  # noqa: E402
+from assets.asset_guid import ImportedFolder, find_asset_id, make_meta_text  # noqa: E402
 from verify import affected_tests  # noqa: E402
-from verify.affected_tests import (Reach, extract_tokens, find_asset_reach, find_source_reach, read_file_tokens, resolve_references, resolve_token, select_reached)  # noqa: E402
+from verify.affected_tests import (Reach, extract_tokens, find_asset_reach, find_source_reach, read_file_tokens, resolve_references, resolve_token, select_reached,
+                                   select_source_scenarios)  # noqa: E402
 from verify.changed_tests import (ChangedFile, ChangedRow, ChangedRun, CtestItem, PASSED_TESTS_FILE, ScenarioBatch, accumulate_passed, list_passed_batch_scenarios,
                                   list_passed_whole_tests, list_session_scenarios, select_carried_passed)  # noqa: E402
 from verify.stage_scope import (ContentReach, GpuPlan, apply_changed_passed, decide_scope, list_stage_results, merge_pending, read_changed_passed, read_failed_chain_stages,
@@ -145,6 +146,14 @@ class ScenarioReachTest(unittest.TestCase):
         self.assertEqual([(reach.path, reach.list_scenario) for reach in list_reach], [(career_body, (career,)), (commerce_body, (commerce,))])
         self.assertEqual(sorted(select_reached(list_reach, set(), per_file=3, total=8)[0]), [commerce, career])
         self.assertEqual(list_other, [], "이름이 다른 .cpp 는 그 헤더의 형식 파일이 아니다 — 포함 관계로 넓히지 않는다")
+
+    def test_gpu_release_runs_every_scenario_of_a_narrow_type(self) -> None:
+        """changed 의 파일 표본(3)은 형식의 시나리오 여덟 가운데 `commerce_terminals` 를 뽑지 않았다 — gpu-release 는 좁게 닿는 형식의 시나리오를 모두, 넓게 닿는 파일은 표본만 고른다."""
+        narrow = Reach("Source/Game/CommerceDemoComponent.cpp", tuple(f"commerce{index}.scenario.xml" for index in range(8)))
+        wide = Reach("Source/Dev/AutomationRunnerSteps.cpp", tuple(f"s{index:02}.scenario.xml" for index in range(41)))
+        self.assertLess(len(select_reached([narrow], set(), per_file=3, total=8)[0]), len(narrow.list_scenario))
+        self.assertEqual(select_source_scenarios([narrow, wide], wide=40, sample=3), {*narrow.list_scenario, "s00.scenario.xml", "s13.scenario.xml", "s27.scenario.xml"})
+        self.assertEqual(select_source_scenarios([wide], wide=41, sample=3), set(wide.list_scenario))
 
     def test_wide_file_is_sampled_and_the_narrow_file_goes_first(self) -> None:
         wide = Reach("engine/shaders/common/common.hlsli", tuple(f"s{index}.scenario.xml" for index in range(10)))
@@ -284,6 +293,32 @@ class GpuScopeTest(unittest.TestCase):
         list_run, _, _ = _scope("Scripts/verify/stage_scope.py", "Source/Engine/Render/Tests/TestRenderer.cpp")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets"], "스크립트 · 테스트 코드만 바뀌면 시나리오 항목은 돌지 않는다")
 
+    def test_source_reached_scenarios_run_like_asset_reached_ones(self) -> None:
+        """바뀐 소스가 정의한 이름을 쓰는 시나리오(`read_scope_inputs` 의 셋째 값)는 에셋으로 닿은 시나리오와 같이 그 단계만 돈다. changed 가 통과시킨 것은 뺀다."""
+        list_run, list_skip, reason = decide_scope(["Source/Game/CommerceDemoComponent.cpp"], FIND_SCENARIO, GPU_REFERENCES, ITEMS, NET_TESTS, set_source_scenario={B})
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.hub"], [A]))
+        self.assertIn("시나리오 1 개에 닿는다", reason)
+        self.assertEqual(decide_scope(["Source/Game/CommerceDemoComponent.cpp"], FIND_SCENARIO, GPU_REFERENCES, ITEMS, NET_TESTS, (B,), set_source_scenario={B})[0], ["UnitTests.0", "Import.Assets"])
+
+    def test_scope_inputs_reach_the_scenarios_of_a_changed_body(self) -> None:
+        """gpu-release 의 범위 입력이 몸통(.cpp)만 바뀐 형식의 감시 값을 쓰는 시나리오를 싣는다 — changed 의 표본에 들지 않은 시나리오가 여기서 돈다."""
+        scenario = f"{GPU_CONTENT}/automation/gameplay/commerce_terminals.scenario.xml"
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_fixture_git(root, "init", "-q")
+            for config in ("Scripts/verify/Verify.json", "Config/Dev/AssetIdentity.json"):
+                write_fixture_file(root / config, (Path(__file__).resolve().parents[3] / config).read_text(encoding="utf-8"))
+            write_fixture_file(root / scenario, '<Scenario><Expect watch="Commerce.PanelLabel" is="Savings 0   Debt 0"/></Scenario>\n')
+            write_fixture_file(root / "Source/Game/CommerceDemoComponent.h", 'FUNCTION( Watch = "Commerce.PanelLabel", Tooltip = "x" )\nstring describePanelRow( int32 row ) const;\n')
+            write_fixture_file(root / "Source/Game/CommerceDemoComponent.cpp", "string CommerceDemoComponent::describePanelRow( int32 row ) const { return {}; }\n")
+            run_fixture_git(root, "add", "-A")
+            run_fixture_git(root, "commit", "-q", "-m", "a")
+            base = read_head_commit(root)
+            write_fixture_file(root / "Source/Game/CommerceDemoComponent.cpp", "string CommerceDemoComponent::describePanelRow( int32 row ) const { return makeMessage(); }\n")
+            run_fixture_git(root, "commit", "-q", "-a", "-m", "b")
+            list_changed, _, set_source_scenario = read_scope_inputs(root, "HEAD", base)
+        self.assertEqual((list_changed, set_source_scenario), (["Source/Game/CommerceDemoComponent.cpp"], {find_asset_id(scenario)}))
+
     def test_chain_split_into_two_items_runs_both_parts(self) -> None:
         """체인을 두 몫(모든 백엔드 · 하나씩)의 항목으로 가르면 두 항목이 같은 목록을 든다. 닿은 시나리오가 어느 몫인지는 App 이 정하므로 둘 다 돌고 뺄 단계도 같다."""
         one_part = CtestItem("Scenario.hub.onebackend", (*CHAIN.command, "-scenario-backend-split=one-backend", "-scenario-backend-slots=2"), "", labels=("hostgpu",))
@@ -358,7 +393,7 @@ class GpuScopeTest(unittest.TestCase):
         read_record = mock.Mock(side_effect=lambda root, record, sha: (A, D) if (record, sha) == ("gpu-release", failed_sha) else ())
         list_input = mock.Mock(return_value=[f"{GPU_CONTENT}/automation/a.scenario.xml"])
         with mock.patch.multiple("verify.stage_scope", get_main_working_tree=mock.Mock(return_value=Path(".")), get_build_dir=mock.Mock(return_value=Path(".")),
-                                 read_changed_passed=mock.Mock(return_value=([], [])), read_scope_inputs=mock.Mock(return_value=([f"{GPU_CONTENT}/automation/a.scenario.xml"], GPU_REFERENCES)),
+                                 read_changed_passed=mock.Mock(return_value=([], [])), read_scope_inputs=mock.Mock(return_value=([f"{GPU_CONTENT}/automation/a.scenario.xml"], GPU_REFERENCES, set())),
                                  _read_ctest_items=mock.Mock(return_value=[UNIT, CHAIN3]), read_passed_stages=read_record, list_stage_input_changes=list_input), \
                 mock.patch("network_sessions.process_session.read_items", return_value=[]):
             plan = read_gpu_plan(Path("."), "P", SHA, failed_sha, ["Scenario.hub"])

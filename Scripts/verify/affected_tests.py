@@ -14,7 +14,7 @@ Scripts/verify/affected_tests.py
          글자 리터럴만 받으므로(`"" pType` · `"" pName`, 상수 변수면 컴파일 오류) 아래 정규식이 모든 등록 줄을 읽는다.
          보지 못하는 것: 다른 파일이 등록한 감시 값이 읽는 형식(Dev 의 감시 값 파일 → 런타임 형식), 도우미를 거쳐 나가는 로그 id, 씬에 놓인 컴포넌트 형식.
   상한   파일 하나가 닿는 시나리오가 `_changedReachPerFile` 을 넘으면(공통 셰이더 · `Assets.Pending`) 고르게 뽑은 그 수만, 모두 합쳐 `_changedReachTotal` 까지만 고른다
-         (`Scripts/verify/Verify.json`). 빼 놓은 수는 줄로 남기고 gpu-release 가 돈다.
+         (`Scripts/verify/Verify.json`). 빼 놓은 수는 줄로 남기고 gpu-release 가 돈다(에셋은 전부, 소스는 `select_source_scenarios`).
   캐시   글에서 뽑은 낱말(`FileTokens`)은 파일마다 고친 시각 · 크기와 함께 본 트리 `build/Cache/IncludeIndexCache` 에 둔다(`read_file_tokens`). 묶음 검증 한 번에
          changed · gpu-release · load 가 저마다 이 표를 만드는데, 바뀌지 않은 파일은 열지 않는다.
 
@@ -228,7 +228,7 @@ def select_reached(list_reach: Sequence[Reach], set_selected: set[str], per_file
         list_rest = [scenario for scenario in reach.list_scenario if scenario not in set_selected]
         list_picked = _sample(list_rest, per_file)
         if len(list_picked) < len(list_rest):
-            list_line.append(f"{reach.path} → 시나리오 {len(list_rest)} 개 가운데 {len(list_picked)} 개(나머지는 gpu-release)")
+            list_line.append(f"{reach.path} → 시나리오 {len(list_rest)} 개 가운데 {len(list_picked)} 개(나머지는 gpu-release, 넓게 닿는 소스는 거기서도 표본)")
         for scenario in list_picked:
             if scenario in map_chosen:
                 map_chosen[scenario].append(reach.path)
@@ -238,6 +238,14 @@ def select_reached(list_reach: Sequence[Reach], set_selected: set[str], per_file
     if len(map_chosen) < len(set_reached):
         list_line.append(f"바뀐 파일이 닿는 시나리오 {len(set_reached)} 개 가운데 {len(map_chosen)} 개를 고른다(상한 {total})")
     return map_chosen, list_line
+
+
+def select_source_scenarios(list_reach: Sequence[Reach], wide: int, sample: int) -> set[str]:
+    """
+    gpu-release 가 바뀐 소스 때문에 돌 시나리오. 닿는 수가 @p wide 이하인 파일(제 시나리오를 가진 형식)은 전부고, 넘는 파일(자동화 단계 · 공용 감시 값처럼
+    어느 시나리오나 쓰는 이름)은 changed 와 같이 고르게 뽑은 @p sample 개다 — 넓은 파일까지 전부 고르면 파일 하나가 전체 실행이 된다.
+    """
+    return {scenario for reach in list_reach for scenario in (reach.list_scenario if len(reach.list_scenario) <= wide else _sample(reach.list_scenario, sample))}
 
 
 def _read_type_text(project_root: Path, path: str) -> str:
@@ -251,13 +259,18 @@ def _read_type_text(project_root: Path, path: str) -> str:
     return "\n".join(sibling.read_text(encoding="utf-8", errors="replace") for sibling in list_file)
 
 
+def read_source_reach(project_root: Path, list_changed: Sequence[str], map_scenario_use: Mapping[str, Iterable[tuple[str, str]]]) -> list[Reach]:
+    """바뀐 파일(@p list_changed, 저장소 기준) 가운데 제품 소스마다 그 형식(`_read_type_text`)이 정의한 이름을 쓰는 시나리오."""
+    map_source = {path: _read_type_text(project_root, path)
+                  for path in list_changed if path.startswith("Source/") and path.endswith(CPP_TEXT_SUFFIXES) and not is_test_path(path)}
+    return find_source_reach(map_source, map_scenario_use)
+
+
 def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Sequence[str]) -> list[Reach]:
     """저장소에서 읽어 닿는 시나리오를 구한다. `list_changed` 는 저장소 기준 경로, `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
     map_scenario_use, map_reference = read_reference_map(project_root, list_content)
     list_changed_content = [asset_id for path in list_changed if (asset_id := find_asset_id(path)) is not None]
-    map_source = {path: _read_type_text(project_root, path)
-                  for path in list_changed if path.startswith("Source/") and path.endswith(CPP_TEXT_SUFFIXES) and not is_test_path(path)}
-    return find_asset_reach(list_changed_content, map_reference) + find_source_reach(map_source, map_scenario_use)
+    return find_asset_reach(list_changed_content, map_reference) + read_source_reach(project_root, list_changed, map_scenario_use)
 
 
 def find_token_cache(project_root: Path) -> Path:
