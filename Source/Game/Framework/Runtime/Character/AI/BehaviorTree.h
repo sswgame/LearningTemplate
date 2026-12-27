@@ -30,8 +30,8 @@ namespace sw
     class StateIO;
 
     // 노드 종류의 목록이다. 칸은 이름(데이터 파일의 노드 원소 이름이다, `BehaviorTreeXML`), 자식 규칙으로 가른 분류(`BehaviorNodeCategory`),
-    // 데이터 파일에서 그 종류가 읽고 쓰는 칸 구조체(`BehaviorTreeNodeData.h` — `BehaviorTreeAsset.cpp` 에서만 펼친다)다.
-    // 열거자(`BehaviorNodeKind`) · 분류(`BehaviorTree::getCategory`) · 종류와 칸 구조체의 짝(`BehaviorTreeXML`)이 여기서 나온다 — 종류를 더하면 여기 한 줄이고,
+    // 데이터 파일에서 그 종류가 읽고 쓰는 칸 구조체(`BehaviorTreeNodeData.h` — 그 헤더를 포함한 `BehaviorTreeAsset.cpp` · `BehaviorTree.cpp` 에서만 펼친다)다.
+    // 열거자(`BehaviorNodeKind`) · 분류(`BehaviorTree::getCategory`) · 종류와 칸 구조체의 짝(`BehaviorTreeXML`) · 시간 칸을 쓰는 종류(`BehaviorTree::addTimedNode`)가 여기서 나온다 — 종류를 더하면 여기 한 줄이고,
     // 그 종류가 틱마다 하는 일(`BehaviorTreeRunner::tickNode`)과 읽은 칸으로 노드를 짓는 일(`BehaviorTreeAsset.cpp` 의 `BehaviorTreeReader::addNode`)은 각자의 갈래에 적는다.
     // clang-format off
 #define SW_BEHAVIOR_NODE_KIND_LIST( X )                                                                                                                                      \
