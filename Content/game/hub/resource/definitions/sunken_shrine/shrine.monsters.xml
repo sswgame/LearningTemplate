@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  가라앉은 사원의 몬스터와 패턴(MonsterCatalog). 게임 기능 ActionCombat 가 미니게임 sunkenshrine 범위에 걸고, 지역 전투(shrine.regions.xml)가 종 id 로 찾는다.
+  두 종 모두 패턴(<Pattern>)으로 돈다 — 프레임은 60 Hz, moveX 는 플레이어 쪽이 양수(속도는 Stats 의 speed), 닿은 피해(atk, 4분의 1 하트)는 attack 상태 동안만 든다.
+  - 개흙게(silt_crab): 2.5 초 잠복 → 다가온다 → 1.1 m 안이면 집게질(닿으면 6) → 쉰다. 잠복하는 동안이 칠 틈이다.
+  - 수렁 우상(mire_idol): 2 초 일어섬 → 다가온다 → 1.8 m 안이면 0.6 초 웅크렸다 내리찍기(닿으면 4) → 개흙 덩이를 뱉는다(탄 shrine_silt, 공용 탄 표) → 1.5 초 가라앉는다(칠 틈, 맞으면 물러난다).
+    체력이 절반 아래가 되면 1.5 초 동안 물을 빨아들인 뒤(틈) 돌진한다.
+  처치 보상(drop)은 `보상 이름:수량` 이다 — gold 는 지갑, herb_sturdy(공통 아이템)는 가방에 들어가 앞뜰 야영지에서 요리 재료가 된다.
+-->
+<MonsterCatalog>
+	<!-- 게임 기능 ActionCombat 가 받는 이름 Combatant 의 오브젝트에 주는 어빌리티 세트(AbilityCatalog) -->
+	<Combatant abilitySet="ActionCombat.Combatant"/>
+	<Monster id="silt_crab" name="개흙게" pattern="crab_ambush" drop="gold:3 herb_sturdy:1">
+		<Stats hp="50" maxHP="50" atk="6" def="4" speed="1.8" radius="0.45" invincibility="0"/>
+	</Monster>
+	<Monster id="mire_idol" name="수렁 우상" pattern="idol_rite" prefab="guid:f6418ed33e7a72367fdefc36aae0f8d5" drop="gold:10">
+		<Stats hp="150" maxHP="150" atk="4" def="4" speed="2.4" radius="0.7" invincibility="0"/>
+		<Shot projectile="shrine_silt"/>
+	</Monster>
+	<Pattern id="crab_ambush" start="lurk">
+		<State id="lurk" frames="150" next="scuttle"/>
+		<State id="scuttle" frames="90" next="lurk" onNear="pinch" near="1.1" moveX="1"/>
+		<State id="pinch" frames="30" next="rest" moveX="1" attack="true"/>
+		<State id="rest" frames="45" next="scuttle"/>
+	</Pattern>
+	<Pattern id="idol_rite" start="rise">
+		<State id="rise" frames="120" next="stalk"/>
+		<State id="stalk" frames="150" next="brace" onNear="brace" near="1.8" moveX="0.5"/>
+		<State id="brace" frames="36" next="slam"/>
+		<State id="slam" frames="15" next="spit" moveX="1" attack="true"/>
+		<State id="spit" frames="30" next="settle" fire="true"/>
+		<State id="settle" frames="90" next="stalk" onHit="flinch"/>
+		<State id="flinch" frames="24" next="stalk" moveX="-0.6"/>
+		<State id="churn" frames="90" next="surge"/>
+		<State id="surge" frames="24" next="spit" moveX="1" attack="true"/>
+		<Phase below="0.5" start="churn"/>
+	</Pattern>
+</MonsterCatalog>
