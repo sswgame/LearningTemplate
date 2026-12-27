@@ -167,7 +167,7 @@ namespace sw
                     return DevCommandFailure::make( "hub.online.sendmail: the game setting onlineSoftCurrency is empty" );
                 const UnixMilliseconds now   = DeterministicRunUtil::nowUnixMilliseconds();
                 const bool             bSent = listArgument.size() == 2 ? sendOnDedicatedServer( *pFlow, currency, listArgument[1], amount, now ) : sendOnLocalServer( *pSession, *pFlow, currency, amount, now );
-                if ( ( bSent ) == false )
+                if ( bSent == false )
                     return DevCommandFailure::make( "hub.online: needs the in-process server and a login, or a dedicated server and the name of an online account" );
                 return DevCommandReply::ok( "hub.online: mail queued" );
             }
