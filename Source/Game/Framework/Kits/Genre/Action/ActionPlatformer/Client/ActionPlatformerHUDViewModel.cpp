@@ -26,11 +26,14 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_RATIO( _manaRatio, ratio._y );
         (void)SW_SET_VIEW_MODEL_RATIO( _satietyRatio, ratio._z );
         (void)SW_SET_VIEW_MODEL_FIELD( _gold, rogue.getGold() );
-        // 음식 · 선택지 · 컷신 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다(이름의 원문이 키다).
+        // 음식 · 가면 · 선택지 · 컷신 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다(이름의 원문이 키다).
         string food;
         if ( director.getFoodCount() > 0 )
             food = SW_LOCALIZED_MESSAGE( "ActionPlatformer", "FoodCount" ).addKey( "name", director.findNextFoodName() ).addInteger( "count", director.getFoodCount() ).str();
         (void)SW_SET_VIEW_MODEL_FIELD( _food, string_view{ food } );
+        (void)SW_SET_VIEW_MODEL_FIELD( _maskWorn, director.findMaskName( 0 ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _maskSpare, director.findMaskName( 1 ) );
+        (void)SW_SET_VIEW_MODEL_RATIO( _swapReadyRatio, director.computeSwapReadyRatio() );
         (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, director.getMatchResult() == MatchResult::Win );
         (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, director.getMatchResult() == MatchResult::Lose );
 

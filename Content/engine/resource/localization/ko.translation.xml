@@ -4,6 +4,7 @@
 		<entry key="ActionPlatformer.ChoiceCursed"
 		       text="{name} ({rooms}개 방 동안 저주)"
 		       sourceHash="cccdf9f36ee0f99e" />
+		<entry key="ActionPlatformer.ChoiceDrop" text="{name} 버리기" sourceHash="ee433bdcad9c89a9" />
 		<entry key="ActionPlatformer.ChoicePrice" text="{name} (금화 {price})" sourceHash="551efc16ae3dc92c" />
 		<entry key="ActionPlatformer.ChoiceSlot" text="{slot}. {choice}" sourceHash="01eb634e627aef1e" />
 		<entry key="ActionPlatformer.FoodCount" text="{name} x{count}" sourceHash="cd429dd45196e3bb" />

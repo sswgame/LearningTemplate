@@ -524,6 +524,7 @@
 		<entry source="Something is not real" text="무언가가 진짜가 아닙니다" />
 		<entry source="Song clear!" text="곡을 깼다!" />
 		<entry source="Song failed" text="곡을 깨지 못했다" />
+		<entry source="Spare" text="남는 가면" />
 		<entry source="Spark" text="불씨" />
 		<entry source="Speed (km/h)" text="속도(km/h)" />
 		<entry source="Splash Jab" text="물보라 찌르기" />
@@ -548,6 +549,7 @@
 		<entry source="Sturdy Stew" text="든든한 스튜" />
 		<entry source="Support wait" text="지원 대기" />
 		<entry source="Suppressor" text="소음기" />
+		<entry source="Swap" text="교대" />
 		<entry source="Take back {item} x{amount}   {price} {currency}" text="회수 {item} x{amount}   {price} {currency}" />
 		<entry source="Take the offer (J)   Ask for more (K)" text="제안 받기 (J)   더 부르기 (K)" />
 		<entry source="Taming Rope" text="길들이기 밧줄" />
@@ -577,6 +579,7 @@
 		       text="전선을 지켰습니다 - 거상이 쓰러졌습니다" />
 		<entry source="The ghosts won" text="유령에게 졌습니다" />
 		<entry source="The harbor loves this place" text="항구가 이 식당을 사랑합니다" />
+		<entry source="The house lights come up at last" text="객석의 불이 마침내 켜집니다" />
 		<entry source="The hunter has fallen" text="사냥꾼이 쓰러졌습니다" />
 		<entry source="The lamp went dark on the road" text="등불이 길 위에서 꺼졌습니다" />
 		<entry source="The land is yours!" text="모든 거점을 얻었다!" />
@@ -684,6 +687,7 @@
 		<entry source="Wood Plank" text="나무 판자" />
 		<entry source="Wooden Pickaxe" text="나무 곡괭이" />
 		<entry source="World map" text="세계 지도" />
+		<entry source="Worn" text="쓴 가면" />
 		<entry source="Wound" text="상처" />
 		<entry source="Wrong way!" text="역주행!" />
 		<entry source="Y" text="노랑" />
@@ -691,6 +695,8 @@
 		<entry source="You are welcome to look at my hands." text="내 손을 얼마든지 보시오." />
 		<entry source="You died" text="죽었습니다" />
 		<entry source="You died - watching crew member" text="사망 - 관전 중인 승무원" />
+		<entry source="You fell - the masks wait in the wardrobe"
+		       text="쓰러졌습니다 - 가면은 의상실에서 기다립니다" />
 		<entry source="You fell - those you freed still wait below"
 		       text="쓰러졌습니다 - 구한 이웃은 아래에서 기다립니다" />
 		<entry source="You fell - your geo lies where you died"

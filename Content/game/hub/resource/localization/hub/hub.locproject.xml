@@ -64,6 +64,7 @@
 				<item>Stage</item>
 				<item>Spell</item>
 				<item>Food</item>
+				<item>Mask</item>
 			</elements>
 		</rule>
 		<rule files=".actionplatformer.xml" attribute="text" kind="Text" context="Cutscene line">

@@ -1,6 +1,9 @@
 #include "pch.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
+
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
+#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCombatSimulation.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
@@ -29,6 +32,31 @@ namespace
   <Upgrade id="vitality" name="Vitality" kind="Permanent" price="10"><Stats health="2"/></Upgrade>
   <Upgrade id="insight" name="Insight" kind="Permanent" price="10"><Stats mana="2"/></Upgrade>
 </RunUpgradeCatalog>)";
+
+    // 가면 판: 싸움 방 → 가면 방 둘 → 보스. `kRogueXML` 의 `</ActionPlatformer>` 앞에 끼운다. 가면마다 콤보가 다르다(`kMaskMoveXML`).
+    constexpr const utf8* kMaskRogueXML = R"(<Room id="vestry" kind="Vestry" startX="1.5" startY="1.6"><Row tiles="####"/><Enemy pattern="dummy" x="2" y="1.5"/></Room>
+  <Rogue id="masks" startMask="plain" maskRooms="Vestry" health="10" mana="6" gold="10">
+    <Chapter floors="4" columns="1" paths="1"><Node kind="Battle"/><Floor index="1" kind="Vestry"/><Floor index="2" kind="Vestry"/><Floor index="-1" kind="Boss"/></Chapter>
+    <Mask id="plain" name="Plain" combo="slash" spell="bolt" swapSpell="nova"/>
+    <Mask id="heavy" name="Heavy" combo="spear" spell="nova" swapSpell="bolt"><Stats health="4" melee="1"/></Mask>
+    <Mask id="quick" name="Quick" combo="knife" spell="bolt" swapSpell="bolt"><Stats mana="2"/></Mask>
+  </Rogue>)";
+
+    // 전환 쿨다운은 그 콤보로 바꾼 뒤의 프레임 수다.
+    constexpr const utf8* kMaskMoveXML = R"(<MoveCatalog>
+  <Move id="cut" startup="1" active="1" recovery="1"/>
+  <Combo id="slash" moves="cut" switchCooldown="5"/>
+  <Combo id="spear" moves="cut" switchCooldown="5"/>
+  <Combo id="knife" moves="cut"/>
+</MoveCatalog>)";
+
+    /** @brief `kRogueXML` 에 가면 판 @p pMaskRogue 를 끼운 글입니다. */
+    sw::string makeMaskCatalogText( const utf8* pMaskRogue )
+    {
+        sw::string text = kRogueXML;
+        text.insert( text.find( "</ActionPlatformer>" ), pMaskRogue );
+        return text;
+    }
 } // namespace
 
 /** @brief [ActionRogueRunTest] 시작 → 길 → 방 → 축복 → 길 → 보스 방을 지나면 이긴다. 방마다 금화를 받고 저주는 다음 방을 지나면 풀린다 */
@@ -55,8 +83,8 @@ SW_TEST_CASE( ActionRogueRunTest, RunGoesThroughRoomsAndTurnsTheCurseIntoABoon )
     SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Boon );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     SW_EXPECT_EQUAL( 1, run.getBuild().getCurseRooms( sw::hashed_string( "glass" ) ) );
-    SW_EXPECT_EQUAL( 0, run.getBonus( upgrades, sw::hashed_string( "melee" ) ) );
-    run.hurt( upgrades, 1 ); // 저주: 받는 피해 +1
+    SW_EXPECT_EQUAL( 0, run.getBonus( def, upgrades, sw::hashed_string( "melee" ) ) );
+    run.hurt( def, upgrades, 1 ); // 저주: 받는 피해 +1
     SW_EXPECT_EQUAL( 8, run.getHealth() );
 
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
@@ -64,7 +92,7 @@ SW_TEST_CASE( ActionRogueRunTest, RunGoesThroughRoomsAndTurnsTheCurseIntoABoon )
     run.clearRoom( def, upgrades );
     SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Won );
     SW_EXPECT_EQUAL( 20, run.getGold() );
-    SW_EXPECT_EQUAL( 1, run.getBonus( upgrades, sw::hashed_string( "melee" ) ) );
+    SW_EXPECT_EQUAL( 1, run.getBonus( def, upgrades, sw::hashed_string( "melee" ) ) );
 }
 
 /** @brief [ActionRogueRunTest] 쓰러지면 축복은 버리고 금화와 영구 강화는 남는다. 영구 강화는 값을 내고 사며 다음 판에 걸린다. 상태 바이트로 왕복한다 */
@@ -114,7 +142,7 @@ SW_TEST_CASE( ActionRogueRunTest, RescuedNPCOpensItsFacility )
     sw::ActionRogueRun     run;
     sw::vector<sw::string> listChoice;
     run.initialize( def, upgrades, 1 );
-    run.describeChoices( upgrades, listChoice );
+    run.describeChoices( def, upgrades, listChoice );
     SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listChoice.size() ); // 시작뿐이다
 
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
@@ -126,7 +154,7 @@ SW_TEST_CASE( ActionRogueRunTest, RescuedNPCOpensItsFacility )
     // 하나만 구하고 쓰러지면 그 NPC 의 시설만 열린다
     sw::ActionRogueRun fallen = run;
     fallen.fail( def, upgrades );
-    fallen.describeChoices( upgrades, listChoice );
+    fallen.describeChoices( def, upgrades, listChoice );
     SW_REQUIRE_TRUE( listChoice.size() == 2 );
     SW_EXPECT_TRUE( listChoice[1].find( "Vitality" ) != sw::string::npos );
 
@@ -143,13 +171,13 @@ SW_TEST_CASE( ActionRogueRunTest, RescuedNPCOpensItsFacility )
     sw::ActionRogueRun reopened;
     reopened.initialize( def, upgrades, 1 );
     SW_REQUIRE_TRUE( reopened.applyProgress( def, upgrades, read ) );
-    reopened.describeChoices( upgrades, listChoice );
+    reopened.describeChoices( def, upgrades, listChoice );
     SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), listChoice.size() );
     SW_REQUIRE_TRUE( reopened.choose( def, upgrades, 1 ) );
     SW_EXPECT_EQUAL( 10, reopened.getGold() );
     SW_REQUIRE_TRUE( reopened.choose( def, upgrades, 0 ) );
     reopened.fail( def, upgrades );
-    reopened.describeChoices( upgrades, listChoice );
+    reopened.describeChoices( def, upgrades, listChoice );
     SW_EXPECT_EQUAL( static_cast<size_t>( 3 ), listChoice.size() );
 
     // 시설이 없는 NPC 를 적은 진행은 얹지 않는다. 겹친 NPC 는 바이트에서 거절한다
@@ -338,7 +366,7 @@ SW_TEST_CASE( ActionRogueRunTest, FoodHealsUntilThePlayerIsFull )
     {
         run.takeFood( sw::hashed_string( pFoodID ) );
     }
-    run.hurt( upgrades, 4 );
+    run.hurt( def, upgrades, 4 );
     const sw::ActionFoodDef* pEaten = run.eatFood( def, upgrades, catalog );
     SW_REQUIRE_NOT_NULL( pEaten );
     SW_EXPECT_EQUAL( sw::hashed_string( "soup" ), pEaten->_id );
@@ -451,6 +479,156 @@ SW_TEST_CASE( ActionRogueRunTest, CutscenePanelsAdvanceWithTime )
     SW_EXPECT_FALSE( pCutscene->findPanelIndex( 3.0f ).has_value() );
     SW_EXPECT_TRUE( pCutscene->findPaletteColor( 'r' ) != nullptr );
     SW_EXPECT_TRUE( pCutscene->findPaletteColor( '.' ) == nullptr );
+}
+
+/**
+ * @brief [ActionRogueRunTest] 가면 판은 시작 가면의 콤보 · 주문으로 열리고, 가면 방을 지나면 들지 않은 가면을 골라 둘까지 든다. 바꿔 쓰기는 방에서만 되고 콤보 전환의 쿨다운이 재사용 대기다.
+ *        능력치는 쓴 가면 것만 걸린다. 셋째 가면은 셋 가운데 하나를 버려야 얻고, 쓰러지면 가면을 잃는다. 상태 바이트로 왕복한다
+ */
+SW_TEST_CASE( ActionRogueRunTest, MasksSwapOnCooldownAndTheThirdDiscardsOne )
+{
+    sw::ActionPlatformerCatalog catalog;
+    sw::RunUpgradeCatalog       upgrades;
+    sw::MoveCatalog             moves;
+    sw::PlatformTileMap         map;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( makeMaskCatalogText( kMaskRogueXML ), "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( upgrades.loadFromDetachedText( kUpgradeXML, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( moves.loadFromDetachedText( kMaskMoveXML, "ActionRogueRunTest" ) );
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( "   #\n    \n    \n", 1000.0f, sw::float2{ -1500.0f, -1500.0f } ) );
+    const sw::ActionRogueDef& def = *catalog.findRogue( sw::hashed_string( "masks" ) );
+    const sw::hashed_string   plain( "plain" );
+    const sw::hashed_string   heavy( "heavy" );
+    const sw::hashed_string   melee( "melee" );
+
+    sw::ActionRogueRun run;
+    run.initialize( def, upgrades, 1 );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, sw::ActionRogueRun::kStartSlot ) );
+    SW_REQUIRE_TRUE( run.getMasks().size() == 1 );
+    SW_EXPECT_EQUAL( plain, run.getMasks().front() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "slash" ), run.getComboID() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "bolt" ), run.getSpellID() );
+
+    sw::ActionPlatformerCombatSimulation combat( catalog, moves );
+    SW_REQUIRE_TRUE( combat.initialize( run.getComboID() ) );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_EXPECT_TRUE( run.swapMask( def, upgrades, combat ) == nullptr ); // 가면이 하나뿐이다
+
+    // 싸움 방은 가면을 주지 않는다. 하나뿐인 축복을 받고 가면 방으로 간다
+    run.clearRoom( def, upgrades );
+    SW_REQUIRE_TRUE( run.getPhase() == sw::ActionRoguePhase::Boon );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Vestry" ), run.getRoomKind() );
+    run.clearRoom( def, upgrades );
+    SW_REQUIRE_TRUE( run.getPhase() == sw::ActionRoguePhase::Mask );
+    sw::vector<sw::string> listChoice;
+    run.describeChoices( def, upgrades, listChoice );
+    SW_REQUIRE_TRUE( listChoice.size() == 2 ); // 든 가면은 나오지 않는다
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, listChoice[0] == "Heavy" ? 0 : 1 ) );
+    SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Path ); // 축복이 바닥나 바로 갈림길이다
+    SW_REQUIRE_TRUE( run.getMasks().size() == 2 );
+    SW_EXPECT_EQUAL( plain, run.getMasks().front() );
+    SW_EXPECT_EQUAL( 10, run.getMaxHealth( def, upgrades ) );           // 남는 가면의 능력치는 걸리지 않는다
+    SW_EXPECT_TRUE( run.swapMask( def, upgrades, combat ) == nullptr ); // 방 밖에서는 바꾸지 않는다
+
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_EXPECT_EQUAL( 1, run.getBonus( def, upgrades, melee ) ); // 저주가 풀린 축복
+    const sw::ActionMaskDef* pWorn = run.swapMask( def, upgrades, combat );
+    SW_REQUIRE_NOT_NULL( pWorn );
+    SW_EXPECT_EQUAL( heavy, pWorn->_id );
+    SW_EXPECT_EQUAL( sw::hashed_string( "bolt" ), pWorn->_swapSpellID ); // 부르는 쪽이 낼 교대 기술
+    SW_EXPECT_EQUAL( heavy, run.getMasks().front() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "spear" ), run.getComboID() );
+    SW_EXPECT_EQUAL( run.getComboID(), combat.getComboID() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "nova" ), run.getSpellID() );
+    SW_EXPECT_EQUAL( 14, run.getMaxHealth( def, upgrades ) );
+    SW_EXPECT_EQUAL( 2, run.getBonus( def, upgrades, melee ) );
+
+    // 재사용 대기: 새 콤보의 전환 쿨다운(5 프레임)이 지나야 다시 바꾼다
+    SW_EXPECT_TRUE( run.swapMask( def, upgrades, combat ) == nullptr );
+    SW_EXPECT_EQUAL( heavy, run.getMasks().front() );
+    for ( int32 frame = 0; frame < 5; ++frame )
+    {
+        combat.advanceFrame( map, sw::float2{ 0.0f, 0.0f } );
+    }
+    SW_EXPECT_EQUAL( 0, combat.getSwitchCooldownFrames() );
+    pWorn = run.swapMask( def, upgrades, combat );
+    SW_REQUIRE_NOT_NULL( pWorn );
+    SW_EXPECT_EQUAL( plain, pWorn->_id );
+    SW_EXPECT_EQUAL( sw::hashed_string( "slash" ), combat.getComboID() );
+    SW_EXPECT_EQUAL( 10, run.getMaxHealth( def, upgrades ) );
+
+    // 둘째 가면 방: 남은 가면은 하나이고, 두 칸이 차 있어 쓴 가면 · 남는 가면 · 새 가면 가운데 하나를 버린다
+    run.clearRoom( def, upgrades );
+    SW_REQUIRE_TRUE( run.getPhase() == sw::ActionRoguePhase::Mask );
+    run.describeChoices( def, upgrades, listChoice );
+    SW_REQUIRE_TRUE( listChoice.size() == 1 );
+    SW_EXPECT_TRUE( listChoice[0] == "Quick" );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
+    SW_REQUIRE_TRUE( run.getPhase() == sw::ActionRoguePhase::Discard );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), run.getMasks().size() );
+    run.describeChoices( def, upgrades, listChoice );
+    SW_REQUIRE_TRUE( listChoice.size() == 3 );
+    // 버리기 문구는 풀지 않은 현지화 메시지다(가면 이름이 키 인자).
+    SW_EXPECT_TRUE( listChoice[0] == SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceDrop" ).addKey( "name", "Plain" ).str() );
+    SW_EXPECT_TRUE( listChoice[1] == SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceDrop" ).addKey( "name", "Heavy" ).str() );
+    SW_EXPECT_TRUE( listChoice[2] == SW_LOCALIZED_MESSAGE( "ActionPlatformer", "ChoiceDrop" ).addKey( "name", "Quick" ).str() );
+    SW_EXPECT_FALSE( run.choose( def, upgrades, 3 ) );
+
+    sw::ActionRogueRun restored;
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::roundTrips( run, restored ) );
+    SW_EXPECT_TRUE( restored.getPhase() == sw::ActionRoguePhase::Discard );
+    SW_REQUIRE_TRUE( restored.getMasks().size() == 2 );
+    SW_EXPECT_EQUAL( plain, restored.getMasks().front() );
+    SW_EXPECT_EQUAL( heavy, restored.getMasks().back() );
+    SW_EXPECT_TRUE( restored.isMaskStateValid( def ) );
+    SW_EXPECT_FALSE( restored.isMaskStateValid( *catalog.findRogue( sw::hashed_string( "descent" ) ) ) ); // 가면이 없는 판의 상태가 아니다
+
+    // 쓴 가면을 버리면 그 칸의 새 가면을 쓴다
+    SW_REQUIRE_TRUE( restored.choose( def, upgrades, 0 ) );
+    SW_EXPECT_EQUAL( sw::hashed_string( "quick" ), restored.getMasks().front() );
+    SW_EXPECT_EQUAL( heavy, restored.getMasks().back() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "knife" ), restored.getComboID() );
+    SW_EXPECT_EQUAL( 8, restored.getMaxMana( def, upgrades ) );
+    SW_EXPECT_TRUE( restored.getPhase() == sw::ActionRoguePhase::Path );
+    SW_REQUIRE_TRUE( restored.choose( def, upgrades, 0 ) );
+    restored.clearRoom( def, upgrades );
+    SW_EXPECT_TRUE( restored.getPhase() == sw::ActionRoguePhase::Won );
+
+    // 새 가면을 버리면 그대로다
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, 2 ) );
+    SW_REQUIRE_TRUE( run.getMasks().size() == 2 );
+    SW_EXPECT_EQUAL( plain, run.getMasks().front() );
+    SW_EXPECT_EQUAL( heavy, run.getMasks().back() );
+
+    // 쓰러지면 가면을 잃고, 다음 판은 시작 가면 하나로 연다
+    run.fail( def, upgrades );
+    SW_EXPECT_TRUE( run.getMasks().empty() );
+    SW_REQUIRE_TRUE( run.choose( def, upgrades, sw::ActionRogueRun::kStartSlot ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), run.getMasks().size() );
+}
+
+/** @brief [ActionRogueRunTest] 겹친 가면 id · 두 가면이 함께 쓰는 콤보 · 판이 읽지 않는 능력치 · 갈림길에 없는 가면 방 · 뽑을 것도 시작 가면도 없는 판 · 없는 시작 가면 · 없는 주문은 읽기 오류다 */
+SW_TEST_CASE( ActionRogueRunTest, BrokenMasksAreRejected )
+{
+    SW_EXPECT_LOG( "ActionPlatformerCatalog.MaskDuplicate" );
+    SW_EXPECT_LOG( "ActionPlatformerCatalog.MaskComboShared" );
+    SW_EXPECT_LOG( "ActionPlatformerCatalog.MaskRoomUnreachable" );
+    SW_EXPECT_LOG( "ActionPlatformerCatalog.RogueIncomplete" );
+    SW_EXPECT_LOG( "StatBlock.UnknownName" );
+    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
+    for ( const utf8* pRogue :
+          { R"(<Rogue id="a" startMask="m" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/><Mask id="m" name="M" combo="spear" spell="bolt" swapSpell="nova"/></Rogue>)",
+            R"(<Rogue id="a" startMask="m" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/><Mask id="n" name="N" combo="slash" spell="bolt" swapSpell="nova"/></Rogue>)",
+            R"(<Rogue id="a" startMask="m" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"><Stats might="1"/></Mask></Rogue>)",
+            R"(<Rogue id="a" startMask="m" maskRooms="Shop" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/></Rogue>)",
+            R"(<Rogue id="a" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/></Rogue>)",
+            R"(<Rogue id="a" startMask="ghost" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/></Rogue>)",
+            R"(<Rogue id="a" startMask="m" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="ghost"/></Rogue>)" } )
+    {
+        sw::ActionPlatformerCatalog catalog;
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( makeMaskCatalogText( pRogue ), "ActionRogueRunTest" ) );
+    }
 }
 
 SW_TEST_FILE_END()

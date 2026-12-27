@@ -1105,6 +1105,7 @@ msgstr "어스름"
 #. Context: TextWidget._text
 #: game/ui/belfry_run/hud.ui.xml
 #: game/ui/classic_jrpg/hud.ui.xml
+#: game/ui/mask_relay/hud.ui.xml
 #: game/ui/restaurant_sim/hud.ui.xml
 #: game/ui/side_scroll_conquest/hud.ui.xml
 #: game/ui/star_road/hud.ui.xml
@@ -1195,6 +1196,7 @@ msgstr "치유 물약"
 
 #. Context: TextWidget._text
 #: game/ui/belfry_run/hud.ui.xml
+#: game/ui/mask_relay/hud.ui.xml
 #: game/ui/survival_horde/hud.ui.xml
 msgctxt "Health"
 msgid "Health"
@@ -1978,6 +1980,7 @@ msgstr "치안판사"
 
 #. Context: TextWidget._text
 #: game/ui/belfry_run/hud.ui.xml
+#: game/ui/mask_relay/hud.ui.xml
 msgctxt "Mana"
 msgid "Mana"
 msgstr "마나"
@@ -2780,6 +2783,12 @@ msgctxt "Song failed"
 msgid "Song failed"
 msgstr "곡을 깨지 못했다"
 
+#. Context: TextWidget._text
+#: game/ui/mask_relay/hud.ui.xml
+msgctxt "Spare"
+msgid "Spare"
+msgstr "남는 가면"
+
 #. Context: JRPG name
 #: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
 msgctxt "Spark"
@@ -2957,6 +2966,12 @@ msgid "Suppressor"
 msgstr "소음기"
 
 #. Context: TextWidget._text
+#: game/ui/mask_relay/hud.ui.xml
+msgctxt "Swap"
+msgid "Swap"
+msgstr "교대"
+
+#. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "Take the offer (J)   Ask for more (K)"
 msgid "Take the offer (J)   Ask for more (K)"
@@ -3095,6 +3110,12 @@ msgstr "유령에게 졌습니다"
 msgctxt "The harbor loves this place"
 msgid "The harbor loves this place"
 msgstr "항구가 이 식당을 사랑합니다"
+
+#. Context: TextWidget._text
+#: game/ui/mask_relay/hud.ui.xml
+msgctxt "The house lights come up at last"
+msgid "The house lights come up at last"
+msgstr "객석의 불이 마침내 켜집니다"
 
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
@@ -3561,6 +3582,12 @@ msgid "World map"
 msgstr "세계 지도"
 
 #. Context: TextWidget._text
+#: game/ui/mask_relay/hud.ui.xml
+msgctxt "Worn"
+msgid "Worn"
+msgstr "쓴 가면"
+
+#. Context: TextWidget._text
 #: game/ui/survival_horde/hud.ui.xml
 msgctxt "Wound"
 msgid "Wound"
@@ -3595,6 +3622,12 @@ msgstr "죽었습니다"
 msgctxt "You died - watching crew member"
 msgid "You died - watching crew member"
 msgstr "사망 - 관전 중인 승무원"
+
+#. Context: TextWidget._text
+#: game/ui/mask_relay/hud.ui.xml
+msgctxt "You fell - the masks wait in the wardrobe"
+msgid "You fell - the masks wait in the wardrobe"
+msgstr "쓰러졌습니다 - 가면은 의상실에서 기다립니다"
 
 #. Context: TextWidget._text
 #: game/ui/belfry_run/hud.ui.xml

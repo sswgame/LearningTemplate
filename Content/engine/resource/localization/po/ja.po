@@ -20,6 +20,11 @@ msgid "{name} (cursed for {rooms} rooms)"
 msgstr "{name}({rooms}部屋のあいだ呪い)"
 
 #: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.cpp
+msgctxt "ActionPlatformer.ChoiceDrop"
+msgid "Drop {name}"
+msgstr "{name}を捨てる"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.cpp
 msgctxt "ActionPlatformer.ChoicePrice"
 msgid "{name} ({price} gold)"
 msgstr "{name}(金貨 {price})"

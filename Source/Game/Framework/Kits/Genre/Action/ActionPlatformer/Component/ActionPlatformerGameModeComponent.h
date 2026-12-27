@@ -238,6 +238,17 @@ namespace sw
         float3 computeRogueRatio() const;
         /** @brief 가방 맨 앞 음식의 이름입니다. 비었으면 빈 글입니다. */
         string_view findNextFoodName() const;
+        FUNCTION( Watch = "ActionPlatformer.Masks", Tooltip = "Masks held in the rogue run (the first one is worn)" )
+        int32 getMaskCount() const { return static_cast<int32>( _rogue.getMasks().size() ); }
+        FUNCTION( Watch = "ActionPlatformer.MaskWorn", Tooltip = "Id of the mask worn now (empty = no mask)" )
+        hashed_string getWornMaskID() const { return _rogue.getMasks().empty() ? hashed_string{} : _rogue.getMasks().front(); }
+        /** @brief 가면을 다시 바꿔 쓸 수 있기까지 남은 프레임 수입니다(콤보 전환의 쿨다운). 싸움이 없는 판이면 빈 값입니다. */
+        FUNCTION( Watch = "ActionPlatformer.SwapWait", Tooltip = "Frames until the masks (or the two combos) can be swapped again" )
+        optional<int32> findSwapWaitFrames() const { return _combat.transform( &ActionPlatformerCombatSimulation::getSwitchCooldownFrames ); }
+        /** @brief 든 가면 @p slot(0 은 쓴 것, 1 은 남는 것)의 이름입니다. 없으면 빈 글입니다. */
+        string_view findMaskName( int32 slot ) const;
+        /** @brief 가면을 다시 바꿔 쓸 수 있기까지 찬 비율(0..1, 1 이면 바로 바꾼다)입니다(HUD 막대). */
+        float32 computeSwapReadyRatio() const;
         FUNCTION( Watch = "ActionPlatformer.Curses", Tooltip = "Boons still in their cursed rooms" )
         int32 getCurseCount() const { return static_cast<int32>( _rogue.getBuild()._listCurse.size() ); }
         FUNCTION( Watch = "ActionPlatformer.Chapter", Tooltip = "Chapter index of the rogue run (0 = the first map)" )
@@ -306,8 +317,10 @@ namespace sw
         void saveRogueProgress() const;
         /** @brief 컷신을 넘깁니다. 공격을 누르면 건너뛴다. 보는 동안 세상은 멈춘다. */
         void updateCutscene( float32 deltaTime );
-        /** @brief 이번 판의 주문을 씁니다. 맞힐 적이 없거나 마나가 모자라면 아무것도 하지 않습니다. */
-        void castSpell();
+        /** @brief 주문 @p spell 을 마나 @p manaCost 를 내고 씁니다. 맞힐 적이 없거나 마나가 모자라면 아무것도 하지 않습니다. */
+        void castSpell( const ActionSpellDef& spell, int32 manaCost );
+        /** @brief 가면을 바꿔 쓰고 새 가면의 교대 기술을 마나 없이 냅니다. 가면이 하나뿐이거나 콤보 전환이 거절되면(쿨다운 · 캔슬 창 밖) 아무것도 하지 않습니다. */
+        void swapMask();
         /** @brief 음식 하나를 먹습니다. 배가 부르거나 가방이 비었으면 아무것도 하지 않습니다. */
         void eatFood();
         /** @brief 방의 적을 다 쓰러뜨렸습니다. 마지막 방이면 판을 이깁니다. */
