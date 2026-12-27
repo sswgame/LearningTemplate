@@ -245,6 +245,17 @@ namespace sw
                 }
             }
 
+            /** @brief 엔진 상수 버퍼마다의 선언 이름(`shaderslot::kEngineConstantBuffers`)을 intern 한 표입니다. 부르는 쪽이 한 번만 만든다. */
+            static EnumArray<EngineConstantBuffer, hashed_string> makeEngineCbNames()
+            {
+                EnumArray<EngineConstantBuffer, hashed_string> arrName;
+                for ( const EngineConstantBuffer buffer : EnumRange<EngineConstantBuffer>{} )
+                {
+                    arrName[buffer] = hashed_string{ shaderslot::kEngineConstantBuffers[buffer]._pName };
+                }
+                return arrName;
+            }
+
             /**
              * @brief 2) 예약 CB 를 기준 슬롯 번호로 겁니다(b0 PassCB · b1 MaterialCB · b3 ViewCB · b4 FrameCB — binding_slots.hlsli). 셰이더가 읽는 버퍼만 레이아웃에 있다.
              * @details 리플렉션이 주는 `_registerIndex` 는 백엔드마다 뜻이 다를 수 있다(세트 · 시프트 규약). 그대로 넘기면 한 CB 가 다른 CB 자리를
@@ -255,12 +266,10 @@ namespace sw
             {
                 // 이 함수는 드로우마다 불린다. 리터럴이라도 hashed_string 을 여기서 만들면 드로우마다
                 // 전역 레지스트리 intern(FNV + 샤드 뮤텍스)이 붙는다. 함수 지역 static 으로 한 번만 만든다.
-                // 엔진 버퍼 이름은 열거 차례(Pass · View · Frame)다. 레지스터는 아래에서 kEngineConstantBuffers 가 준다.
-                static const hashed_string s_materialCbName{ shaderslot::cbname::kMaterial };
-                static const hashed_string s_arrEngineCbName[] = { hashed_string{ shaderslot::cbname::kPass }, hashed_string{ shaderslot::cbname::kView },
-                                                                   hashed_string{ shaderslot::cbname::kFrame } };
-                static_assert( SW_COUNT_OF( s_arrEngineCbName ) == kEnumCount<EngineConstantBuffer>, "엔진 상수 버퍼마다 이름이 하나씩 있어야 한다" );
-                auto bindReserved = [&]( const ShaderBindingSlot& slot, RHIBufferSRVIndex index, uint32 registerSlot )
+                // 엔진 버퍼의 이름 · 레지스터는 kEngineConstantBuffers 한 표에서 온다.
+                static const hashed_string                                  s_materialCbName{ shaderslot::cbname::kMaterial };
+                static const EnumArray<EngineConstantBuffer, hashed_string> s_arrEngineCbName = makeEngineCbNames();
+                auto                                                        bindReserved      = [&]( const ShaderBindingSlot& slot, RHIBufferSRVIndex index, uint32 registerSlot )
                 {
                     validateIndex( pIndexCheck, bCheckIndex, index, slot._name );
                     if ( index != kInvalidDescriptorIndex )
@@ -277,7 +286,7 @@ namespace sw
                     }
                     for ( const EngineConstantBuffer buffer : EnumRange<EngineConstantBuffer>{} )
                     {
-                        if ( slot._name == s_arrEngineCbName[static_cast<uint32>( buffer )] )
+                        if ( slot._name == s_arrEngineCbName[buffer] )
                             bindReserved( slot, engineBuffers._arrIndex[buffer], shaderslot::kEngineConstantBuffers[buffer]._slot );
                     }
                 }
