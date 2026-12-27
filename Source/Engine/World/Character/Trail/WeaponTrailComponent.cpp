@@ -107,7 +107,7 @@ namespace sw
             const bool bUsed        = static_cast<size_t>( segment ) + 1 < listSample.size();
             if ( bUsed )
             {
-                for ( uint32 end = 0; end < 2; ++end )
+                for ( size_t end = 0; end < 2; ++end )
                 {
                     const WeaponTrailSample& sample = listSample[segment + end];
                     arrCorner[end * 2]              = sample._base + ( sample._tip - sample._base ) * MathUtil::saturate( sample._age / lifetime );

@@ -292,7 +292,7 @@ namespace sw
         {
             const uint32 plusOffset  = Internal::kRangeOffset + axisIndex * Internal::kValueBytes * ( bGrouped ? 1 : 2 );
             const uint32 minusOffset = plusOffset + Internal::kValueBytes * ( bGrouped ? Internal::kAxisCount : 1 );
-            const int32  bias        = Internal::readInt16( pData + Internal::kBiasOffset + axisIndex * Internal::kValueBytes );
+            const int32  bias        = Internal::readInt16( pData + Internal::kBiasOffset + static_cast<size_t>( axisIndex ) * Internal::kValueBytes );
             const int32  range       = MathUtil::abs( Internal::readInt16( pData + plusOffset ) - bias ) + MathUtil::abs( Internal::readInt16( pData + minusOffset ) - bias );
             if ( range == 0 || speedSum <= 0 )
                 return false;
@@ -340,7 +340,7 @@ namespace sw
         const uint8* pRate   = pData + layout._gyroOffset;
         outState._sensorGyro = float3{ static_cast<float32>( Internal::readInt16( pRate ) ) * _gyroScale._x,
                                        static_cast<float32>( Internal::readInt16( pRate + Internal::kValueBytes ) ) * _gyroScale._y,
-                                       static_cast<float32>( Internal::readInt16( pRate + Internal::kValueBytes * 2 ) ) * _gyroScale._z };
+                                       static_cast<float32>( Internal::readInt16( pRate + static_cast<size_t>( Internal::kValueBytes ) * 2 ) ) * _gyroScale._z };
         return true;
     }
 
