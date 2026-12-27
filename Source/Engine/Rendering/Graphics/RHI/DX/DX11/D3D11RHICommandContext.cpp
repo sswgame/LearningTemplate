@@ -516,6 +516,7 @@ namespace sw
                 return;
             }
             setGraphicsShaderResource( slot, pSRV );
+            // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): `slot` 은 바뀐 칸 비트의 번호라 `kShaderResourceCount` 보다 작다(`RHISlotMask::set` 이 범위 밖 비트를 세우지 않는다)
             _pState->_arrPixelSRVTexture[slot] = pSRV != nullptr ? texture : RHITextureHandle{ 0 };
         } );
     }

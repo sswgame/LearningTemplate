@@ -100,6 +100,12 @@ namespace sw
                 auto [def, bOk] = XMLFields::readProperties<UserSettingDef>( node, context, written );
                 outDef          = std::move( def );
                 outDef._order   = order;
+                // 칸 읽기는 끝 표식 이름도 받는다(`EnumInfo::tryParseText`). 종류가 아닌 `Count` 를 두면 성질 표(`getTypeTraits`)를 한 줄 넘겨 읽으므로 여기서 거절한다.
+                if ( outDef._type == UserSettingKind::Count )
+                {
+                    context.addError( "UserSettingsSchema.SettingTypeIsEndMarker", "설정 '%#' 의 type 이 끝 표식 'Count' 다 — 종류(Bool · Int · Float · Enum · KeyBinding · String) 하나를 적는다", outDef._id.c_str() );
+                    return false;
+                }
                 // 대상은 종류와 이름을 함께 적는다 — 하나만 적으면 값이 갈 곳이 정해지지 않는다.
                 const bool bTargetKind = outDef._targetKind != UserSettingTargetKind::None;
                 if ( bTargetKind != ( outDef._targetName.empty() == false ) )
@@ -607,6 +613,7 @@ namespace sw
 
     const UserSettingKindTraits& UserSettingsSchema::getTypeTraits( UserSettingKind type )
     {
+        // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): 끝 표식 `Count` 는 여기까지 오지 않는다. 데이터에 적힌 `Count` 는 스키마 읽기(`readSetting`)가 거절한다
         return UserSettingsSchemaInternal::kArrTypeTraits[static_cast<size_t>( type )];
     }
 

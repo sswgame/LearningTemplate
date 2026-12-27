@@ -131,7 +131,7 @@ namespace sw
             /** @brief 시작 · 끝 · 레이캐스트가 모두 이 함수로 붙으므로 상자 밖 점에 붙는 길이 없다(규칙은 `RecastUtil::findPolyInBox`). */
             static dtPolyRef findPolyInBox( const dtNavMeshQuery* pQuery, const float3& position, const float3& searchExtent, const dtQueryFilter& filter, float32* pOutNearest )
             {
-                return RecastUtil::findPolyInBox( pQuery, &position._x, &searchExtent._x, &filter, pOutNearest );
+                return RecastUtil::findPolyInBox( pQuery, position.data(), searchExtent.data(), &filter, pOutNearest );
             }
 
             // ------------------------------------------------------------------------------

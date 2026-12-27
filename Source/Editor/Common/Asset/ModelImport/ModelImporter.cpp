@@ -188,7 +188,7 @@ namespace sw::editor
                         float32         maxDiffer = 0.0f;
                         for ( uint32 element = 0; element < 16; ++element )
                         {
-                            maxDiffer = MathUtil::max( maxDiffer, MathUtil::abs( ( &existing._11 )[element] - ( &inverseBind._11 )[element] ) );
+                            maxDiffer = MathUtil::max( maxDiffer, MathUtil::abs( existing.data()[element] - inverseBind.data()[element] ) );
                         }
                         if ( maxDiffer > 1e-3f )
                         {

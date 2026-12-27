@@ -83,6 +83,17 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, RejectsFieldErrors )
 }
 
 /**
+ * @brief [UserSettingsSchemaXMLTest] 끝 표식 `Count` 는 설정 종류가 아니다. 칸 읽기가 표식 이름을 받아도 스키마는 받지 않는다
+ * @details 변이: 거절을 빼면 스키마가 읽히고 성질 표(`getTypeTraits`)를 한 줄 넘겨 읽는다. min · max 를 적어 넘겨 읽은 값이 판정에 끼지 않게 한다.
+ */
+SW_TEST_CASE( UserSettingsSchemaXMLTest, RejectsEndMarkerAsSettingType )
+{
+    SW_EXPECT_LOG( "UserSettingsSchema.SettingTypeIsEndMarker" );
+    sw::UserSettingsSchema schema;
+    SW_EXPECT_FALSE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/><Setting id=\"a.kind\" category=\"a\" type=\"Count\" default=\"1\" min=\"0\" max=\"1\"/></UserSettingsSchema>", "test" ) );
+}
+
+/**
  * @brief [UserSettingsSchemaXMLTest] 숫자 설정(Int · Float)은 min 과 max 를 모두 적어야 한다. 하나만 적어도 받지 않는다. 대상은 종류와 이름을 함께 적는다
  * @details 변이: 범위 검사를 빼면 칸 기본 [0, 0] 으로 읽혀 모든 값이 0 으로 접히고, `min <= max` 검사도 통과한다.
  */

@@ -390,7 +390,7 @@ namespace sw
         {
             if ( this != &other )
             {
-                SubscriptionSource::operator=( std::move( other ) );
+                SubscriptionSource::operator=( static_cast<SubscriptionSource&&>( other ) ); // 이동 생성자와 같이 기반 몫만 옮긴다
                 replaceEntries( other.takeLiveEntries() );
                 _lastID = other._lastID;
             }

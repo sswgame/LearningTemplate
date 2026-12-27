@@ -792,6 +792,7 @@ namespace sw
         for ( uint32 segmentIndex = 0; segmentIndex < step._segmentCount; ++segmentIndex )
         {
             // 구간이 둘이면 첫 구간 끝(되감거나 꺾인 끝)의 컷을 지나 이어진다.
+            // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): `_segmentCount` 는 `SequencePlaybackStep::addSegment` 만 올리고 `kMaxSegmentCount` 에서 멈춘다
             const SequencePlaybackSegment& segment = step._arrSegment[segmentIndex];
             const bool                     bLast   = segmentIndex + 1 == step._segmentCount;
             const SequenceTrackItem*       pCut    = asset.findCameraCut( bLast ? step._frame : segment._to );

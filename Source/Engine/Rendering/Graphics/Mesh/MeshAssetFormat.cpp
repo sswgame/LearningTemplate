@@ -530,7 +530,7 @@ namespace sw
                 {
                     for ( uint32 element = 0; element < 16; ++element )
                     {
-                        ByteOrderCodec::appendFloat32( outBytes, ( &inverseBind._11 )[element] );
+                        ByteOrderCodec::appendFloat32( outBytes, inverseBind.data()[element] );
                     }
                 }
             }
@@ -543,7 +543,7 @@ namespace sw
                 {
                     for ( uint32 element = 0; element < 16; ++element )
                     {
-                        ( &inverseBind._11 )[element] = reader.readFloat32(); // 유한하지 않은 값은 읽기가 넘침으로 거절한다(`ByteReader::readFloat32`)
+                        inverseBind.data()[element] = reader.readFloat32(); // 유한하지 않은 값은 읽기가 넘침으로 거절한다(`ByteReader::readFloat32`)
                     }
                     return true;
                 } );

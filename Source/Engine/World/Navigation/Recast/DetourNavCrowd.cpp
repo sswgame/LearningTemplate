@@ -583,7 +583,7 @@ namespace sw
             return false;
         _listTarget[static_cast<size_t>( agentID.getValue() )] = target;
         float32         arrNearest[3]{};
-        const dtPolyRef targetRef = RecastUtil::findPolyInBox( _pQuery, &target._x, _pCrowd->getQueryHalfExtents(), _pCrowd->getFilter( 0 ), arrNearest ); // 상자 밖이면 0 이다
+        const dtPolyRef targetRef = RecastUtil::findPolyInBox( _pQuery, target.data(), _pCrowd->getQueryHalfExtents(), _pCrowd->getFilter( 0 ), arrNearest ); // 상자 밖이면 0 이다
         if ( targetRef == 0 )
         {
             _pCrowd->resetMoveTarget( agentID.getValue() );
@@ -612,7 +612,7 @@ namespace sw
         float32       arrNearest[3]{ position._x, position._y, position._z };
         // 못 찾거나 상자 밖이면 ref 0 이고 붙은 점 대신 요청한 위치를 쓴다.
         float32         arrFound[3]{};
-        const dtPolyRef polyRef = RecastUtil::findPolyInBox( _pQuery, &position._x, _pCrowd->getQueryHalfExtents(), _pCrowd->getFilter( 0 ), arrFound );
+        const dtPolyRef polyRef = RecastUtil::findPolyInBox( _pQuery, position.data(), _pCrowd->getQueryHalfExtents(), _pCrowd->getFilter( 0 ), arrFound );
         if ( polyRef != 0 )
         {
             arrNearest[0] = arrFound[0];
