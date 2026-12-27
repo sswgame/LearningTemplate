@@ -45,7 +45,7 @@
 - 변형은 진입점마다 define 하나하나가 한 번은 들게 고른 것입니다(`shader-syntax-check` 의 기본 `cover` 와 같은 규칙. 측정한 계획에서 요청 97,465 개 → 셰이더 100 개의 변형 1,796 개).
 - 변형 이름은 진입점 이름뿐이라(서버가 이름을 진입점으로 씁니다) 같은 이름이 여럿입니다. define 은 변형을 펼쳐 봅니다.
 - 변형은 창 전체에서 하나만 켜집니다. 켠 변형이 없는 파일은 스테이지 없이 `lib` 프로파일로 봅니다. 서버가 넘기는 인자로 이 저장소의 dxc 를 돌려 보면 변형을 켠 진입점은 1,796 개 모두 통과하고, 변형 없이 보면 192 파일 가운데 24 개(패스 define 이 필요한 `.hlsl` 6, 진입점이 먼저 정의해 줘야 하는 `.hlsli` 18)가 오류를 냅니다. 그 파일은 그것을 쓰는 진입점의 변형을 켜고 봅니다.
-- 머티리얼 · 패스 표 · C++ 의 define 표가 바뀌면 명령을 다시 돌립니다. App 이 계획을 새로 쓰는 동안(기록된 실행에서 18 초) 본 작업 폴더의 Release 링크와 겹치지 않게 합니다.
+- 머티리얼 · 패스 표 · C++ 의 define 표가 바뀌면 명령을 다시 돌립니다. 다시 올린 목록에서는 켜 둔 변형이 꺼지니 다시 체크합니다. App 이 계획을 새로 쓰는 동안(기록된 실행에서 18 초) 본 작업 폴더의 Release 링크와 겹치지 않게 합니다.
 
 ## 준비
 
@@ -72,7 +72,7 @@ py -3 -m Scripts vscode-extension install Tools/shader-assist
 - 머티리얼이 정하지 않는 매크로는 `Source/Engine/Rendering` · `Source/Dev/Tools/Material` 의 글자열에서 찾습니다. 번호나 이름을 붙여 만드는 define 은 앞부분을 적은 줄을 보입니다.
 - `_base` 의 GUID 는 확장 `asset-guid` 와 함께 쓰는 색인(`Tools/vscode-shared`)으로 풉니다. 머티리얼 색인은 처음 물을 때 읽고, 머티리얼 · `.meta` · XML · 위 C++ 이 바뀌면 다시 읽습니다.
 - 자동 완성 조각은 `gpu_message.hlsli` 의 매크로와 쓰는 법 주석에서 만듭니다.
-- 언어 서버 설정의 계획은 `py -3 -m Scripts shader-syntax-check --write-plan <임시 파일>` 로 얻습니다. 변형 목록은 서버 확장이 작업 폴더에서 저절로 읽지 않아 그 확장의 명령 `shader-validator.loadVariantDatabaseFromUri` 로 올립니다. 한 번 올린 파일은 그 확장이 기억하고 바뀌면 다시 읽습니다.
+- 언어 서버 설정의 계획은 `py -3 -m Scripts shader-syntax-check --write-plan <임시 파일>` 로 얻습니다. 변형 목록은 서버 확장이 작업 폴더에서 저절로 읽지 않아 그 확장의 명령 `shader-validator.loadVariantDatabaseFromUri` 로 올립니다. 올린 파일은 그 확장이 지켜보다 바뀌면 다시 읽습니다. 다음 창에서도 읽는 것은 변형을 하나라도 체크했거나 그 창에서 목록을 고친 뒤입니다(그 확장은 그때에만 올린 파일을 적어 둡니다). 목록이 비어 있으면 그 확장의 명령 `Load variant database` 로 `build/ShaderServer/variants.json` 을 고르거나 설정 쓰기 명령을 다시 돌립니다.
 
 ## 테스트
 

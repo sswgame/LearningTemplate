@@ -175,6 +175,7 @@
 		<entry source="Drop how many?" text="몇 개를 버릴까요?" />
 		<entry source="Drop this placement override and use the preset again."
 		       text="이 배치 덮어쓰기를 지우고 프리셋을 다시 씁니다." />
+		<entry source="Drop {name}" text="{name} 버리기" />
 		<entry source="Dropped: {dropped}" text="빠짐: {dropped}" />
 		<entry source="Duplicate" text="복제" />
 		<entry source="Duplicate row" text="행 복제" />
@@ -203,6 +204,8 @@
 		<entry source="Export as World Warp" text="월드 워프로 내보내기" />
 		<entry source="Export data preset" text="데이터 프리셋 내보내기" />
 		<entry source="Exposure False Color" text="노출 폴스 컬러" />
+		<entry source="Extracted - the bag went to the stash" text="탈출했다 — 가방이 보관함으로 갔다" />
+		<entry source="Extracting - hold on" text="탈출하는 중 — 버텨라" />
 		<entry source="FXAA" text="FXAA" />
 		<entry source="Face" text="얼굴" />
 		<entry source="Farthest distance the camera draws. Geometry beyond this is clipped."
@@ -249,6 +252,8 @@
 		<entry source="HDR Paper White" text="HDR 페이퍼 화이트" />
 		<entry source="HDR Peak Brightness" text="HDR 최대 밝기" />
 		<entry source="HDR10" text="HDR10" />
+		<entry source="HP {health}  Bleed {bleed}  Armor {armor}  Bag {bag}"
+		       text="HP {health}  출혈 {bleed}  방어 {armor}  가방 {bag}" />
 		<entry source="Head Bob" text="걸음 흔들림" />
 		<entry source="Headphones (3D)" text="헤드폰 (3D)" />
 		<entry source="Height ratio (0 = pelvis)" text="높이 비(0 = 골반)" />
@@ -284,6 +289,7 @@
 		<entry source="Keep these display settings?" text="이 디스플레이 설정을 유지할까요?" />
 		<entry source="Keep these settings? Reverting in {seconds, plural, one {# second} other {# seconds}}."
 		       text="이 설정을 유지할까요? {seconds}초 뒤에 되돌립니다." />
+		<entry source="Kept {kept}  Lost {lost}" text="보관 {kept}개  잃음 {lost}개" />
 		<entry source="Keyboard &amp; Mouse" text="키보드와 마우스" />
 		<entry source="Kind" text="종류" />
 		<entry source="Kits" text="키트" />
@@ -631,6 +637,8 @@
 		<entry source="Start in process" text="한 프로세스로 시작" />
 		<entry source="Start maintenance" text="점검 시작" />
 		<entry source="Started" text="시작" />
+		<entry source="Stash {count}" text="보관함 {count}개" />
+		<entry source="Stash {count}  Selected {item} x{amount}" text="보관함 {count}개  고른 칸 {item} x{amount}" />
 		<entry source="Stereo" text="스테레오" />
 		<entry source="Stick Dead Zone" text="스틱 데드존" />
 		<entry source="Stop" text="정지" />
@@ -645,6 +653,8 @@
 		<entry source="Swap" text="맞바꾸기" />
 		<entry source="TAA" text="TAA" />
 		<entry source="Tag" text="태그" />
+		<entry source="Take - Store - Next slot. Leave the base to deploy"
+		       text="꺼내기 · 넣기 · 다음 칸 — 기지를 나서면 출격" />
 		<entry source="Target bones" text="대상 뼈" />
 		<entry source="Target object" text="대상 오브젝트" />
 		<entry source="Target yaw" text="대상 방향" />
@@ -697,6 +707,8 @@
 		<entry source="Ticket" text="탑승료" />
 		<entry source="Time" text="시각" />
 		<entry source="Time (s)" text="시간(초)" />
+		<entry source="Time {time}  Rounds {rounds}  Visible {visible}"
+		       text="남은 시간 {time}  탄 {rounds}  보이는 적 {visible}" />
 		<entry source="To" text="받는 곳" />
 		<entry source="Toggle" text="전환" />
 		<entry source="Too fast, try again soon" text="너무 빠릅니다. 잠시 뒤에 다시 시도하세요" />
@@ -786,6 +798,7 @@
 		<entry source="You are muted ({seconds} s left)" text="채팅이 금지되어 있습니다({seconds}초 남음)" />
 		<entry source="You cannot buy this any more." text="더 이상 구매할 수 없습니다." />
 		<entry source="You cannot equip this there." text="그 자리에는 장착할 수 없습니다." />
+		<entry source="You did not make it back - the bag is lost" text="돌아오지 못했다 — 가방을 잃었다" />
 		<entry source="You have changes that are not applied." text="적용하지 않은 변경이 있습니다." />
 		<entry source="You have not joined this channel" text="참여하지 않은 채널입니다" />
 		<entry source="Your bag is full." text="가방이 가득 찼습니다." />
@@ -839,6 +852,8 @@
 		<entry source="{issueCount} problems" text="문제 {issueCount}개" />
 		<entry source="{item}  {price} {currency}" text="{item}  {price} {currency}" />
 		<entry source="{item} x{count}" text="{item} x{count}" />
+		<entry source="{name} (cursed for {rooms} rooms)" text="{name} ({rooms}개 방 동안 저주)" />
+		<entry source="{name} ({price} gold)" text="{name} (금화 {price})" />
 		<entry source="{name} - {nodesCount, plural, one {# node} other {# nodes}}, {wiresCount, plural, one {# wire} other {# wires}}, {issueCount, plural, one {# problem} other {# problems}}"
 		       text="{name} - 노드 {nodesCount}개, 선 {wiresCount}개, 문제 {issueCount}개" />
 		<entry source="{name} - {nodesCount} nodes, {wiresCount} wires, {issueCount} problems"
@@ -849,6 +864,7 @@
 		<entry source="{name} has no usable move!" text="{name}에게는 쓸 수 있는 기술이 없다!" />
 		<entry source="{name} used {move}!" text="{name}의 {move}!" />
 		<entry source="{name} used {move}! ({damage} dmg)" text="{name}의 {move}! ({damage} 피해)" />
+		<entry source="{name} x{count}" text="{name} x{count}" />
 		<entry source="{name}: cut {cutTriangleCount}/{triangleCount} ({cutRatio}%), {movedVertexCount} verts moved, max push {maxDelta}"
 		       text="{name}: 자름 {cutTriangleCount}/{triangleCount}({cutRatio}%), 정점 {movedVertexCount}개 옮김, 최대 밀기 {maxDelta}" />
 		<entry source="{name}: source {sourceLength} m, target {targetLength} m (x{ratio})"
@@ -864,6 +880,7 @@
 		       text="칸 {slotsCount}개, 세트 {setsCount}개, 프리셋 {presetsCount}개" />
 		<entry source="{slotsCount} slots, {setsCount} sets, {presetsCount} presets"
 		       text="칸 {slotsCount}개, 세트 {setsCount}개, 프리셋 {presetsCount}개" />
+		<entry source="{slot}. {choice}" text="{slot}. {choice}" />
 		<entry source="{slot}: {item}" text="{slot}: {item}" />
 		<entry source="{stat} {value}" text="{stat} {value}" />
 		<entry source="{title}  ({count, plural, one {# pending request} other {# pending requests}})"

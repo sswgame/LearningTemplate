@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  고철 원정(탑다운 익스트랙션) 데이터 — ExtractionRaid 키트. 규칙 값 · 탄의 관통 등급과 출혈 · 방어구 등급 · 치료 · 기지의 보급 · 기지와 탈출구 · 상자 · 봇.
+  고철 원정(탑다운 익스트랙션) 데이터 — ExtractionRaid 키트. 규칙 값 · 탄의 관통 등급과 출혈 · 방어구 등급 · 치료 · 기지의 보급 · 기지와 탈출구 · 벽 · 상자 · 봇.
   자리는 수평면(x, z)이고 기지가 원점이다. 북문은 용접공이 지키고, 서쪽 배수구는 멀지만 비어 있다.
+  벽(고철 더미)은 시야와 탄, 걸음을 막는다: 기지에서 북쪽으로 오르는 길을 고물지기에게서 가리는 더미, 북문을 용접공에게서 가리는 더미, 배수구를 순찰꾼에게서 가리는 더미.
   탄 · 방어구 · 치료의 id 와 보급 · 상자 · 봇 전리품의 아이템은 같은 폴더 scrap_run.items.xml 의 id 다.
 -->
 <ExtractionRaidCatalog>
@@ -18,18 +19,22 @@
 	<Supply item="scrap_slug" count="24"/>
 	<Supply item="seal_wrap" count="2"/>
 
-	<Exit id="north_gate" name="북문" x="0" z="22" radius="2.5"/>
-	<Exit id="drain_hatch" name="배수구" x="-16" z="10" radius="2"/>
+	<Exit id="north_gate" name="North Gate" x="0" z="22" radius="2.5"/>
+	<Exit id="drain_hatch" name="Drain Hatch" x="-16" z="10" radius="2"/>
+
+	<Wall x="2.5" z="11.5" sizeX="1" sizeZ="7"/>
+	<Wall x="4.5" z="21" sizeX="1" sizeZ="4"/>
+	<Wall x="-13.5" z="12.5" sizeX="2" sizeZ="1"/>
 
 	<Crate id="locker" item="copper_coil" count="2" x="6" z="9"/>
 	<Crate id="plate_rack" item="patch_vest" count="1" x="-4" z="9"/>
 	<Crate id="toolbox" item="gear_cluster" count="1" x="-8" z="14"/>
 	<Crate id="strongbox" item="relay_core" count="1" x="12" z="19"/>
 
-	<Bot id="keeper" name="고물지기" ammo="scrap_slug" loot="scrap_slug" lootCount="8" x="6" z="12" facingX="0" facingZ="-1"
+	<Bot id="keeper" name="Scrap Keeper" ammo="scrap_slug" loot="scrap_slug" lootCount="8" x="6" z="12" facingX="0" facingZ="-1"
 	     health="60" armorTier="0" speed="3" sightRange="8" sightHalfAngle="60" hearRadius="2" fireRange="7" fireInterval="1.1" accuracy="0.55"/>
-	<Bot id="patroller" name="울타리 순찰꾼" ammo="scrap_slug" loot="copper_coil" lootCount="1" x="-12" z="14" facingX="1" facingZ="0"
+	<Bot id="patroller" name="Fence Patroller" ammo="scrap_slug" loot="copper_coil" lootCount="1" x="-12" z="14" facingX="1" facingZ="0"
 	     health="60" armorTier="0" speed="3.5" sightRange="8" sightHalfAngle="60" hearRadius="2" fireRange="7" fireInterval="1" accuracy="0.55"/>
-	<Bot id="welder" name="용접공 두목" ammo="forged_slug" loot="forged_slug" lootCount="6" x="9" z="20" facingX="0" facingZ="-1"
+	<Bot id="welder" name="Welder Boss" ammo="forged_slug" loot="forged_slug" lootCount="6" x="9" z="20" facingX="0" facingZ="-1"
 	     health="110" armorTier="2" speed="2.5" sightRange="9" sightHalfAngle="50" hearRadius="2.5" fireRange="8" fireInterval="1.2" accuracy="1"/>
 </ExtractionRaidCatalog>

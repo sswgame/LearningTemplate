@@ -1326,6 +1326,11 @@
 		<entry key="Restores a little health." text="체력을 조금 회복한다." />
 		<entry key="An alcoholic drink." text="술이다." />
 		<entry key="Crush the marigold boil it in ale and stir" text="금잔화를 빻아 에일에 끓이고 젓는다" />
+		<entry key="North Gate" text="북문" />
+		<entry key="Drain Hatch" text="배수구" />
+		<entry key="Scrap Keeper" text="고물지기" />
+		<entry key="Fence Patroller" text="울타리 순찰꾼" />
+		<entry key="Welder Boss" text="용접공 두목" />
 		<entry key="Shuttered Playhouse" text="문 닫은 극장" />
 		<entry key="Paper Dart" text="종이 다트" />
 		<entry key="Confetti Burst" text="색종이 폭죽" />

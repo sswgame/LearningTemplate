@@ -13,7 +13,7 @@ Scripts/verify/verify_record.py
 - `build/Verify/ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`environment_setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지(또는
   이것의 후손이고 그 뒤 바뀐 파일이 모두 `_nonInputPaths` 인지) 본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
 - 기록 JSON(stages · failed_tests · passed_items · load_groups)은 `_update_record` 하나로 고친다(잠금 + 임시 파일 원자 교체). 깨진 파일은 `_read_record` 가 까닭을 찍고 멈춘다.
-- `build/Verify/failed_tests.json`: 기록 칸(`changed` · `cpu.server` · `gpu-release` · `linux`) → {진 커밋 sha, 진 이름(`changed` 는 못 끝낸 몫을 고른 파일 경로)}.
+- `build/Verify/failed_tests.json`: 기록 칸(`changed` · `cpu.server` · `gpu-release` · `linux`) → {진 커밋 sha, 진 이름(`changed` 는 못 끝낸 몫을 고른 파일 경로), `gpu-release` 는 통과가 유효한 체인 단계도}.
   다음 실행이 같은 단계에서 이어 돈다(`find_resume_point`): 진 커밋이 그 단계의 범위 기준(마지막 통과 커밋)의 자손이고 이 커밋의 조상이면 진 이름과 진 커밋 뒤 바뀐 것만 돈다.
   소스가 바뀌어도 통과한 항목은 다시 돌지 않는다(사용자 결정 2026-11-30: 묶음마다 전체를 돌지 않는다, 바뀐 소스가 깨뜨린 통과 항목은 다음 묶음의 증분 빌드 · 단위가 드러낸다).
   통과하면 칸을 지운다. 단계 하나가 지면 뒤 단계는 돌지 않으므로 그 단계의 통과한 하위 일은 진 커밋의 통과 기록으로 건너뛴다(`preflight_run._is_step_covered`).
@@ -621,11 +621,24 @@ def find_resume_point(project_root: Path, sha: str, record: str, floor: str) -> 
     return list_resume_records(project_root, sha, record, floor).get(record)
 
 
-def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequence[str]) -> int:
-    """기록 칸의 진 테스트 이름을 적는다. 이름이 비면 그 칸을 지운다(통과)."""
+def read_passed_stages(project_root: Path, record: str, failed_sha: str) -> tuple[str, ...]:
+    """
+    기록 칸 @p record 가 @p failed_sha 에서 진 실행의 것이면 그때까지 통과가 유효한 체인 단계(`write_failed_tests`), 다른 커밋의 기록이면 빈 것이다.
+    이어 돌 수 있는 커밋인지는 `find_resume_point` 가 먼저 본다 — 그 진 커밋을 넘긴다.
+    """
+    failure = read_failed_tests(get_main_working_tree(project_root)).get(record, {})
+    return tuple(failure.get("passed_stages", ())) if failure.get("sha") == failed_sha else ()
+
+
+def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequence[str], list_passed_stage: Sequence[str] = ()) -> int:
+    """
+    기록 칸의 진 테스트 이름을 적는다. 이름이 비면 그 칸을 지운다(통과).
+    @p list_passed_stage 는 이 커밋까지 통과가 유효한 체인 단계(시나리오 경로)다 — 진 실행이 통과를 확인했거나, 앞선 통과가 덮어 그 실행의 범위에서 뺀 단계.
+    진 이름과 같은 커밋에 묶여, 다음 실행이 진 체인에서 나머지 단계와 그 뒤 바뀐 것이 닿는 단계만 돈다(`gpu_scope.merge_pending`).
+    """
     def change(map_failure: dict) -> None:
         if list_test:
-            map_failure[stage] = {"sha": sha, "tests": sorted(set(list_test))}
+            map_failure[stage] = {"sha": sha, "tests": sorted(set(list_test)), **({"passed_stages": sorted(set(list_passed_stage))} if list_passed_stage else {})}
         else:
             map_failure.pop(stage, None)
 

@@ -17,7 +17,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from verify.changed_tests import CHANGED_RECORD, CHANGED_STAGE, FAILED_ROW_HEAD, LOAD_LABEL, MEASURE_LABEL_REGEX, PERIODIC_RECORD
-from verify.stage_scope import GpuPlan
+from verify.stage_scope import GPU_RELEASE_RECORD, GpuPlan
 from verify.verify_record import make_ctest_name_regex
 from verify.stage_scope import LoadPlan, mark_passed
 from verify.preflight_run import BackgroundStage, Job, Prerequisite, Stage
@@ -368,12 +368,14 @@ class GpuReleaseStage(Stage):
     기본은 바뀐 것만이다: 마지막 gpu-release 통과 커밋 뒤 바뀐 파일에서 단위 · 임포트 항목과, 바뀐 시나리오 · 골든 · 에셋이 닿는 시나리오의 체인 단계만 돈다(stage_scope.py,
     changed 와 같은 선택 장치). 같은 sha 에서 changed 가 통과시킨 항목 · 시나리오와 체인의 닿지 않은 단계는 뺀다(SW_SCENARIO_SKIP_FILE, 체인의 첫 단계는 남는다).
     --full 이면 전체를 돈다. 진 ctest 이름을 build/Verify/failed_tests.json 의 gpu-release 칸에 적는다. 다음 실행은 그 진 커밋이 이 범위 기준의 자손이면
-    진 이름과 그 커밋 뒤 바뀐 것이 닿는 시나리오 항목만 돈다(소스가 바뀌어도 통과한 항목을 다시 돌지 않는다, verify_record.py find_resume_point)."""
+    진 이름과 그 커밋 뒤 바뀐 것이 닿는 시나리오 항목만 돈다(소스가 바뀌어도 통과한 항목을 다시 돌지 않는다, verify_record.py find_resume_point).
+    진 체인은 통과가 유효한 단계(보고가 통과를 확인했거나 앞선 통과가 덮어 뺀 단계)를 같은 칸에 적어, 다음 실행이 진 단계 · 돌지 못한 단계와 그 뒤 바뀐 것이 닿는 단계만 돈다(stage_scope.py merge_pending).
+    범위로 도는 실행은 못 끝낸 항목을 시작에서 적고 항목이 통과할 때마다 줄여, 단계 시한에 끊기거나 묶음 검증이 죽어도 다음 실행이 통과한 항목을 다시 돌지 않는다."""
 
     name = "gpu-release"
     time_limit = "_preflightGpuReleaseSeconds"
     last_start = "gpu-release"
-    record = "gpu-release"
+    record = GPU_RELEASE_RECORD
     inputs = (RELEASE,)
 
     def run(self, shell: StageContext) -> None:
@@ -397,8 +399,18 @@ class GpuReleaseStage(Stage):
         filters = ("-LE", MEASURE_LABEL_REGEX) if plan.list_run is None else ("-R", make_ctest_name_regex(plan.list_run), "-LE", MEASURE_LABEL_REGEX)
         exclude = (*(plan.list_excluded if plan.list_run is None else ()), *shell.passed_tests)   # 범위로 돌아도 이 실행이 이미 통과시킨 항목은 뺀다
         skip_scenarios = plan.list_skip_scenario
-        passed = shell.run_tests(RELEASE.preset, "all", *filters, exclude=exclude, skip_scenarios=skip_scenarios)
-        shell.record_failed_ctest(self.record, RELEASE.preset, "all", passed)
+        list_left = None if plan.list_run is None else [name for name in plan.list_run if name not in exclude]
+
+        def record_left(passed_test: str = "") -> None:
+            """못 끝낸 항목을 지금까지로 적는다. 묶음 검증이 도중에 죽어도 다음 실행이 통과한 항목을 다시 돌지 않는다(범위를 모르는 전체 실행은 적지 못한다)."""
+            if list_left is not None:
+                if passed_test in list_left:
+                    list_left.remove(passed_test)
+                shell.record_failed_tests(self.record, list_left, skip_scenarios)
+
+        record_left()
+        passed = shell.run_tests(RELEASE.preset, "all", *filters, exclude=exclude, skip_scenarios=skip_scenarios, on_passed=record_left)
+        shell.record_failed_ctest(self.record, RELEASE.preset, "all", passed, list_left, skip_scenarios)
         if not passed:
             raise StageFailedError(f"{RELEASE.preset} ctest")
 

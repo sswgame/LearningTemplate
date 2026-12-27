@@ -208,7 +208,7 @@ namespace sw
         ShadowCache _shadowCache{};
         /// @brief 이번 프레임 실시간 프로브 갱신 요청입니다(패킷 경로도 여기에 받는다). 기록은 읽기만 합니다.
         vector<RealtimeProbeRequest> _listFrameRealtimeProbe{};
-        RealtimeProbeUpdater         _probeUpdater{}; ///< 실시간 프로브 갱신의 버퍼와 컴퓨트 기록(`FrameRenderer::prepareRealtimeProbes` · `FrameRecorder::dispatchRealtimeProbes`)
+        RealtimeProbeUpdater         _probeUpdater{}; ///< 실시간 프로브 갱신의 버퍼와 컴퓨트 기록(`FrameRenderer::prepareRealtimeProbes` · `dispatchRealtimeProbes`(RealtimeProbePassExecutor.cpp))
         /// @brief 이번 프레임 렌즈 플레어를 단 빛들입니다(패킷 경로가 받는다). 기록은 읽기만 합니다.
         vector<LensFlareRequest> _listFrameLensFlare{};
         /** @brief 이번 프레임의 데칼입니다(패킷 `_listDecal` — 그리는 차례). 셋업(`FrameRenderer::prepareFrameDecals`)이 텍스처를 풀어 `_listFrameDecalDraw` 를 만든다. */
@@ -243,7 +243,7 @@ namespace sw
         static_assert( sizeof( GPUDecal ) == sizeof( shadermath::DecalData ), "GPUDecal 은 칸을 더하지 않는다 — 칸은 decal_data.hlsli 에 적는다" );
         /**
          * @brief 이번 프레임에 그릴 데칼 하나입니다. 값은 데칼 구조 버퍼(`_decalBuffer`)의 같은 번호 원소이고, Decal 패스가 텍스처가 같은 이웃끼리 인스턴스 그리기 하나로 그린다
-         *        (`FrameRecorder::executeDecalPass` — 네이티브 bindless 는 모두 하나).
+         *        (`executeDecalPass`(DecalPassExecutor.cpp) — 네이티브 bindless 는 모두 하나).
          * @details `_arrTextureSRV` 는 에뮬 백엔드가 머티리얼 텍스처 칸에 거는 SRV 이고, 네이티브 bindless 는 검사에만 쓴다.
          *          렌더 레이어는 데칼 쪽에서 거른다(유니티 URP 데칼 프로젝터가 카메라 cullingMask 로 빠지는 자리). 받는 쪽 거르기(언리얼 bReceivesDecals)는 G버퍼에 칸이 없어 아직 없다.
          */
@@ -303,8 +303,8 @@ namespace sw
         /** @brief 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl `g_SwLocalFogVolumes`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 local_fog_volume_data.hlsli 에 있다. */
         using GPULocalFogVolume = shadermath::LocalFogVolumeData;
         vector<GPULocalFogVolume> _listLocalFogVolumeUploadScratch{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)
-        RHIStructuredBuffer       _localFogVolumeBuffer{};            ///< froxel 주입이 읽는 지역 안개 볼륨(`FrameRecorder::executeVolumetricFogPass`)
-        LensFlareSpriteBuffer     _lensFlare{};                       ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `FrameRecorder::executeLensFlarePass` 가 그린다)
+        RHIStructuredBuffer       _localFogVolumeBuffer{};            ///< froxel 주입이 읽는 지역 안개 볼륨(`executeVolumetricFogPass`(FogPassExecutor.cpp))
+        LensFlareSpriteBuffer     _lensFlare{};                       ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `executeLensFlarePass`(LensFlarePassExecutor.cpp) 가 그린다)
         vector<float4x4>          _listShadowTileView{};              ///< 이번 프레임 그림자 타일 표의 원소(`FrameShadowData::collectLocalTileViews`). 비었으면 표를 못 올렸고 그림자 패스는 타일마다 따로 그린다
         RHIStructuredBuffer       _shadowTileViews{};                 ///< 그림자 패스가 타일을 한 묶음으로 그릴 때 정점 셰이더가 읽는 표(binding.hlsli g_SwShadowTiles, `FrameRecorder::drawShadowTiles`)
         SkyGradient               _frameSkySource{};                  ///< 이번 프레임 하늘의 원본 값입니다(실시간 프로브 갱신이 하늘 SH 를 투영한다). `_bHasFrameSky` 가 0 이면 기본값

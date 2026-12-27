@@ -32,7 +32,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
 3. **로그 분류:** `build/<프리셋>/Testing/Logs/*.log` 의 Error · Warning 을 id 별로 모아 테스트가 선언한 것인지 본다. 통과만 보지 않는다.
 4. **push:** Windows 단계가 모두 통과하면 끝 줄 `WINDOWS_OK=<sha>` 의 sha 를 `git push origin <sha>:main`. pre-push 훅(preflight 가 시작에서 다시 깐다, 손으로는 `py -3 -m Scripts setup`)이 `build/Verify/ok` 와 다른 sha 를 막는다 — 막히면 검증하지 않은 커밋이다.
 
-실패하면 `ponytail` 의 결함 차례(시나리오 · 크래시는 `scenario-debug`)로 고치고 **진 테스트만** 다시 돈다. 체인의 진 단계는 `py -3 -m Scripts scenario-bisect <체인> --rerun-failed --preset <프리셋>` 이 마지막 보고에서 골라 혼자 → 앞을 붙여 → 이분 탐색으로 돈다. 고친 것이 공통 코드여도 통과한 단계를 처음부터 다시 돌리지 않는다. 진 테스트가 통과하면 같은 `preflight.sh` 를 다시 돌려 남은 단계를 잇는다(앞 단계의 진 기록이 이어 돌기 기록이다).
+실패하면 `ponytail` 의 결함 차례(시나리오 · 크래시는 `scenario-debug`)로 고치고 **진 테스트만** 다시 돈다. 체인의 진 단계는 `py -3 -m Scripts scenario-bisect <체인> --rerun-failed --preset <프리셋>` 이 마지막 보고에서 골라 혼자 → 앞을 붙여 → 이분 탐색으로 돈다. 고친 것이 공통 코드여도 통과한 단계를 처음부터 다시 돌리지 않는다. 진 테스트가 통과하면 같은 `preflight.sh` 를 다시 돌려 남은 단계를 잇는다(앞 단계의 진 기록이 이어 돌기 기록이다). 다시 돈 gpu-release 는 진 체인도 통째로 돌지 않는다: 진 실행이 통과가 유효한 단계를 진 커밋과 함께 적어 두고, 진 단계 · 돌지 못한 단계와 그 뒤 바뀐 것이 닿는 단계만 돈다(범위 줄의 `<체인> n/전체 단계`). 그것이 통과하면 앞 실행의 통과와 합쳐 `WINDOWS_OK` 가 나온다. 단계 시한에 끊기거나 도중에 죽은 gpu-release 도 통과한 항목은 다시 돌지 않는다(`--full` 은 빼고). 앞 단계가 남긴 상태 때문에 지던 단계는 혼자서는 통과할 수 있으니 `--rerun-failed` 가 "체인에서만 진다" 고 한 단계는 앞 단계를 붙인 재현으로 먼저 확인한다.
 
 ## 파이썬 도구
 
