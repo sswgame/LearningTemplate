@@ -42,6 +42,7 @@ namespace sw
 
     public:
         /** @brief 저장 공간의 슬롯을 모두 빈 슬롯 스택에 넣습니다(0 번이 맨 위). */
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): `_arrStorage` 는 객체가 놓일 날 저장소다 — `allocate` 가 슬롯마다 placement new 로 짓는다
         LockFreeObjectPool()
         {
             for ( uint32 slotIndex = 0; slotIndex < Capacity; ++slotIndex )

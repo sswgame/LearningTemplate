@@ -100,7 +100,7 @@ namespace sw
         /** @brief 큐에 든 일과 그 일을 넣은 스레드의 할당 태그입니다. */
         struct QueuedJob
         {
-            TJob      _job;
+            TJob      _job{};
             MemoryTag _memoryTag{ MemoryTag::Unknown };
         };
 

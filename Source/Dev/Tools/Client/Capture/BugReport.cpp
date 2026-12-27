@@ -73,8 +73,8 @@ namespace sw
             /** @brief info.txt 의 글 칸 하나입니다. 쓰기 · 읽기 · 환경 대조가 이 표 하나를 돌아 칸을 더할 때 한 줄만 고친다. */
             struct TextField
             {
-                const utf8* _pKey;
-                string BugReport::* _pMember;
+                const utf8* _pKey{ nullptr };
+                string BugReport::* _pMember{ nullptr };
                 bool                _bEnvironment{ false }; ///< 재생 전에 기록과 지금을 견주는 칸
             };
             static constexpr TextField kArrTextField[] = {

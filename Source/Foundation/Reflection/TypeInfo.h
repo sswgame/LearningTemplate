@@ -18,8 +18,8 @@ namespace sw
     struct DevMethodInfo
     {
         hashed_string _name;
-        uint64        _signatureKey;
-        void ( *_pInvoke )( void* pObject, void* const* ppArgument, void* pResult );
+        uint64        _signatureKey{ 0 };
+        void ( *_pInvoke )( void* pObject, void* const* ppArgument, void* pResult ){ nullptr };
     };
 
     /** @brief `TypeInfo` 의 조회 · 순회가 보는 범위입니다. */

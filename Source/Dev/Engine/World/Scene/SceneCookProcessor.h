@@ -54,7 +54,7 @@ namespace sw
         /** @brief 쿠킹본 하나의 대상 오브젝트 @p listObject 로 곁 출력을 @p outputPath 에 씁니다. 바꿀 것이 없으면 `Skipped` 다. */
         using WriteFunction = CookOutputResult ( * )( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath );
 
-        CookerID          _cooker;            ///< 곁 출력 작업의 쿠커. 곁 출력 작업의 설정 해시는 리플렉션 지문이다(고칠 칸의 배치가 타입 표에서 온다)
+        CookerID          _cooker{};          ///< 곁 출력 작업의 쿠커. 곁 출력 작업의 설정 해시는 리플렉션 지문이다(고칠 칸의 배치가 타입 표에서 온다)
         string            _name;              ///< 표의 이름(`CookCodeDigest::getName( _cooker )`) — 이름 순으로 돌고 이름으로 찾는다
         string            _outputSuffix;      ///< 쿠킹본(`<x>.scene.bin` · `<x>.prefab.bin`) 옆 곁 출력의 꼬리. `.bin` 을 이것으로 바꾼다(예: `.road.mesh`)
         string            _componentTypeName; ///< 변환이 보는 컴포넌트 타입 이름. 펼친 프리팹의 어느 부품 상태 글에도 이 이름이 없으면 그 프리팹을 짓지 않는다

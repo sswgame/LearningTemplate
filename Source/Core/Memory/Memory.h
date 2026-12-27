@@ -652,6 +652,7 @@ namespace sw
         };
 
         /** @brief 값과 수를 한 블록에 둔 `make_shared` 의 블록입니다. 값은 마지막 강한 참조가, 블록은 마지막 약한 참조가 지웁니다. */
+        // NOLINTBEGIN(cppcoreguidelines-pro-type-member-init): `_arrStorage` 는 값이 놓일 날 저장소다 — 생성자가 그 자리에 `T` 를 짓는다
         template <typename T>
         class SharedCountInPlace final : public SharedCount
         {
@@ -675,6 +676,7 @@ namespace sw
         private:
             alignas( T ) uint8 _arrStorage[sizeof( T )];
         };
+        // NOLINTEND(cppcoreguidelines-pro-type-member-init)
 
         /** @brief 밖에서 지은 포인터를 해제자 · 할당자와 함께 드는 블록입니다. */
         template <typename Pointer, typename Deleter, typename BlockSource>

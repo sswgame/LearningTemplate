@@ -34,6 +34,7 @@ namespace sw
          *       쓰기가 `_length` 와 종료 문자를 함께 유지하므로 `Capacity` 바이트를 0 으로 채우는 것은 낭비입니다. 직렬화는
          *       스칼라 값 하나마다 StringBuilder<8192> 를 만들기 때문에, 0 으로 채우면 값 하나를 쓸 때마다 8KB memset 이 됩니다.
          */
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): 위 @note — 스택 버퍼는 첫 바이트만 널로 세운다
         StringBuilder() noexcept
             : _dynamicBuffer{}
             , _pBuffer{ _arrStaticBuffer }
@@ -56,6 +57,7 @@ namespace sw
         /**
          * @brief 힙 버퍼를 가지고 있으면 포인터를 넘겨받고, 스택 버퍼면 내용을 복사합니다.
          */
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): 스택 버퍼는 `takeBufferFrom` 이 쓰는 길이만큼만 채운다(기본 생성자의 @note)
         StringBuilder( StringBuilder&& other ) noexcept
             : _dynamicBuffer{}
             , _pBuffer{ _arrStaticBuffer }

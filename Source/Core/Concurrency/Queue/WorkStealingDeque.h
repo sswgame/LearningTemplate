@@ -29,13 +29,9 @@ namespace sw
         explicit WorkStealingDeque( size_t capacity = kDefaultCapacity )
             : _top{ 0 }
             , _bottom{ 0 }
-            , _buffer{}
-            , _capacityMask{ 0 }
+            , _buffer{ make_unique<atomic<T>[]>( roundCapacity( capacity ) ) }
+            , _capacityMask{ roundCapacity( capacity ) - 1 }
         {
-            capacity = MathUtil::max( kMinCapacity, MathUtil::roundUpToPowerOfTwo( capacity ) );
-
-            _capacityMask = capacity - 1;
-            _buffer       = make_unique<atomic<T>[]>( capacity );
         }
 
         /** @brief 버퍼는 `_buffer` 가 해제합니다. 남은 항목은 호출하는 쪽이 이미 비웠다고 가정합니다. */
@@ -141,6 +137,10 @@ namespace sw
             }
             return false;
         }
+
+    private:
+        /** @brief 버퍼 칸 수입니다 — 최소 `kMinCapacity`, 2 의 거듭제곱으로 올림. */
+        static size_t roundCapacity( size_t capacity ) { return MathUtil::max( kMinCapacity, MathUtil::roundUpToPowerOfTwo( capacity ) ); }
 
     private:
         // `_top` 은 훔치는 스레드들이, `_bottom` 은 소유 스레드가 계속 쓴다. 둘이 한 캐시 라인에 있으면 서로의 라인을

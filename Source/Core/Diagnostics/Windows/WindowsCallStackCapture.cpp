@@ -102,17 +102,16 @@ namespace sw
         CONTEXT walkContext = *static_cast<const CONTEXT*>( pPlatformContext );
 
         STACKFRAME64 frame{};
-        DWORD        machineType;
 #if defined( SW_X64 )
-        machineType            = IMAGE_FILE_MACHINE_AMD64;
-        frame.AddrPC.Offset    = walkContext.Rip;
-        frame.AddrFrame.Offset = walkContext.Rbp;
-        frame.AddrStack.Offset = walkContext.Rsp;
+        const DWORD machineType = IMAGE_FILE_MACHINE_AMD64;
+        frame.AddrPC.Offset     = walkContext.Rip;
+        frame.AddrFrame.Offset  = walkContext.Rbp;
+        frame.AddrStack.Offset  = walkContext.Rsp;
 #elif defined( SW_ARM64 )
-        machineType            = IMAGE_FILE_MACHINE_ARM64;
-        frame.AddrPC.Offset    = walkContext.Pc;
-        frame.AddrFrame.Offset = walkContext.Fp;
-        frame.AddrStack.Offset = walkContext.Sp;
+        const DWORD machineType = IMAGE_FILE_MACHINE_ARM64;
+        frame.AddrPC.Offset     = walkContext.Pc;
+        frame.AddrFrame.Offset  = walkContext.Fp;
+        frame.AddrStack.Offset  = walkContext.Sp;
 #endif
         frame.AddrPC.Mode    = AddrModeFlat;
         frame.AddrFrame.Mode = AddrModeFlat;

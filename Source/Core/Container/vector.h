@@ -699,6 +699,7 @@ namespace sw
         resetToInlineBuffer();
         reserveInternal( other._size );
         copyFromInternal( other._pData, other._size );
+        // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer): `resetToInlineBuffer` 가 0 으로 둔 뒤, 원소를 다 복사한 다음에 올린다
         _size = other._size;
     }
 
@@ -871,7 +872,7 @@ namespace sw
     inline typename vector<T, Allocator>::allocator_type vector<T, Allocator>::get_allocator() const noexcept
     {
         SW_SCOPED_RACE_READ();
-        return *this;
+        return static_cast<const Allocator&>( *this ); // 할당자는 빈 기반이다 — 그 몫만 복사해 내준다
     }
 
     // 원소를 내주는 조회(at · operator[] · front · back · data)는 const 판이 아니어도 읽기 가드다. 표준이 레이스 판정에서 const 로

@@ -103,7 +103,7 @@ namespace sw::internal
 
     void LowLevelReportUtil::writeStandardError( const utf8* pFormat, ... ) noexcept
     {
-        va_list arguments;
+        va_list arguments{};
         va_start( arguments, pFormat );
         (void)std::vfprintf( stderr, pFormat, arguments );
         va_end( arguments );
@@ -112,7 +112,7 @@ namespace sw::internal
 
     void LowLevelReportUtil::formatLowLevelMessage( utf8* pBuffer, size_t capacity, const utf8* pFormat, ... ) noexcept
     {
-        va_list arguments;
+        va_list arguments{};
         va_start( arguments, pFormat );
         const int32 written = static_cast<int32>( std::vsnprintf( pBuffer, capacity, pFormat, arguments ) );
         va_end( arguments );

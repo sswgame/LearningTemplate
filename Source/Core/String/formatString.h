@@ -477,8 +477,8 @@ namespace sw
          */
         struct Sink
         {
-            utf8*  _pBuffer;
-            uint32 _capacity;
+            utf8*  _pBuffer{ nullptr };
+            uint32 _capacity{ 0 };
             uint32 _length{ 0 };
             uint32 _requiredLength{ 0 };
 
