@@ -80,10 +80,7 @@ namespace sw
                     ._result;
             }
         };
-    } // namespace
 
-    namespace
-    {
         /** @brief 저장소 스레드에서 도는 푸시 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
         struct PushStoreJobs
         {

@@ -78,13 +78,13 @@ namespace
         static constexpr float32 kFrame = 1.0f / 60.0f;
 
         /** @brief 받은 유지 수입니다 — 듣는 함수에 문맥이 컴포넌트뿐이라 테스트 스레드 값에 센다(`thread_local` 은 숨은 싱글턴 규칙의 허용 칸). */
-        static thread_local uint32 s_collisionStayCount;
+        static thread_local uint32 t_collisionStayCount;
 
         static void countCollisionStay( Component& self, const CollisionInfo& collision )
         {
             (void)self;
             (void)collision;
-            ++s_collisionStayCount;
+            ++t_collisionStayCount;
         }
 
         /** @brief @p position 에 반 크기 0.5 상자 강체를 둔 오브젝트를 만듭니다. */
@@ -100,7 +100,7 @@ namespace
         }
     };
 
-    thread_local uint32 TestContactStayListenerInternal::s_collisionStayCount = 0;
+    thread_local uint32 TestContactStayListenerInternal::t_collisionStayCount = 0;
 } // namespace
 
 /**
@@ -110,7 +110,7 @@ namespace
 SW_TEST_CASE( ContactStayListenerTest, OnlyListeningObjectGetsStay )
 {
     using Internal                 = TestContactStayListenerInternal;
-    Internal::s_collisionStayCount = 0;
+    Internal::t_collisionStayCount = 0;
     GameObjectManager   manager;
     RigidBodyComponent* pFloorA = Internal::addBox( manager, "FloorA", float3{ 0.0f, 0.0f, 0.0f }, PhysicsBodyType::Static );
     RigidBodyComponent* pFloorB = Internal::addBox( manager, "FloorB", float3{ 10.0f, 0.0f, 0.0f }, PhysicsBodyType::Static );
@@ -136,11 +136,11 @@ SW_TEST_CASE( ContactStayListenerTest, OnlyListeningObjectGetsStay )
     SW_REQUIRE_NOT_NULL( physics.findScene3D() );
     SW_EXPECT_TRUE( heardStay > 0 );
     SW_EXPECT_EQUAL( 0u, quietStay );                             // 듣지 않는 쌍은 유지를 만들지 않는다
-    SW_EXPECT_EQUAL( heardStay, Internal::s_collisionStayCount ); // 듣는 쪽은 쌍마다 한 번 받는다(바닥은 듣지 않는다)
+    SW_EXPECT_EQUAL( heardStay, Internal::t_collisionStayCount ); // 듣는 쪽은 쌍마다 한 번 받는다(바닥은 듣지 않는다)
 
     stay.reset();
     SW_EXPECT_EQUAL( 0u, ScenePhysicsTestAccess::getContactStayListenerCount( physics, pHeard->getOwner().getObjectID() ) );
-    const uint32 receivedBefore = Internal::s_collisionStayCount;
+    const uint32 receivedBefore = Internal::t_collisionStayCount;
     uint32       staleStay      = 0;
     for ( uint32 frame = 0; frame < 5; ++frame )
     {
@@ -148,7 +148,7 @@ SW_TEST_CASE( ContactStayListenerTest, OnlyListeningObjectGetsStay )
         staleStay += Internal::countStay( physics, pHeard->getBodyHandle() );
     }
     SW_EXPECT_EQUAL( 0u, staleStay );
-    SW_EXPECT_EQUAL( receivedBefore, Internal::s_collisionStayCount );
+    SW_EXPECT_EQUAL( receivedBefore, Internal::t_collisionStayCount );
 }
 
 /**

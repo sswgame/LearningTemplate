@@ -23,7 +23,7 @@
 | 매크로 | `SW_SCREAMING_CASE` |
 
 - 이름은 뜻을 말한다. 뜻이 안 보이는 약어를 쓰지 않고 반복 변수 `i` / `j` / `k` 도 쓰지 않는다(최소 `index`).
-- 접두어는 범위(`_` · `s_` · `t_` · `gv_` · `out`) 다음에 형식(`b` · `p` · `list` …) 차례로 붙인다: `t_bInHook` · `s_pInnerScope` · `_listItem` · `outbChanged`.
+- 접두어는 범위(`_` · `s_` · `t_` · `gv_` · `out`) 다음에 형식(`b` · `p` · `list` …) 차례로 붙인다: `t_bInHook` · `t_pInnerScope` · `_listItem` · `outbChanged`.
 - 상수는 `k` 뒤에 컨테이너 접두어만 받는다(`kArrCommandLineArgumentRange`). bool · 포인터 상수는 `b` · `p` 없이 뜻만 적는다(`kShipping`, `kbShipping` 금지) — 상수는 값이 바뀌지 않아 이름이 조건문에서 그대로 읽히고, 구글 `kName` · 언리얼 빌드 상수도 형식을 붙이지 않는다. 수학 상수도 예외 없이 `kPascalCase` 이고(`MathUtil::kPi` · `kTwoPi`, `PI` · `M_PI` 금지) 정밀도가 다른 사본만 비트 수 꼬리를 단다(`kPi64`).
 - **전역 변수**(`Core/GlobalVariable/GlobalVariableManager.h`)는 형식을 앞에 둔다.
   - `SW_GLOBAL_VARIABLE( type, name, default, desc )`: 에디터나 배포 게임에서 바꾸는 런타임 설정. `Dev/` 소스(배포가 짓지 않는 개발 도구)에서는 컴파일 오류다(`SourcePathUtil::isDevFolderSourcePath`). 개발 도구의 스위치는 테스트용이다.

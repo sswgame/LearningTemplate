@@ -47,6 +47,24 @@ namespace sw::editor
                 handle.submit();
                 return handle;
             }
+
+            /**
+             * @brief 에디터가 낸 백그라운드 잡(파일 스캔 · 현지화 로드 · 참조 색인)이 아직 돌면 기다림입니다(자동화 차단기 `EditorBackgroundJobs`).
+             * @details 시나리오의 정지 판정(`EditorStabilityWait`)과 `<Pass/>` 가 이 잡을 기다린다 — 패널이 "Loading..." 을 그리는 동안 찍은 캡처 · 본 값이 정지 상태가 아니었다(데이터 표 창).
+             *          언리얼 Automation 이 캡처 앞에서 비동기 일(`FlushAsyncLoading` · 셰이더 컴파일)을 비우는 것과 같은 자리다. 잡은 한 곳(`submitJob`)에서 내므로 하나도 빠지지 않는다.
+             */
+            static AutomationReadiness getBackgroundJobsReadiness()
+            {
+                const EditorBackgroundJobSubsystem* pJobs        = editor::findSubsystem<EditorBackgroundJobSubsystem>(); // 선택: 편집기를 켜지 않은 실행에는 없다
+                TaskSubsystem*                      pTaskManager = editor::findSubsystem<TaskSubsystem>();
+                if ( pJobs == nullptr || pTaskManager == nullptr )
+                    return AutomationReadiness::notApplicable();
+                const TaskGroupHandle& stage = pJobs->getStage();
+                if ( pTaskManager->isTaskGroupComplete( stage ) )
+                    return AutomationReadiness::ready();
+                // 남은 잡 수가 진척이다(오래 기다리면 `AutomationBlocker::describeActiveBlockers` 가 그 수를 찍는다).
+                return AutomationReadiness::waiting( static_cast<uint64>( pTaskManager->getTaskGroupPendingCount( stage ) ), "editor background jobs (file scan, localization load, reference index) are running" );
+            }
         };
     } // namespace
 
@@ -78,27 +96,9 @@ namespace sw::editor
         const EditorBackgroundJobSubsystem* pJobs = editor::findSubsystem<EditorBackgroundJobSubsystem>();
         return pJobs != nullptr ? pJobs->getStopSource().getToken() : StopToken{};
     }
-
-    /**
-     * @brief 에디터가 낸 백그라운드 잡(파일 스캔 · 현지화 로드 · 참조 색인)이 아직 돌면 true 입니다.
-     * @details 시나리오의 정지 판정(`EditorStabilityWait`)과 `<Pass/>` 가 이 잡을 기다린다 — 패널이 "Loading..." 을 그리는 동안 찍은 캡처 · 본 값이 정지 상태가 아니었다(데이터 표 창).
-     *          언리얼 Automation 이 캡처 앞에서 비동기 일(`FlushAsyncLoading` · 셰이더 컴파일)을 비우는 것과 같은 자리다. 잡은 한 곳(`EditorBackgroundJobInternal::submitJob`)에서 내므로 하나도 빠지지 않는다.
-     */
-    static AutomationReadiness getEditorBackgroundJobsReadiness()
-    {
-        const EditorBackgroundJobSubsystem* pJobs        = editor::findSubsystem<EditorBackgroundJobSubsystem>(); // 선택: 편집기를 켜지 않은 실행에는 없다
-        TaskSubsystem*                      pTaskManager = editor::findSubsystem<TaskSubsystem>();
-        if ( pJobs == nullptr || pTaskManager == nullptr )
-            return AutomationReadiness::notApplicable();
-        const TaskGroupHandle& stage = pJobs->getStage();
-        if ( pTaskManager->isTaskGroupComplete( stage ) )
-            return AutomationReadiness::ready();
-        // 남은 잡 수가 진척이다(오래 기다리면 `AutomationBlocker::describeActiveBlockers` 가 그 수를 찍는다).
-        return AutomationReadiness::waiting( static_cast<uint64>( pTaskManager->getTaskGroupPendingCount( stage ) ), "editor background jobs (file scan, localization load, reference index) are running" );
-    }
 } // namespace sw::editor
 
 namespace sw
 {
-    SW_AUTOMATION_BLOCKER( editorBackgroundJobs, "EditorBackgroundJobs", &editor::getEditorBackgroundJobsReadiness, Finish );
+    SW_AUTOMATION_BLOCKER( editorBackgroundJobs, "EditorBackgroundJobs", &editor::EditorBackgroundJobInternal::getBackgroundJobsReadiness, Finish );
 } // namespace sw

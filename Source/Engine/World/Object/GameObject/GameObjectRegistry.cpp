@@ -35,7 +35,7 @@ namespace sw
         struct GameObjectRegistryInternal
         {
             /** @brief 이 스레드에서 가장 안쪽에 열린 `ScopedIteration` 입니다(바깥 범위는 `_pOuter` 로 잇는다). Engine 의 이 TU 하나에만 있습니다. */
-            inline static thread_local const GameObjectRegistry::ScopedIteration* s_pInnerScope = nullptr;
+            inline static thread_local const GameObjectRegistry::ScopedIteration* t_pInnerScope = nullptr;
         };
 
         /**
@@ -96,25 +96,25 @@ namespace sw
 
     GameObjectRegistry::ScopedIteration::ScopedIteration( const GameObjectRegistry& registry )
         : _pRegistry{ &registry }
-        , _pOuter{ GameObjectRegistryInternal::s_pInnerScope }
+        , _pOuter{ GameObjectRegistryInternal::t_pInnerScope }
     {
-        GameObjectRegistryInternal::s_pInnerScope = this;
+        GameObjectRegistryInternal::t_pInnerScope = this;
     }
 
     GameObjectRegistry::ScopedIteration::~ScopedIteration()
     {
-        SW_ASSERT( GameObjectRegistryInternal::s_pInnerScope == this ); // 범위는 스택이다
-        GameObjectRegistryInternal::s_pInnerScope = _pOuter;
+        SW_ASSERT( GameObjectRegistryInternal::t_pInnerScope == this ); // 범위는 스택이다
+        GameObjectRegistryInternal::t_pInnerScope = _pOuter;
     }
 
     bool GameObjectRegistry::ScopedIteration::isIterating()
     {
-        return GameObjectRegistryInternal::s_pInnerScope != nullptr;
+        return GameObjectRegistryInternal::t_pInnerScope != nullptr;
     }
 
     bool GameObjectRegistry::ScopedIteration::isIterating( const GameObjectRegistry& registry )
     {
-        for ( const ScopedIteration* pScope = GameObjectRegistryInternal::s_pInnerScope; pScope != nullptr; pScope = pScope->_pOuter )
+        for ( const ScopedIteration* pScope = GameObjectRegistryInternal::t_pInnerScope; pScope != nullptr; pScope = pScope->_pOuter )
         {
             if ( pScope->_pRegistry == &registry )
                 return true;

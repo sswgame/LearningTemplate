@@ -97,10 +97,7 @@ namespace sw::editor
                 return true;
             }
         };
-    } // namespace
 
-    namespace
-    {
         struct MapCheckViewModelInternal
         {
             /** @brief 오류가 먼저, 그다음 오브젝트 이름 · 타입 · 프로퍼티 · 메시지 순입니다. */

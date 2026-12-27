@@ -189,21 +189,22 @@ namespace sw::editor
                     runner.recordFailure( step, "the editor UI capture never completed (is the editor on?)" );
                 return true;
             }
+
+            /** @brief 캡처의 파일 쓰기(워커)가 남았으면 시나리오 끝을 미룬다 - 단계 사이에는 막지 않는다. 다음 단계가 파일을 지우거나 쓰기 실패 로그가 다음 시나리오에 떨어지지 않게 한다. */
+            static AutomationReadiness getCaptureFileWritesReadiness()
+            {
+                const EditorUICaptureSubsystem* pCapture = findSubsystem<EditorUICaptureSubsystem>(); // 선택: 편집기를 켜지 않은 실행에는 없다
+                if ( pCapture == nullptr )
+                    return AutomationReadiness::notApplicable();
+                return pCapture->isWritingFiles() ? AutomationReadiness::waiting( 0, "editor UI capture files are being written" ) : AutomationReadiness::ready();
+            }
         };
     } // namespace
 
-    /** @brief 캡처의 파일 쓰기(워커)가 남았으면 시나리오 끝을 미룬다 - 단계 사이에는 막지 않는다. 다음 단계가 파일을 지우거나 쓰기 실패 로그가 다음 시나리오에 떨어지지 않게 한다. */
-    static AutomationReadiness getCaptureFileWritesReadiness()
-    {
-        const EditorUICaptureSubsystem* pCapture = findSubsystem<EditorUICaptureSubsystem>(); // 선택: 편집기를 켜지 않은 실행에는 없다
-        if ( pCapture == nullptr )
-            return AutomationReadiness::notApplicable();
-        return pCapture->isWritingFiles() ? AutomationReadiness::waiting( 0, "editor UI capture files are being written" ) : AutomationReadiness::ready();
-    }
     SW_AUTOMATION_STEP( editorCaptureUI, "CaptureEditorUI", &EditorCaptureAutomationStepsInternal::runCapture, AutomationStepSchema::of<EditorCaptureParams>( &EditorScenarioStepValidation::validateCapture ), AutomationStepDesc{}.withStepReadiness( &EditorCaptureAutomationStepsInternal::waitForCapture ).withWallBudget( EditorScenarioStepValidation::kCaptureWallSeconds ), Render );
 } // namespace sw::editor
 
 namespace sw
 {
-    SW_AUTOMATION_BLOCKER( editorUICaptureWrites, "EditorUICaptureWrites", &editor::getCaptureFileWritesReadiness, Finish );
+    SW_AUTOMATION_BLOCKER( editorUICaptureWrites, "EditorUICaptureWrites", &editor::EditorCaptureAutomationStepsInternal::getCaptureFileWritesReadiness, Finish );
 } // namespace sw

@@ -122,12 +122,12 @@ namespace sw
         uint16           _listenPort{ 0 };                    ///< 서버 — 열 UDP 포트(샤드 여럿이면 첫 샤드의 포트, 나머지는 이어서)
         uint16           _streamListenPort{ 0 };              ///< 서버 — 열 스트림(TCP · WebSocket) 포트(0 = 열지 않는다). UDP 샤드와 같은 배치로 스트림 샤드가 선다
         NetSessionRole   _role{ NetSessionRole::None };
-        NetAddressFamily _listenFamily{ NetAddressFamily::Ipv4 };               ///< 서버 — 리슨 소켓의 주소군(설정 `_listenAddress` 가 정한다). IPv6 는 이중 스택이라 IPv4 클라이언트도 받는다. 클라이언트는 서버 주소의 군을 쓴다
-        bool             _bLoopbackOnly{ true };                                ///< 서버 — 이 기계의 상대만 받는다(설정 `_listenAddress` 또는 `gv_netLoopbackOnly`). 클라이언트는 서버 주소가 정해 읽지 않는다
-        bool             _bShardsSharePort{ false };                            ///< 서버(리눅스) — 샤드가 연이은 포트 대신 한 포트를 `SO_REUSEPORT` 로 나눈다(`ServerConfig::_bGamePortReuse`)
-        bool             _bDeferListen{ false };                                ///< 서버 — 소켓만 묶고 접속은 `NetSessionSubsystem::startListening` 부터 받는다(서버 설정 세션, 전용 서버의 기동 덮어쓰기)
-        bool             _bLocalPlayer{ false };                                ///< 서버 — 이 프로세스에서 플레이하는 사람이 있다(리슨 호스트). 전용 서버가 아닌 프로세스의 기동 덮어쓰기만 켠다(`makeLaunchParams`)
-        bool             _bStreamLink{ PlatformSocketUtil::kbHasUDP == false }; ///< 클라이언트 — UDP 대신 스트림(TCP · WebSocket)으로 붙는다. 기본은 UDP 가 없는 플랫폼(웹)만
+        NetAddressFamily _listenFamily{ NetAddressFamily::Ipv4 };              ///< 서버 — 리슨 소켓의 주소군(설정 `_listenAddress` 가 정한다). IPv6 는 이중 스택이라 IPv4 클라이언트도 받는다. 클라이언트는 서버 주소의 군을 쓴다
+        bool             _bLoopbackOnly{ true };                               ///< 서버 — 이 기계의 상대만 받는다(설정 `_listenAddress` 또는 `gv_netLoopbackOnly`). 클라이언트는 서버 주소가 정해 읽지 않는다
+        bool             _bShardsSharePort{ false };                           ///< 서버(리눅스) — 샤드가 연이은 포트 대신 한 포트를 `SO_REUSEPORT` 로 나눈다(`ServerConfig::_bGamePortReuse`)
+        bool             _bDeferListen{ false };                               ///< 서버 — 소켓만 묶고 접속은 `NetSessionSubsystem::startListening` 부터 받는다(서버 설정 세션, 전용 서버의 기동 덮어쓰기)
+        bool             _bLocalPlayer{ false };                               ///< 서버 — 이 프로세스에서 플레이하는 사람이 있다(리슨 호스트). 전용 서버가 아닌 프로세스의 기동 덮어쓰기만 켠다(`makeLaunchParams`)
+        bool             _bStreamLink{ PlatformSocketUtil::kHasUDP == false }; ///< 클라이언트 — UDP 대신 스트림(TCP · WebSocket)으로 붙는다. 기본은 UDP 가 없는 플랫폼(웹)만
         /**
          * @brief 클라이언트 — 연결 때 내미는 접속 티켓입니다. 비어 있지 않으면 `_hostSettings._security` 가 암호화여야 합니다(`NetSessionSubsystem::makeTicketClientParams` 가 둘을 함께 채운다).
          * @details 티켓을 내미는 클라이언트와 받는 서버는 프로토콜 id 의 기능 비트가 같아야 붙는다 — 자격 없이 붙는 클라이언트는 티켓 서버에 `SecurityMismatch` 로 거절된다.

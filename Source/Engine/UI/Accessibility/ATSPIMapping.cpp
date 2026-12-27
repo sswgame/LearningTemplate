@@ -28,10 +28,7 @@ namespace sw
         {
             inoutSet._word[state / 32] |= 1u << ( state % 32 );
         }
-    } // namespace
 
-    namespace
-    {
         /** @brief 역할 하나의 AT-SPI 값입니다. */
         struct ATSPIRoleRow
         {

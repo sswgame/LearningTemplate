@@ -194,8 +194,8 @@ namespace sw
                     writer.addLine( "scene", "none" );
                     return;
                 }
-                static thread_local ObjectCount s_objectCount{};
-                ObjectCount&                    count      = s_objectCount;
+                static thread_local ObjectCount t_objectCount{};
+                ObjectCount&                    count      = t_objectCount;
                 const uint64                    generation = pManager->getStructureGeneration();
                 if ( count._structureGeneration != generation )
                 {

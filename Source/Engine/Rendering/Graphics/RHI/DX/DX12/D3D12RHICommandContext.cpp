@@ -152,10 +152,7 @@ namespace sw
                 return storeOp == RHIRenderPassStoreOp::DontCare ? D3D12_RENDER_PASS_ENDING_ACCESS_TYPE_DISCARD : D3D12_RENDER_PASS_ENDING_ACCESS_TYPE_PRESERVE;
             }
         };
-    } // namespace
 
-    namespace
-    {
         constexpr auto kArrD3D12BufferState = EnumArray<RHIBufferState, D3D12_RESOURCE_STATES>::makeKeyed( {
             {          RHIBufferState::Common,                                   D3D12_RESOURCE_STATE_COMMON                                              },
             {  RHIBufferState::ShaderResource,                 D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE},

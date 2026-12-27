@@ -1075,13 +1075,13 @@ namespace sw
     {
         // 같은 중간 베이스 클래스를 거듭 재귀 탐색하지 않게 한다(스레드마다 한 벌). 목록마다 답이 다르니 기반 목록(설정의 멤버라 주소가 곧 정체)별로 FQN 표를 둔다.
         // 목록 첫 원소로 키를 만들던 옛 꼴은 첫 원소가 같은 두 목록의 답을 섞었고 호출마다 키 글을 새로 이었다.
-        thread_local unordered_map<const vector<string>*, unordered_map<string, bool>> s_mapListToDerives;
+        thread_local unordered_map<const vector<string>*, unordered_map<string, bool>> t_mapListToDerives;
 
         const string fqn = CursorReader::makeFullyQualifiedName( cursor );
         if ( VectorUtil::contains( listBaseType, fqn ) )
             return true;
 
-        unordered_map<string, bool>& mapFqnToDerive = s_mapListToDerives[&listBaseType];
+        unordered_map<string, bool>& mapFqnToDerive = t_mapListToDerives[&listBaseType];
         const auto                   cacheIt        = mapFqnToDerive.find( fqn );
         if ( cacheIt != mapFqnToDerive.end() )
             return cacheIt->second;
@@ -1098,7 +1098,7 @@ namespace sw
                 break;
             }
         }
-        s_mapListToDerives[&listBaseType][fqn] = bDerives; // 재귀가 표를 늘렸을 수 있어 다시 찾는다
+        t_mapListToDerives[&listBaseType][fqn] = bDerives; // 재귀가 표를 늘렸을 수 있어 다시 찾는다
         return bDerives;
     }
 
