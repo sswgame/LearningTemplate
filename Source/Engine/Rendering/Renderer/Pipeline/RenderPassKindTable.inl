@@ -545,6 +545,7 @@ namespace sw
                 // TAA 와 같은 기록 칸
                 Row( RenderPassKind::VolumetricClouds )
                     .scope( Scope::View )
+                    .executor( "VolumetricClouds" )
                     .viewCondition( RenderPassViewCondition::VolumetricClouds )
                     .shader( &EngineDefaultAssets::_shaderVolumetricClouds )
                     // 먼 구름 맵(CloudFarBake 출력)은 원본 역할로 읽는다. 구름 패스 둘만 읽어 엔진 칸을 따로 두지 않는다.
@@ -616,6 +617,7 @@ namespace sw
                 // TAA · 볼륨 구름과 같은 기록 칸
                 Row( RenderPassKind::VolumetricFog )
                     .scope( Scope::View )
+                    .executor( "VolumetricFog" )
                     .viewCondition( RenderPassViewCondition::VolumetricFog )
                     .shader( &EngineDefaultAssets::_shaderVolumetricFog )
                     .contract( makeContract( {}, { Role::ShadowMap, Role::ShadowMoment } ) )
@@ -937,9 +939,13 @@ namespace sw
                 // 남은 출력을 다시 읽는 판정은 뷰 패스 고르기 하나가 한다 — 다른 범위의 패스에 적으면 아무도 보지 않는다.
                 if ( row._cacheInputs != RenderPassCacheInputs::None && row.isViewPass() == false )
                     return false;
-                // 실행 원형은 파이프라인 패스만 고른다. 일반 풀스크린 종류는 깃발이 원형을 고르므로 이름을 적지 않고, 나머지 파이프라인 패스는 이름이 있어야 한다.
-                const bool bNamesExecutor = row.isPipelinePass() && row.hasFlag( Flag::kGenericFullscreen ) == false;
-                if ( ( row._pExecutor != nullptr ) != bNamesExecutor )
+                // 실행 원형은 파이프라인 패스만 고른다. 이름을 적지 않은 파이프라인 패스는 일반 풀스크린 깃발이 원형을 고른다 — 둘 다 없으면 실행할 함수가 없다.
+                // 깃발이 있는 줄이 이름도 적으면 이름의 원형으로 돈다(볼륨 구름 · 볼륨 안개 주입 — 그리기 앞에 기록 비율을 건다).
+                const bool bNamesExecutor   = row._pExecutor != nullptr;
+                const bool bDefaultExecutor = row.hasFlag( Flag::kGenericFullscreen );
+                if ( bNamesExecutor && row.isPipelinePass() == false )
+                    return false;
+                if ( row.isPipelinePass() && ( bNamesExecutor || bDefaultExecutor ) == false )
                     return false;
                 // 뷰에서 켜지는 조건도 뷰 패스 고르기만 본다.
                 if ( row._viewCondition != RenderPassViewCondition::Always && row.isViewPass() == false )

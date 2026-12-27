@@ -3089,7 +3089,7 @@ namespace sw
 
     FrameRecorder::PassExecutor FrameRecorder::findPassExecutor( RenderPassKind type )
     {
-        // 줄은 실행 원형이다 — 어느 종류가 어느 원형으로 도는지는 패스 종류 표의 줄이 이름으로 고른다(`RenderPassKindInfo::getExecutorName`). 일반 풀스크린 종류는 표의 깃발(`kGenericFullscreen`)이 고른다.
+        // 줄은 실행 원형이다 — 어느 종류가 어느 원형으로 도는지는 패스 종류 표의 줄이 이름으로 고른다(`RenderPassKindInfo::getExecutorName`). 이름을 적지 않은 일반 풀스크린 종류는 표의 깃발(`kGenericFullscreen`)이 고른다.
         using Table = PassExecutorTable<PassExecutor>;
         // clang-format off
         static constexpr Table::Row kArrRow[] = {
@@ -3114,6 +3114,8 @@ namespace sw
             { "Decal",                 &FrameRecorder::executeDecalPass },
             { "FullscreenOverOutput",  &FrameRecorder::executeOverOutputPass },
             { "Distortion",            &FrameRecorder::executeDistortionPass },
+            { "VolumetricClouds",      &FrameRecorder::executeVolumetricCloudsPass },
+            { "VolumetricFog",         &FrameRecorder::executeVolumetricFogPass },
             { "Present",               &FrameRecorder::executePresentPass },
             { "Canvas",                &FrameRecorder::executeCanvasPass },
         };
@@ -3340,16 +3342,6 @@ namespace sw
         // 후처리를 끈 뷰 · 품질로 꺼지는 효과(`shouldSkipWithoutPostProcess`)도 모두 이 길이다 — 원본을 복사하거나 셰이더가 원본을 고르던 길은 지웠다.
         if ( getActivePool().isForwarded( *pTarget ) )
             return;
-        if ( input._passType == RenderPassKind::VolumetricClouds )
-        {
-            executeVolumetricCloudsPass( input );
-            return;
-        }
-        if ( input._passType == RenderPassKind::VolumetricFog || input._passType == RenderPassKind::VolumetricFogIntegrate )
-        {
-            executeVolumetricFogPass( input );
-            return;
-        }
         // 컴퓨트 구현(`_implementation="Compute"`)은 네이티브 bindless 에서만 돈다. 에뮬 백엔드는 아래 픽셀 구현이다 — 능력이 정한 길이고 PSO 도 그 백엔드에는 만들지 않는다.
         if ( passDesc.usesComputeImplementation( _pDevice->supportsNativeBindlessSampling() ) )
         {
@@ -4048,19 +4040,16 @@ namespace sw
 
     void FrameRecorder::executeVolumetricFogPass( const PassExecuteInput& input )
     {
-        // froxel 주입 · 누적이다. 첨부가 격자 크기인지는 파이프라인 로드가 거절했다(`RenderPipelineAsset` validateFogVolumeExtents).
+        // froxel 주입이다(누적은 일반 풀스크린 원형으로 돈다). 첨부가 격자 크기인지는 파이프라인 로드가 거절했다(`RenderPipelineAsset` validateFogVolumeExtents).
         FramePassContext&    context = input._context;
         const hashed_string& target  = input._declaredColor[0]._attachment;
         registerDeclaredInputs( context, input._passDesc );
-        if ( input._passType == RenderPassKind::VolumetricFog )
-        {
-            // 기록 칸 · 표본(지터)은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 쉬던 패스)은 기록 비율 0 으로 이번 표본만 남긴다 — 볼륨 구름과 같은 규칙이다.
-            const bool bReadable = declarePassHistoryWeight( context, input._passDesc, _fog.getHistoryWeight() );
-            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogVolumeTemporal ), _fog.makeTemporalParams( bReadable ) );
-            // 지역 안개 볼륨 — 셋업이 볼륨이 없는 프레임에도 원소 하나짜리를 두었다(수 0 이면 셰이더가 읽지 않는다). 버퍼를 못 만든 프레임은 수도 0 이다.
-            if ( _state._localFogVolumeBuffer._srv != kInvalidDescriptorIndex )
-                context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LocalFogVolumes, _state._localFogVolumeBuffer );
-        }
+        // 기록 칸 · 표본(지터)은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 쉬던 패스)은 기록 비율 0 으로 이번 표본만 남긴다 — 볼륨 구름과 같은 규칙이다.
+        const bool bReadable = declarePassHistoryWeight( context, input._passDesc, _fog.getHistoryWeight() );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogVolumeTemporal ), _fog.makeTemporalParams( bReadable ) );
+        // 지역 안개 볼륨 — 셋업이 볼륨이 없는 프레임에도 원소 하나짜리를 두었다(수 0 이면 셰이더가 읽지 않는다). 버퍼를 못 만든 프레임은 수도 0 이다.
+        if ( _state._localFogVolumeBuffer._srv != kInvalidDescriptorIndex )
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LocalFogVolumes, _state._localFogVolumeBuffer );
         executeFullscreenInto( context, _psoManager.getPassPSO( input._passDesc ), target );
     }
 
