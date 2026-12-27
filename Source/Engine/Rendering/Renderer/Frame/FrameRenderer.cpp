@@ -1008,6 +1008,13 @@ namespace sw
         sceneState._bDecals                  = _state._listFrameDecalDraw.empty() ? SW_FALSE : SW_TRUE;
         sceneState._bVolumetricClouds        = _state._bHasFrameSky == SW_TRUE && _state._frameSkySource._clouds._mode == SkyCloudMode::Volumetric ? SW_TRUE : SW_FALSE;
         sceneState._bSkyAtmosphere           = _state._bHasFrameSky == SW_TRUE && _state._frameSkySource._mode == SkyMode::Atmosphere ? SW_TRUE : SW_FALSE;
+        // 그릴 것이 없는 덧그리기 패스를 빼는 값 — 하늘 · 안개 · 플레어 요청은 패킷이, 배치 · 입자 · 강조 비트는 스냅샷이 이미 실었다(스프라이트는 고르기 뒤에 펼쳐 요청 수로 본다).
+        sceneState._bSky               = _state._bHasFrameSky;
+        sceneState._bFog               = _fog.hasFrameFog() ? SW_TRUE : SW_FALSE;
+        sceneState._bLensFlares        = _state._listFrameLensFlare.empty() ? SW_FALSE : SW_TRUE;
+        sceneState._bTransparentQueue  = _state._gpuScene.hasTransparentQueue() ? SW_TRUE : SW_FALSE;
+        sceneState._bOutlineBatches    = _state._gpuScene.hasOutlineBatches() ? SW_TRUE : SW_FALSE;
+        sceneState._highlightStyleMask = _state._gpuScene.getHighlightStyleMask();
         // 대기 LUT 가 읽는 값(sky.hlsl 의 g_SkyAtmosphere* · g_SkyGround · g_KeyLightDirIntensity.xyz) — `updateEngineConstants` 가 싣는 것과 같은 칸이다.
         const float4& lightDir                     = _state._frameLight._dirIntensity;
         sceneState._skyLUTInputs._arrAtmosphere[0] = _state._frameSky._atmosphereRayleigh;
@@ -1059,6 +1066,7 @@ namespace sw
         const bool                             bHoldCulling   = _state._settings._bFreezeCulling != SW_FALSE && _state.getMainView()._cullInput._bHasFrustum == SW_TRUE;
         const Frustum                          mainFrustum    = bHoldCulling ? _state.getMainView()._cullInput._frustum : Frustum::fromViewProjection( mainViewProj );
         FrameViewResources::ViewPassSceneState mainSceneState = narrowSceneStateToView( sceneState, mainFrustum, _state.getMainView()._settings._renderLayerMask );
+        mainSceneState._bMainView                             = SW_TRUE;
         if ( _pDevice != nullptr )
         {
             mainSceneState._hiddenBatchMask = _state._passVisibility.computeHiddenMask( _state._gpuScene, mainFrustum, _pDevice->getFrameNumber(),

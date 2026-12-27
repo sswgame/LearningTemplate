@@ -568,8 +568,15 @@ namespace sw
          */
         uint8 _bSelectable : 1;
         /** @brief 파이프라인의 다른 패스가 이 패스의 컬러 출력을 읽는다. 없으면(디버그 · 스크린샷용 출력) 읽는 쪽이 없다고 빼지 않는다. XML 로드 시 RenderPipelineAsset 가 한 번 구한다(직렬화 대상이 아니다). */
-        uint8                  _bConsumed         : 1;
-        [[maybe_unused]] uint8 _reservedPassFlags : 4;
+        uint8 _bConsumed : 1;
+        /**
+         * @brief 이 패스가 쓰는 첨부(선언한 출력 · 깊이 첨부)를 모두, 앞의 늘 도는 패스(`RenderPassKindInfo::isEnabledInEveryView`)가 먼저 쓴다. XML 로드 시 RenderPipelineAsset 가 한 번 구한다(직렬화 대상이 아니다).
+         * @details 그릴 것이 없는 프레임에 빼도 그림이 같은 패스의 전제다(`RenderPassViewCondition::TransparentQueue` · `OutlineBatches`). 내려 있으면 이 패스가 어느 첨부의 첫 쓰기일 수 있다 —
+         *          타깃을 여는 원형은 그릴 것이 없어도 첫 쓰기의 지우기(반투명은 원본 복사까지)를 맡으므로 그런 패스는 고르기가 남긴다. 쓰는 첨부가 없는 패스는 올라 있다.
+         *          앞 패스가 조건으로 꺼질 수 있으면 세지 않는다(멀티샘플 파이프라인의 단일 샘플 깊이는 프리패스만 쓴다 — 그 깊이를 쥔 반투명은 늘 남는다).
+         */
+        uint8                  _bDrawsOverEarlierPass : 1;
+        [[maybe_unused]] uint8 _reservedPassFlags     : 3;
 
         /**
          * @brief 이 패스가 마지막으로 여는 첨부 가운데 뒤에 읽는 쪽이 없는 것입니다. 패스 끝 저장 동작이 DontCare 다. XML 로드 시 RenderPipelineAsset 가 채운다(직렬화 대상이 아니다).

@@ -6,6 +6,8 @@
 	칸(`RenderPassKindInfo`): `_scope` 는 필수이고 나머지는 적지 않으면 기본값(그래픽스 · 컬러 RT 하나 · 블렌드 없음 · 늘 돈다)이다.
 	`_flags` 는 `RenderPassTraitFlag` 이름을 ` | ` 로 잇는다. 입력 계약(`_listRequiredInput` · `_listOptionalInput`)은 깃발 `HasInputContract` 와 함께 적는다 — 깃발만 적고 목록을 비우면 선언한 입력이 모두 오류다.
 	고정 컬러 포맷(`_listColorFormat`)을 적으면 컬러 RT 수는 그 길이다. G버퍼는 깃발 `ColorFormatsFromGBufferLayout` 이 명세(`GBufferLayout`)에서 뽑는다.
+	`_viewCondition`(`RenderPassViewCondition`)이 거짓인 뷰에서는 패스가 그 뷰의 실행 계획에서 빠진다 — 그릴 것이 없어도 도는 패스는 표지 · 문맥 복사 · 바인딩 준비를 치른다.
+	`_listHighlightStyle` 을 적은 줄은 조건을 적지 않아도 장면을 그리는 뷰에 그 방식의 인스턴스가 있을 때만 돈다.
 
 	이름으로 C++ 를 가리키는 칸(없는 이름은 로드 오류):
 	  `_listRule`          파이프라인 로드가 이 종류의 패스에 거는 규칙(`RenderPassRule`) — 검증 코드가 종류 이름을 견주지 않고 이 칸을 읽는다
@@ -114,10 +116,12 @@
 				<item>DeferredTileList</item>
 			</_listEngineResource>
 		</RenderPassKindInfo>
-		<!-- 블렌드를 켜고 깊이 쓰기를 끄는 것까지가 패스의 몫이다. 어떤 퍼뮤테이션으로 그릴지는 머티리얼이 정한다. -->
+		<!-- 블렌드를 켜고 깊이 쓰기를 끄는 것까지가 패스의 몫이다. 어떤 퍼뮤테이션으로 그릴지는 머티리얼이 정한다.
+		     투명 배치도 입자도 없는 뷰에서는 빠진다. 첨부의 첫 쓰기인 패스(원본을 다른 첨부로 받거나 깊이를 처음 여는 파이프라인)는 그릴 것이 없어도 돈다(`_viewCondition`). -->
 		<RenderPassKindInfo _name="Transparent"
 		                    _scope="View"
 		                    _executor="Transparent"
+		                    _viewCondition="TransparentQueue"
 		                    _defaultShader="_shaderForwardLit"
 		                    _blend="Straight"
 		                    _flags="DepthTest | DrawsTransparentBatch | MaterialFixedState | MaterialBlend | DrawsSceneMeshes | UsesMaterialShader | AppliesViewMode | DrawsDeclaredColor">
@@ -273,12 +277,12 @@
 			</_listEngineResource>
 		</RenderPassKindInfo>
 		<!-- 인버티드 헐(inverted hull, 뒤집은 껍질) 외곽선입니다. 씬 메시 중 퍼뮤테이션에 `MATERIAL_OUTLINE` 이 있는 배치만 노멀 방향으로 부풀려 앞면을 컬링해 그립니다(toon.hlsl).
-		     깊이는 테스트 · 쓰기 모두 한다(뒤에 오는 반투명이 외곽선에 가려진다). 뷰 모드는 받지 않는다(와이어프레임 · 표면 값 보기에서는 패스가 빠진다 — `_viewCondition`).
+		     깊이는 테스트 · 쓰기 모두 한다(뒤에 오는 반투명이 외곽선에 가려진다). 뷰 모드는 받지 않는다(와이어프레임 · 표면 값 보기와 외곽선 머티리얼 배치가 없는 뷰에서는 패스가 빠진다 — `_viewCondition`).
 		     메시 외곽선 패스가 머티리얼 셰이더에 추가하는 define 입니다. 정점을 노멀 방향으로 밀고 외곽선 색 하나를 내는 퍼뮤테이션을 고릅니다(toon.hlsl). -->
 		<RenderPassKindInfo _name="MeshOutline"
 		                    _scope="View"
 		                    _executor="Geometry"
-		                    _viewCondition="SceneEffects"
+		                    _viewCondition="OutlineBatches"
 		                    _defaultShader="_shaderToon"
 		                    _passDefine="SW_PASS_MESH_OUTLINE=1"
 		                    _requiredMaterialDefine="MATERIAL_OUTLINE"
@@ -290,7 +294,7 @@
 		<RenderPassKindInfo _name="MeshOutlineDepth"
 		                    _scope="View"
 		                    _executor="Geometry"
-		                    _viewCondition="SceneEffects"
+		                    _viewCondition="OutlineBatches"
 		                    _defaultShader="_shaderToon"
 		                    _passDefine="SW_PASS_MESH_OUTLINE_DEPTH=1"
 		                    _requiredMaterialDefine="MATERIAL_OUTLINE"
@@ -300,7 +304,7 @@
 		     깊이는 테스트만 하고(LessEqual) 쓰지 않으므로 `_depthAttachment` 가 있어야 합니다(검증). 씬에 하늘이 없으면 그리지 않습니다(배경은 클리어 색).
 		     하늘 값은 엔진 상수(g_Sky*)로 받는다. 입력은 그려 둔 장면 색 · 깊이 뒤에 서게 하는 순서 선언이라 둘 다 선택이다(셰이더는 읽지 않는다).
 		     볼륨 구름(VolumetricClouds 출력)과 대기 LUT 둘(하늘 보기 · 전달률)만 읽는다 — 그 패스가 돌지 않은 뷰는 걸지 않는다. -->
-		<RenderPassKindInfo _name="Sky" _scope="View" _executor="Sky" _defaultShader="_shaderSky" _flags="HasInputContract | DepthTest | DrawsDeclaredColor">
+		<RenderPassKindInfo _name="Sky" _scope="View" _executor="Sky" _viewCondition="Sky" _defaultShader="_shaderSky" _flags="HasInputContract | DepthTest | DrawsDeclaredColor">
 			<_listOptionalInput>
 				<item>SourceColor</item>
 				<item>SceneDepth</item>
@@ -402,7 +406,7 @@
 		     볼륨 안개를 켠 씬은 볼륨(froxel 누적, `VolumetricFogIntegrate` 출력)의 산란과 투과율을 같은 블렌드로 더합니다.
 		     색 첨부를 읽지 않으므로 입력은 장면 깊이와 공중 원근 LUT 다 — 읽으면서 쓰는 첨부가 없다.
 		     볼륨 안개(VolumetricFogIntegrate 출력)는 선택이다. 그 패스가 돌지 않은 뷰는 걸지 않아 평범한 안개다. -->
-		<RenderPassKindInfo _name="Fog" _scope="View" _executor="Fog" _defaultShader="_shaderFog" _blend="Premultiplied" _flags="HasInputContract | DrawsDeclaredColor">
+		<RenderPassKindInfo _name="Fog" _scope="View" _executor="Fog" _viewCondition="Fog" _defaultShader="_shaderFog" _blend="Premultiplied" _flags="HasInputContract | DrawsDeclaredColor">
 			<_listRequiredInput>
 				<item>SceneDepth</item>
 			</_listRequiredInput>
@@ -547,6 +551,7 @@
 		<RenderPassKindInfo _name="LensFlare"
 		                    _scope="View"
 		                    _executor="LensFlare"
+		                    _viewCondition="LensFlares"
 		                    _defaultShader="_shaderLensFlare"
 		                    _blend="Straight"
 		                    _flags="HasInputContract | DrawsDeclaredColor | RequiresPassDesc">
@@ -763,7 +768,7 @@
 		     깊이 프리패스 뒤 · 깊이를 다시 쓰는 베이스 패스(G버퍼 · 포워드 불투명) 앞에 둔다. 주 시점에서 앞 단계가 차례를 적은 프레임에만 돈다(언리얼 `FDeferredShadingSceneRenderer` 의
 		     프리패스 뒤 HZB · 가림 재판정 자리).
 		     셰이더 없이 엔진 PSO(HZB 짓기 · 컬링)로 도는 전용 실행이다(`FramePassRecorder::recordLateOcclusion`). 입력 · 출력 선언은 종류가 한다(`ViewGraphResource`). -->
-		<RenderPassKindInfo _name="LateOcclusion" _scope="View" _executor="LateOcclusion">
+		<RenderPassKindInfo _name="LateOcclusion" _scope="View" _executor="LateOcclusion" _viewCondition="MainView">
 			<_listEngineResource>
 				<item>SceneDepthAttachment</item>
 				<item>DepthHistory</item>

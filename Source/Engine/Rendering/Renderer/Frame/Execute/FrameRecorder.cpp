@@ -3052,11 +3052,6 @@ namespace sw
         copyOutputHistories( context, passDesc );
     }
 
-    bool FrameRecorder::usesSceneEffects() const
-    {
-        return RenderViewModeInfo::find( _pActiveView->_settings._viewMode ).usesSceneEffects();
-    }
-
     void FrameRecorder::preparePassBindings( FramePassContext& context )
     {
         context._resourceRegistry.reset();

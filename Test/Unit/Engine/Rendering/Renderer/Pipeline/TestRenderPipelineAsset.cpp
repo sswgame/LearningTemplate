@@ -2099,6 +2099,31 @@ SW_TEST_CASE( RenderPipelineAssetTest, MultisamplePipelineKeepsOutlineDepth )
 }
 
 /**
+ * @brief [RenderPipelineAssetTest] 그릴 것이 없는 프레임에 빼도 되는 패스는 쓰는 첨부를 앞의 늘 도는 패스가 먼저 쓴 패스뿐이다(`_bDrawsOverEarlierPass`)
+ * @details 디퍼드의 반투명 · 메시 외곽선은 G버퍼가 쓴 색 · 깊이 위에 그리고, G버퍼는 그 첨부들의 첫 쓰기다. 멀티샘플 포워드의 반투명은 푼 장면 색(리졸브 — 읽는 쪽이 없으면 빠진다)과
+ *          단일 샘플 깊이(프리패스 — 와이어프레임에서 빠진다) 위라 첫 쓰기일 수 있다.
+ *          변이: 조건으로 꺼지는 패스의 쓰기까지 세면 멀티샘플의 반투명이 올라, 그릴 것이 없는 와이어프레임 프레임에 깊이 지우기가 빠진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, EmptyPassIsDroppableOnlyOverAlwaysWrittenAttachments )
+{
+    RenderPipelineAsset deferred;
+    SW_REQUIRE_TRUE( deferred.load( AssetID{ "engine/pipelines/deferred/deferred_pipeline.xml" }, SerializeFormat::XML ) );
+    const RenderGraphPassDesc* pGBuffer     = deferred.findUniquePass( "GBuffer" );
+    const RenderGraphPassDesc* pOutline     = deferred.findUniquePass( "MeshOutline" );
+    const RenderGraphPassDesc* pTransparent = deferred.findUniquePass( "Transparent" );
+    SW_REQUIRE_TRUE( pGBuffer != nullptr && pOutline != nullptr && pTransparent != nullptr );
+    SW_EXPECT_TRUE( pGBuffer->_bDrawsOverEarlierPass == SW_FALSE );
+    SW_EXPECT_TRUE( pOutline->_bDrawsOverEarlierPass == SW_TRUE );
+    SW_EXPECT_TRUE( pTransparent->_bDrawsOverEarlierPass == SW_TRUE );
+
+    RenderPipelineAsset multisample;
+    SW_REQUIRE_TRUE( multisample.load( AssetID{ "engine/pipelines/forward/forward_multisample_pipeline.xml" }, SerializeFormat::XML ) );
+    const RenderGraphPassDesc* pMultisampleTransparent = multisample.findUniquePass( "Transparent" );
+    SW_REQUIRE_NOT_NULL( pMultisampleTransparent );
+    SW_EXPECT_TRUE( pMultisampleTransparent->_bDrawsOverEarlierPass == SW_FALSE );
+}
+
+/**
  * @brief [RenderPipelineAssetTest] 샘플 수가 2 이거나, 색 · 깊이의 샘플 수가 다르거나, 푸는 대상의 형식이 다르거나, 셰이더가 멀티샘플을 읽으면 읽기 오류다
  * @details 변이: 검증 하나를 지우면 그 묶음이 읽혀 진다(지우기 전에는 프레임마다 RHI 거절 로그만 남고 화면이 빈다).
  */
