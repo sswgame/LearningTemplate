@@ -121,7 +121,7 @@
 		       sourceHash="60686945070dddff" />
 		<entry key="EdPlugin.AbilityCatalogMissingTarget"
 		       text="{kind} ''{id}'' 의 {label} ''{target}'' 는 이 파일의 {targetType} 가 아닙니다"
-		       sourceHash="b8e49c5c65f2d98b" />
+		       sourceHash="a7d695d48c0d1579" />
 		<entry key="EdPlugin.AbilityCatalogNotWellFormed"
 		       text="''{path}'' 는 올바른 XML 이 아닙니다: {reason}"
 		       sourceHash="d0bf2a4e1d6bb21e" />

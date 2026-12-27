@@ -1846,16 +1846,6 @@
 				<item>Source/Editor/Panels/Asset/Animation/FacialPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdFacial.TypeExpression" source="Expression">
-			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/FacialPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdFacial.TypeViseme" source="Viseme">
-			<origins>
-				<item>Source/Editor/Panels/Asset/Animation/FacialPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdFacial.LoadTrack" source="Load Track">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/FacialPanel.cpp</item>
@@ -1951,6 +1941,16 @@
 			</origins>
 		</entry>
 		<entry key="EdFacial.TrackViseme" source="Strongest viseme: {viseme}">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.TypeExpression" source="Expression">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Animation/FacialPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdFacial.TypeViseme" source="Viseme">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/FacialPanel.cpp</item>
 			</origins>
@@ -3767,11 +3767,6 @@
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogDomainPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdStatus.CatalogTypeNotRegistered" source="No registered kind - nothing to validate with">
-			<origins>
-				<item>Source/Editor/Panels/Asset/Catalog/Model/CatalogFileSession.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdStatus.CatalogReadFailed" source="Could not read the file">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Catalog/Model/CatalogFileSession.cpp</item>
@@ -3790,6 +3785,11 @@
 		<entry key="EdStatus.CatalogReverted" source="Reverted to the saved text - Undo brings the edits back">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogPanelBase.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdStatus.CatalogTypeNotRegistered" source="No registered kind - nothing to validate with">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Catalog/Model/CatalogFileSession.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.CatalogValidatedSavedFileOnly"
@@ -8852,28 +8852,6 @@
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorMultiplayer.ProfilerTypes" source="Received messages by kind">
-			<origins>
-				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorMultiplayer.ProfilerTypesAllProcesses"
-		       source="Add up the message kinds every process received instead of only the selected one">
-			<origins>
-				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorMultiplayer.ProfilerTypesSent"
-		       source="Show the message kinds the process queued to send instead of the ones it received (one process shows both directions)">
-			<origins>
-				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorMultiplayer.ProfilerNoTypes" source="No messages received yet">
-			<origins>
-				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorMultiplayer.ProfilerNoReplicas"
 		       source="The process reports no replication counters (a replication kit raises them with NetSessionSubsystem::setReplicaStats)">
 			<origins>
@@ -8882,6 +8860,11 @@
 		</entry>
 		<entry key="EditorMultiplayer.ProfilerNoSession"
 		       source="Start a multiplayer session (Net Mode on the toolbar) to see its traffic">
+			<origins>
+				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorMultiplayer.ProfilerNoTypes" source="No messages received yet">
 			<origins>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
 			</origins>
@@ -8905,6 +8888,23 @@
 		</entry>
 		<entry key="EditorMultiplayer.ProfilerSource"
 		       source="Numbers the process already counts (connection stats, message kinds), asked with net.stats every 0.5 s while this tab is shown">
+			<origins>
+				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorMultiplayer.ProfilerTypes" source="Received messages by kind">
+			<origins>
+				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorMultiplayer.ProfilerTypesAllProcesses"
+		       source="Add up the message kinds every process received instead of only the selected one">
+			<origins>
+				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorMultiplayer.ProfilerTypesSent"
+		       source="Show the message kinds the process queued to send instead of the ones it received (one process shows both directions)">
 			<origins>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
 			</origins>
@@ -9230,11 +9230,6 @@
 				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorRenderDebug.ColumnType" source="Kind">
-			<origins>
-				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorRenderDebug.ColumnName" source="Name">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
@@ -9256,6 +9251,11 @@
 			</origins>
 		</entry>
 		<entry key="EditorRenderDebug.ColumnTriangles" source="Triangles">
+			<origins>
+				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.ColumnType" source="Kind">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
@@ -9300,16 +9300,6 @@
 		</entry>
 		<entry key="EditorRenderDebug.GraphSummary"
 		       source="{passCount} passes  {levelCount} levels  {resourceCount} resources  {transitionCount} transitions">
-			<origins>
-				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorRenderDebug.TypeMaterial" source="material">
-			<origins>
-				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorRenderDebug.TypeMesh" source="mesh">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
@@ -9437,6 +9427,16 @@
 		</entry>
 		<entry key="EditorRenderDebug.TargetsHint"
 		       source="The Render Targets panel and the game view show the frame up to the stop draw.">
+			<origins>
+				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.TypeMaterial" source="material">
+			<origins>
+				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderDebug.TypeMesh" source="mesh">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
@@ -10532,16 +10532,6 @@
 				<item>Source/Editor/Panels/Config/Modules/ModulesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSettings.ModuleTypeAll" source="All categories">
-			<origins>
-				<item>Source/Editor/Panels/Config/Modules/ModulesPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorSettings.ModuleTypeFilter" source="Show only one module category">
-			<origins>
-				<item>Source/Editor/Panels/Config/Modules/ModulesPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorSettings.ModuleLocked" source="Editor and game modules cannot be turned off here">
 			<origins>
 				<item>Source/Editor/Panels/Config/Modules/ModulesPanel.cpp</item>
@@ -10595,6 +10585,16 @@
 		</entry>
 		<entry key="EditorSettings.ModuleToggle"
 		       source="Turn this module on or off (the affected modules are shown before it applies)">
+			<origins>
+				<item>Source/Editor/Panels/Config/Modules/ModulesPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorSettings.ModuleTypeAll" source="All categories">
+			<origins>
+				<item>Source/Editor/Panels/Config/Modules/ModulesPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorSettings.ModuleTypeFilter" source="Show only one module category">
 			<origins>
 				<item>Source/Editor/Panels/Config/Modules/ModulesPanel.cpp</item>
 			</origins>
@@ -11297,16 +11297,6 @@
 				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorTileSet.TypeRule" source="rule tile">
-			<origins>
-				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorTileSet.TypeTile" source="tile">
-			<origins>
-				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorTileSet.LoadingAtlasHint" source="Loading the atlas texture.">
 			<origins>
 				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
@@ -11396,6 +11386,16 @@
 			</origins>
 		</entry>
 		<entry key="EditorTileSet.TileSizeTip" source="World size of one cell.">
+			<origins>
+				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorTileSet.TypeRule" source="rule tile">
+			<origins>
+				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorTileSet.TypeTile" source="tile">
 			<origins>
 				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
 			</origins>

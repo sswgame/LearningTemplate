@@ -653,8 +653,6 @@
 		<entry key="EdFacial.HeadPrefab"
 		       text="머리 프리팹(루트에 모프 타깃이 있는 스켈레탈 메시)"
 		       sourceHash="74de77c479a9d79d" />
-		<entry key="EdFacial.TypeExpression" text="표정" sourceHash="6ab73c998850c5ab" />
-		<entry key="EdFacial.TypeViseme" text="비즘" sourceHash="90d091ce348a742a" />
 		<entry key="EdFacial.LoadTrack" text="트랙 불러오기" sourceHash="5573aeb9e47371aa" />
 		<entry key="EdFacial.LoadTrackTip"
 		       text="이 음성의 비즘 트랙을 읽습니다 — 재생 막대나 시각 칸으로 훑어보세요"
@@ -700,6 +698,8 @@
 		       sourceHash="c27630aedf386db7" />
 		<entry key="EdFacial.TrackTime" text="트랙 시각(초)" sourceHash="0e2f474366cd9311" />
 		<entry key="EdFacial.TrackViseme" text="가장 강한 비즘: {viseme}" sourceHash="a7b2c49a3dca6732" />
+		<entry key="EdFacial.TypeExpression" text="표정" sourceHash="6ab73c998850c5ab" />
+		<entry key="EdFacial.TypeViseme" text="비즘" sourceHash="90d091ce348a742a" />
 		<entry key="EdFacial.Voice"
 		       text="음성(임포트한 비즘 트랙이 비즘을 움직입니다)"
 		       sourceHash="3bcd8cba9ed833f4" />
@@ -1244,9 +1244,6 @@
 		<entry key="EdStatus.CatalogGameCannotLoad"
 		       text="게임이 이 파일을 지금 그대로는 읽지 못합니다. 카탈로그 편집기에서 고치세요 — 이유는 출력 로그에 있습니다."
 		       sourceHash="30b925464a50a1cc" />
-		<entry key="EdStatus.CatalogTypeNotRegistered"
-		       text="등록된 종류가 없어 검증할 수 없습니다"
-		       sourceHash="ae079038300e207d" />
 		<entry key="EdStatus.CatalogReadFailed" text="파일을 읽지 못했습니다" sourceHash="99496a8a48242e28" />
 		<entry key="EdStatus.CatalogRestoreFailed"
 		       text="파일을 되살리지 못했습니다"
@@ -1257,6 +1254,9 @@
 		<entry key="EdStatus.CatalogReverted"
 		       text="저장된 내용으로 되돌렸습니다 — 실행 취소로 편집을 되찾습니다"
 		       sourceHash="75b4686fde012fe7" />
+		<entry key="EdStatus.CatalogTypeNotRegistered"
+		       text="등록된 종류가 없어 검증할 수 없습니다"
+		       sourceHash="ae079038300e207d" />
 		<entry key="EdStatus.CatalogValidatedSavedFileOnly"
 		       text="저장된 파일을 검증했습니다 — 저장하지 않은 편집은 빠졌습니다"
 		       sourceHash="283f883d7ba875aa" />
@@ -3173,22 +3173,15 @@
 		       sourceHash="fc97c0fd3e2d087b" />
 		<entry key="EditorMultiplayer.PresetNameHint" text="프리셋 이름" sourceHash="14edb97df7e47b21" />
 		<entry key="EditorMultiplayer.ProfilerClear" text="모은 기록을 지웁니다" sourceHash="e9fdfcfffd494bf0" />
-		<entry key="EditorMultiplayer.ProfilerTypes" text="받은 메시지 종류별 비중" sourceHash="31b3c1f16f666fbb" />
-		<entry key="EditorMultiplayer.ProfilerTypesAllProcesses"
-		       text="고른 프로세스 대신 모든 프로세스가 받은 메시지 종류를 합쳐 봅니다"
-		       sourceHash="51810d3676d429ac" />
-		<entry key="EditorMultiplayer.ProfilerTypesSent"
-		       text="받은 메시지 종류 대신 프로세스가 보내려고 쌓은 종류를 보입니다(한 프로세스가 두 방향을 모두 보입니다)"
-		       sourceHash="0061fd61eb6f82f9" />
-		<entry key="EditorMultiplayer.ProfilerNoTypes"
-		       text="아직 받은 메시지가 없습니다"
-		       sourceHash="d8b7c54f7554458b" />
 		<entry key="EditorMultiplayer.ProfilerNoReplicas"
 		       text="프로세스가 복제 셈을 보고하지 않습니다(복제 키트가 NetSessionSubsystem::setReplicaStats 로 올립니다)"
 		       sourceHash="7cc1aba68258229a" />
 		<entry key="EditorMultiplayer.ProfilerNoSession"
 		       text="멀티플레이 세션을 시작하면(툴바의 Net Mode) 트래픽이 보입니다"
 		       sourceHash="98335b41a9d883a3" />
+		<entry key="EditorMultiplayer.ProfilerNoTypes"
+		       text="아직 받은 메시지가 없습니다"
+		       sourceHash="d8b7c54f7554458b" />
 		<entry key="EditorMultiplayer.ProfilerRecordHidden"
 		       text="다른 탭을 보는 동안에도 프로세스에 net.stats 를 계속 묻습니다(기본은 꺼짐 — 자식 프로세스마다 2 Hz 로 로그를 한 줄씩 남깁니다)"
 		       sourceHash="2b52a73e1bc1febe" />
@@ -3199,6 +3192,13 @@
 		<entry key="EditorMultiplayer.ProfilerSource"
 		       text="프로세스가 이미 세는 값(연결 통계, 메시지 종류)을 이 탭이 보이는 동안 0.5 초마다 net.stats 로 묻습니다"
 		       sourceHash="8c25b0608f20e385" />
+		<entry key="EditorMultiplayer.ProfilerTypes" text="받은 메시지 종류별 비중" sourceHash="31b3c1f16f666fbb" />
+		<entry key="EditorMultiplayer.ProfilerTypesAllProcesses"
+		       text="고른 프로세스 대신 모든 프로세스가 받은 메시지 종류를 합쳐 봅니다"
+		       sourceHash="51810d3676d429ac" />
+		<entry key="EditorMultiplayer.ProfilerTypesSent"
+		       text="받은 메시지 종류 대신 프로세스가 보내려고 쌓은 종류를 보입니다(한 프로세스가 두 방향을 모두 보입니다)"
+		       sourceHash="0061fd61eb6f82f9" />
 		<entry key="EditorMultiplayer.ProfilerWaiting"
 		       text="이 프로세스의 첫 net.stats 보고를 기다리는 중입니다"
 		       sourceHash="733ab36b5f7365c3" />
@@ -3350,12 +3350,12 @@
 		<entry key="EditorRenderDebug.ColumnCurrent" text="새 값" sourceHash="3741f519c32ac391" />
 		<entry key="EditorRenderDebug.ColumnDrawn" text="그림" sourceHash="d5cda52f7f80b647" />
 		<entry key="EditorRenderDebug.ColumnFrustum" text="절두체 밖" sourceHash="40fdd4615c0e8502" />
-		<entry key="EditorRenderDebug.ColumnType" text="종류" sourceHash="70af97de3ad8fb23" />
 		<entry key="EditorRenderDebug.ColumnName" text="이름" sourceHash="ef49aec68fd1dc66" />
 		<entry key="EditorRenderDebug.ColumnOccluded" text="가려짐" sourceHash="d2a0468630a2ef48" />
 		<entry key="EditorRenderDebug.ColumnPrevious" text="이전 값" sourceHash="f3ff78cc329d3528" />
 		<entry key="EditorRenderDebug.ColumnTarget" text="대상" sourceHash="ff5bb7742c2896c8" />
 		<entry key="EditorRenderDebug.ColumnTriangles" text="삼각형" sourceHash="9c4d02e6ea70c6e2" />
+		<entry key="EditorRenderDebug.ColumnType" text="종류" sourceHash="70af97de3ad8fb23" />
 		<entry key="EditorRenderDebug.ColumnView" text="시점" sourceHash="7f59f507e02a2f38" />
 		<entry key="EditorRenderDebug.CullViewsHeader" text="시점별 GPU 컬링" sourceHash="5fcf6c0a069ebabf" />
 		<entry key="EditorRenderDebug.DrawSummary"
@@ -3372,8 +3372,6 @@
 		<entry key="EditorRenderDebug.GraphSummary"
 		       text="패스 {passCount}  레벨 {levelCount}  자원 {resourceCount}  전이 {transitionCount}"
 		       sourceHash="99c4afe273d82ab6" />
-		<entry key="EditorRenderDebug.TypeMaterial" text="머티리얼" sourceHash="026f7568983161e0" />
-		<entry key="EditorRenderDebug.TypeMesh" text="메시" sourceHash="432408a2e33116bc" />
 		<entry key="EditorRenderDebug.MaterialChangesTab" text="머티리얼 변경" sourceHash="fefb8622fe3bb091" />
 		<entry key="EditorRenderDebug.Next" text="다음" sourceHash="0fbf6dc6a1966408" />
 		<entry key="EditorRenderDebug.NoBindings"
@@ -3424,6 +3422,8 @@
 		<entry key="EditorRenderDebug.TargetsHint"
 		       text="렌더 타깃 창과 게임 뷰가 멈춘 드로우까지 그린 프레임을 보입니다."
 		       sourceHash="3043443c062bb43b" />
+		<entry key="EditorRenderDebug.TypeMaterial" text="머티리얼" sourceHash="026f7568983161e0" />
+		<entry key="EditorRenderDebug.TypeMesh" text="메시" sourceHash="432408a2e33116bc" />
 		<entry key="EditorRenderDebug.VisibleBatchesHeader"
 		       text="주 시점이 그린 메시와 머티리얼"
 		       sourceHash="67f9c10883fd79d4" />
@@ -3879,10 +3879,6 @@
 		<entry key="EditorSettings.ModuleDefaultState" text="기본값" sourceHash="11326fd2590f4e5e" />
 		<entry key="EditorSettings.ModuleDependencies" text="의존 모듈" sourceHash="35078fbad7759569" />
 		<entry key="EditorSettings.ModuleDependents" text="이 모듈에 의존하는 모듈" sourceHash="1553a04a9f9c808d" />
-		<entry key="EditorSettings.ModuleTypeAll" text="모든 종류" sourceHash="6376d96dd9fddb50" />
-		<entry key="EditorSettings.ModuleTypeFilter"
-		       text="한 종류의 모듈만 보입니다"
-		       sourceHash="72239a1f3f3a2d1e" />
 		<entry key="EditorSettings.ModuleLocked"
 		       text="에디터 · 게임 모듈은 여기서 끌 수 없습니다"
 		       sourceHash="0185ef44e0f80b2f" />
@@ -3904,6 +3900,10 @@
 		<entry key="EditorSettings.ModuleToggle"
 		       text="이 모듈을 켜거나 끕니다(적용하기 전에 영향받는 모듈을 보여 줍니다)"
 		       sourceHash="368d3ac75216e379" />
+		<entry key="EditorSettings.ModuleTypeAll" text="모든 종류" sourceHash="6376d96dd9fddb50" />
+		<entry key="EditorSettings.ModuleTypeFilter"
+		       text="한 종류의 모듈만 보입니다"
+		       sourceHash="72239a1f3f3a2d1e" />
 		<entry key="EditorSettings.ModuleVersion" text="버전" sourceHash="f4122b220926be97" />
 		<entry key="EditorSettings.NoDescription" text="(설명 없음)" sourceHash="e4863a1019ff3f35" />
 		<entry key="EditorSettings.NoGlobalVariables"
@@ -4240,8 +4240,6 @@
 		<entry key="EditorTileSet.GridTip"
 		       text="아틀라스를 몇 칸으로 나눌지입니다. 셀 번호는 그대로라 밖으로 나간 셀은 문제로 보입니다."
 		       sourceHash="7daf38977ee3df61" />
-		<entry key="EditorTileSet.TypeRule" text="규칙 타일" sourceHash="771284da15382675" />
-		<entry key="EditorTileSet.TypeTile" text="타일" sourceHash="1e5099ef2e9bcca9" />
 		<entry key="EditorTileSet.LoadingAtlasHint"
 		       text="아틀라스 텍스처를 읽는 중입니다."
 		       sourceHash="fefa24d8a7845482" />
@@ -4278,6 +4276,8 @@
 		       sourceHash="2416573a9d510042" />
 		<entry key="EditorTileSet.TileSize" text="타일 크기" sourceHash="93df9e95fc4aa10a" />
 		<entry key="EditorTileSet.TileSizeTip" text="셀 한 칸의 월드 크기입니다." sourceHash="644af77bd299a76b" />
+		<entry key="EditorTileSet.TypeRule" text="규칙 타일" sourceHash="771284da15382675" />
+		<entry key="EditorTileSet.TypeTile" text="타일" sourceHash="1e5099ef2e9bcca9" />
 		<entry key="EditorTip.CameraFOV"
 		       text="세로 시야각(도)입니다. 값이 클수록 장면이 넓게 보이고 가장자리가 늘어나 보입니다."
 		       sourceHash="12b9a65047c8f0b3" />
