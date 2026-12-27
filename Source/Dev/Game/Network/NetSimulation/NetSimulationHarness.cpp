@@ -9,7 +9,7 @@
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/Net/NetSendThrottleSettings.h"
+#include "Engine/System/Config/Network/NetSendThrottleSettings.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"

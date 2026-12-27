@@ -38,7 +38,7 @@
     "Source/Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.cpp": {"k-shipping": 1},
     "Source/Engine/Platform/Input/InputSubsystem.cpp": {"if-shipping": 1},
     "Source/Engine/Text/Localization/LocalizationSubsystem.cpp": {"k-shipping": 1},
-    "Source/Engine/Net/HTTP/SecureURL.cpp": {"dev-only-function": 1},
+    "Source/Engine/Network/HTTP/SecureURL.cpp": {"dev-only-function": 1},
     "Source/Engine/World/Object/GameObject/GameObjectManagerResolve.inl": {"if-shipping": 1},
     "Source/Engine/World/Object/GameObject/Serialization/ObjectValidation.h": {"k-shipping": 1},
     "Source/Engine/Diagnostics/Profiling/ProfileScopeID.h": {"if-shipping": 1},

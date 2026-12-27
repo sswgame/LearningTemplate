@@ -16,7 +16,7 @@
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Net/Session/NetSessionSubsystem.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"

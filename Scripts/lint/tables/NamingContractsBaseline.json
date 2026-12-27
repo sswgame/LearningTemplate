@@ -130,7 +130,7 @@
     "Source/Engine/Data/Serialization/Serializer/StateIO.h": {"mutable-query": 1},
     "Source/Engine/Gameplay/Behavior/ConditionExpr.cpp": {"mutable-query": 1},
     "Source/Engine/Gameplay/UserSettings/UserSettingsSubsystem.h": {"try-out": 2},
-    "Source/Engine/Net/Session/NetSessionSubsystem.h": {"try-out": 2},
+    "Source/Engine/Network/Session/NetSessionSubsystem.h": {"try-out": 2},
     "Source/Engine/Platform/Input/Device/MouseDevice.h": {"try-out": 1},
     "Source/Engine/Platform/Input/InputSubsystem.h": {"try-out": 1},
     "Source/Engine/Platform/Input/Map/InputMap.h": {"try-out": 3},

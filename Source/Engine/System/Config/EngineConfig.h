@@ -12,7 +12,7 @@
 #include "Engine/System/Config/IConfig.h"
 #include "Engine/System/Config/InputSettings.h"
 #include "Engine/System/Config/MaterialQualityLevel.h"
-#include "Engine/System/Config/Net/NetSendThrottleSettings.h"
+#include "Engine/System/Config/Network/NetSendThrottleSettings.h"
 #include "Engine/System/Config/OcclusionCullingSettings.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/System/Config/RHIBackend.h"

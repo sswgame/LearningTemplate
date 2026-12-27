@@ -14,7 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Serialization/ReadLimits.h"
 
-#include "Engine/Net/HTTP/StreamParseResult.h"
+#include "Engine/Network/HTTP/StreamParseResult.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

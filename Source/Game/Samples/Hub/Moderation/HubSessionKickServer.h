@@ -15,7 +15,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Engine/Net/Session/NetMessageBodyCodec.h"
+#include "Engine/Network/Session/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Runtime/Online/Moderation/VoteKickState.h"
 #include "Game/Samples/Hub/Net/HubNetMessageRange.h"

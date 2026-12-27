@@ -518,7 +518,7 @@ class ModuleLayersGenerator(CodeGenerator):
 
 
 # ------------------------------------------------------------------------------
-# 여러 프로세스 네트워크 실행의 ctest 항목 표 `NetworkTestItems.cmake` — `Test/Integration/Net/CMakeLists.txt` 가 읽는다.
+# 여러 프로세스 네트워크 실행의 ctest 항목 표 `NetworkTestItems.cmake` — `Test/Integration/Network/CMakeLists.txt` 가 읽는다.
 #
 # 항목의 원본은 `network_sessions` 모듈의 `CTEST_ITEMS` 다. 줄 하나는 `이름|시한|프로세스 수|시나리오,…|인자,…`.
 # ------------------------------------------------------------------------------

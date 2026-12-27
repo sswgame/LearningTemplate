@@ -6,7 +6,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Net/HTTP/HTTPMessageParser.h"
+#include "Engine/Network/HTTP/HTTPMessageParser.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/AppleLoginProvider.h"

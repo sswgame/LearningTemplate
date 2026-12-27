@@ -36,7 +36,7 @@
 #include "Engine/Diagnostics/Telemetry/CrashReportSubsystem.h"
 #include "Engine/Diagnostics/Telemetry/ICrashReportUploader.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsHost.h"
-#include "Engine/Net/Session/NetSessionSubsystem.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"

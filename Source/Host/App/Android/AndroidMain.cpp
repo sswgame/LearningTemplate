@@ -16,7 +16,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Net/HTTP/FileServe/FileServeContentSource.h"
+#include "Engine/Network/HTTP/FileServe/FileServeContentSource.h"
 #include "Engine/Platform/Window/Android/AndroidWindow.h"
 
 #include "Host/App/AppEntry.h"

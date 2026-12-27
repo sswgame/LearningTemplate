@@ -1720,7 +1720,7 @@ class LoaderHandReadsPart(RulePart):
 
         for path in ("Source/Engine/Data/Serialization/XML/a.cpp", "Source/Editor/Panels/a.cpp", "Source/Game/Framework/Kits/X/Editor/a.cpp", "Source/Dev/Tools/Cook/a.cpp"):
             assert not self.selects(path), path
-        for path in ("Source/Engine/Audio/a.cpp", "Source/Game/a.h", "Source/Dev/Engine/Net/a.cpp", "Source/Engine/Serialization.cpp"):
+        for path in ("Source/Engine/Audio/a.cpp", "Source/Game/a.h", "Source/Dev/Engine/Network/a.cpp", "Source/Engine/Serialization.cpp"):
             assert self.selects(path), path
         for text, expected in (
                 ('void f( const XMLNode& node ) { use( node.getAttributeText( "id" ) ); }', ["getAttributeText"]),

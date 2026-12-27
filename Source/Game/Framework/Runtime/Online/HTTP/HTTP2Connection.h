@@ -20,7 +20,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Net/HTTP/HTTPMessageParser.h"
+#include "Engine/Network/HTTP/HTTPMessageParser.h"
 
 #include "Game/Framework/Runtime/Online/HTTP/HPACKDecoder.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTP2FrameHeader.h"

@@ -22,7 +22,7 @@
 #include "Core/Container/string.h"
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
-#include "Engine/Net/HTTP/HTTPMessageParser.h"
+#include "Engine/Network/HTTP/HTTPMessageParser.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/UnverifiedJWT.h"

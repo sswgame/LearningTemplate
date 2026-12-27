@@ -5,7 +5,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Net/Server/ServerKitDirectory.h"
+#include "Engine/Network/Server/ServerKitDirectory.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/IMatchStateStore.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterMatchState.h"

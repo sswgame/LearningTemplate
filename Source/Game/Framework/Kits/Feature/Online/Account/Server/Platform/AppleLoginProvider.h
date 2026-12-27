@@ -22,7 +22,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
-#include "Engine/Net/HTTP/HTTPMessageParser.h"
+#include "Engine/Network/HTTP/HTTPMessageParser.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/OIDCLoginProvider.h"

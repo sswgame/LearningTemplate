@@ -13,7 +13,7 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Net/Session/NetMessageBodyCodec.h"
+#include "Engine/Network/Session/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"

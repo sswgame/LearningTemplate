@@ -6,7 +6,7 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationServer.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Net/Session/NetBodyTestUtil.h"
+#include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 
 SW_TEST_FILE_BEGIN( TestMinigameReplication )

@@ -17,7 +17,7 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Data/Compression/VoiceChatFormat.h"
-#include "Engine/Net/Session/NetMessageBodyCodec.h"
+#include "Engine/Network/Session/NetMessageBodyCodec.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"

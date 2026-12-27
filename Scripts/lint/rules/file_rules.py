@@ -359,16 +359,16 @@ class FolderLayoutRule(LintRule):
 
         assert _find_named_folder("Source/A/Dev/B/Dev/x.h", "Dev") == "Source/A/Dev/" and _find_named_folder("Source/A/Devices/x.h", "Dev") is None
         tables = {DEV_FOLDERS_FILE: {"_devFolderAllowed": {"Source/Dev/": "", "Source/Game/Samples/": ""}},
-                  TARGET_FOLDER_TABLE: {"_clientOnlyFolders": {"Source/Game/Kits/": ""}, "_serverOnlyFolders": {"Source/Engine/Net/Server/": ""},
+                  TARGET_FOLDER_TABLE: {"_clientOnlyFolders": {"Source/Game/Kits/": ""}, "_serverOnlyFolders": {"Source/Engine/Network/Server/": ""},
                                         "_dedicatedServerOnlyFolders": {"Source/Engine/Platform/Window/Headless/": ""}, ENGINE_FOLDER_SECTION: {"Source/Engine/Audio/": ""}}}
-        list_good = ["Source/Dev/Tools/a.cpp", "Source/Game/Samples/Hub/Dev/b.cpp", "Source/Game/Kits/Chat/Client/Sub/Client/c.cpp", "Source/Engine/Net/Server/d.cpp",
+        list_good = ["Source/Dev/Tools/a.cpp", "Source/Game/Samples/Hub/Dev/b.cpp", "Source/Game/Kits/Chat/Client/Sub/Client/c.cpp", "Source/Engine/Network/Server/d.cpp",
                      "Source/Engine/Platform/Window/Headless/e.cpp", "Source/Engine/Audio/f.cpp"]
         assert _find_folder_table_problems(list_good, tables, True) == []   # 음성: 표가 연 자리 · 바깥 폴더를 따르는 깊은 `Client/`
         list_stray = _find_folder_table_problems(["Source/Engine/World/Scene/Dev/a.cpp", "Source/Engine/Gameplay/Server/b.cpp", "Source/Engine/Platform/Window/Headless/Sub/c.cpp"], tables, False)
         assert [line.split(":")[0] for line in list_stray] == ["Source/Engine/World/Scene/Dev/", "Source/Engine/Gameplay/Server/"], list_stray   # 양성: 표 밖 폴더(줄 검사는 꺼짐)
         list_row = _find_folder_table_problems(["Source/Dev/x.h"], tables, True)
         assert len(list_row) == 5 and all("없다" in line for line in list_row), list_row   # 양성: 가리키는 폴더가 없는 줄(Samples · Kits · Server · Headless · Audio)
-        assert _find_folder_table_problems(["Source/Engine/Net/Server/Sub/x.cpp"], tables, False) == []   # 음성: `Server/` 로 끝나는 줄은 그 폴더 하나 — 그 아래는 같은 폴더
+        assert _find_folder_table_problems(["Source/Engine/Network/Server/Sub/x.cpp"], tables, False) == []   # 음성: `Server/` 로 끝나는 줄은 그 폴더 하나 — 그 아래는 같은 폴더
 
         baseline = Baseline("t.json", {"_comment": "t", "_files": {"Source/A/B.h": {"main-type": 1}}})
         found = {"Source/A/B.h": [("main-type", "b")], "Source/A/C.h": [("stem:Types", "c")]}

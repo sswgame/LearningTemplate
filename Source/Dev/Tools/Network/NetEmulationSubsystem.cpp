@@ -13,9 +13,9 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Net/Session/NetSessionSubsystem.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/Net/NetEmulationPresetTable.h"
+#include "Engine/System/Config/Network/NetEmulationPresetTable.h"
 
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 

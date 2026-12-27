@@ -8386,7 +8386,7 @@
         "Source/Game/Framework/Runtime/Online",
         "Source/Engine/Animation/Rig",
         "Source/Engine/World/Physics",
-        "Source/Engine/System/Config/Net/ServerConfig.h",
+        "Source/Engine/System/Config/Network/ServerConfig.h",
         "Source/Game/Framework/Runtime/Gameplay/Vehicle",
         "Source/Game/Framework/Kits/Genre/Casual/KartRacing",
         "Source/Game/Framework/Kits/Genre/Action/BattleRoyale",
@@ -8457,7 +8457,7 @@
     "drain": {
       "paths": [
         "Source/Host/Server",
-        "Source/Engine/Net/Server",
+        "Source/Engine/Network/Server",
         "Source/Engine/System/Config",
         "Source/Game/Framework"
       ],
@@ -8466,7 +8466,7 @@
     "drained": {
       "paths": [
         "Source/Host/Server",
-        "Source/Engine/Net/Server",
+        "Source/Engine/Network/Server",
         "Source/Engine/System/Config",
         "Source/Game/Framework"
       ],
@@ -8475,7 +8475,7 @@
     "draining": {
       "paths": [
         "Source/Host/Server",
-        "Source/Engine/Net/Server",
+        "Source/Engine/Network/Server",
         "Source/Engine/System/Config",
         "Source/Game/Framework"
       ],
@@ -8926,8 +8926,8 @@
         "Source/Game/Framework/Kits/Feature/Online",
         "Source/Game/Framework/Runtime/Online",
         "Source/Programs/OnlineLoadBot",
-        "Source/Engine/Net/Server",
-        "Test/Unit/Engine/System/Config/Net/TestServerConfig.cpp",
+        "Source/Engine/Network/Server",
+        "Test/Unit/Engine/System/Config/Network/TestServerConfig.cpp",
         "Source/Game/Samples/Hub/Online",
         "Source/Host/Server",
         "Source/Dev/Tools/Module/HotReload/ModuleLibraryPatch.cpp",
@@ -8948,8 +8948,8 @@
         "Source/Game/Framework/Kits/Feature/Online",
         "Source/Game/Framework/Runtime/Online",
         "Source/Programs/OnlineLoadBot",
-        "Source/Engine/Net/Server",
-        "Test/Unit/Engine/System/Config/Net/TestServerConfig.cpp",
+        "Source/Engine/Network/Server",
+        "Test/Unit/Engine/System/Config/Network/TestServerConfig.cpp",
         "Source/Game/Samples/Hub/Online",
         "Source/Host/Server",
         "Source/Dev/Tools/Module/HotReload/ModuleLibraryPatch.cpp",

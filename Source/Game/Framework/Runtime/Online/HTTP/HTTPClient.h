@@ -35,7 +35,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Net/HTTP/HTTPMessageParser.h"
+#include "Engine/Network/HTTP/HTTPMessageParser.h"
 
 #include "Game/Framework/Runtime/Online/HTTP/HTTP2Connection.h"
 #include "Game/Framework/Runtime/Online/HTTP/HostNameResolver.h"

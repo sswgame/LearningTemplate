@@ -8,12 +8,12 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
-#include "Engine/Net/Session/NetSessionSubsystem.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Net/Session/LoopbackServerConfig.h"
+#include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
 SW_TEST_FILE_BEGIN( TestNetEmulationSubsystem )
