@@ -13,12 +13,11 @@
 
 namespace sw
 {
-    static_assert( RenderPassKindTable::hasEveryKindOnce( RenderPassKindTable::makeRows() ), "RenderPassKindInfo 표에 종류마다 정확히 한 줄이 있어야 한다(빠짐 · 겹침)" );
-    static_assert( RenderPassKindTable::isTableConsistent( kRenderPassKindTable ), "RenderPassKindInfo 표의 줄이 규칙을 어긴다" );
+    static_assert( RenderPassKindTable::isTableConsistent( kRenderPassKindTable ), "RenderPassKindInfo 표의 줄이 규칙을 어긴다(겹친 이름 · 첫 줄이 Invalid 가 아님 · 줄 사이 규칙)" );
 
-    void RenderPassKindInfo::reportOutOfRange( uint32 value )
+    void RenderPassKindInfo::reportUnknownKind( NameHash nameHash )
     {
-        reportFatalError( "RenderPassKind %# is outside the pass kind table (%# kinds) - a bad cast or a stale enum value reached the renderer", value, kRenderPassKindCount );
+        reportFatalError( "패스 종류 표(%# 줄)에 없는 종류 이름을 찾았다(이름 해시 %#) - 코드가 적은 이름의 오타이거나 로드 검증을 지나지 않은 패스 서술이다", kRenderPassKindCount, nameHash );
     }
 
     const MaterialPassFilter& RenderPassKindInfo::getDefaultMaterialFilter() const
@@ -37,10 +36,10 @@ namespace sw
             }
             return listFilter;
         }();
-        return s_listFilter[static_cast<uint32>( _type )]; // 줄은 표에서만 나오므로 범위 안이다
+        return s_listFilter[_index]; // 줄은 표에서만 나오므로 범위 안이다
     }
 
-    bool RenderPassKindInfo::writesVelocityTo( RenderPassKind type, const RenderGraphPassDesc* pTargetDesc )
+    bool RenderPassKindInfo::writesVelocityTo( hashed_string type, const RenderGraphPassDesc* pTargetDesc )
     {
         if ( pTargetDesc == nullptr || RenderPassKindInfo::find( type ).writesVelocity() == false )
             return false;
@@ -48,7 +47,7 @@ namespace sw
         { return output._role == EngineTextureRole::Velocity; } );
     }
 
-    RenderPassShaderSelection RenderPassKindInfo::selectShader( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
+    RenderPassShaderSelection RenderPassKindInfo::selectShader( hashed_string type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
                                                                 const EngineDefaultAssets& engineDefaultAssets )
     {
         const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
@@ -79,7 +78,7 @@ namespace sw
         return selection;
     }
 
-    RenderPassShaderStages RenderPassKindInfo::enumerateShaderStages( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
+    RenderPassShaderStages RenderPassKindInfo::enumerateShaderStages( hashed_string type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
                                                                       const vector<RenderPassAttachment>& listAttachment, const EngineDefaultAssets& engineDefaultAssets )
     {
         const RenderPassKindInfo&       info   = RenderPassKindInfo::find( type );
@@ -121,7 +120,7 @@ namespace sw
         return stages;
     }
 
-    void RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind type, bool bWaveOperations, vector<string>& inoutListDefine )
+    void RenderPassKindInfo::appendWaveOperationDefine( hashed_string type, bool bWaveOperations, vector<string>& inoutListDefine )
     {
         if ( bWaveOperations || RenderPassKindInfo::find( type ).usesWaveOperations() == false )
             return;
@@ -129,7 +128,7 @@ namespace sw
         VectorUtil::addUnique( inoutListDefine, define );
     }
 
-    bool RenderPassKindInfo::isDiagnosticRequested( RenderPassKind type )
+    bool RenderPassKindInfo::isDiagnosticRequested( hashed_string type )
     {
         const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
         if ( info.isDiagnostic() == false )

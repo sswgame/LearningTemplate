@@ -5,7 +5,7 @@
 #include "sky/fog_common.hlsli"
 
 /**
- * volumetric_fog.hlsl — 볼륨 안개의 froxel 패스 둘(RenderPassKind::VolumetricFog · VolumetricFogIntegrate). 언리얼 Volumetric Fog(Wronski 2014)와 같은 구조다:
+ * volumetric_fog.hlsl — 볼륨 안개의 froxel 패스 둘(VolumetricFog · VolumetricFogIntegrate). 언리얼 Volumetric Fog(Wronski 2014)와 같은 구조다:
  * 주입(지터한 자리의 소멸 계수 · 빛 + 지난 froxel 재투영) → 깊이 방향 누적 → 안개 패스가 픽셀의 시선 거리까지의 누적을 읽는다.
  *
  * 격자는 주 시점의 화면 칸(SW_FOG_VOLUME_DIM_X × DIM_Y) × 시선 거리의 로그 조각(DIM_Z, FogMath::computeBoundaryDistance)이고, 고정 크기 2D 아틀라스의 텍셀 하나가 칸 하나다

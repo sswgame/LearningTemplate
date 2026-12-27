@@ -86,10 +86,10 @@ SW_TEST_CASE( FrameDisplayEncodeTest, EncodePSOTargetsTheHDR10BackBufferFromStar
         psoManager.createPassPSOs();
     }
 
-    const RHIPipelineStateHandle encodePSO = psoManager.getEnginePSO( RenderPassKind::DisplayEncodeHDR10 );
+    const RHIPipelineStateHandle encodePSO = psoManager.getEnginePSO( "DisplayEncodeHDR10" );
     SW_REQUIRE_TRUE( encodePSO != nullptr );
     SW_EXPECT_TRUE( findTargetFormat( device, encodePSO ) == device.getBackBufferFormat() );
-    SW_EXPECT_TRUE( findTargetFormat( device, psoManager.getEnginePSO( RenderPassKind::DisplayCompositeUI ) ) == FrameDisplayEncode::getSceneFormat() );
+    SW_EXPECT_TRUE( findTargetFormat( device, psoManager.getEnginePSO( "DisplayCompositeUI" ) ) == FrameDisplayEncode::getSceneFormat() );
     psoManager.release();
 }
 
@@ -119,9 +119,9 @@ SW_TEST_CASE( FrameDisplayEncodeTest, UndrawnSDRFramePicksPSOOfTheCurrentBackBuf
     SW_REQUIRE_TRUE( device.setBackBufferColorSpace( RHIColorSpace::SRGBNonLinear, RHIDisplayMetadata{} ) );
     SW_EXPECT_FALSE( encode.isActive() ); // recordToSwapchain 은 인코딩 PSO 를 고르지 않는다
     const RHIFormat              backBufferFormat = device.getBackBufferFormat();
-    const RHIPipelineStateHandle presentPSO       = psoManager.findOutputPSO( RenderPassKind::Present, device.getUITargetFormat() );
+    const RHIPipelineStateHandle presentPSO       = psoManager.findOutputPSO( "Present", device.getUITargetFormat() );
     SW_EXPECT_TRUE( findTargetFormat( device, presentPSO ) == backBufferFormat );
-    SW_EXPECT_TRUE( findTargetFormat( device, psoManager.getEnginePSO( RenderPassKind::DisplayEncodeHDR10 ) ) != backBufferFormat );
+    SW_EXPECT_TRUE( findTargetFormat( device, psoManager.getEnginePSO( "DisplayEncodeHDR10" ) ) != backBufferFormat );
     encode.release();
     psoManager.release();
 }
@@ -154,7 +154,7 @@ SW_TEST_CASE( FrameDisplayEncodeTest, ScreenOutputOfUndrawnSDRFrameHasPSOOfTheCu
 
     SW_EXPECT_FALSE( FrameRendererTestAccess::getDisplayEncode( renderer ).isActive() );
     RHIPipelineStateHandle presentPSO{ 0 };
-    SW_REQUIRE_TRUE( FrameRendererTestAccess::getPSOManager( renderer ).getCache().findOutputPSO( RenderPassKind::Present, RHIFormat::B8G8R8A8_UNORM, presentPSO ) );
+    SW_REQUIRE_TRUE( FrameRendererTestAccess::getPSOManager( renderer ).getCache().findOutputPSO( "Present", RHIFormat::B8G8R8A8_UNORM, presentPSO ) );
     SW_EXPECT_TRUE( findTargetFormat( device, presentPSO ) == RHIFormat::B8G8R8A8_UNORM );
 }
 

@@ -122,13 +122,13 @@ namespace sw
         {
             for ( const RenderGraphPassDesc& pass : listPass )
             {
-                if ( pass._type == RenderPassKind::Shadow || pass._type == RenderPassKind::DepthPrepass )
+                if ( pass._type == "Shadow" || pass._type == "DepthPrepass" )
                     ensureDepthPSO( psoManager, pass );
             }
         }
-        RHIPipelineStateHandle opaquePSO = psoManager.getEnginePSO( RenderPassKind::ForwardOpaque );
+        RHIPipelineStateHandle opaquePSO = psoManager.getEnginePSO( "ForwardOpaque" );
         if ( opaquePSO == nullptr )
-            opaquePSO = psoManager.getEnginePSO( RenderPassKind::ForwardOnlyOpaque );
+            opaquePSO = psoManager.getEnginePSO( "ForwardOnlyOpaque" );
         if ( bHasHair == false || opaquePSO == nullptr )
         {
             _psoSource   = RHIPipelineStateHandle{ 0 };

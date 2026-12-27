@@ -3,7 +3,7 @@
  * @brief HDR 화면 출력입니다 — 장면 출력 RT(R16G16B16A16F)와 SDR UI RT(RGBA8)를 따로 그리고, 프레임 끝에 UI 를 합성해 HDR10 · scRGB 백버퍼로 인코딩합니다.
  * @details 주 스왑체인이 HDR 색 공간이면(`IRHIDevice::getBackBufferColorSpace`) Present(장면 · 후처리 체인 · FSR RCAS)는 장면 출력 RT 에, 화면에 쓰는 나머지(Canvas · 캡처 → 화면 ·
  *          개발 겹치기 · 렌더 스레드 UI)는 UI RT 에 쓴다 — 그들은 모두 `FrameRenderer::getScreenTarget` 한 자리를 보므로 패스마다 HDR 변형이 없다.
- *          끝의 `recordToSwapchain` 이 UI 합성(`RenderPassKind::DisplayCompositeUI`)과 인코딩(`DisplayEncodeHDR10` · `DisplayEncodeScRGB`)을 기록한다. SDR 은 두 RT · 두 패스 모두 없다(비용 0,
+ *          끝의 `recordToSwapchain` 이 UI 합성(`DisplayCompositeUI`)과 인코딩(`DisplayEncodeHDR10` · `DisplayEncodeScRGB`)을 기록한다. SDR 은 두 RT · 두 패스 모두 없다(비용 0,
  *          그래프 · 골든 그대로). 언리얼 HDR 출력(장면과 UI 를 따로 그려 `r.HDR.UI.CompositeMode` 로 합성) · Godot 4.5 HDR 출력과 같은 자리다.
  *          파이프라인 XML 밖의 그래프 밖 출력이다.
  */

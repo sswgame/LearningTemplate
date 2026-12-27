@@ -187,7 +187,7 @@ namespace sw
 
         // CPU 스냅샷이 그대로면 인스턴스 버퍼 · 간접 인자 재업로드를 생략한다.
         // 컬링 컴퓨트가 개수를 InterlockedAdd 로 만드는 동안 개수는 매 프레임 0 으로 되돌아가야 하는데, 그 일은 GPU 가 컬링 바로 앞에서 한다
-        // (RenderPassKind::IndirectArgsReset — FramePassRecorder::dispatchCullGroup). 그 커널이 없으면 GPU 가 개수를 맡지 않는다(usesGPUGeneratedCommands).
+        // (IndirectArgsReset — FramePassRecorder::dispatchCullGroup). 그 커널이 없으면 GPU 가 개수를 맡지 않는다(usesGPUGeneratedCommands).
         // 배치 표 · 간접 인자는 스냅샷이 그대로여도 풀 오프셋이 바뀌면(_bBatchTablesDirty) 다시 올린다.
         // 앞 호출의 인스턴스 · 차례 업로드가 `Busy` 였으면 스냅샷이 그대로여도 다시 낸다.
         const bool bCPUDirty    = _snapshot._bCPUDirty != SW_FALSE || _bInstanceUploadRetry != SW_FALSE || _instances._buffer == nullptr || _cullArgs._buffer == nullptr;

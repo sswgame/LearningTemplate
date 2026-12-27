@@ -4,7 +4,7 @@
  * @details 품질은 사용자 설정 `graphics.shadowFilter`(`gv_shadowFilter`) 하나가 고르고 엔진 상수 `g_ShadowFilter` 로 셰이더에 갑니다.
  *          PCSS 는 빛 원천 크기(`LightShadowSettings::_sourceSize`)로 반그림자 폭을 바꿉니다 — 언리얼 `r.Shadow.FilterMethod 1`(PCSS) · 유니티 HDRP PCSS 와 같은 자리이고,
  *          값싼 단계는 지금까지의 3x3 PCF 그대로입니다(그림이 바뀌지 않는다).
- *          지수 · 분산은 방향광 그림자 맵을 미리 흐려 읽기 비용이 커널 크기와 무관합니다. 파이프라인이 그림자 모멘트 패스(`RenderPassKind::ShadowMoment`)를 두었을 때만 켜지고,
+ *          지수 · 분산은 방향광 그림자 맵을 미리 흐려 읽기 비용이 커널 크기와 무관합니다. 파이프라인이 그림자 모멘트 패스(`ShadowMoment`)를 두었을 때만 켜지고,
  *          점광 · 스폿과 볼륨 안개는 PCF 로 읽습니다. 가리개가 여러 겹이면 빛이 번지는 방식이라 사용자 설정에는 두지 않습니다(`-gv_shadowFilter=2|3`).
  */
 #pragma once

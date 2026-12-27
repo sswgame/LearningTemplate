@@ -40,13 +40,13 @@ struct PassKindExecutorTestAccess
 {
     static constexpr const utf8* kFindPassExecutor = "findPassExecutor";
 
-    static bool hasViewPassExecutor( RenderPassKind type )
+    static bool hasViewPassExecutor( hashed_string type )
     {
-        return test::ReflectedMethod<FrameRecorder::PassExecutor( RenderPassKind )>::callStatic<FrameRecorder>( kFindPassExecutor, type ) != nullptr;
+        return test::ReflectedMethod<FrameRecorder::PassExecutor( hashed_string )>::callStatic<FrameRecorder>( kFindPassExecutor, type ) != nullptr;
     }
-    static bool hasFramePassExecutor( RenderPassKind type )
+    static bool hasFramePassExecutor( hashed_string type )
     {
-        return test::ReflectedMethod<FramePassRecorder::PassExecutor( RenderPassKind )>::callStatic<FramePassRecorder>( kFindPassExecutor, type ) != nullptr;
+        return test::ReflectedMethod<FramePassRecorder::PassExecutor( hashed_string )>::callStatic<FramePassRecorder>( kFindPassExecutor, type ) != nullptr;
     }
 };
 
@@ -56,10 +56,9 @@ struct PassKindExecutorTestAccess
  */
 SW_TEST_CASE( PassKindExecutorTest, EveryKindHasCellForItsScope )
 {
-    for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
+    for ( const RenderPassKindInfo& info : kRenderPassKindTable._arrRow )
     {
-        const RenderPassKind      type = static_cast<RenderPassKind>( index );
-        const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
+        const hashed_string type{ info.getName() };
         SW_EXPECT_EQUAL( info.isViewPass(), PassKindExecutorTestAccess::hasViewPassExecutor( type ) );
         SW_EXPECT_EQUAL( info.isFramePass(), PassKindExecutorTestAccess::hasFramePassExecutor( type ) );
     }

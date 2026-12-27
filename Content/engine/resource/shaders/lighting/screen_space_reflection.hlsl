@@ -1,5 +1,5 @@
 /**
- * screen_space_reflection.hlsl — 화면 공간 반사 패스(RenderPassKind::ScreenSpaceReflection).
+ * screen_space_reflection.hlsl — 화면 공간 반사 패스(ScreenSpaceReflection).
  *
  * 디퍼드에서 불투명 · 하늘을 그린 뒤 · 반투명 앞에 돈다. G버퍼 노멀로 시선을 반사한 광선을 화면 공간(UV, NDC 깊이 — 원근에서도 화면에서 직선이다)으로 옮겨
  * HZB 피라미드(hzb.hlsli — 이번 장면 깊이로 패스 바로 앞에 지은 것, 최소 깊이)를 계층 탐색(hi-z trace)한다: 광선이 칸의 가장 가까운 면보다 앞이면 칸 경계까지 건너뛰고

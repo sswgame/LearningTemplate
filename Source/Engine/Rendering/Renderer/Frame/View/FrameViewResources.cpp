@@ -363,7 +363,7 @@ namespace sw
             return; // 장면 깊이가 없는 파이프라인(2D) — 옮길 깊이가 없다
 
         // 복사 PSO 와 같은 포맷 한 곳
-        RHITextureDesc historyDesc      = RHITextureDesc::makeColorTarget( depth._width, depth._height, RenderPassKindInfo::find( RenderPassKind::DepthHistory ).getColorFormats()[0] );
+        RHITextureDesc historyDesc      = RHITextureDesc::makeColorTarget( depth._width, depth._height, RenderPassKindInfo::find( "DepthHistory" ).getColorFormats()[0] );
         historyDesc._bIsUnorderedAccess = SW_TRUE;
         if ( view._depthHistory.ensure( *_pDevice, historyDesc, "DepthHistory" ) == RHITextureEnsureResult::Failed )
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateDepthHistory", "Failed to create the depth history (%#x%#, R32 float RT + UAV) - GPU particles do not collide with the scene depth", depth._width, depth._height );
@@ -454,7 +454,7 @@ namespace sw
     void FrameViewResources::updateDeferredTileCapacity( FrameViewTarget& view )
     {
         // 분류 컴퓨트가 G버퍼를 읽고 간접 인자를 쓴다(간접 인자 능력 — 컬링과 같다). 조명 패스가 없는 파이프라인(포워드)은 쓸 곳이 없다.
-        const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE && _pipeline.hasPass( RenderPassKind::Lighting );
+        const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE && _pipeline.hasPass( "Lighting" );
         if ( bUsable == false || view._deferredTileCapacity > 0 )
             return;
         static const hashed_string                 s_albedoName{ GBufferLayout::kAlbedoName };

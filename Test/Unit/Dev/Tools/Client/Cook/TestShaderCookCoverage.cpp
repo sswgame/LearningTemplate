@@ -78,7 +78,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     SW_EXPECT_TRUE( bParticleFromReferrer );
 
     // 3) 그림자 · 깊이 프리패스 변형의 VS 마다, 픽셀에서 버리는 변형(알파 컷오프 · 등장 디더)이면 같은 셰이더 · 퍼뮤테이션의 PS 요청이 짝으로 있다.
-    for ( const RenderPassKind depthKind : { RenderPassKind::Shadow, RenderPassKind::DepthPrepass } )
+    for ( const hashed_string depthKind : std::initializer_list<hashed_string>{ "Shadow", "DepthPrepass" } )
     {
         const RenderPassKindInfo& info = RenderPassKindInfo::find( depthKind );
         SW_REQUIRE_NOT_NULL( info.getPassDefine() );
@@ -104,7 +104,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         }
         SW_EXPECT_TRUE( discardVariantCount > 0u ); // 불투명 머티리얼마다 등장 디더 변형을 굽는다(4 단계)
         // 그림자를 끈 머티리얼(풀)은 그림자 패스가 그리지 않으므로 그 변형도 굽지 않는다. 프리패스는 그린다.
-        SW_EXPECT_EQUAL( depthKind == RenderPassKind::DepthPrepass, shadowOffCount > 0u );
+        SW_EXPECT_EQUAL( depthKind == "DepthPrepass", shadowOffCount > 0u );
     }
 
     uint32 shaderFieldCount = 0;

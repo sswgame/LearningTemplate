@@ -52,7 +52,7 @@ namespace sw
                 return table;
             for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
             {
-                const RenderPassKindInfo& info = RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) );
+                const RenderPassKindInfo& info = kRenderPassKindTable._arrRow[index];
                 if ( ( info.*owns )() == false )
                     continue;
                 const utf8* const pName = info.getExecutorName();
@@ -81,13 +81,7 @@ namespace sw
             return table;
         }
 
-        /** @brief 종류 @p type 의 실행 함수입니다(배열 칸 하나). 범위 밖 종류는 오류로 멈춘다(`RenderPassKindInfo::reportOutOfRange`). 표 줄을 거치지 않고 열거 값으로 바로 읽는다(패스마다 부른다). */
-        constexpr TExecutor find( RenderPassKind type ) const
-        {
-            const uint32 index = static_cast<uint32>( type );
-            if ( index >= kRenderPassKindCount )
-                RenderPassKindInfo::reportOutOfRange( index );
-            return _arrExecutor[index];
-        }
+        /** @brief 종류 @p kind 의 실행 함수입니다(줄 번호의 배열 칸 하나). 표에 없는 이름은 오류로 멈춘다(`RenderPassKindInfo::find`). 패스마다 부른다. */
+        constexpr TExecutor find( RenderPassKindKey kind ) const { return _arrExecutor[RenderPassKindInfo::find( kind ).getIndex()]; }
     };
 } // namespace sw
