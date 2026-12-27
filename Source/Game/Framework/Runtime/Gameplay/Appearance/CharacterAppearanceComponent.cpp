@@ -1328,6 +1328,7 @@ namespace sw
             pWorn->setCharacterSpec( spec );
         CharacterAppearanceComponentInternal::applySlotOverrides( _listSlotOverride, spec._listSlot );
         // 해석은 외형 상태 하나가 한다 — 장비 덮어쓰기와 떨어져 나감 판정이 같은 길을 지난다. 데이터 서비스가 바뀌었으면(다시 띄움) 처음부터 다시 잡는다.
+        const uint64 syncedHash = _state.getResolved()._hash; // 지난 `syncParts` 가 본 해석(해석을 바꾸는 곳은 이 함수뿐이다)
         if ( _state.usesDatabase( *pDatabase ) == false )
             _state.initialize( *pDatabase, spec );
         else
@@ -1363,6 +1364,9 @@ namespace sw
         }
         _socketBoneRequirement = pBody->requireBones( std::move( listSocketBone ) );
 
+        // 계측만 한다(건너뛰지 않는다). 해석 해시가 그대로인 채 온 수가 `GT.Appearance.syncParts` 호출 수에 가까우면 입구에서 돌아가는 고침이 값을 한다.
+        // 판 번호(`getResolvedSerial`)로는 못 가린다 — `setSpec` 이 같은 값에도 올려 조립마다 다시 해석한다.
+        SW_PROFILE_COUNT( "GT.Appearance.syncParts.sameResolved", _state.getResolved()._hash == syncedHash ? 1 : 0 );
         syncParts( *pManager, *pBody, _bodyPart, listDetachEvent );
         // 남긴 부품의 리그가 붙은 몸이 바뀌었으면(메시 · 본 비율) 그 시뮬레이션을 새 몸의 포즈에서 다시 시작한다(`restartPartDynamics`). 새 부품은 원래 처음부터다.
         const bool bBodyMoved = string_view( pBody->getMeshID() ) != string_view( _dynamicsBodyMesh ) ||
