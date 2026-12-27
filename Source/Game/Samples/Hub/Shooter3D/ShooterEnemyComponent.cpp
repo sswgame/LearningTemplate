@@ -37,6 +37,9 @@ namespace sw
         {
             static constexpr StateFormatDesc kStateFormat{ "SENM" };             ///< 적 상태 코덱(`serializeState`)
             static constexpr float32         kReplicatedHealthTolerance = 0.05f; ///< 복제 체력 간격(0.1)의 절반 — 이보다 작은 차이는 부동 소수 오차다
+            static constexpr float32         kBurstTracerWidth          = 0.04f; ///< 연사 궤적의 굵기(m)
+            static constexpr int64           kBurstTracerMillis         = 80;    ///< 연사 궤적이 남는 시간
+            static constexpr float32         kBurstAimBelowEye          = 0.3f;  ///< 궤적이 닿는 자리 — 플레이어 눈 아래(m). 눈을 겨누면 1인칭 화면을 선이 가린다
 
             /** @brief 폰 스키마의 휘두르기 버튼(AI 조종자가 누른다)입니다. 적마다 프레임마다 쓰므로 한 번만 intern 한다. */
             static const hashed_string& getAttackButtonName()
@@ -72,7 +75,7 @@ namespace sw
         , _bAttackHitEvent{ SW_FALSE }
         , _bHitEventMissingReported{ SW_FALSE }
         , _bReplica{ SW_FALSE }
-        , _reserved{ 0 }
+        , _bBurst{ SW_FALSE }
     {
     }
 
@@ -90,6 +93,7 @@ namespace sw
         _yaw      = yaw;
         _speed    = speed;
         _attackCooldown.start( _attackInterval / 2 );
+        _burstCooldown.start( _burstInterval / 2 ); // 일어나자마자 쏘지 않는다(연사가 없는 적은 읽지 않는다)
         enterPhase( ShooterEnemyPhase::Rising );
         ShooterBodyMovementComponent* pMovement = getOwner().getComponent<ShooterBodyMovementComponent>();
         if ( pMovement != nullptr )
@@ -198,9 +202,12 @@ namespace sw
         }
         (void)_healthStateMachine.initialize( HealthRules{} ); // 기본 설정은 범위 안이다 — 생성자의 가득 찬 상태와 같다
         _healthStateMachine.discardEvents();
-        _phaseTime      = 0.0f;
-        _attackCooldown = Countdown{};
-        _netObjectID    = 0;
+        _phaseTime       = 0.0f;
+        _attackCooldown  = Countdown{};
+        _burstCooldown   = Countdown{};
+        _burstShotsFired = 0;
+        _bBurst          = SW_FALSE;
+        _netObjectID     = 0;
         _restore.reset();
         _phase     = ShooterEnemyPhase::Rising;
         _bLaunched = SW_FALSE;
@@ -268,6 +275,66 @@ namespace sw
             return;
         _bHitPending = phase == ShooterEnemyPhase::Staggered ? SW_TRUE : SW_FALSE;
         enterPhase( phase );
+        // 공격 종류는 복제하지 않는다 — 서버와 같은 거리 규칙으로 연사 클립인지 고른다.
+        if ( phase == ShooterEnemyPhase::Attacking && isNearestPlayerInBurstBand() )
+            _bBurst = SW_TRUE;
+    }
+
+    bool ShooterEnemyComponent::isNearestPlayerInBurstBand() const
+    {
+        const GameObjectManager* const        pManager  = _burstRange > 0.0f ? findManager() : nullptr;
+        const ShooterGameModeComponent* const pGameMode = pManager != nullptr ? GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, getGameMode() ) : nullptr;
+        const ShooterPlayerView* const        pTarget   = pGameMode != nullptr ? pGameMode->findNearestPlayer( AbsolutePosition{ _position } ) : nullptr;
+        return pTarget != nullptr && isBurstDistance( float3::getHorizontalDistance( pTarget->_feet._value, _position ), _reach, _burstRange );
+    }
+
+    int32 ShooterEnemyComponent::countBurstShotsDue( GameSeconds elapsed, Duration windup, Duration shotInterval, int32 shotCount )
+    {
+        const float32 sinceFirstShot = elapsed.count() - windup.toSecondsFloat32();
+        if ( sinceFirstShot < 0.0f || shotCount <= 0 )
+            return 0;
+        const float32 interval = shotInterval.toSecondsFloat32();
+        if ( interval <= 0.0f )
+            return shotCount;
+        return MathUtil::min( shotCount, static_cast<int32>( sinceFirstShot / interval ) + 1 );
+    }
+
+    void ShooterEnemyComponent::stepBurst( const ShooterGameModeComponent& gameMode, const ShooterPlayerView& target )
+    {
+        const GameObjectManager* const pManager = findManager();
+        const int32                    dueCount = countBurstShotsDue( GameSeconds{ _phaseTime }, _burstWindup, _burstShotInterval, _burstShotCount );
+        if ( pManager == nullptr || _burstShotsFired >= dueCount )
+            return;
+        // 발마다 그때의 선을 본다 — 예고 동안 막는 상자 뒤로 들어간 플레이어는 맞지 않는다. 막힌 발도 궤적은 그린다(피해 0).
+        const bool             bClear = target._bAlive == SW_TRUE && gameMode.hasClearLine( computeBurstMuzzle(), target._feet._value + float3{ 0.0f, _burstTargetHeight, 0.0f } );
+        const float32          damage = bClear ? _burstDamage : 0.0f;
+        const GameObjectHandle self   = getOwner().getHandle();
+        const GameObjectHandle player = target._object;
+        for ( ; _burstShotsFired < dueCount; ++_burstShotsFired )
+        {
+            // 플레이어 · 감독의 궤적 풀은 다른 워커가 쓰고 있을 수 있다 — 틱 뒤(게임 스레드)에 쏜다.
+            pManager->executeOrDeferPostTickOnScene( [self, player, damage]( GameObjectManager& sceneManager )
+            {
+                ShooterEnemyComponent* const pEnemy = ShooterEnemyComponent::findOn( sceneManager, self );
+                if ( pEnemy != nullptr )
+                    pEnemy->fireBurstShot( sceneManager, player, damage );
+            } );
+        }
+    }
+
+    void ShooterEnemyComponent::fireBurstShot( GameObjectManager& manager, GameObjectHandle player, float32 damage )
+    {
+        using Internal                             = ShooterEnemyComponentInternal;
+        GameObject* const               pPlayer    = manager.resolveGameObject( player );
+        ShooterPlayerComponent* const   pComponent = pPlayer != nullptr ? pPlayer->getComponent<ShooterPlayerComponent>() : nullptr;
+        ShooterGameModeComponent* const pGameMode  = findMutableGameMode<ShooterGameModeComponent>( manager );
+        if ( pComponent == nullptr || pGameMode == nullptr )
+            return;
+        const float3 from = manager.getWorldOrigin().toLocal( AbsolutePosition{ computeBurstMuzzle() } );
+        const float3 to   = pComponent->getEyePosition() - float3{ 0.0f, Internal::kBurstAimBelowEye, 0.0f };
+        pGameMode->spawnTracer( from, to, Internal::kBurstTracerWidth, _burstTracerColor, Duration::fromMilliseconds( Internal::kBurstTracerMillis ) );
+        if ( damage > 0.0f )
+            pComponent->takeDamage( damage );
     }
 
     void ShooterEnemyComponent::setReplicatedHealth( float32 health, float32 maxHealth )
@@ -362,6 +429,7 @@ namespace sw
     {
         _phase     = phase;
         _phaseTime = 0.0f;
+        _bBurst    = SW_FALSE; // 연사는 시작하는 쪽이 이 뒤에 켠다
         if ( phase == ShooterEnemyPhase::Attacking )
         {
             _bAttackLanded   = SW_FALSE;
@@ -405,8 +473,14 @@ namespace sw
         const float3             toTarget    = float3{ target._x - _position._x, 0.0f, target._z - _position._z };
         const float32            distance    = toTarget.getLength();
         // 휘두르기 간격 — 쫓는 동안 Attack 이 눌려 있으면 간격마다 한 번, 지나친 몫을 잇는다(`Countdown::updateRepeat`). 쿨다운은 어느 단계에서도 흐른다.
-        const bool bWantSwing = _phase == ShooterEnemyPhase::Chasing && bAttackHeld;
-        const bool bSwing     = _attackCooldown.updateRepeat( stepTime, _attackInterval, bWantSwing );
+        // 연사가 있는 적은 손이 닿지 않는 거리의 플레이어를 쏜다 — 어느 공격인지는 거리가 정한다(`isBurstDistance`). 연사가 없는 적은 띠가 없어 앞과 같다.
+        const bool bWantAttack = _phase == ShooterEnemyPhase::Chasing && bAttackHeld;
+        const bool bBurstBand  = pTarget != nullptr && isBurstDistance( distance, _reach, _burstRange );
+        const bool bWantSwing  = bWantAttack && bBurstBand == false;
+        const bool bSwing      = _attackCooldown.updateRepeat( stepTime, _attackInterval, bWantSwing );
+        // 엄폐 뒤의 플레이어에게는 연사를 시작하지 않는다(쫓아가 선을 연다). 선은 띠 안일 때만 본다.
+        const bool bBurstSight = bBurstBand && pTarget->_bAlive == SW_TRUE && pGameMode->hasClearLine( computeBurstMuzzle(), target + float3{ 0.0f, _burstTargetHeight, 0.0f } );
+        const bool bBurst      = _burstCooldown.updateRepeat( stepTime, _burstInterval, bWantAttack && bBurstSight );
         // 섬광에 눈먼 동안은 움찔한 채 서 있는다(레인보우 식스 시즈). 일어나는 중 · 쓰러진 적은 그대로다.
         const FlashReactionComponent* pFlash      = owner.getComponent<FlashReactionComponent>();
         const bool                    bCanStagger = _phase != ShooterEnemyPhase::Rising && _phase != ShooterEnemyPhase::Dying;
@@ -423,12 +497,26 @@ namespace sw
             }
             case ShooterEnemyPhase::Chasing:
             {
-                if ( bSwing )
+                if ( bSwing || bBurst )
+                {
                     enterPhase( ShooterEnemyPhase::Attacking );
+                    _bBurst          = bBurst ? SW_TRUE : SW_FALSE;
+                    _burstShotsFired = 0;
+                }
                 break;
             }
             case ShooterEnemyPhase::Attacking:
             {
+                if ( _bBurst == SW_TRUE )
+                {
+                    // 연사 — 예고 뒤 발 간격마다 한 발. 다 쏘면 다시 쫓는다(발 수와 간격이 길이를 정한다).
+                    if ( pTarget != nullptr )
+                        stepBurst( *pGameMode, *pTarget );
+                    const Duration burstLength = _burstWindup + _burstShotInterval * static_cast<int64>( _burstShotCount );
+                    if ( _phaseTime >= burstLength.toSecondsFloat32() )
+                        enterPhase( ShooterEnemyPhase::Chasing );
+                    break;
+                }
                 // 클립의 맞는 알림이 왔고 손이 닿는 거리면 한 번 맞힌다 — 시각의 기준은 클립 데이터다.
                 if ( _bAttackLanded == SW_FALSE && _bAttackHitEvent == SW_TRUE )
                 {
@@ -502,7 +590,7 @@ namespace sw
         parameters.set( ShooterAnimationParameter::kMove, moveCode );
         parameters.set( ShooterAnimationParameter::kDead, isDead() );
         if ( _bAttackStarting == SW_TRUE )
-            parameters.fire( ShooterAnimationParameter::kAttack );
+            parameters.fire( _bBurst == SW_TRUE ? ShooterAnimationParameter::kBurst : ShooterAnimationParameter::kAttack );
         if ( _bHitPending == SW_TRUE )
             parameters.fire( ShooterAnimationParameter::kHit );
         _bAttackStarting = SW_FALSE;

@@ -1,0 +1,31 @@
+<!-- 사격장 보스(boss_arena.scene.xml 의 _bossKind) — 정예 Trilobite 와 같은 리그 · 맞음 상자에 보스 그래프(trilobite_boss.animgraph.xml — 연사 상태 AttackAuto)와 전용 공격 연사를 얹는다.
+     연사: 손이 닿지 않는 16 m 안의 플레이어가 보이면 5 초마다 0.7 초 겨눈 뒤 0.12 초 간격으로 다섯 발(발마다 2)을 쏜다. 막는 상자 뒤에서는 맞지 않는다(ShooterEnemyComponent 의 Burst 칸).
+     오브젝트 이름이 BossTrilobite 라 시나리오가 웨이브의 Trilobite 와 가려 가리킨다. 몸의 모델은 정예와 같다(전용 모델은 에셋 몫이다). -->
+<Prefab formatVersion="0" _base="guid:53ab17d5a6c435e2c34fc93965d562fe" name="BossTrilobite">
+	<PrefabOverrides>
+		<Override key="#55727fc07d545151">
+			<SkeletalAnimatorComponent _animationGraphPath="guid:f83f5ed5742c8e48fcfd951eeaea7f33" _animationSetPath="guid:d60286faccb88466c2706ca7f67ef038" />
+		</Override>
+		<Override key="#34ca7d789ac3cd80">
+			<AnimationNotifyComponent _notifyTablePath="guid:ceac9f0afdd283524eff26ae8d91c3f3" />
+		</Override>
+		<Override key="#35e161a3a492d464">
+			<RagdollComponent _physicsAssetPath="guid:143ad73a66964ca5cd16cc32d8086025" />
+		</Override>
+		<Override key="#bfe4aa906b270582">
+			<CharacterAppearanceComponent _presetID="Trilobite" />
+		</Override>
+		<Override key="#9d5e0490028b69ab">
+			<WidgetComponent _worldOffset="0,2.97,0" />
+		</Override>
+		<Override key="#4fa02217aa755feb">
+			<ShooterEnemyComponent _radius="1.68" _height="2.38" _chestFraction="0.9" _burstRange="16" _burstDamage="2" _burstShotCount="5" _burstShotInterval="0.12" _burstWindup="0.7" _burstInterval="5" />
+		</Override>
+		<Override key="#1070006192582864">
+			<NavMeshAgentComponent _radius="1.68" />
+		</Override>
+		<Override key="#927b4b2ba57e15a6">
+			<ShooterBodyMovementComponent _radius="1.68" />
+		</Override>
+	</PrefabOverrides>
+</Prefab>

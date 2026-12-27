@@ -43,7 +43,7 @@
 						<_invaderKind _prefab="guid:d09c50d9428157b3c1ac9ebde784336d" _preset="SkeletonMinion">
 							<_pool _maxIdleCount="1" />
 						</_invaderKind>
-						<_bossKind _prefab="guid:487e9f4458a7d6ecf66c371db3a72749" _preset="Trilobite">
+						<_bossKind _prefab="guid:58f6c35373121993e74c4f6626c05929" _preset="Trilobite">
 							<_pool _maxIdleCount="1" />
 						</_bossKind>
 						<_enemyGrowth _baseHealth="30" _healthPerWave="10" _minHealthScale="0.1" _baseSpeed="2.2" _speedPerWave="0.3" _maxSpeed="5.5" />

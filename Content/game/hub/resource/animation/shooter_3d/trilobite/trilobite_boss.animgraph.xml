@@ -1,0 +1,98 @@
+<!-- 사격장 보스 Trilobite — 적 그래프(trilobite.animgraph.xml)의 상태 · 전이에 연사 상태 AttackAuto(Quaternius 의 자동 사격 클립)를 더한다. 연사는 Burst 트리거가 연다(ShooterEnemyComponent 의 _burstRange — 보스 프리팹 boss_trilobite.prefab.xml 만 켠다). 정예 Trilobite 는 이 그래프를 쓰지 않아 Burst 를 선언하지 않는다. -->
+<AnimationGraphAsset entry="Look">
+	<parameters>
+		<parameter name="Move" kind="Float" />
+		<parameter name="Dead" kind="Bool" />
+		<parameter name="Hit" kind="Trigger" />
+		<parameter name="Attack" kind="Trigger" />
+		<parameter name="Burst" kind="Trigger" />
+	</parameters>
+	<nodes>
+		<node id="1" name="Look" x="40.0" y="40.0" loopMode="Once" />
+		<node id="2" name="Idle" x="260.0" y="40.0" loopMode="Loop" />
+		<node id="3" name="Walk" x="480.0" y="40.0" loopMode="Loop" />
+		<node id="4" name="Run" x="700.0" y="40.0" loopMode="Loop" />
+		<node id="5" name="Attack" x="40.0" y="200.0" loopMode="Once" />
+		<node id="6" name="Hit" x="260.0" y="200.0" loopMode="Once" />
+		<node id="7" name="TurnOff" x="480.0" y="200.0" loopMode="Once" />
+		<node id="8" name="AttackAuto" x="700.0" y="200.0" loopMode="Once" />
+	</nodes>
+	<links>
+		<link id="1" from="1" to="7" blend="0.1">
+			<condition param="Dead" op="GreaterEqual" value="0.5" />
+		</link>
+		<link id="2" from="2" to="7" blend="0.1">
+			<condition param="Dead" op="GreaterEqual" value="0.5" />
+		</link>
+		<link id="3" from="3" to="7" blend="0.1">
+			<condition param="Dead" op="GreaterEqual" value="0.5" />
+		</link>
+		<link id="4" from="4" to="7" blend="0.1">
+			<condition param="Dead" op="GreaterEqual" value="0.5" />
+		</link>
+		<link id="5" from="5" to="7" blend="0.1">
+			<condition param="Dead" op="GreaterEqual" value="0.5" />
+		</link>
+		<link id="6" from="6" to="7" blend="0.1">
+			<condition param="Dead" op="GreaterEqual" value="0.5" />
+		</link>
+		<link id="7" from="1" to="2" blend="0.2" />
+		<link id="8" from="2" to="6" blend="0.08">
+			<trigger param="Hit" />
+		</link>
+		<link id="9" from="3" to="6" blend="0.08">
+			<trigger param="Hit" />
+		</link>
+		<link id="10" from="4" to="6" blend="0.08">
+			<trigger param="Hit" />
+		</link>
+		<link id="11" from="5" to="6" blend="0.08">
+			<trigger param="Hit" />
+		</link>
+		<link id="12" from="2" to="5" blend="0.12">
+			<trigger param="Attack" />
+		</link>
+		<link id="13" from="3" to="5" blend="0.12">
+			<trigger param="Attack" />
+		</link>
+		<link id="14" from="4" to="5" blend="0.12">
+			<trigger param="Attack" />
+		</link>
+		<link id="15" from="5" to="2" blend="0.2" />
+		<link id="16" from="6" to="2" blend="0.2" />
+		<link id="17" from="2" to="3" blend="0.25">
+			<condition param="Move" op="Equal" value="1.0" />
+		</link>
+		<link id="18" from="2" to="4" blend="0.25">
+			<condition param="Move" op="Equal" value="2.0" />
+		</link>
+		<link id="19" from="3" to="2" blend="0.25">
+			<condition param="Move" op="Equal" value="0.0" />
+		</link>
+		<link id="20" from="3" to="4" blend="0.25">
+			<condition param="Move" op="Equal" value="2.0" />
+		</link>
+		<link id="21" from="4" to="2" blend="0.25">
+			<condition param="Move" op="Equal" value="0.0" />
+		</link>
+		<link id="22" from="4" to="3" blend="0.25">
+			<condition param="Move" op="Equal" value="1.0" />
+		</link>
+		<link id="23" from="8" to="7" blend="0.1">
+			<condition param="Dead" op="GreaterEqual" value="0.5" />
+		</link>
+		<link id="24" from="2" to="8" blend="0.12">
+			<trigger param="Burst" />
+		</link>
+		<link id="25" from="3" to="8" blend="0.12">
+			<trigger param="Burst" />
+		</link>
+		<link id="26" from="4" to="8" blend="0.12">
+			<trigger param="Burst" />
+		</link>
+		<link id="27" from="8" to="6" blend="0.08">
+			<trigger param="Hit" />
+		</link>
+		<link id="28" from="8" to="2" blend="0.2" />
+	</links>
+</AnimationGraphAsset>

@@ -18,6 +18,7 @@ namespace sw
         static constexpr AnimationFloatParameter   kMove{ "Move" };     ///< 이동 코드 — 아래 kMove* 값
         static constexpr AnimationTriggerParameter kHit{ "Hit" };       ///< 맞음
         static constexpr AnimationTriggerParameter kAttack{ "Attack" }; ///< 적의 공격 시작
+        static constexpr AnimationTriggerParameter kBurst{ "Burst" };   ///< 적의 연사 시작(연사가 있는 적의 그래프만 선언한다 — `ShooterEnemyComponent::_burstRange`)
         static constexpr AnimationBoolParameter    kDead{ "Dead" };     ///< 쓰러짐
 
         static constexpr AnimationFloatParameter kAimWeight{ "AimWeight" };     ///< 상체 겨누기 레이어 가중치(0..1) — 그래프 "layers" 의 Aim `weight_param`
