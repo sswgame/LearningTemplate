@@ -369,10 +369,17 @@ namespace sw
         bool hasFrameStartJobAt( size_t firstStepIndex, uint32 frameIndex ) const;
         /**
          * @brief 단계 순번 @p firstStepIndex 부터의 단계 가운데 그린 결과를 읽는 것(`AutomationReadSource::Render` 인 감시 값 · 단계, 사진 · 렌더 정착 포함)이 있으면 true 입니다.
-         * @details 진행 구간의 그리는 끝 프레임(`AutomationRunner::advanceSimulation`)과 `render="true"` 읽기 검사가 본다. 진행 구간은 렌더 정착 뒤의 읽기도 센다 —
-         *          깊이 충돌 GPU 입자는 따라잡는 프레임에 앞 깊이가 없고, 정착 대기는 게임 시간을 멈춰 끝 프레임의 충돌을 대신하지 못한다.
+         * @details `render="true"` 읽기 검사가 본다. 진행 구간의 그리는 끝 프레임은 `needsDrawnAdvanceTail` 이 정한다.
          */
         [[nodiscard]] bool hasDrawnResultReaderFrom( size_t firstStepIndex ) const;
+        /**
+         * @brief 시나리오 프레임 @p spanFirstFrame 에서 시작하는 진행 구간이 끝 @p tailFrameCount 프레임을 그려야 하면 true 입니다 — 그 구간 뒤, 끝을 스스로 그리는 다음 구간 앞에 그린 결과를 읽는 단계가 있다.
+         * @details 읽는 단계 바로 앞 구간만 끝을 그린다(`AutomationRunner::advanceSimulation`). 그 앞 구간이 끝에 쌓은 렌더 기록(TAA · 노출)은 다음 구간의 그리지 않는 프레임 뒤 첫 그린 프레임이 버려 아무도 읽지 않는다 —
+         *          뒤에 읽는 단계가 하나라도 있으면 구간마다 끝을 그리던 때는 자리를 옮기며 시간을 흘리는 시나리오(발자국 서른두 자리)가 구간 수만큼 그렸다.
+         *          @p tailFrameCount 보다 짧은 구간은 통째로 그려도 그 수를 못 채워 "끝을 스스로 그리는 구간" 에 들지 않는다. 그래서 읽는 단계 앞에는 그린 프레임이 늘 @p tailFrameCount 개 이상 이어진다.
+         *          렌더 정착 뒤의 읽기도 센다 — 깊이 충돌 GPU 입자는 따라잡는 프레임에 앞 깊이가 없고, 정착 대기는 게임 시간을 멈춰 끝 프레임의 충돌을 대신하지 못한다.
+         */
+        [[nodiscard]] bool needsDrawnAdvanceTail( uint32 spanFirstFrame, uint32 tailFrameCount ) const;
         /**
          * @brief 단계 순번 @p firstStepIndex 부터의 단계가 그 앞 프레임의 렌더 기록(TAA · 노출 · 렌더 감시 값)을 읽으면 true 입니다. 그 앞 프레임은 그려야 한다.
          * @details 그리지 않는 대기(`AutomationRunner::canWaitWithoutDrawing`)가 본다.
@@ -381,6 +388,12 @@ namespace sw
          *          정착 감시 값(`_bRenderStableOrder`, `Assets.Pending`)을 기다리는 `<WaitUntil>` 은 제 프레임을 그려 가며 따라잡기까지 세므로 앞 프레임을 읽지 않는다. 스스로 자리 잡는 단계(`_bWaitsUntilStable`, 에디터 클릭)도 같다.
          */
         [[nodiscard]] bool needsDrawnFramesFrom( size_t firstStepIndex ) const;
+        /**
+         * @brief 단계 순번 @p stepIndex 바로 다음 단계가 다음 프레임에서 렌더 정착을 기다리면(`AutomationStepRegistration::needsRenderStable` — 기본 `<Screenshot>` · `<WaitRenderStable/>`) true 입니다.
+         * @details 렌더 정착 대기(`<WaitRenderStable/>`)가 묻는다. 뒤 단계가 뷰 기록을 새로 시작해 덮개 · 에셋 일 · 정착 조건을 처음부터 다시 보므로 앞 대기가 그린 프레임은 버려진다.
+         *          사이에 다른 단계(판정 · 입력)나 진행 구간이 있으면 false 다 — 그 단계는 앞 대기가 세운 화면을 읽는다.
+         */
+        [[nodiscard]] bool isFollowedByRenderStableStep( size_t stepIndex ) const;
         /** @brief @p step 과 같은 프레임에 있는 다른 단계 하나를 반환합니다. 없으면 nullptr 입니다(`WaitUntil` 은 그 프레임에 혼자 있어야 한다 — 실행기 준비와 실행기 없는 검사가 함께 쓴다). */
         const AutomationStep* findOtherStepAtSameFrame( const AutomationStep& step ) const;
         /** @brief 실행기와 테스트만 읽는 선언 묶음입니다(`AutomationTestParams`). 시나리오의 단계 형식과 섞이지 않게 따로 둔다. */
