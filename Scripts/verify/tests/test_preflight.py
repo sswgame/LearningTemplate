@@ -911,20 +911,21 @@ class RunTest(PreflightTest):
         self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["py -3 -m Scripts verify-history changed --preset Ninja-Release --base origin/main"], "좁은 명령이 없는 줄은 단계가 돌린 명령")
 
     def test_tidy_is_launched_and_never_joined(self) -> None:
-        """tidy 는 push 를 막는 단계가 모두 끝난 뒤 떼어 띄우고 기다리지 않는다 — 빌드 · 시나리오 · 부하 측정과 CPU 를 다투지 않고, 앞 단계가 져 멈춰도 띄우며, 끝 줄은 그 뒤다."""
+        """tidy 는 push 를 막는 단계가 모두 통과한 뒤 떼어 띄우고 기다리지 않는다 — 빌드 · 시나리오 · 부하 측정과 CPU 를 다투지 않고, 앞 단계가 지면 띄우지 않는다(곧 다시 돌리는 실행과 겹친다)."""
         for failing, code in (("", 0), ("verify-history changed", 1), ("--build --preset Ninja-Shipping ", 1)):
             with self.subTest(failing=failing):
                 shell = self.shell(failing, no_linux=True) if failing else self.shell(no_linux=True)
                 self.assertEqual(self.run_all(shell), code)
+                if failing:
+                    self.assertNotIn(f"py -3 -m Scripts preflight tidy --sha {SHA}", shell.list_call)
+                    self.assertRegex(shell.list_line[-1], "_FAILED")
+                    continue
                 launched = shell.list_call.index(f"py -3 -m Scripts preflight tidy --sha {SHA}")
                 list_after = [line for line in shell.list_call[launched + 1:] if not any(word in line for word in ("verify-history ok", "verify-history stage", "verify-history failed"))]
                 self.assertEqual(list_after, [], "앞에서 도는 일이 모두 끝난 뒤다")
                 self.assertFalse(any("verify-history pass tidy" in line or "합류" in line for line in [*shell.list_call, *shell.list_line]))
-                if failing:
-                    self.assertRegex(shell.list_line[-1], "_FAILED")
-                else:
-                    self.assertIn(OK_LINE, shell.list_line)
-                    self.assertEqual(shell.list_line[-1], "Linux 를 돌리지 않았다(--no-linux)")
+                self.assertIn(OK_LINE, shell.list_line)
+                self.assertEqual(shell.list_line[-1], "Linux 를 돌리지 않았다(--no-linux)")
 
     def test_tidy_needs_the_release_build(self) -> None:
         shell = self.shell("--build --preset Ninja-Release ", no_linux=True)

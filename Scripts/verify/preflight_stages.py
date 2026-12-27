@@ -292,7 +292,7 @@ class BuildStage(Stage):
 
 class TidyStage(BackgroundStage):
     """바뀐 파일 clang-tidy(tidy 가 마지막으로 통과한 커밋 기준, 기록이 없으면 origin/main. 통과한 TU 는 포함 닫힘 해시로 캐시 — build/Cache/TidyCache). 방금 지은 Release 의 컴파일 DB 를 쓴다(유니티 묶음은 tidy 가 원본 TU 로 펼친다).
-    push 를 막는 단계가 모두 끝난 뒤(지고 멈춰도) `preflight tidy --sha <sha>` 를 떼어 띄우고 기다리지 않는다(BackgroundStage). 끝 줄 · WINDOWS_OK · build/Verify/ok 에 들지 않고 묶음 검증이 끝나도 계속 돈다.
+    push 를 막는 단계가 모두 통과한 뒤 `preflight tidy --sha <sha>` 를 떼어 띄우고 기다리지 않는다(BackgroundStage). 끝 줄 · WINDOWS_OK · build/Verify/ok 에 들지 않고 묶음 검증이 끝나도 계속 돈다.
     결과는 제 로그 끝 줄 TIDY_RESULT= 와 통과 기록 tidy 에만 남고, 다음 실행이 시작에서 그 줄을 찍는다(진단이 있으면 다음 묶음에서 고친다). 앞 tidy 가 아직 돌면 새 것은 잠금을
     못 잡고 곧바로 물러난다(그 커밋은 다음 tidy 가 범위로 덮는다). --from changed|cpu|gpu-release 로도 건너뛰지 않는다."""
 
