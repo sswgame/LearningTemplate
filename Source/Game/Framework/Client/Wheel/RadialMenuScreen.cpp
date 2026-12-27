@@ -101,7 +101,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax32> nameBuilder;
             nameBuilder.appendFormat( "Wheel%#", index );
             button->setName( hashed_string( nameBuilder.view() ) );
-            button->setCommand( hashed_string( "Wheel" ) );
+            button->setCommand( hashed_string( "PickSlot" ) ); // 명령 함수 `pickSlot`
             const float2     center = computeSlotOffset( index, count, Internal::kRadius );
             WidgetLayoutSlot slot   = button->getLayoutSlot();
             slot._anchorMin         = float2{ 0.5f, 0.5f };
@@ -118,17 +118,17 @@ namespace sw
         return true;
     }
 
-    bool RadialMenuScreen::onCommand( const hashed_string& command, Widget& source )
+    void RadialMenuScreen::pickSlot()
     {
+        const Widget* const pSource = getCommandSource();
         for ( size_t index = 0; index < _listButton.size(); ++index )
         {
-            if ( _listButton[index] != &source )
+            if ( _listButton[index] != pSource )
                 continue;
             close(); // 고른 것이 다른 화면을 열 수 있어 먼저 닫는다
             if ( _onSelect.isBound() )
                 _onSelect( static_cast<int32>( index ) );
-            return true;
+            return;
         }
-        return UIScreen::onCommand( command, source );
     }
 } // namespace sw

@@ -3,6 +3,7 @@
 #include "Engine/UI/Screen/UIScreen.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -33,6 +34,7 @@ namespace sw
         , _bindingManager{}
         , _animationPlayer{ _tree }
         , _pUISubsystem{ nullptr }
+        , _pCommandSource{ nullptr }
         , _handle{ kInvalidUIScreenHandle }
         , _lastFocused{ kInvalidWidgetID }
         , _pushOrder{ 0 }
@@ -152,7 +154,11 @@ namespace sw
             return true;
         // 화면 클래스는 기반이 하나라 기반 주소가 객체 주소다(반사 호출기는 `void*` 를 그 형식으로 읽는다).
         const TypeInfo* const pType = getTypeInfo();
-        return pType != nullptr && runCommand( *pType, this, command );
+        if ( pType == nullptr )
+            return false;
+        // 명령 함수가 다른 명령을 내도(겹친 호출) 끝나면 바깥 호출의 위젯으로 돌아온다.
+        const ScopedRollback<Widget*> sourceScope{ _pCommandSource, &source };
+        return runCommand( *pType, this, command );
     }
 
     bool UIScreen::runCommand( const TypeInfo& type, void* pTarget, const hashed_string& command )

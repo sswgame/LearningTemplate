@@ -579,16 +579,6 @@ namespace sw
                 }
             }
 
-            bool onCommand( const hashed_string& command, Widget& source ) override
-            {
-                if ( command == hashed_string( "Close" ) )
-                {
-                    close();
-                    return true;
-                }
-                return UIScreen::onCommand( command, source );
-            }
-
             void onTreeRebuilt() override { _seenRevision = constant::invalid_index::kUint64; }
 
         private:

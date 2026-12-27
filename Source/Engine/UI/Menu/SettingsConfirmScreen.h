@@ -35,22 +35,26 @@ namespace sw
      * @brief 확인 대기(`UserSettingsSubsystem::isAwaitingConfirm`) 동안 뜨는 모달입니다. [유지]는 `confirmChanges` 를, [되돌리기]와 뒤로 가기는 지금 되돌리기를 부릅니다.
      * @details 시간이 다 되면 매니저가 스스로 되돌리고(호스트가 프레임마다 `update` 를 부른다), 이 창은 확인 대기가 끝난 것을 보고 스스로 닫는다. 창이 시간을 세지 않는다.
      */
+    REFLECT( Abstract )
     class SW_API SettingsConfirmScreen : public UIScreen
     {
     public:
+        REFLECT_BODY( Override );
+
         SettingsConfirmScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~SettingsConfirmScreen() override;
 
         /** @brief 문서 @p documentPath 로 창을 열고 설정 @p settings 의 카운트다운을 붙입니다. 열지 못하면 무효 핸들입니다. */
         static UIScreenHandle open( UISubsystem& ui, UserSettingsSubsystem& settings, string_view documentPath );
 
-        bool onCommand( const hashed_string& command, Widget& source ) override;
+        // 문서의 단추가 내는 화면 명령이다(`UIScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더한다.
+        FUNCTION( Category = "Settings Confirm Command", Tooltip = "Keep the applied values and close" )
+        void keep();
+        /** @brief 확인 대기의 남은 시간을 지금 다 써서 되돌립니다(매니저의 시간이 다 된 것과 같은 길). */
+        FUNCTION( Category = "Settings Confirm Command", Tooltip = "Revert the applied values now and close" )
+        void revert();
         bool onBack() override;
         void onTick( float32 deltaSeconds ) override;
-
-    private:
-        /** @brief 확인 대기의 남은 시간을 지금 다 써서 되돌립니다(매니저의 시간이 다 된 것과 같은 길). */
-        void revertNow();
 
     private:
         SettingsConfirmViewModel _viewModel;

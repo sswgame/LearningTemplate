@@ -22,8 +22,7 @@ namespace sw
     {
         struct AreaMapScreenInternal
         {
-            static constexpr const utf8* kCloseCommand = "Close";
-            static constexpr const utf8* kMarkerClass  = "areamarker";
+            static constexpr const utf8* kMarkerClass = "areamarker";
 
             static const utf8* getRoomClass( AreaMapRoomState state )
             {
@@ -89,21 +88,21 @@ namespace sw
 
     AreaMapScreen::~AreaMapScreen() = default;
 
-    UIScreenHandle AreaMapScreen::open( UISubsystem& ui, string_view documentPath, const AreaMapDesc& desc )
+    UIScreenHandle AreaMapDesc::open( UISubsystem& ui, string_view documentPath ) const
     {
-        return ui.openScreen<AreaMapScreen>( documentPath, [&desc]( AreaMapScreen& screen )
+        return ui.openScreen<AreaMapScreen>( documentPath, [this]( AreaMapScreen& screen )
         {
-            PanelWidget* const pMap = screen.getTree().findWidget<PanelWidget>( hashed_string( kMapName ) );
+            PanelWidget* const pMap = screen.getTree().findWidget<PanelWidget>( hashed_string( AreaMapScreen::kMapName ) );
             if ( pMap == nullptr )
             {
-                SW_LOG_ERROR_ID( "AreaMap.DocumentNeedsMap", "지도 문서 %# 에 '%#' 패널이 없습니다", screen.getDocumentPath().c_str(), kMapName );
+                SW_LOG_ERROR_ID( "AreaMap.DocumentNeedsMap", "지도 문서 %# 에 '%#' 패널이 없습니다", screen.getDocumentPath().c_str(), AreaMapScreen::kMapName );
                 return false;
             }
-            return populateMap( *pMap, desc );
+            return populateMap( *pMap );
         } );
     }
 
-    AreaMapRoom AreaMapScreen::makeRoom( const AreaGraph& graph, const AreaDef& area, const hashed_string& currentAreaID )
+    AreaMapRoom AreaMapRoom::make( const AreaGraph& graph, const AreaDef& area, const hashed_string& currentAreaID )
     {
         AreaMapRoom room;
         room._min = float2{ area._x, area._y };
@@ -115,18 +114,18 @@ namespace sw
         return room;
     }
 
-    vector<AreaMapRoom> AreaMapScreen::collectRooms( const AreaGraph& graph, const hashed_string& currentAreaID )
+    vector<AreaMapRoom> AreaMapRoom::collect( const AreaGraph& graph, const hashed_string& currentAreaID )
     {
         vector<AreaMapRoom> listRoom;
         for ( const AreaDef& area : graph.getAreas() )
         {
             if ( graph.isDiscovered( area._id ) )
-                listRoom.push_back( makeRoom( graph, area, currentAreaID ) );
+                listRoom.push_back( make( graph, area, currentAreaID ) );
         }
         return listRoom;
     }
 
-    bool AreaMapScreen::populateMap( PanelWidget& map, const AreaMapDesc& desc )
+    bool AreaMapDesc::populateMap( PanelWidget& map ) const
     {
         using Internal = AreaMapScreenInternal;
         // 화면을 올리기 전이라 배치된 크기가 아직 없다 — 문서가 고정한 크기로 배율을 정한다.
@@ -138,10 +137,10 @@ namespace sw
         }
         map.clearChildren();
         map.setFlowDirection( TextDirection::LeftToRight ); // 오른쪽에서 왼쪽으로 쓰는 언어에서도 지도는 뒤집지 않는다
-        const optional<AreaMapProjection> projection = AreaMapProjection::make( desc._listRoom, float2{ mapSlot._widthOverride, mapSlot._heightOverride } );
+        const optional<AreaMapProjection> projection = AreaMapProjection::make( _listRoom, float2{ mapSlot._widthOverride, mapSlot._heightOverride } );
         if ( projection.has_value() == false )
             return true;
-        for ( const AreaMapRoom& room : desc._listRoom )
+        for ( const AreaMapRoom& room : _listRoom )
         {
             // 화면은 아래가 +y 라 방의 위 변이 사각형의 시작이다.
             const float2            topLeft     = projection->computePanelPosition( float2{ room._min._x, room._max._y } );
@@ -151,7 +150,7 @@ namespace sw
             Internal::placeWidget( *cell, topLeft, bottomRight, false );
             (void)map.addChild( std::move( cell ) );
         }
-        for ( const AreaMapMarker& marker : desc._listMarker )
+        for ( const AreaMapMarker& marker : _listMarker )
         {
             const float2           position = projection->computePanelPosition( marker._position );
             unique_ptr<TextWidget> label    = make_unique<TextWidget>();
@@ -160,14 +159,6 @@ namespace sw
             Internal::placeWidget( *label, position, position, true );
             (void)map.addChild( std::move( label ) );
         }
-        return true;
-    }
-
-    bool AreaMapScreen::onCommand( const hashed_string& command, Widget& source )
-    {
-        if ( command != hashed_string( AreaMapScreenInternal::kCloseCommand ) )
-            return UIScreen::onCommand( command, source );
-        close();
         return true;
     }
 } // namespace sw

@@ -209,9 +209,9 @@ namespace sw
         for ( const AreaDef& area : director.getAreaGraph().getAreas() )
         {
             if ( director.getMapState().isShownOnMap( area._id ) )
-                desc._listRoom.push_back( AreaMapScreen::makeRoom( director.getAreaGraph(), area, director.getArea() ) );
+                desc._listRoom.push_back( AreaMapRoom::make( director.getAreaGraph(), area, director.getArea() ) );
         }
-        _mapScreen = UIOwnedScreen( *pUI, AreaMapScreen::open( *pUI, _mapDocument.path(), desc ) );
+        _mapScreen = UIOwnedScreen( *pUI, desc.open( *pUI, _mapDocument.path() ) );
     }
 
     void MetroidvaniaViewComponent::destroyViews( GameObjectManager& /*manager*/ )

@@ -19,9 +19,8 @@ namespace sw
     {
         struct ChatScreenInternal
         {
-            static constexpr const utf8* kLinesName   = "Lines";
-            static constexpr const utf8* kInputName   = "Input";
-            static constexpr const utf8* kSendCommand = "Send";
+            static constexpr const utf8* kLinesName = "Lines";
+            static constexpr const utf8* kInputName = "Input";
 
             static unique_ptr<Widget> makeRow()
             {
@@ -91,24 +90,21 @@ namespace sw
         return LocalizedMessage( LocalizedText::makeEnumKey( result._result ) ).addInteger( "seconds", retryAfter.toMilliseconds() / constant::time::kMillisecondsPerSecond ).addInteger( "milliseconds", retryAfter.toMilliseconds() ).str();
     }
 
-    bool ChatScreen::onCommand( const hashed_string& command, Widget& source )
+    void ChatScreen::send()
     {
         using Internal        = ChatScreenInternal;
         ChatLog* const pModel = _model.get();
-        if ( command == hashed_string( Internal::kSendCommand ) && pModel != nullptr )
+        if ( pModel == nullptr )
+            return; // 모델이 사라졌다 — 다음 틱에 화면이 닫힌다
+        TextInputWidget* pInput = getTree().findWidget<TextInputWidget>( hashed_string( Internal::kInputName ) );
+        if ( pInput == nullptr )
         {
-            TextInputWidget* pInput = getTree().findWidget<TextInputWidget>( hashed_string( Internal::kInputName ) );
-            if ( pInput == nullptr )
-            {
-                SW_LOG_ERROR_ID( "ChatScreen.ChatDocumentNeedsText", "Chat document %# needs a '%#' text input", getDocumentPath().c_str(), Internal::kInputName );
-                return false;
-            }
-            const string text = pInput->getText(); // 모델이 입력 줄을 건드리는 길은 없지만 복사해 두고 비운다
-            if ( pModel->send( _channelID, text ) )
-                pInput->setText( "" );
-            return true;
+            SW_LOG_ERROR_ID( "ChatScreen.ChatDocumentNeedsText", "Chat document %# needs a '%#' text input", getDocumentPath().c_str(), Internal::kInputName );
+            return;
         }
-        return UIModelScreen::onCommand( command, source );
+        const string text = pInput->getText(); // 모델이 입력 줄을 건드리는 길은 없지만 복사해 두고 비운다
+        if ( pModel->send( _channelID, text ) )
+            pInput->setText( "" );
     }
 
     optional<uint64> ChatScreen::findModelRevision() const

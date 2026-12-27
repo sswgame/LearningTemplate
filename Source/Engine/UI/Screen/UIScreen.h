@@ -138,6 +138,11 @@ namespace sw
          *          생성자는 꼴이 달라 부르지 않는다. 화면 밖에서 명령을 받는 쪽(`ReplayBar`)도 제 형식으로 이 함수를 쓴다. @p pTarget 은 @p type 의 객체 주소다.
          */
         [[nodiscard]] static bool runCommand( const TypeInfo& type, void* pTarget, const hashed_string& command );
+        /**
+         * @brief 지금 도는 명령 함수를 부른 위젯입니다(Qt `QObject::sender()` 자리). 명령 함수 밖에서는 nullptr 입니다.
+         * @details 명령 함수는 인자가 없다. 같은 명령을 여러 단추가 내는 화면(목록의 줄 · 탭 · 휠 칸)이 누른 단추를 이것으로 가린다.
+         */
+        Widget* getCommandSource() const { return _pCommandSource; }
         /** @brief 트리의 위젯 @p source 가 명령(버튼 클릭)을 냅니다. `onCommand` 로 보내고, 처리하지 않으면 UI 시스템의 전역 명령 표(`UIGlobalCommandRegistrySubsystem`)로 보내며, 거기서도 없으면 경고합니다(스택 밖 화면 — 에디터 미리보기 · 개발 화면 — 은 명령을 받을 게임 코드가 없어 Info). 빈 명령은 무시합니다. */
         void dispatchCommand( const hashed_string& command, Widget& source );
 
@@ -186,6 +191,7 @@ namespace sw
         unique_ptr<UIBindingManager> _bindingManager;   ///< 바인딩 식을 해석한 것입니다(뷰모델, 설정과 위젯 필드를 연결합니다).
         UIAnimationPlayer            _animationPlayer;  ///< 문서 애니메이션과 코드 트윈 재생기입니다(트리를 가리키므로 `_tree` 뒤에 생성합니다).
         UISubsystem*                 _pUISubsystem;     ///< 이 화면을 올린 시스템입니다(올리기 전에는 nullptr).
+        Widget*                      _pCommandSource;   ///< 지금 도는 명령 함수를 부른 위젯(`getCommandSource`). `onCommand` 가 그 호출 동안만 건다
         UIScreenHandle               _handle;
         WidgetID                     _lastFocused; ///< 다른 화면에 덮일 때의 포커스 위젯입니다. 다시 활성이 되면 돌려줍니다.
         uint32                       _pushOrder;   ///< 같은 레이어 안의 쌓인 순서입니다(클수록 위).

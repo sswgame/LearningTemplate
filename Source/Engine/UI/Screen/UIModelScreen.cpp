@@ -10,15 +10,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct UIModelScreenInternal
-        {
-            static constexpr utf8 kCloseCommand[]   = "Close";
-            static constexpr utf8 kRefreshCommand[] = "Refresh";
-        };
-    } // namespace
-
     UIModelScreen::UIModelScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
         : UIScreen{ desc, std::move( root ) }
         , _shownRevision{ 0 }
@@ -31,19 +22,6 @@ namespace sw
     UIModelScreen::~UIModelScreen()
     {
         setViewModel( nullptr );
-    }
-
-    bool UIModelScreen::onCommand( const hashed_string& command, Widget& source )
-    {
-        using Internal = UIModelScreenInternal;
-        if ( command == hashed_string( Internal::kCloseCommand ) )
-        {
-            close();
-            return true;
-        }
-        if ( command == hashed_string( Internal::kRefreshCommand ) && refreshModel() )
-            return true;
-        return UIScreen::onCommand( command, source );
     }
 
     void UIModelScreen::onTick( float32 deltaSeconds )

@@ -62,17 +62,24 @@ namespace sw
      * @details 답은 정확히 한 번이다 — 같은 프레임에 두 단추를 눌러도, 닫기 애니메이션 동안 다시 눌러도 두 번째는 버린다(구매 확인의 중복 누름).
      *          파생은 `answer` 에서 화면을 닫고 델리게이트를 부른다(`invokeOnce`).
      */
+    REFLECT( Abstract )
     class SW_API ModalDialogScreen : public UIScreen
     {
     public:
-        // 배열이라야 `hashed_string( kAcceptCommand )` 이 컴파일 때 해시가 된다(포인터는 부를 때마다 글을 해시하고 이름 표를 뒤진다).
+        REFLECT_BODY( Override );
+
+        // 문서의 두 단추 이름이자 명령 글이다(명령 글은 아래 명령 함수 `accept` · `cancel` 의 이름이다). 배열이라야 `hashed_string( kAcceptCommand )` 이 컴파일 때 해시가 된다.
         static constexpr utf8 kAcceptCommand[] = "Accept";
         static constexpr utf8 kCancelCommand[] = "Cancel";
 
         ModalDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~ModalDialogScreen() override;
 
-        bool onCommand( const hashed_string& command, Widget& source ) override;
+        // 문서의 단추가 내는 화면 명령이다(`UIScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더한다.
+        FUNCTION( Category = "Dialog Command", Tooltip = "Answer accepted" )
+        void accept();
+        FUNCTION( Category = "Dialog Command", Tooltip = "Answer cancelled" )
+        void cancel();
         /** @brief 뒤로 가기는 취소입니다. */
         bool onBack() override;
 

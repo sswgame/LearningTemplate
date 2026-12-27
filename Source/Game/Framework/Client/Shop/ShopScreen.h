@@ -55,9 +55,7 @@ namespace sw
     public:
         REFLECT_BODY( Override );
 
-        static constexpr const utf8* kOffersName   = "Offers";
-        static constexpr const utf8* kPickCommand  = "Pick";
-        static constexpr const utf8* kCloseCommand = "Close";
+        static constexpr const utf8* kOffersName = "Offers";
 
         ShopScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~ShopScreen() override;
@@ -65,7 +63,9 @@ namespace sw
         /** @brief 문서 @p documentPath 로 화면을 열고 공급자 @p provider 를 겁니다. 문서를 열지 못하면 무효 핸들입니다. */
         [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, IShopPurchaseProvider& provider );
 
-        bool onCommand( const hashed_string& command, Widget& source ) override;
+        /** @brief 화면 명령(`UIScreen::runCommand`)입니다. 누른 상품 줄(`getCommandSource`)의 구매 확인 창을 엽니다. 줄 단추는 `rebuild` 가 단다. */
+        FUNCTION( Category = "Shop Command", Tooltip = "Ask to confirm buying the pressed offer row" )
+        void pick();
         /** @brief 공급자의 갱신 번호가 바뀌었으면 줄과 잔액을 다시 만듭니다. */
         void onTick( float32 deltaSeconds ) override;
 

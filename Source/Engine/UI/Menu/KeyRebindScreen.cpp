@@ -41,26 +41,21 @@ namespace sw
         } );
     }
 
-    bool KeyRebindScreen::onCommand( const hashed_string& command, Widget& source )
+    void KeyRebindScreen::swap()
     {
-        if ( command == hashed_string( kSwapCommand ) )
-        {
-            if ( _pSettings != nullptr && _capturedSlotText.empty() == false )
-                (void)_pSettings->setPendingBinding( _settingID, _capturedSlotText, UserSettingBindingPolicy::Swap );
-            close();
-            return true;
-        }
-        if ( command == hashed_string( ConfirmDialogScreen::kCancelCommand ) )
-        {
-            close();
-            return true;
-        }
-        return UIScreen::onCommand( command, source );
+        if ( _pSettings != nullptr && _capturedSlotText.empty() == false )
+            (void)_pSettings->setPendingBinding( _settingID, _capturedSlotText, UserSettingBindingPolicy::Swap );
+        close();
+    }
+
+    void KeyRebindScreen::cancel()
+    {
+        close();
     }
 
     bool KeyRebindScreen::onBack()
     {
-        close();
+        cancel();
         return true;
     }
 

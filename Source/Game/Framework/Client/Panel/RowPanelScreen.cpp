@@ -25,15 +25,13 @@ namespace sw
     {
         struct RowPanelScreenInternal
         {
-            static constexpr const utf8* kRowCommand   = "Row";
-            static constexpr const utf8* kCloseCommand = "Close";
-            static constexpr float32     kIconSize     = 32.0f;
-            static constexpr float32     kIconSpacing  = 8.0f;
+            static constexpr float32 kIconSize    = 32.0f;
+            static constexpr float32 kIconSpacing = 8.0f;
 
             static unique_ptr<Widget> makeRow()
             {
                 unique_ptr<ButtonWidget> button = make_unique<ButtonWidget>();
-                button->setCommand( hashed_string( kRowCommand ) );
+                button->setCommand( hashed_string( "ClickRow" ) );  // 명령 함수 `RowPanelScreen::clickRow`
                 unique_ptr<BoxPanel> box = make_unique<BoxPanel>(); // 그림 · 글 순서(가로)
                 box->setSpacing( kIconSpacing );
                 unique_ptr<ImageWidget> image = make_unique<ImageWidget>();
@@ -173,22 +171,15 @@ namespace sw
         return true;
     }
 
-    bool RowPanelScreen::onCommand( const hashed_string& command, Widget& source )
+    void RowPanelScreen::clickRow()
     {
-        if ( command == hashed_string( RowPanelScreenInternal::kCloseCommand ) )
-        {
-            close();
-            return true;
-        }
-        if ( command != hashed_string( RowPanelScreenInternal::kRowCommand ) )
-            return UIScreen::onCommand( command, source );
-        const ListViewWidget*  pRows = getTree().findWidget<ListViewWidget>( hashed_string( kRowsName ) );
-        const optional<uint32> index = pRows != nullptr ? pRows->findItemIndex( source ) : nullopt;
+        const Widget* const    pSource = getCommandSource();
+        const ListViewWidget*  pRows   = getTree().findWidget<ListViewWidget>( hashed_string( kRowsName ) );
+        const optional<uint32> index   = pRows != nullptr && pSource != nullptr ? pRows->findItemIndex( *pSource ) : nullopt;
         if ( index.has_value() == false )
-            return false;
+            return;
         if ( _action.isBound() )
             _action( static_cast<int32>( *index ) );
         refresh();
-        return true;
     }
 } // namespace sw

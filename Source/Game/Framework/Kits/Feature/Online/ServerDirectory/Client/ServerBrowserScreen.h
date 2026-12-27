@@ -41,8 +41,12 @@ namespace sw
          */
         [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, ServerList& model, string_view kind, const ServerSelectedDelegate& onPicked );
 
-        /** @brief `Pick` 은 그 줄의 서버를 알리고 닫습니다. 그 밖은 기반(`Close` · `Refresh`)으로 넘깁니다. */
-        bool onCommand( const hashed_string& command, Widget& source ) override;
+        // 문서와 줄 단추가 내는 화면 명령이다(`UIScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더한다.
+        /** @brief 누른 줄(`getCommandSource`)의 서버를 알리고 닫습니다. */
+        FUNCTION( Category = "Server Browser Command", Tooltip = "Pick the server of the pressed row and close" )
+        void pick();
+        FUNCTION( Category = "Server Browser Command", Tooltip = "Ask the server list again" )
+        void refresh();
 
         /** @brief 줄 위젯(글 하나를 든 단추, 명령 `Pick`)을 만듭니다. 목록이 보이는 줄 수만큼 부릅니다. */
         [[nodiscard]] static unique_ptr<Widget> makeRow();
@@ -51,7 +55,6 @@ namespace sw
 
     protected:
         optional<uint64> findModelRevision() const override;
-        bool             refreshModel() override;
         void             rebuild() override;
 
     private:
