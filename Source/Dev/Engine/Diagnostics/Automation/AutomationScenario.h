@@ -369,10 +369,17 @@ namespace sw
         bool hasFrameStartJobAt( size_t firstStepIndex, uint32 frameIndex ) const;
         /**
          * @brief 단계 순번 @p firstStepIndex 부터의 단계 가운데 그린 결과를 읽는 것(`AutomationReadSource::Render` 인 감시 값 · 단계, 사진 · 렌더 정착 포함)이 있으면 true 입니다.
-         * @details 진행 구간의 그리는 끝 프레임(`AutomationRunner::advanceSimulation`)과 `render="true"` 읽기 검사가 본다. 진행 구간은 렌더 정착 뒤의 읽기도 센다 —
-         *          깊이 충돌 GPU 입자는 따라잡는 프레임에 앞 깊이가 없고, 정착 대기는 게임 시간을 멈춰 끝 프레임의 충돌을 대신하지 못한다.
+         * @details `render="true"` 읽기 검사가 본다. 진행 구간의 그리는 끝 프레임은 `needsDrawnAdvanceTail` 이 정한다.
          */
         [[nodiscard]] bool hasDrawnResultReaderFrom( size_t firstStepIndex ) const;
+        /**
+         * @brief 시나리오 프레임 @p spanFirstFrame 에서 시작하는 진행 구간이 끝 @p tailFrameCount 프레임을 그려야 하면 true 입니다 — 그 구간 뒤, 끝을 스스로 그리는 다음 구간 앞에 그린 결과를 읽는 단계가 있다.
+         * @details 읽는 단계 바로 앞 구간만 끝을 그린다(`AutomationRunner::advanceSimulation`). 그 앞 구간이 끝에 쌓은 렌더 기록(TAA · 노출)은 다음 구간의 그리지 않는 프레임 뒤 첫 그린 프레임이 버려 아무도 읽지 않는다 —
+         *          뒤에 읽는 단계가 하나라도 있으면 구간마다 끝을 그리던 때는 자리를 옮기며 시간을 흘리는 시나리오(발자국 서른두 자리)가 구간 수만큼 그렸다.
+         *          @p tailFrameCount 보다 짧은 구간은 통째로 그려도 그 수를 못 채워 "끝을 스스로 그리는 구간" 에 들지 않는다. 그래서 읽는 단계 앞에는 그린 프레임이 늘 @p tailFrameCount 개 이상 이어진다.
+         *          렌더 정착 뒤의 읽기도 센다 — 깊이 충돌 GPU 입자는 따라잡는 프레임에 앞 깊이가 없고, 정착 대기는 게임 시간을 멈춰 끝 프레임의 충돌을 대신하지 못한다.
+         */
+        [[nodiscard]] bool needsDrawnAdvanceTail( uint32 spanFirstFrame, uint32 tailFrameCount ) const;
         /**
          * @brief 단계 순번 @p firstStepIndex 부터의 단계가 그 앞 프레임의 렌더 기록(TAA · 노출 · 렌더 감시 값)을 읽으면 true 입니다. 그 앞 프레임은 그려야 한다.
          * @details 그리지 않는 대기(`AutomationRunner::canWaitWithoutDrawing`)가 본다.

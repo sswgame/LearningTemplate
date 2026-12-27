@@ -761,8 +761,8 @@ namespace sw
             finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", toString( policy.error() ) ) );
             return;
         }
-        // 부하 측정은 그린 프레임의 시간을 재므로 끝 프레임을 늘 그린다.
-        const bool   bNeedsDrawnTail = isLoadMeasured() || _scenario.hasDrawnResultReaderFrom( _run._nextStepIndex );
+        // 부하 측정은 그린 프레임의 시간을 재므로 끝 프레임을 늘 그린다. 이 함수는 구간의 첫 프레임에 불린다(`onFrameBegin`).
+        const bool   bNeedsDrawnTail = isLoadMeasured() || _scenario.needsDrawnAdvanceTail( _run._frameIndex, policy->_advanceDrawnFrames );
         const uint32 drawnFrameCount = bNeedsDrawnTail ? policy->_advanceDrawnFrames : 0;
         if ( frameCount <= drawnFrameCount )
             return; // 모두 그린다

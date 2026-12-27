@@ -99,7 +99,7 @@ namespace sw
              * @brief `<AdvanceSimulation frames="N" [render="true"]/>` 를 읽습니다. 시뮬레이션을 고정 프레임 N 개 진행합니다 — 시간 자체가 테스트 내용인 구간(누른 채인 구간 · 이동 거리 ·
              *        "다음 프레임에" 단언 · 프레임 경계 맞추기 · 사진 앞 진행 · "아무 일도 안 일어난다" 를 본 뒤의 `<Expect>`)에만 쓴다. 무엇이 끝나기를 기다리는 것은 `<WaitUntil>`(시한은 넘으면 실패)이다.
              * @details 고정 프레임 시간을 적은 시나리오(루트 `fixedDelta`)만 받는다 — N 프레임이 몇 초인지 파일에서 읽혀야 한다.
-             *          기본은 그리지 않고 진행한다. 뒤 단계가 렌더 기록을 읽을 때만(`AutomationScenario::needsDrawnFramesFrom`) 마지막 몇 프레임을 그린다(수는 `Config/Dev/DevConfig.json:_goldenImage` 의 `_advanceDrawnFrames`).
+             *          기본은 그리지 않고 진행한다. 바로 뒤 단계가 그린 결과를 읽을 때만(`AutomationScenario::needsDrawnAdvanceTail`) 마지막 몇 프레임을 그린다(수는 `Config/Dev/DevConfig.json:_goldenImage` 의 `_advanceDrawnFrames`).
              *          `render="true"` 는 모든 프레임을 그린다 — 그린 프레임 자체가 내용인 구간(프레임 시간 측정 · 부하 측정 창 · 그리지 않는 진행과 견줄 기준 · 에디터 UI 가 그려야 도는 입력).
              *          `<Load>` 가 없는 시나리오에서 뒤에 그린 결과를 읽는 단계(`mayReadDrawnResult`)가 없으면 읽기 오류다 — 그리기만 늘린다.
              *          언리얼 기능 테스트의 `FWaitForFrames` 잠복 명령 · 유니티 테스트의 `yield return new WaitForFixedUpdate()` 반복 · Godot GUT 의 `simulate( obj, N, delta )` 와 같은 자리다.
@@ -457,6 +457,28 @@ namespace sw
             if ( pRegistration != nullptr && pRegistration->needsRenderStable( step ) )
                 bStable = true;
             else if ( bReadsRender )
+                return true;
+        }
+        return false;
+    }
+
+    bool AutomationScenario::needsDrawnAdvanceTail( uint32 spanFirstFrame, uint32 tailFrameCount ) const
+    {
+        // 끝을 스스로 그리는 다음 구간의 첫 프레임 — 그 뒤의 읽기는 그 구간(이나 더 뒤 구간)이 맡는다. 없으면 시나리오 끝까지 본다. 구간은 읽은 순서가 프레임 순서다.
+        uint32 readerEndFrame = UINT32_MAX;
+        for ( const AdvanceSpan& span : _listAdvanceSpan )
+        {
+            if ( span._firstFrame > spanFirstFrame && span._frameCount >= tailFrameCount )
+            {
+                readerEndFrame = span._firstFrame;
+                break;
+            }
+        }
+        for ( const AutomationStep& step : _listStep )
+        {
+            // 단계는 구간 안에 서지 않는다 — 구간의 첫 프레임 뒤에 적힌 단계는 모두 구간 뒤에 돈다.
+            const bool bInRange = spanFirstFrame < step._frameIndex && step._frameIndex < readerEndFrame;
+            if ( bInRange && AutomationScenarioInternal::mayReadDrawnResult( step ) )
                 return true;
         }
         return false;

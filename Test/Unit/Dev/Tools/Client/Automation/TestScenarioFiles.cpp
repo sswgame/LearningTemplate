@@ -263,11 +263,41 @@ SW_TEST_CASE( ScenarioFilesTest, SkippedFramesFollowTheLaterRenderReaders )
     SW_EXPECT_TRUE( needsDrawn( "<Screenshot file=\"a.ppm\" stability=\"None\"/>" ) );
     SW_EXPECT_FALSE( needsDrawn( "<Screenshot file=\"a.ppm\"/><Expect watch=\"Assets.Pending\" equals=\"0\"/>" ) );
     SW_EXPECT_TRUE( needsDrawn( "<Screenshot file=\"a.ppm\"/><EndFrameStats file=\"frames.json\"/>" ) );
-    // 진행 구간의 끝 프레임은 정착 사진만 뒤에 있어도 그린다(깊이 충돌 GPU 입자).
+    // `render="true"` 읽기 검사는 정착 사진도 그린 결과를 읽는 단계로 센다.
     AutomationScenario scenario;
     SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.drawn\"><Screenshot file=\"a.ppm\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
     SW_EXPECT_TRUE( scenario.hasDrawnResultReaderFrom( 0 ) );
     SW_EXPECT_FALSE( scenario.hasDrawnResultReaderFrom( 1 ) );
+}
+
+// 진행 구간의 끝 프레임은 그린 결과를 읽는 단계 바로 앞 구간만 그린다 - 뒤에 읽는 단계가 하나라도 있으면 구간마다 그리던 때는 발자국 서른두 자리가 자리마다 16 프레임을 그렸다.
+// 변이: 뒤의 읽기를 모두 세면 첫 구간 줄이, 다음 구간이면 길이와 상관없이 끝을 맡는다고 보면 짧은 구간 줄이 진다.
+SW_TEST_CASE( ScenarioFilesTest, OnlyTheAdvanceBeforeARenderReaderDrawsItsTail )
+{
+    constexpr uint32   kTailFrames = 16;
+    AutomationScenario scenario;
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.tail\" fixedDelta=\"0.0166667\"><AdvanceSimulation frames=\"60\"/><Expect watch=\"Scene.Transitioning\" equals=\"0\"/>"
+                                     "<AdvanceSimulation frames=\"60\"/><Screenshot file=\"a.ppm\"/><AdvanceSimulation frames=\"60\"/><Pass/></Scenario>",
+                                     "test.scenario.xml" )
+                         .has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, scenario.getSteps().size() );
+    const uint32 secondSpan = scenario.getSteps()[0]._frameIndex + 1u; // 구간은 앞 단계가 돈 프레임 다음에서 시작한다
+    const uint32 thirdSpan  = scenario.getSteps()[1]._frameIndex + 1u;
+    SW_REQUIRE_EQUAL( 60u, scenario.findAdvanceSimulationFramesStartingAt( 0 ) );
+    SW_REQUIRE_EQUAL( 59u, scenario.findAdvanceSimulationFramesStartingAt( secondSpan ) );
+    SW_REQUIRE_EQUAL( 59u, scenario.findAdvanceSimulationFramesStartingAt( thirdSpan ) );
+    SW_EXPECT_FALSE( scenario.needsDrawnAdvanceTail( 0, kTailFrames ) );         // 사진 앞의 둘째 구간이 끝을 그린다
+    SW_EXPECT_TRUE( scenario.needsDrawnAdvanceTail( secondSpan, kTailFrames ) ); // 정착 사진만 뒤에 있어도 그린다(깊이 충돌 GPU 입자)
+    SW_EXPECT_FALSE( scenario.needsDrawnAdvanceTail( thirdSpan, kTailFrames ) ); // 뒤에 읽는 단계가 없다
+
+    // 끝 프레임 수보다 짧은 구간은 통째로 그려도 그 수를 못 채운다 - 앞 구간도 끝을 그려 사진 앞에 그린 프레임이 그 수 이상 이어진다.
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.tail\" fixedDelta=\"0.0166667\"><AdvanceSimulation frames=\"60\"/><Expect watch=\"Scene.Transitioning\" equals=\"0\"/>"
+                                     "<AdvanceSimulation frames=\"4\"/><Screenshot file=\"a.ppm\"/><Pass/></Scenario>",
+                                     "test.scenario.xml" )
+                         .has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, scenario.getSteps().size() );
+    SW_EXPECT_TRUE( scenario.needsDrawnAdvanceTail( 0, kTailFrames ) );
+    SW_EXPECT_TRUE( scenario.needsDrawnAdvanceTail( scenario.getSteps()[0]._frameIndex + 1u, kTailFrames ) );
 }
 
 namespace ScenarioFilesTestUtil
