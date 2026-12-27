@@ -221,7 +221,7 @@ class AdviceTest(PolicyTestCase):
         for path, names in (("D:/P/Scripts/lint/a.py", ["NamingCpp.md"]), ("D:/P/Content/shaders/a.hlsl", ["NamingCpp.md", "Rendering.md"]), ("D:/P/Test/Unit/Core/TestA.cpp", ["CppStyle.md", "Testing.md"]),
                             ("D:/P/Content/engine/automation/ui.scenario.xml", ["Testing.md", "ponytail"]), ("D:/P/Source/Engine/Platform/Input/Android/A.cpp", ["Platform.md", "source-driven-development"]),
                             ("D:/P/Source/Engine/Rendering/Graphics/RHI/Vulkan/V.cpp", ["source-driven-development"]), ("D:/P/docs/a.md", ["ponytail"]),
-                            ("D:/P/Source/Engine/Net/Network/NetConnection.cpp", ["security-and-hardening"]), ("D:/P/Scripts/online/receipt_check.py", ["security-and-hardening"]),
+                            ("D:/P/Source/Engine/Net/Session/NetConnection.cpp", ["security-and-hardening"]), ("D:/P/Scripts/online/receipt_check.py", ["security-and-hardening"]),
                             ("D:/P/Source/Engine/System/Config/NetSendThrottleSettings.h", ["security-and-hardening"]), ("D:/P/Test/Unit/Engine/Net/Server/TestOpsHTTPEndpoint.cpp", ["security-and-hardening"])):
             advice = self.find_advice("Read", {"file_path": path}, agent_id=path, agent_type="implementer")
             for name in names:
