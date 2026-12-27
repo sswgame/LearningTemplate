@@ -18,6 +18,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/2D/Render2DSettings.h"
 #include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
@@ -1955,7 +1956,9 @@ namespace sw
         const bool bDeviceDraws    = bNeedsWireframe == false || _pDevice == nullptr || _pDevice->getCapabilities()._bWireframeFill != SW_FALSE;
         // 파이프라인 쪽 답은 파이프라인을 고칠 때 모아 둔다(`rebuildPipeline`). 에디터 콤보가 메인 스레드에서 프레임마다 묻는다.
         const bool bPipelineDraws = ( _supportedViewModeMask.load( std::memory_order_relaxed ) & EnumUtil::bit<uint32>( viewMode ) ) != 0u;
-        return bDeviceDraws && bPipelineDraws;
+        // 쿠킹본(배포 · `-cooked-content`)의 팩에는 보기 모드 셰이더 변형이 없다(`ShaderRequestUse::Shipping`) — 셰이더를 바꾸는 모드를 받으면 그 PSO 가 없어 조용히 Lit 으로 그려진다.
+        const bool bShadersBaked = RenderViewModeInfo::find( viewMode )._pShaderDefine == nullptr || AssetIO::getContentSource() != ContentSource::Cooked;
+        return bDeviceDraws && bPipelineDraws && bShadersBaked;
     }
 
     bool FrameRenderer::acceptViewMode( RenderViewMode viewMode, const utf8* pCaller ) const
@@ -1968,8 +1971,9 @@ namespace sw
         }
         if ( supportsViewMode( viewMode ) )
             return true;
-        SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNotSupported", "%#: view mode %# needs a device capability (wireframe fill) or a pass and input this pipeline '%#' does not have - the mode is not applied", pCaller,
-                         getEnumName( viewMode ), _pipeline._path );
+        SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNotSupported",
+                         "%#: view mode %# needs a device capability (wireframe fill), a pass and input this pipeline '%#' does not have, or shader variants that cooked content does not carry - the mode is not applied",
+                         pCaller, getEnumName( viewMode ), _pipeline._path );
         return false;
     }
 

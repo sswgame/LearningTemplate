@@ -540,10 +540,11 @@ namespace sw
                     // 에셋 상태 + 런타임에 바꿀 수 있는 정적 스위치(`bShaderFeature="0"`)의 켬/끔 조합을 품질 상한마다 모은다. 유니티의 shader_feature · multi_compile 구분과 같고,
                     // 조합은 런타임 PSO 미리 만들기와 같은 함수(`Material::collectRuntimeSwitchVariants`)가 만든다. 상한을 넘으면 그 함수가 오류를 남기고 에셋 상태만 낸다.
                     // 쿠킹 한 번이 모든 플랫폼 · 품질 단계를 덮으므로 에셋 품질 이하의 단계를 모두 굽는다(언리얼도 플랫폼마다 모든 품질 단계를 굽는다 — r.DiscardUnusedQuality 기본 0).
-                    // 단계 define 을 읽지 않는 셰이더는 진입점이 닿는 글이 같아 바이트코드를 한 번만 컴파일한다(`ShaderDeadCodeStripper`).
+                    // 품질을 읽는다고 적지 않은 머티리얼(`kMaterialQualitySwitchDefine` 없음)은 품질 define 이 없어 단계가 하나다(`Material::computeShaderDefines`).
                     // 셰이더 LOD 는 배포 설정 층의 상한마다 에셋 값과 낮은 쪽을 굽는다(같은 값은 한 번).
                     const string   originID     = makeOriginID( matPath.str() );
-                    const uint32   assetQuality = static_cast<uint32>( material->getPermutations()._quality );
+                    const bool     bReadQuality = material->getPermutations().hasAlwaysDefine( kMaterialQualitySwitchDefine );
+                    const uint32   assetQuality = bReadQuality ? static_cast<uint32>( material->getPermutations()._quality ) : 0u;
                     const uint32   assetLOD     = material->getPermutations()._shaderLOD;
                     vector<uint32> listShaderLOD;
                     for ( const uint32 cap : listShaderLODCap )
@@ -617,9 +618,9 @@ namespace sw
              * @brief 5) 패스 x (머티리얼 없음 + 머티리얼) x 뷰 모드: 런타임이 실제로 요구하는 조합입니다.
              * @details FrameRenderer::createMaterialPSOVariant 는 패스 PSO 의 define 위에 머티리얼 define 을, 그 위에 뷰 모드 define 을 얹어 변형 PSO 를
              *          만든다. 런타임이 찾는 것은 셋의 합집합이고, 머티리얼이 없는 배치(ensureMaterialPSOs 의 퍼뮤테이션 없는 요청)도 패스 define 위에
-             *          뷰 모드를 얹는다. 쿠킹하지 않은 조합은 Shipping 에서 PSO 생성이 실패하고 패스 PSO 로 물러나 조용히 Lit 으로 그려지거나(뷰 모드)
-             *          드로우가 사라진다(머티리얼). 뷰 모드 define 은 런타임과 같은 표(`RenderViewModeInfo::find` 의 `_pShaderDefine`)에서 얻는다. Wireframe 처럼
-             *          래스터라이저 상태만 바꾸는 모드는 define 이 없어 새 바이트코드가 필요 없다.
+             *          뷰 모드를 얹는다. 쿠킹하지 않은 머티리얼 조합은 Shipping 에서 드로우가 사라진다. 뷰 모드는 보기 모드를 받는 패스 목록에만 곱한다
+             *          (배포 요청은 받지 않는 목록을 넘긴다 — `makePassesWithoutViewMode`). 뷰 모드 define 은 런타임과 같은 표(`RenderViewModeInfo::find` 의 `_pShaderDefine`)에서 얻는다.
+             *          Wireframe 처럼 래스터라이저 상태만 바꾸는 모드는 define 이 없어 새 바이트코드가 필요 없다.
              */
             static void collectMeshPassVariantRequests( const vector<MeshPassInfo>& listMeshPass, const vector<MaterialVariantInfo>& listMaterialVariant,
                                                         RequestList& outListRequest )
@@ -835,8 +836,23 @@ namespace sw
             }
 
             /**
+             * @brief 보기 모드를 얹지 않는 메시 패스 목록입니다. 배포 요청과, 개발 요청의 기본 머티리얼 밖 곱이 쓴다.
+             * @details 보기 모드는 개발 장치다(언리얼도 배포 빌드에서 디버그 뷰 모드 셰이더를 뺀다). 15 개를 모든 머티리얼에 곱하면 형식마다 요청이 7 배(51,700 가운데 44,250)이고
+             *          조명을 그대로 도는 모드는 FXC 가 픽셀 셰이더 하나에 30 초다.
+             */
+            static vector<MeshPassInfo> makePassesWithoutViewMode( const vector<MeshPassInfo>& listMeshPass )
+            {
+                vector<MeshPassInfo> listPlainPass = listMeshPass;
+                for ( MeshPassInfo& passInfo : listPlainPass )
+                {
+                    passInfo._bAppliesViewMode = false;
+                }
+                return listPlainPass;
+            }
+
+            /**
              * @brief 5') 개발 실행의 조합입니다. 메시 패스 x 머티리얼은 5) 와 같고, 곱하는 축만 다르다 — 보기 모드는 엔진 기본 머티리얼 둘에만, 메시지 변형(`-gv_gpuMessages`)은 엔진 패스와 기본 셰이더의 머티리얼에 얹는다.
-             * @details 보기 모드 15 개를 모든 머티리얼에 곱하면 백엔드마다 9 만 7 천이고 FXC 는 무거운 픽셀 셰이더 하나에 30 초라 시나리오 앞에서 구울 수 없다. 보기 모드로 도는 무대는 기본 머티리얼로 그린다.
+             * @details 보기 모드로 도는 무대는 기본 머티리얼로 그린다(모든 머티리얼에 곱하지 않는 까닭은 `makePassesWithoutViewMode`).
              *          메시지 변형은 표가 패스마다 같은 define 하나를 더한 것이다(`RenderPassKindInfo::selectShader`). 켜는 값은 시나리오가 정하므로 둘 다 모은다. 메시지 무대의 바닥은 기본 셰이더의 격자 머티리얼이다.
              * @param engineRequestCount 머티리얼과 무관한 앞 단계 1) ~ 3) 이 낸 요청 수(목록의 앞부분)
              */
@@ -866,15 +882,11 @@ namespace sw
                 }
                 collectMeshPassVariantRequests( listMeshPass, listDefaultMaterialVariant, outListRequest );
 
-                vector<MeshPassInfo> listPlainPass; // 보기 모드를 얹지 않는 패스
-                vector<MeshPassInfo> listMessagePass;
-                for ( const MeshPassInfo& passInfo : listMeshPass )
+                const vector<MeshPassInfo> listPlainPass   = makePassesWithoutViewMode( listMeshPass );
+                vector<MeshPassInfo>       listMessagePass = listPlainPass;
+                for ( MeshPassInfo& passInfo : listMessagePass )
                 {
-                    MeshPassInfo plainPass      = passInfo;
-                    plainPass._bAppliesViewMode = false;
-                    listPlainPass.push_back( plainPass );
-                    plainPass._listPermutation.push_back( messagesDefine );
-                    listMessagePass.push_back( std::move( plainPass ) );
+                    passInfo._listPermutation.push_back( messagesDefine );
                 }
                 collectMeshPassVariantRequests( listPlainPass, listMaterialVariant, outListRequest );
                 collectMeshPassVariantRequests( listMessagePass, listDefaultShaderVariant, outListRequest );
@@ -923,7 +935,7 @@ namespace sw
         if ( use == ShaderRequestUse::Development )
             Internal::collectDevelopmentVariantRequests( *loadedAssets, listMeshPass, listMaterialVariant, engineRequestCount, requests );
         else
-            Internal::collectMeshPassVariantRequests( listMeshPass, listMaterialVariant, requests );
+            Internal::collectMeshPassVariantRequests( Internal::makePassesWithoutViewMode( listMeshPass ), listMaterialVariant, requests );
         if ( Internal::collectReferencedShaderRequests( rootDir, requests ) == false ) // 앞 단계가 모두 요청한 뒤라야 남은 원본만 고른다
             return false;
         if ( use == ShaderRequestUse::Development )
