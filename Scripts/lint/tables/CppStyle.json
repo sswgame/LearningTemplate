@@ -200,10 +200,7 @@
         "Source/Core/Process/Process.cpp|stdout": "stdout 쓰기 자신이다(Process::writeStandardOutput)",
         "Test/Unit/Core/Base/TestLowLevelReport.cpp|stderr": "낮은 층 보고가 stderr 에 먼저 쓰는지 보는 테스트다. stderr 를 파일로 돌려 읽는다"
     },
-    "_stateMutator": {
-        "Source/Editor/Base/Asset/ModelImport/MeshFractureUtil.cpp|CapState": "규칙 10 전 코드 — 단면 메움 단계(묶기 · 고리 · 표시 · 다시 짓기)가 CapState 를 차례로 바꾼다. CapState 의 멤버로 옮길 때 지운다",
-        "Source/Engine/World/Navigation/Recast/RecastNavMesh.cpp|BuildScratch": "규칙 10 전 코드 — Recast 높이장 · 윤곽 단계가 작업 버퍼를 채운다. BuildScratch 의 멤버로 옮길 때 지운다"
-    },
+    "_stateMutator": {},
     "_multipleBase": {
         "Source/Engine/UI/Accessibility/Windows/UIAAccessibilityBridge.cpp|Element": "UI Automation COM 요소 — 한 객체가 QueryInterface 로 여러 제공자 인터페이스를 내야 하는 플랫폼 형식이다"
     },
