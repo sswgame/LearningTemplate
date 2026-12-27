@@ -27,8 +27,6 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
-
 namespace sw::editor
 {
     namespace
@@ -40,54 +38,11 @@ namespace sw::editor
             /// @brief 알림 끝 · 키 시각이 클립 길이를 넘는지 볼 때의 여유(초)입니다 — 끝에 맞춘 끌기가 float32 덧셈 한 번의 오차로 거절되지 않게 한다.
             static constexpr float32 kLengthTolerance = MathUtil::kLooseEpsilon;
 
-            /**
-             * @brief 클립 줄 @p content 를 객체 @p clip 에 적습니다. 키 이름은 임포터의 읽기(`ModelImportAnimation::readClipData`)와 같다 — 알림 칸은 `AnimationNotifyEvent` 의 속성 이름이다.
-             * @details 수는 반올림하지 않는다(`StringUtil::toWrittenDouble`). 자릿수를 줄이면 서로 다른 두 키의 시각이 파일에서 같아져 임포트의 순증가 검사가 진다. 한 부모에 항목을 더하면 앞서 받은 형제 핸들이 무효다(`JSONValue` 머리말) — 하나를 받아 다 채운 뒤 다음 것을 받는다.
-             */
-            static void writeEntry( const JSONValue& clip, const ClipTrackContent& content )
-            {
-                clip.setObject();
-                if ( content._loopMode.has_value() )
-                    clip.set( "loopMode" ).setString( getEnumName( *content._loopMode ) );
-                if ( content._listNotify.empty() == false )
-                {
-                    const JSONValue notifies = clip.set( "notifies" );
-                    notifies.setArray();
-                    for ( const AnimationNotifyEvent& event : content._listNotify )
-                    {
-                        const JSONValue notify = notifies.pushBack();
-                        notify.setObject();
-                        notify.set( "name" ).setString( event._name.view() );
-                        notify.set( "time" ).setFloat( StringUtil::toWrittenDouble( event._time ) );
-                        if ( event._duration > Duration::zero() )
-                            notify.set( "duration" ).setFloat( StringUtil::toWrittenDouble( event._duration.toSecondsFloat32() ) );
-                    }
-                }
-                if ( content._listCurve.empty() )
-                    return;
-                const JSONValue curves = clip.set( "curves" );
-                curves.setObject();
-                for ( const AnimationClipCurve& curve : content._listCurve )
-                {
-                    const JSONValue curveValue = curves.set( curve._name.view() );
-                    curveValue.setObject();
-                    const JSONValue keys = curveValue.set( "keys" );
-                    keys.setArray();
-                    for ( const AnimationClipCurveKey& key : curve._listKey )
-                    {
-                        const JSONValue keyValue = keys.pushBack();
-                        keyValue.setObject();
-                        keyValue.set( "time" ).setFloat( StringUtil::toWrittenDouble( key._time ) );
-                        keyValue.set( "value" ).setFloat( StringUtil::toWrittenDouble( key._value ) );
-                    }
-                }
-            }
-
-            /** @brief 클립 줄 하나의 한 줄 글입니다(저장한 값 · 되돌리기 단계의 바이트 셈). */
+            /** @brief 클립 줄 하나의 한 줄 글입니다(저장한 값 · 되돌리기 단계의 바이트 셈). 형식과 키 이름의 주인은 읽는 쪽이다(`ModelImportAnimation::writeClipExtra`). */
             static string makeEntryText( const ClipTrackContent& content )
             {
                 JSONDocument document;
-                writeEntry( document.makeObject(), content );
+                ModelImportAnimation::writeClipExtra( document.makeObject(), content._loopMode, content._listNotify, content._listCurve );
                 return document.getRoot().describe();
             }
 
@@ -289,11 +244,10 @@ namespace sw::editor
         }
 
         JSONDocument    document;
-        const JSONValue clips = document.makeObject().set( "clips" );
-        clips.setObject();
+        const JSONValue clips = ModelImportAnimation::makeClipTable( document );
         for ( const ClipTrackEntry& entry : listEntry )
         {
-            ClipTrackEditModelInternal::writeEntry( clips.set( entry._name ), entry._content );
+            ModelImportAnimation::writeClipExtra( clips.set( entry._name ), entry._content._loopMode, entry._content._listNotify, entry._content._listCurve );
         }
         return document.dump( ClipTrackEditModelInternal::kTextIndent );
     }
