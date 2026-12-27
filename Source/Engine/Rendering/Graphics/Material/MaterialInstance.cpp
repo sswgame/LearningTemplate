@@ -29,26 +29,6 @@ namespace sw
     {
         struct MaterialInstanceInternal
         {
-            /** @brief 실수 칸의 성분 수입니다. 실수가 아니면 0 입니다. */
-            static uint32 getFloatComponentCount( MaterialPropertyKind type )
-            {
-                switch ( type )
-                {
-                    case MaterialPropertyKind::Float:
-                    case MaterialPropertyKind::Range:
-                        return 1;
-                    case MaterialPropertyKind::Float2:
-                        return 2;
-                    case MaterialPropertyKind::Float3:
-                        return 3;
-                    case MaterialPropertyKind::Float4:
-                    case MaterialPropertyKind::Color:
-                        return 4;
-                    default:
-                        return 0;
-                }
-            }
-
             /**
              * @brief 부모의 매개변수 모양(셰이더 타입)이 쓰려는 값의 모양과 맞는지 봅니다. 어긋나면 로그 id 와 함께 false 입니다.
              * @details float4 글("0.5 0 0 0")을 스칼라(Float/Range)에 쓰면 패킹이 못 읽는 글로 거절한다. 부모에 없는 이름은 다른 변형이 쓸 수 있어 통과시킨다.
@@ -60,8 +40,9 @@ namespace sw
                 if ( pProp == nullptr )
                     return true;
                 const MaterialPropertyKind shaderType     = pProp->_shaderType;
-                const bool                 bIsScalar      = shaderType == MaterialPropertyKind::Float;
-                const bool                 bIsVector      = shaderType == MaterialPropertyKind::Float2 || shaderType == MaterialPropertyKind::Float3 || shaderType == MaterialPropertyKind::Float4;
+                const uint32               componentCount = MaterialPacking::getFloatComponentCount( shaderType ); // 실수 벡터가 아니면 0 — 모양을 따지지 않는다
+                const bool                 bIsScalar      = componentCount == 1;
+                const bool                 bIsVector      = componentCount > 1;
                 const bool                 bShapeMismatch = bScalar ? bIsVector : bIsScalar;
                 if ( bShapeMismatch )
                 {
@@ -577,7 +558,7 @@ namespace sw
         outValue                      = float4{ 0.0f, 0.0f, 0.0f, 0.0f };
         outbOverridden                = false;
         const MaterialProperty* pProp = parent.findProperty( name );
-        const uint32            count = pProp != nullptr ? MaterialInstanceInternal::getFloatComponentCount( pProp->_type ) : 0;
+        const uint32            count = pProp != nullptr ? MaterialPacking::getFloatComponentCount( pProp->_type ) : 0;
         if ( count == 0 )
             return 0;
         const ValueOverride* pOverride = pInstance != nullptr ? pInstance->findValueOverride( name ) : nullptr;

@@ -67,10 +67,14 @@ namespace sw
             PROPERTY( Required )
             string _trashFolder; ///< 버릴 것을 먼저 옮기는 자리 — 지우기는 뒤에서, 다음 기동이 남은 것을 이어 지운다
             PROPERTY( Required )
-            vector<RetentionRule> _listRule;
+            uint32 _defaultKeepCount{ 0 }; ///< 제 규칙이 없는 산출물 폴더(`constant::path::kListOutputFolder`)에 남기는 수 — 폴더를 더할 때 규칙을 함께 적지 않아도 쌓이지 않는다
+            PROPERTY( Required )
+            vector<RetentionRule> _listRule; ///< 기본과 다르게 남기는 폴더만 적는다
 
             /** @brief 규칙 폴더가 모두 산출물 폴더(또는 그 아래)이고 버릴 자리가 점 폴더인지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
             void validate( ValidationContext& context ) const;
+            /** @brief 적용할 규칙 전부입니다 — 적은 규칙에, 제 규칙이 없는 산출물 폴더마다 `_defaultKeepCount` 규칙을 더한다. */
+            vector<RetentionRule> makeFolderRules() const;
         };
 
         /** @brief 파일 세션 폴더 안의 버릴 더미 기록입니다 — 더미 경로 한 줄. 남아 있으면 그 세션 폴더도 남아 다음 기동이 더미를 거둔다. 값 상수라 공개한다(테스트가 같은 이름의 기록을 쓴다). */

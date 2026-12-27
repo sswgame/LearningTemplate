@@ -15,12 +15,9 @@
  */
 #pragma once
 // ------------------------------------------------------------------------------
-// 1) 플랫폼 — Windows / Linux / Android / Web 중 정확히 하나(macOS 는 지원하지 않는다). SW_PLATFORM_POSIX 는 Windows 가 아닌 셋에 함께 켜진다.
+// 1) 플랫폼 — 플랫폼 매크로가 정확히 하나인지는 플랫폼 목록(`BuildConfig.h` 의 `SW_BUILD_PLATFORM_LIST`)이 센다(macOS 는 지원하지 않는다).
+//    여기는 플랫폼마다 컴파일러와 대조한다. SW_PLATFORM_POSIX 는 Windows 가 아닌 플랫폼에 함께 켜지고, 플랫폼 매크로가 하나도 없는 TU 는 아래 첫 검사가 잡는다.
 // ------------------------------------------------------------------------------
-
-#if ( defined( SW_PLATFORM_WINDOWS ) + defined( SW_PLATFORM_LINUX ) + defined( SW_PLATFORM_ANDROID ) + defined( SW_PLATFORM_WEB ) ) != 1
-    #error "Exactly one of SW_PLATFORM_WINDOWS / SW_PLATFORM_LINUX / SW_PLATFORM_ANDROID / SW_PLATFORM_WEB must be defined (cmake/Toolchain/Platform via sw_global_options)."
-#endif
 
 #if ( defined( SW_PLATFORM_WINDOWS ) + defined( SW_PLATFORM_POSIX ) ) != 1
     #error "SW_PLATFORM_POSIX must be defined exactly on the non-Windows platforms (cmake/Toolchain/Platform via sw_global_options)."

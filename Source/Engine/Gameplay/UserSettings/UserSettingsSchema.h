@@ -98,9 +98,9 @@ namespace sw
     ENUM()
     enum class UserSettingPlatform : uint8
     {
-#define SW_USER_SETTING_PLATFORM_ENUMERATOR( id, text ) id,
+#define SW_USER_SETTING_PLATFORM_ENUMERATOR( id, text, macro ) id,
         SW_BUILD_PLATFORM_LIST( SW_USER_SETTING_PLATFORM_ENUMERATOR )
-#undef SW_USER_SETTING_PLATFORM_ENUMERATOR,
+#undef SW_USER_SETTING_PLATFORM_ENUMERATOR
     };
 
     /** @brief `<EnabledWhen setting value notEqual>` 조건 하나 — "설정 @p _settingID 의 값이 @p _value 와 같다(다르다)" 입니다. 값은 어떤 글이든 된다(구분자 문법이 없다). */

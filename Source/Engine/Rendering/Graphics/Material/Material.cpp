@@ -489,19 +489,10 @@ namespace sw
             const uint32 collectionGeneration = binding._collection->getGeneration();
             if ( binding._appliedGeneration == collectionGeneration && binding._handle._layoutGeneration == _layoutGeneration )
                 continue; // 값도 배치도 그대로다
-            const float4*           pValue = binding._collection->findValue( binding._parameter );
-            const MaterialProperty* pProp  = resolveProperty( binding._property, binding._handle );
-            uint32                  count{ 0 };
-            if ( pProp != nullptr )
-            {
-                const bool bScalar = pProp->_type == MaterialPropertyKind::Float || pProp->_type == MaterialPropertyKind::Range;
-                const bool bVector = pProp->_type == MaterialPropertyKind::Float4 || pProp->_type == MaterialPropertyKind::Color;
-                count              = bScalar ? 1u : pProp->_type == MaterialPropertyKind::Float2 ? 2u
-                                              : pProp->_type == MaterialPropertyKind::Float3     ? 3u
-                                              : bVector                                          ? 4u
-                                                                                                 : 0u;
-            }
-            const bool bNoFloatValue = pValue == nullptr || count == 0;
+            const float4*           pValue        = binding._collection->findValue( binding._parameter );
+            const MaterialProperty* pProp         = resolveProperty( binding._property, binding._handle );
+            const uint32            count         = pProp != nullptr ? MaterialPacking::getFloatComponentCount( pProp->_type ) : 0u;
+            const bool              bNoFloatValue = pValue == nullptr || count == 0;
             if ( bNoFloatValue || binding._collection->isGlobal( binding._parameter ) )
             {
                 SW_LOG_ERROR_ID( "Material.CollectionBindingInvalid", "Material '%#': property '%#' binds '%#' of '%#' - no such parameter, a shader global (the shader reads it from PassCB), or the property is not a float, vector or colour", _desc._name, binding._property.c_str(), binding._parameter.c_str(), binding._path );
