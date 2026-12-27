@@ -114,7 +114,7 @@ class ScenarioBisectCommand(Command):
         # 단계 이름은 시나리오 파일의 name 속성이 정본이다(로그 문구를 읽지 않는다 — 체인을 먼저 돌려 둘 필요도 없다).
         target_index, target_name = resolve_target({index: read_scenario_name(path) for index, path in enumerate(paths)}, args.stage)
         if args.determinism:
-            runner = make_runner(command, target_name, args.backend, build_dir, build_dir / 'Bin')
+            runner = make_runner(command, target_name, args.backend, make_run_report_folder(build_dir, 1), build_dir / 'Bin')
             verdict = find_determinism_problems(paths, target_index, target_name, build_dir / 'Bin' / DIR_AUTOMATION, runner)
             for problem in verdict.problems:
                 print(f'{args.backend} {target_name}: {problem}')
