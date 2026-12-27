@@ -20,6 +20,7 @@
 
 namespace sw
 {
+    class GameModeComponent;
     class ItemCatalog;
     struct ExtractionRaidRules;
 
@@ -83,10 +84,10 @@ namespace sw
         /** @brief 가방에 든 모든 아이템 개수의 합입니다. */
         int32 countBagItems() const { return computeTotalCount( _bag ); }
 
-        /** @brief 보관함을 진행 파일 @p fileName 에서 읽습니다. 플랫폼이 서지 않았거나 파일이 없으면 그대로 두고 true, 읽었는데 틀렸으면 오류를 남기고 false 입니다(그 파일은 덮어쓰지 않는다). */
-        [[nodiscard]] bool load( string_view fileName );
-        /** @brief 보관함을 진행 파일에 씁니다. 쓰지 못하면 경고를 남깁니다. */
-        void save( string_view fileName ) const;
+        /** @brief 보관함을 판 @p gameMode 의 진행 파일(씬 칸 `_progressFile`)에서 읽습니다. 플랫폼이 서지 않았거나 파일이 없으면 그대로 두고 true, 읽었는데 틀렸으면 오류를 남기고 false 입니다(그 파일은 덮어쓰지 않는다). */
+        [[nodiscard]] bool load( const GameModeComponent& gameMode );
+        /** @brief 보관함을 판 @p gameMode 의 진행 파일에 씁니다. 쓰지 못하면 경고를 남깁니다. */
+        void save( const GameModeComponent& gameMode ) const;
 
         /** @brief 보관함 · 가방 · 잠금을 씁니다. 아이템 카탈로그는 생성자가 받은 것이라 싣지 않습니다. */
         SW_DECLARE_STATE_IO();

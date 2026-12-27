@@ -11,6 +11,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
 {
@@ -45,9 +46,11 @@ namespace sw
         _run.reset(); // 다시 여는 판이 앞 판의 상태를 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
         if ( acquireBoundCatalog( _pCatalog ) == false || acquireRequired( _itemDataPath, _pItemCatalog ) == false )
             return false;
+        if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
+            return false; // 보관함을 남기는 판이라 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
         // 보관함은 판을 넘어 남는다. 읽은 보관함으로 판을 열고, 읽지 못한 파일이면 빈 보관함으로 열되 그 파일은 덮지 않는다.
         ExtractionRaidStash stash{ *_pItemCatalog, _pCatalog->getRules() };
-        _bKeepStashFile                 = stash.load( _pCatalog->makeStashFileName() ) ? SW_TRUE : SW_FALSE;
+        _bKeepStashFile                 = stash.load( *this ) ? SW_TRUE : SW_FALSE;
         optional<ExtractionRaidRun> run = ExtractionRaidRun::make( *_pCatalog, std::move( stash ), _seed );
         if ( run.has_value() == false )
             return false;
@@ -59,7 +62,7 @@ namespace sw
     void ExtractionRaidGameModeComponent::saveStash() const
     {
         if ( _bKeepStashFile == SW_TRUE )
-            getRun().getStash().save( _pCatalog->makeStashFileName() );
+            getRun().getStash().save( *this );
     }
 
     void ExtractionRaidGameModeComponent::updateMatch( GameSeconds frameTime )

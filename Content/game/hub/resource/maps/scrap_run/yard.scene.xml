@@ -50,6 +50,7 @@
 			<GameObject _schemaVersion="0" _name="Raid" _bActive="true">
 				<_listComponent>
 					<ExtractionRaidGameModeComponent _localID="5918840226731450972" _componentName="ExtractionRaidGameModeComponent" _bActive="true"
+					                                 _progressFile="raid.scrap_yard.stash"
 					                                 _itemDataPath="guid:b6756543983812567e312c0a654bcb52"
 					                                 _seed="7"
 					                                 _resultHold="3"

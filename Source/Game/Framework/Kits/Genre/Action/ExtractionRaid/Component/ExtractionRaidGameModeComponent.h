@@ -2,7 +2,7 @@
  * @file ExtractionRaidGameModeComponent.h
  * @brief 출격 · 탈출 키트(`Game_ExtractionRaid`)의 디렉터 — 기지에서 짐을 꾸려 나서고(`ExtractionRaidRun`) 탈출 · 쓰러짐 · 시간 초과로 판을 끝냅니다.
  * @details 탈출하면 `Win`, 쓰러지거나 시간이 다하면 `Lose` 다. 판 안에서는 저장하지 않는다(미니게임 정의의 `saveAllowed="false"`).
- *          보관함만 진행 파일(`ExtractionRaidCatalog::makeStashFileName`)로 남기고, 쓰는 때는 둘뿐이다: 기지를 나선 걸음(가방이 보관함을 떠났다)과 정산이 끝난 걸음.
+ *          보관함만 진행 파일(씬 칸 `_progressFile` — 없으면 판을 열지 않는다)로 남기고, 쓰는 때는 둘뿐이다: 기지를 나선 걸음(가방이 보관함을 떠났다)과 정산이 끝난 걸음.
  *          그래서 출격 중에 꺼진 판은 가방을 잃고, 기지에서 나가기만 한 판은 보관함이 그대로다. 읽지 못한 파일은 덮어쓰지 않는다.
  *          입력 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_ExtractionRaid` 의 `ExtractionRaidViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다.
  *          시나리오: `dev/game/automation/scrap_run/`.

@@ -32,8 +32,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _stash{}; ///< 보관함 진행 파일 이름의 조각(`ExtractionRaidCatalog::makeStashFileName`). 소문자 · 숫자 · '_' · '-'
         PROPERTY( Min = 1.0, Units = s )
         Duration _raidTime{ Duration::fromSeconds( 180 ) }; ///< 기지를 나선 뒤 탈출까지 주어진 시간
         PROPERTY( Min = 1.0 )
@@ -243,7 +241,7 @@ namespace sw
 
     /**
      * @class ExtractionRaidCatalog
-     * @brief `<ExtractionRaidCatalog><Rules stash="yard" raidTime="180" …/><Base x="0" z="0" radius="5"/><Ammo id="round_soft" damage="22" penetration="1" bleedChance="0.3"/>
+     * @brief `<ExtractionRaidCatalog><Rules raidTime="180" …/><Base x="0" z="0" radius="5"/><Ammo id="round_soft" damage="22" penetration="1" bleedChance="0.3"/>
      *        <Armor id="vest_plate" tier="2"/><Heal id="field_wrap" amount="15" stopsBleed="true"/><Supply item="round_soft" count="12"/><Exit id="north" x="0" z="20"/>
      *        <Crate id="locker" item="copper_coil" count="2" x="6" z="9"/><Bot id="guard" ammo="round_soft" x="4" z="14" armorTier="1"/></ExtractionRaidCatalog>` 를 읽습니다.
      * @details `<Rules>` · `<Base>` 는 꼭 한 번, `<Ammo>` · `<Exit>` 는 하나 이상 있어야 한다(쏠 탄이 없거나 나갈 곳이 없는 판은 끝나지 않는다).
@@ -269,8 +267,6 @@ namespace sw
         const ExtractionRaidAmmoDef*           findAmmo( const hashed_string& itemID ) const { return _ammoCatalog.find( itemID ); }
         const ExtractionRaidArmorDef*          findArmor( const hashed_string& itemID ) const { return _armorCatalog.find( itemID ); }
         const ExtractionRaidHealDef*           findHeal( const hashed_string& itemID ) const { return _healCatalog.find( itemID ); }
-        /** @brief 보관함 진행 파일 이름(`raid.<stash>.stash`)입니다. 플랫폼 클라우드 자리(`PlayerStatsSubsystem`)에 쓴다. */
-        string makeStashFileName() const;
         /** @brief 탄 · 방어구 · 치료 · 보급 · 상자 · 봇 전리품이 가리키는 아이템이 @p items 에 있는지 봅니다. 없는 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
         [[nodiscard]] bool validateItems( const ItemCatalog& items ) const;
 

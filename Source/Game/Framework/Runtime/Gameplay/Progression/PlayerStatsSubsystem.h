@@ -45,8 +45,10 @@ namespace sw
         static constexpr const utf8* kStatsCloudFile        = "stats.bin";
         static constexpr const utf8* kAchievementsCloudFile = "achievements.bin";
 
-        /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 이 객체보다 오래 삽니다. */
+        /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 이 객체보다 오래 삽니다. 플랫폼은 `initializeSubsystem` 이 사용자 설정 파일 옆 폴더에 엽니다. */
         explicit PlayerStatsSubsystem( const GameSettings& settings );
+        /** @param platform 쓸 플랫폼입니다(소유한다). 저장 자리를 만드는 쪽이 정하는 입구라 사용자 설정 없이도 선다 — 테스트가 임시 폴더의 플랫폼을 넣어 진행 파일을 파일까지 왕복시킨다. */
+        PlayerStatsSubsystem( const GameSettings& settings, unique_ptr<LocalPlatformServices> platform );
         ~PlayerStatsSubsystem() override;
 
         PlayerStatsSubsystem( const PlayerStatsSubsystem& )            = delete;
@@ -80,6 +82,7 @@ namespace sw
         /**
          * @brief 판 @p gameMode 의 진행 파일 이름입니다. 칸이 비었거나, 클라우드 슬롯 이름 규칙 밖이거나, 통계 · 업적 파일 이름이면 오류(`PlayerStatsSubsystem.ProgressFileInvalid`)를 남기고 빈 글입니다.
          * @details 플랫폼이 서지 않은 실행에서도 본다 — 칸을 빠뜨린 씬이 저장 없는 실행에서 조용히 지나가지 않는다.
+         *          진행을 저장하는 디렉터는 `startGame` 에서 이것이 빈 글이면 판을 열지 않는다(`requirePlayerState` 와 같은 자리 — 열어 두면 저장 없이 돌다 진행을 잃는다).
          */
         [[nodiscard]] static string_view findProgressFileName( const GameModeComponent& gameMode );
 

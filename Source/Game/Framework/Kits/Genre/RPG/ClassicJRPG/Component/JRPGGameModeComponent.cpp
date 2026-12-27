@@ -241,12 +241,6 @@ namespace sw
             const bool bKnownItem  = npc._item.empty() || _pItemCatalog->find( npc._item.key() ) != nullptr;
             const bool bUsable     = npc.supports( JRPGFieldCommand::Challenge ) || npc.supports( JRPGFieldCommand::Ask );
             const bool bValid      = bKnownEnemy && bKnownItem;
-            // 이 돈의 받기 이름이 진행 파일 이름이다(`collectExtraResult`) — 비면 계정에 한 번만 주는 돈이 판의 돈과 합쳐진다
-            if ( npc._gold > 0 && getProgressFile().empty() )
-            {
-                SW_LOG_ERROR_ID( "JRPG.ProgressFileMissing", "JRPG 판: NPC '%#' 가 돈을 주는데 판의 `_progressFile` 이 비었다", npc._id.c_str() );
-                return false;
-            }
             if ( bValid && bUsable )
                 continue;
             SW_LOG_ERROR_ID( "JRPG.NPCInvalid", "JRPG 판: NPC '%#' 은 카탈로그의 상대나 보상이 있어야 한다", npc._id.c_str() );
@@ -637,6 +631,9 @@ namespace sw
         optional<JRPGParty> party = makeParty();
         if ( party.has_value() == false )
             return false;
+        // 챕터 · 던전 입장을 남기고, NPC 가 한 번만 주는 돈의 받기 이름도 진행 파일 이름이다(`collectExtraResult`) — 비면 그 돈이 판의 돈과 합쳐진다.
+        if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
+            return false; // 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
         _judge.setWindows( _listTimingWindow );
         _wallet.clear();
         _runFieldGold = 0;

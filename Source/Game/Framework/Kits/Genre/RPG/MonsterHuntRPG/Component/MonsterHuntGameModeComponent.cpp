@@ -330,6 +330,8 @@ namespace sw
         const bool                     bEquipped = run.has_value() && initializeBag();
         if ( bEquipped == false || initializeSkills() == false )
             return false;
+        if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
+            return false; // 피로도 · 직업 레벨을 남기는 판이라 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
         _run.emplace( std::move( *run ) );
         openProgress();
         refreshSignIntensity();

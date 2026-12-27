@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
@@ -118,20 +119,20 @@ namespace sw
         return count;
     }
 
-    bool ExtractionRaidStash::load( string_view fileName )
+    bool ExtractionRaidStash::load( const GameModeComponent& gameMode )
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->readProgress( fileName, _vault ) )
+        if ( pStats == nullptr || pStats->readProgress( gameMode, _vault ) )
             return true;
-        SW_LOG_ERROR_ID( "ExtractionRaid.StashRefused", "[ExtractionRaid] 보관함 파일 '%#' 을 읽지 못했습니다 - 빈 보관함으로 열고 파일은 그대로 둡니다", string( fileName ).c_str() );
+        SW_LOG_ERROR_ID( "ExtractionRaid.StashRefused", "[ExtractionRaid] 보관함 파일 '%#' 을 읽지 못했습니다 - 빈 보관함으로 열고 파일은 그대로 둡니다", string( gameMode.getProgressFile() ).c_str() );
         return false;
     }
 
-    void ExtractionRaidStash::save( string_view fileName ) const
+    void ExtractionRaidStash::save( const GameModeComponent& gameMode ) const
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->writeProgress( fileName, _vault ) == false )
-            SW_LOG_WARNING_ID( "ExtractionRaid.StashNotSaved", "[ExtractionRaid] 보관함 파일 '%#' 을 쓰지 못했습니다 - 이 판이 끝나면 보관함이 사라집니다", string( fileName ).c_str() );
+        if ( pStats == nullptr || pStats->writeProgress( gameMode, _vault ) == false )
+            SW_LOG_WARNING_ID( "ExtractionRaid.StashNotSaved", "[ExtractionRaid] 보관함 파일 '%#' 을 쓰지 못했습니다 - 이 판이 끝나면 보관함이 사라집니다", string( gameMode.getProgressFile() ).c_str() );
     }
 
     void ExtractionRaidStash::serializeState( StateIO& io )
