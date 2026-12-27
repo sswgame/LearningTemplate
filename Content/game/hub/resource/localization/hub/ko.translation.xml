@@ -576,6 +576,7 @@
 		<entry key="Something is not real" text="무언가가 진짜가 아닙니다" sourceHash="10fd5a11938f8978" />
 		<entry key="Song clear!" text="곡을 깼다!" sourceHash="0373ea58721a6970" />
 		<entry key="Song failed" text="곡을 깨지 못했다" sourceHash="1810b9f0512f2f11" />
+		<entry key="Spare" text="남는 가면" sourceHash="02f9d5f12431d5e0" />
 		<entry key="Spark" text="불씨" sourceHash="02f9e3f12431edaa" />
 		<entry key="Speed (km/h)" text="속도(km/h)" sourceHash="79ceb8ade5d6db5e" />
 		<entry key="Splash Jab" text="물보라 찌르기" sourceHash="3e3d6e1bc6b99c8b" />
@@ -607,6 +608,7 @@
 		<entry key="Subtitle.ScoutLine" text="능선에 움직임이 있다. 몸을 낮춰." sourceHash="f5effb26f2446842" />
 		<entry key="Support wait" text="지원 대기" sourceHash="8ffdab6cc24c1449" />
 		<entry key="Suppressor" text="소음기" sourceHash="64663ab43ba67c8b" />
+		<entry key="Swap" text="교대" sourceHash="cf28302518a72dee" />
 		<entry key="Take the offer (J)   Ask for more (K)"
 		       text="제안 받기 (J)   더 부르기 (K)"
 		       sourceHash="22b913e96a5e5501" />
@@ -651,6 +653,9 @@
 		<entry key="The harbor loves this place"
 		       text="항구가 이 식당을 사랑합니다"
 		       sourceHash="15d0145c4bb5130e" />
+		<entry key="The house lights come up at last"
+		       text="객석의 불이 마침내 켜집니다"
+		       sourceHash="48fedf2cbf8b4a1b" />
 		<entry key="The hunter has fallen" text="사냥꾼이 쓰러졌습니다" sourceHash="62c1d7f650d90858" />
 		<entry key="The land is yours!" text="모든 거점을 얻었다!" sourceHash="8a38e00889460fce" />
 		<entry key="The last lamp went out" text="마지막 등불이 꺼졌습니다" sourceHash="1ddb9f44cee906b0" />
@@ -760,6 +765,7 @@
 		<entry key="Wood Log" text="통나무" sourceHash="9412ff7c0bf7220a" />
 		<entry key="Wood Plank" text="나무 판자" sourceHash="7d7a667c0bc61440" />
 		<entry key="Wooden Pickaxe" text="나무 곡괭이" sourceHash="715e455fa11a7bc0" />
+		<entry key="Worn" text="쓴 가면" sourceHash="9ae6f40237d8a21f" />
 		<entry key="Wound" text="상처" sourceHash="3a61c1c4fda2ca18" />
 		<entry key="Wrong way!" text="역주행!" sourceHash="623106a22d3ea698" />
 		<entry key="You are down - wait for your squad"
@@ -770,6 +776,9 @@
 		       sourceHash="5d06184ba451e3d1" />
 		<entry key="You died" text="죽었습니다" sourceHash="52251b2b9e12b2da" />
 		<entry key="You died - watching crew member" text="사망 - 관전 중인 승무원" sourceHash="5b2f7ed62c88810b" />
+		<entry key="You fell - the masks wait in the wardrobe"
+		       text="쓰러졌습니다 - 가면은 의상실에서 기다립니다"
+		       sourceHash="9b39d80cec350b41" />
 		<entry key="You fell - those you freed still wait below"
 		       text="쓰러졌습니다 - 구한 이웃은 아래에서 기다립니다"
 		       sourceHash="d62b5c80546d959c" />

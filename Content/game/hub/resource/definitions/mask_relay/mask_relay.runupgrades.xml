@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  가면 릴레이 판(maps/mask_relay)의 축복 · 영구 강화. 축복은 방을 지날 때 셋 가운데 하나를 고르고(가면 방에서는 가면을 고른 뒤), 영구 강화는 방마다 받은 금화로 준비 단계에서 산다.
+  능력치 이름: melee(근접 피해) · spell(주문 · 교대 기술 피해) · health(최대 체력) · mana(최대 마나) · taken(받는 피해) · gold(방마다 금화). 가면의 능력치(<Mask> 의 <Stats>)도 같은 이름이다.
+-->
+<RunUpgradeCatalog>
+	<Upgrade id="stitched_lining" name="Stitched Lining" kind="Boon" tags="cloth" maxRank="3">
+		<Stats health="2"/>
+		<PerRank health="1"/>
+	</Upgrade>
+	<Upgrade id="waxed_cord" name="Waxed Cord" kind="Boon" tags="cloth" maxRank="3">
+		<Stats mana="2"/>
+		<PerRank mana="1"/>
+	</Upgrade>
+	<Upgrade id="lead_paint" name="Lead Paint" kind="Boon" tags="paint" maxRank="3">
+		<Stats melee="1"/>
+		<PerRank melee="1"/>
+	</Upgrade>
+	<Upgrade id="gilt_edge" name="Gilt Edge" kind="Boon" tags="paint" maxRank="3">
+		<Stats spell="1"/>
+		<PerRank spell="1"/>
+	</Upgrade>
+	<Upgrade id="cracked_glaze" name="Cracked Glaze" kind="Boon" tags="paint" curseRooms="1">
+		<Stats melee="2"/>
+		<Curse taken="1"/>
+	</Upgrade>
+	<TagSet tag="cloth">
+		<Bonus count="2">
+			<Stats health="2"/>
+		</Bonus>
+	</TagSet>
+	<TagSet tag="paint">
+		<Bonus count="2">
+			<Stats spell="1"/>
+		</Bonus>
+	</TagSet>
+	<Upgrade id="spare_strap" name="Spare Strap" kind="Permanent" price="40" maxRank="3">
+		<Stats health="1"/>
+		<PerRank health="1"/>
+	</Upgrade>
+</RunUpgradeCatalog>

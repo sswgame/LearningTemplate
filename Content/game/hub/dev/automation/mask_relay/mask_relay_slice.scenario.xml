@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  가면 릴레이 미니게임(maps/mask_relay · 데이터 *.actionplatformer.xml) — 시작 가면 하나로 열고, 의상실에서 둘째 가면을 얻어 바꿔 쓰고, 셋째를 얻으며 하나를 버리고, 무대의 프롬프터를 쓰러뜨려 이긴다. 이어 다시 들어가 금화로 강화를 사고, 쓰러져 진다.
+  첫 방과 둘째 의상실 들머리는 실제 입력(공격 · 주문 · 가면 바꿔 쓰기)으로 본다. 갈림길의 방과 축복은 씨앗이 정하므로 나머지는 actionplatformer.clear_room 으로 지나고, 어느 가면이 나오는지는 isOneOf 로 본다.
+  감시 값: ActionPlatformer.RoguePhase(ActionRoguePhase) · .Masks · .MaskWorn · .SwapWait(프레임) · .EnemiesAlive · .Gold · .Upgrades · Match.Result(MatchResult).
+  실행: App -scenario=dev/game/automation/mask_relay/mask_relay_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.mask_relay)
+-->
+<Scenario name="game.mask_relay.mask_relay_slice" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="maskrelay"/>
+	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
+	<!-- 앞 실행의 진행을 지운다 -->
+	<DevCommand line="actionplatformer.reset_rogue MaskRelayGameMode"/>
+	<Expect watch="ActionPlatformer.RoguePhase" is="Prepare"/>
+	<Expect watch="ActionPlatformer.Gold" equals="0"/>
+	<Expect watch="ActionPlatformer.Masks" equals="0"/>
+	<!-- 시작하면 시작 가면(어릿광대)을 쓴다 -->
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<Expect watch="ActionPlatformer.Masks" equals="1"/>
+	<Expect watch="ActionPlatformer.MaskWorn" is="motley"/>
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.Health" equals="8"/>
+	<Expect watch="ActionPlatformer.Mana" equals="6"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="2"/>
+	<!-- 첫 방: 눈앞의 모래주머니(체력 1)를 쓴 가면의 콤보로 친다 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="ActionPlatformer.PlayerX" atLeast="3.3" timeoutFrames="120"/>
+	<Release slot="Key.D"/>
+	<AdvanceSimulation frames="20"/>
+	<Action name="MaskRelay.Attack"/>
+	<WaitUntil watch="ActionPlatformer.EnemiesAlive" equals="1" timeoutFrames="60"/>
+	<ExpectLog id="ActionPlatformer.MoveStarted" count="1"/>
+	<!-- 가면이 하나뿐이면 바꿔 쓰기 누름은 버린다 -->
+	<Action name="MaskRelay.Swap"/>
+	<AdvanceSimulation frames="30"/>
+	<ExpectLog id="ActionPlatformer.MaskSwapped" count="0"/>
+	<Expect watch="ActionPlatformer.SwapWait" equals="0"/>
+	<!-- 쓴 가면의 주문(종이 다트, 마나 2 · 사거리 10 m): 자고 있는 무대 일꾼(x 22)이 사거리에 들면 쓴다 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="ActionPlatformer.PlayerX" atLeast="12.5" timeoutFrames="180"/>
+	<Release slot="Key.D"/>
+	<AdvanceSimulation frames="20"/>
+	<Action name="MaskRelay.Spell"/>
+	<AdvanceSimulation frames="4"/>
+	<ExpectLog id="ActionPlatformer.SpellCast" count="1"/>
+	<Expect watch="ActionPlatformer.Mana" equals="4"/>
+	<DevCommand line="actionplatformer.clear_room MaskRelayGameMode"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="60"/>
+	<Expect watch="ActionPlatformer.Gold" equals="12"/>
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<!-- 첫 의상실: 지나면 축복 앞에 들지 않은 가면 셋이 나온다. 칸이 비어 있어 고른 가면을 바로 든다(쓴 가면은 그대로) -->
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="3"/>
+	<DevCommand line="actionplatformer.clear_room MaskRelayGameMode"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Mask" timeoutFrames="60"/>
+	<Expect watch="ActionPlatformer.Masks" equals="1"/>
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="60"/>
+	<Expect watch="ActionPlatformer.Masks" equals="2"/>
+	<Expect watch="ActionPlatformer.MaskWorn" is="motley"/>
+	<ExpectLog id="ActionPlatformer.MaskKept" count="1"/>
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<!-- 갈림길의 방 둘(객석이나 무대 밑) -->
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="3"/>
+	<DevCommand line="actionplatformer.clear_room MaskRelayGameMode"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="60"/>
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="3"/>
+	<DevCommand line="actionplatformer.clear_room MaskRelayGameMode"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="60"/>
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<!-- 둘째 의상실 들머리: 가면을 바꿔 쓰면 새 가면의 교대 기술이 마나 없이 나가 모래주머니(2.5 m 앞)를 맞히고 콤보가 바뀐다 -->
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="3"/>
+	<Expect watch="ActionPlatformer.SwapWait" equals="0"/>
+	<Store watch="ActionPlatformer.Mana" as="mana_before_swap"/>
+	<Action name="MaskRelay.Swap"/>
+	<WaitUntil watch="ActionPlatformer.MaskWorn" isOneOf="ogre,heron,widow" timeoutFrames="10"/>
+	<ExpectLog id="ActionPlatformer.MaskSwapped" count="1"/>
+	<ExpectLog id="ActionPlatformer.ComboSwitched" count="1"/>
+	<ExpectLog id="ActionPlatformer.SpellCast" count="2"/>
+	<Expect watch="ActionPlatformer.Mana" sameAs="mana_before_swap"/>
+	<Expect watch="ActionPlatformer.SwapWait" atLeast="100"/>
+	<!-- 재사용 대기(새 콤보의 switchCooldown) 동안의 누름은 버린다 -->
+	<Action name="MaskRelay.Swap"/>
+	<AdvanceSimulation frames="10"/>
+	<ExpectLog id="ActionPlatformer.MaskSwapped" count="1"/>
+	<Expect watch="ActionPlatformer.MaskWorn" isOneOf="ogre,heron,widow"/>
+	<!-- 대기가 끝나면 다시 바꾼다 -->
+	<WaitUntil watch="ActionPlatformer.SwapWait" equals="0" timeoutFrames="300"/>
+	<Action name="MaskRelay.Swap"/>
+	<WaitUntil watch="ActionPlatformer.MaskWorn" is="motley" timeoutFrames="10"/>
+	<ExpectLog id="ActionPlatformer.MaskSwapped" count="2"/>
+	<ExpectLog id="ActionPlatformer.SpellCast" count="3"/>
+	<!-- 방을 지나면 남은 가면 둘이 나온다. 두 칸이 차 있어 고르면 쓴 가면 · 남는 가면 · 새 가면 가운데 하나를 버린다 — 쓴 가면을 버려 새 가면을 쓴다 -->
+	<DevCommand line="actionplatformer.clear_room MaskRelayGameMode"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Mask" timeoutFrames="60"/>
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Discard" timeoutFrames="60"/>
+	<Expect watch="ActionPlatformer.Masks" equals="2"/>
+	<Expect watch="ActionPlatformer.MaskWorn" is="motley"/>
+	<ExpectLog id="ActionPlatformer.MaskSlotsFull" count="1"/>
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Boon" timeoutFrames="60"/>
+	<Expect watch="ActionPlatformer.Masks" equals="2"/>
+	<Expect watch="ActionPlatformer.MaskWorn" isOneOf="ogre,heron,widow"/>
+	<ExpectLog id="ActionPlatformer.MaskKept" count="2"/>
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<!-- 무대: 프롬프터를 쓰러뜨리면 이긴다 -->
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.Cutscene" equals="0" timeoutFrames="10"/>
+	<Action name="MaskRelay.Attack"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.EnemiesAlive" equals="1"/>
+	<DevCommand line="actionplatformer.clear_room MaskRelayGameMode"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<ExpectLog id="ActionPlatformer.RogueWon" count="1"/>
+	<ExpectLog id="ActionPlatformer.RogueRoomCleared" count="6"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
+	<!-- 다시 들어가면 방마다 받은 금화(12 x 6)가 남아 있다. 강화를 사고 시작한 판은 시작 가면 하나뿐이고, 쓰러지면 바로 진다 -->
+	<DevCommand line="minigame.enter maskrelay"/>
+	<WaitUntil watch="Minigame.Active" is="maskrelay" timeoutWall="60"/>
+	<WaitUntil watch="ActionPlatformer.State" is="Playing" timeoutFrames="120"/>
+	<Expect watch="ActionPlatformer.Gold" equals="72"/>
+	<Expect watch="ActionPlatformer.Upgrades" equals="0"/>
+	<Expect watch="ActionPlatformer.Masks" equals="0"/>
+	<Action name="MaskRelay.Choice2"/>
+	<WaitUntil watch="ActionPlatformer.Upgrades" equals="1" timeoutFrames="30"/>
+	<Expect watch="ActionPlatformer.RoguePhase" is="Prepare"/>
+	<Expect watch="ActionPlatformer.Gold" equals="32"/>
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Path" timeoutFrames="60"/>
+	<Expect watch="ActionPlatformer.Masks" equals="1"/>
+	<Expect watch="ActionPlatformer.MaskWorn" is="motley"/>
+	<Action name="MaskRelay.Choice1"/>
+	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Room" timeoutFrames="60"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="90"/>
+	<Expect watch="ActionPlatformer.Health" equals="9"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<DevCommand line="actionplatformer.kill"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<ExpectLog id="ActionPlatformer.RogueDied" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

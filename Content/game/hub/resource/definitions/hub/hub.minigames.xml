@@ -134,6 +134,11 @@
        규칙은 definitions/lantern_deep/deep.metroidvania.xml 이고 방 그래프는 같은 폴더의 deep.areas.xml(맵 디렉터의 _areaDataPath)이다. 안에서 저장하고 이어 한다.
        시나리오 automation/lantern_deep/lantern_deep_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="lanterndeep" map="guid:37b80242a5ca46dd90bd16af64f874b8" entry="SceneSwitch" portalSlot="48" saveAllowed="true" features="Metroidvania" inputContexts="Movement,Metroidvania" catalogs="metroidvania"/>
+  <!-- 가면 릴레이 미니게임(짧은 횡스크롤 로그라이트) — ActionPlatformer 키트의 갈림길 판에 가면 두 칸을 얹었다. 가면마다 콤보 · 주문 · 능력치가 다르고, 바꿔 쓰는 순간 새 가면의 교대 기술이 나간다(재사용 대기는 콤보의 switchCooldown).
+       의상실을 지나면 가면 하나를 고르고 두 칸이 차 있으면 셋 가운데 하나를 버린다. 무대의 프롬프터를 쓰러뜨리면 이기고, 쓰러지면 지지만 금화와 산 강화는 판의 진행 파일에 남는다.
+       규칙은 definitions/mask_relay/mask_relay.actionplatformer.xml 이고 이 미니게임 범위에서만 키트 시연의 것을 대신한다(game.pack.xml 의 owner). 짧은 판이라 안에서 저장하지 않는다.
+       시나리오 automation/mask_relay/mask_relay_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
+  <Minigame name="maskrelay" map="guid:7f37a8b230ad9caaa0f8e13410e24bcc" entry="SceneSwitch" portalSlot="66" saveAllowed="false" features="ActionPlatformer" inputContexts="Movement,MaskRelay" catalogs="actionplatformer"/>
   <!-- 초원 마을 미니게임(하우징 · 생물) — Housing · CreatureLife · Farming 키트를 한 씬 · 한 공유 상태(시계 · 지갑 · 땅)에 섞는다. 옛 게임 MeadowVillage 를 미니게임으로 흡수했다.
        키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 카탈로그(작물 · 생물 · 부탁 · 호감도 · 하우징 부품)는 맵의 디렉터가 씬 참조로 받는다. 한 프로세스 재생(NetSimulation,
        Source/Game/Samples/Hub/MeadowVillage/Dev/MeadowNetSimulationGame.cpp)의 월드는 미니게임에 들어가지 않고 같은 맵만 풀어 넣으므로 미니게임 범위의 카탈로그를 보지 못한다.

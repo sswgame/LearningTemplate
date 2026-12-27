@@ -890,6 +890,7 @@
 			<origins>
 				<item>game/ui/belfry_run/hud.ui.xml</item>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
+				<item>game/ui/mask_relay/hud.ui.xml</item>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
 			</origins>
@@ -966,6 +967,7 @@
 		<entry key="Health" source="Health" context="TextWidget._text">
 			<origins>
 				<item>game/ui/belfry_run/hud.ui.xml</item>
+				<item>game/ui/mask_relay/hud.ui.xml</item>
 				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
 		</entry>
@@ -1672,6 +1674,7 @@
 		<entry key="Mana" source="Mana" context="TextWidget._text">
 			<origins>
 				<item>game/ui/belfry_run/hud.ui.xml</item>
+				<item>game/ui/mask_relay/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Marigold" source="Marigold" context="Item name">
@@ -2318,6 +2321,11 @@
 				<item>game/ui/rhythm/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Spare" source="Spare" context="TextWidget._text">
+			<origins>
+				<item>game/ui/mask_relay/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Spark" source="Spark" context="JRPG name">
 			<origins>
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
@@ -2459,6 +2467,11 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Swap" source="Swap" context="TextWidget._text">
+			<origins>
+				<item>game/ui/mask_relay/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Take the offer (J)   Ask for more (K)"
 		       source="Take the offer (J)   Ask for more (K)"
 		       context="TextWidget._text">
@@ -2576,6 +2589,11 @@
 		<entry key="The harbor loves this place" source="The harbor loves this place" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="The house lights come up at last" source="The house lights come up at last" context="TextWidget._text">
+			<origins>
+				<item>game/ui/mask_relay/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="The hunter has fallen" source="The hunter has fallen" context="TextWidget._text">
@@ -2957,6 +2975,11 @@
 				<item>game/definitions/voxel_craft/voxel_craft.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Worn" source="Worn" context="TextWidget._text">
+			<origins>
+				<item>game/ui/mask_relay/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Wound" source="Wound" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horde/hud.ui.xml</item>
@@ -2989,6 +3012,13 @@
 		<entry key="You died - watching crew member" source="You died - watching crew member" context="TextWidget._text">
 			<origins>
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="You fell - the masks wait in the wardrobe"
+		       source="You fell - the masks wait in the wardrobe"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/mask_relay/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="You fell - those you freed still wait below"
