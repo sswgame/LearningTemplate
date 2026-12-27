@@ -20,38 +20,25 @@ namespace sw
             static constexpr size_t  kLongHexLength  = 9; ///< #rrggbbaa
             static constexpr float32 kMaxSizeScale   = 16.0f;
 
-            /** @brief 아는 태그입니다. */
-            enum class TagType : uint8
-            {
-                Unknown,
-                Bold,
-                Italic,
-                Color,
-                Size,
-            };
+            struct TagRow;
 
             /** @brief 열린(짝이 맞은) 태그 하나의 스타일 기여입니다. */
             struct ActiveTag
             {
-                string_view _name{};
-                float32     _sizeScale{ 1.0f };
-                uint32      _colorRGBA{ kDefaultColor };
-                uint16      _colorToken{ 0 };
-                TagType     _type{ TagType::Unknown };
+                string_view   _name{};
+                float32       _sizeScale{ 1.0f };
+                uint32        _colorRGBA{ kDefaultColor };
+                uint16        _colorToken{ 0 };
+                const TagRow* _pRow{ nullptr }; ///< 아는 태그의 줄(`findTagRow`). 모르는 태그는 nullptr
             };
 
-            static TagType findTagType( string_view name )
+            /** @brief 아는 태그 하나의 줄입니다 — 이름, 여는 태그의 값 읽기(틀리면 false), 열린 태그의 스타일 얹기. */
+            struct TagRow
             {
-                if ( name == "b" )
-                    return TagType::Bold;
-                if ( name == "i" )
-                    return TagType::Italic;
-                if ( name == "color" )
-                    return TagType::Color;
-                if ( name == "size" )
-                    return TagType::Size;
-                return TagType::Unknown;
-            }
+                string_view _name;
+                bool ( *_pReadValue )( string_view value, vector<string>& inoutListColorName, unordered_map<string_view, uint16>& inoutMapColorToken, ActiveTag& outTag );
+                void ( *_pApplyStyle )( const ActiveTag& tag, RichTextSpan& inoutSpan );
+            };
 
             /** @brief `#rrggbb` 와 `#rrggbbaa` 를 0xRRGGBBAA 로 읽습니다. 태그 글은 `#` 없는 값을 색 이름으로 읽으므로 `Color::fromHex` 의 짧은 꼴 · `#` 생략은 받지 않습니다. */
             [[nodiscard]] static bool parseHexColor( string_view value, uint32& outRGBA )
@@ -79,56 +66,92 @@ namespace sw
                 return true;
             }
 
+            /** @brief 값이 없어야 하는 태그(`[b]` · `[i]`)입니다. */
+            static bool readNoValue( string_view value, vector<string>&, unordered_map<string_view, uint16>&, ActiveTag& )
+            {
+                return value.empty();
+            }
+
+            /** @brief `[color=#rrggbb]` 또는 `[color=이름]` 입니다. 이름은 토큰으로 바꿔 싣는다. */
+            static bool readColorValue( string_view value, vector<string>& inoutListColorName, unordered_map<string_view, uint16>& inoutMapColorToken, ActiveTag& outTag )
+            {
+                if ( parseHexColor( value, outTag._colorRGBA ) )
+                    return true;
+                if ( isColorName( value ) == false )
+                    return false;
+                const auto found = inoutMapColorToken.find( value );
+                if ( found != inoutMapColorToken.end() )
+                {
+                    outTag._colorToken = found->second;
+                    return true;
+                }
+                // 토큰은 uint16 이고 0 이 "이름 없음" 이다. 이름이 그보다 많으면 토큰이 돌아 앞 이름의 색으로 칠해지므로 태그를 거절한다.
+                if ( inoutListColorName.size() >= std::numeric_limits<uint16>::max() )
+                    return false;
+                inoutListColorName.emplace_back( value );
+                outTag._colorToken = static_cast<uint16>( inoutListColorName.size() );
+                inoutMapColorToken.emplace( value, outTag._colorToken );
+                return true;
+            }
+
+            static bool readSizeValue( string_view value, vector<string>&, unordered_map<string_view, uint16>&, ActiveTag& outTag )
+            {
+                float32 scale = 0.0f;
+                if ( StringUtil::parseFloat( value, scale ) == false )
+                    return false;
+                outTag._sizeScale = scale;
+                return 0.0f < scale && scale <= kMaxSizeScale;
+            }
+
+            static void applyBold( const ActiveTag&, RichTextSpan& inoutSpan )
+            {
+                inoutSpan._bBold = SW_TRUE;
+            }
+
+            static void applyItalic( const ActiveTag&, RichTextSpan& inoutSpan )
+            {
+                inoutSpan._bItalic = SW_TRUE;
+            }
+
+            static void applyColor( const ActiveTag& tag, RichTextSpan& inoutSpan )
+            {
+                inoutSpan._colorRGBA  = tag._colorRGBA;
+                inoutSpan._colorToken = tag._colorToken;
+            }
+
+            /** @brief 태그마다 상한을 봐도 포갠 배율은 곱으로 커진다. 합친 값도 같은 상한으로 자른다([size=16] 서른두 겹이면 float 무한대). */
+            static void applySize( const ActiveTag& tag, RichTextSpan& inoutSpan )
+            {
+                inoutSpan._sizeScale = MathUtil::min( inoutSpan._sizeScale * tag._sizeScale, kMaxSizeScale );
+            }
+
+            /** @brief 이름 @p name 의 태그 줄입니다. 모르는 태그면 nullptr 입니다. 태그 표는 여기 하나라 태그를 더할 때 고치는 곳은 이 표의 한 줄이다. */
+            static const TagRow* findTagRow( string_view name )
+            {
+                static constexpr TagRow kArrTag[] = {
+                    {    "b",    &readNoValue,   &applyBold},
+                    {    "i",    &readNoValue, &applyItalic},
+                    {"color", &readColorValue,  &applyColor},
+                    { "size",  &readSizeValue,   &applySize},
+                };
+                for ( const TagRow& row : kArrTag )
+                {
+                    if ( name == row._name )
+                        return &row;
+                }
+                return nullptr;
+            }
+
             /**
-             * @brief 여는 태그의 값을 읽어 기여를 채웁니다. 값이 틀리면(필요한데 없거나, 있으면 안 되는데 있거나, 읽지 못하면) false 입니다.
+             * @brief 여는 태그의 값을 읽어 기여를 채웁니다. 모르는 태그이거나 값이 틀리면(필요한데 없거나, 있으면 안 되는데 있거나, 읽지 못하면) false 입니다.
              * @param inoutMapColorToken 색 이름 → 토큰 표입니다. 키는 표기 원문을 가리킨다. 목록을 앞에서부터 찾으면 이름이 많은 표기의 파싱이 이름 수의 제곱이 된다.
              */
             [[nodiscard]] static bool readOpenTag( const MarkupToken& token, vector<string>& inoutListColorName, unordered_map<string_view, uint16>& inoutMapColorToken, ActiveTag& outTag )
             {
                 outTag       = ActiveTag{};
                 outTag._name = token._name;
-                outTag._type = findTagType( token._name );
-                switch ( outTag._type )
-                {
-                    case TagType::Bold:
-                    case TagType::Italic:
-                    {
-                        return token._value.empty();
-                    }
-                    case TagType::Color:
-                    {
-                        if ( parseHexColor( token._value, outTag._colorRGBA ) )
-                            return true;
-                        if ( isColorName( token._value ) == false )
-                            return false;
-                        const auto found = inoutMapColorToken.find( token._value );
-                        if ( found != inoutMapColorToken.end() )
-                        {
-                            outTag._colorToken = found->second;
-                            return true;
-                        }
-                        // 토큰은 uint16 이고 0 이 "이름 없음" 이다. 이름이 그보다 많으면 토큰이 돌아 앞 이름의 색으로 칠해지므로 태그를 거절한다.
-                        if ( inoutListColorName.size() >= std::numeric_limits<uint16>::max() )
-                            return false;
-                        inoutListColorName.emplace_back( token._value );
-                        outTag._colorToken = static_cast<uint16>( inoutListColorName.size() );
-                        inoutMapColorToken.emplace( token._value, outTag._colorToken );
-                        return true;
-                    }
-                    case TagType::Size:
-                    {
-                        float32 scale = 0.0f;
-                        if ( StringUtil::parseFloat( token._value, scale ) == false )
-                            return false;
-                        outTag._sizeScale = scale;
-                        return 0.0f < scale && scale <= kMaxSizeScale;
-                    }
-                    case TagType::Unknown:
-                    {
-                        return false;
-                    }
-                }
-                return false;
+                outTag._pRow = findTagRow( token._name );
+                return outTag._pRow != nullptr && outTag._pRow->_pReadValue( token._value, inoutListColorName, inoutMapColorToken, outTag );
             }
 
             /** @brief 지금 열린 태그들의 합친 스타일로 구간의 틀을 채웁니다(바이트 필드는 비웁니다). 기본 스타일이면 false 입니다. */
@@ -137,35 +160,8 @@ namespace sw
                 outSpan = RichTextSpan{};
                 for ( const ActiveTag& tag : listActive )
                 {
-                    switch ( tag._type )
-                    {
-                        case TagType::Bold:
-                        {
-                            outSpan._bBold = SW_TRUE;
-                            break;
-                        }
-                        case TagType::Italic:
-                        {
-                            outSpan._bItalic = SW_TRUE;
-                            break;
-                        }
-                        case TagType::Color:
-                        {
-                            outSpan._colorRGBA  = tag._colorRGBA;
-                            outSpan._colorToken = tag._colorToken;
-                            break;
-                        }
-                        case TagType::Size:
-                        {
-                            // 태그마다 상한을 봐도 포갠 배율은 곱으로 커진다. 합친 값도 같은 상한으로 자른다([size=16] 서른두 겹이면 float 무한대).
-                            outSpan._sizeScale = MathUtil::min( outSpan._sizeScale * tag._sizeScale, kMaxSizeScale );
-                            break;
-                        }
-                        case TagType::Unknown:
-                        {
-                            break;
-                        }
-                    }
+                    if ( tag._pRow != nullptr )
+                        tag._pRow->_pApplyStyle( tag, outSpan );
                 }
                 return listActive.empty() == false;
             }
