@@ -28,6 +28,9 @@ namespace sw
         if ( director.getFoodCount() > 0 )
             food.appendFormat( "%# x%#", string( director.findNextFoodName() ).c_str(), director.getFoodCount() );
         (void)SW_SET_VIEW_MODEL_FIELD( _food, food.view() );
+        (void)SW_SET_VIEW_MODEL_FIELD( _maskWorn, director.findMaskName( 0 ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _maskSpare, director.findMaskName( 1 ) );
+        (void)SW_SET_VIEW_MODEL_RATIO( _swapReadyRatio, director.computeSwapReadyRatio() );
         (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, director.getMatchResult() == MatchResult::Win );
         (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, director.getMatchResult() == MatchResult::Lose );
 

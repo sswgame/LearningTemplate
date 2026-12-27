@@ -1,6 +1,6 @@
 /**
  * @file ActionPlatformerHUDViewModel.h
- * @brief 갈림길 판의 HUD 문서가 보이는 글(단계 · 금화 · 체력 · 마나 · 선택지 · 음식)과 막대, 승패입니다 — 뷰 컴포넌트는 `show` 만 부르고, 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
+ * @brief 갈림길 판의 HUD 문서가 보이는 글(단계 · 금화 · 체력 · 마나 · 선택지 · 음식 · 가면)과 막대, 승패입니다 — 뷰 컴포넌트는 `show` 만 부르고, 문서의 `{bind:필드}` 가 위젯 칸에 잇습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -48,6 +48,12 @@ namespace sw
         int32 _gold{ 0 };
         PROPERTY( DisplayName = "Food" )
         string _food{}; ///< 가방 맨 앞 음식의 이름과 든 수
+        PROPERTY( DisplayName = "Worn Mask" )
+        string _maskWorn{}; ///< 쓴 가면의 이름(가면 없는 판은 빈 글)
+        PROPERTY( DisplayName = "Spare Mask" )
+        string _maskSpare{}; ///< 남는 가면의 이름
+        PROPERTY( DisplayName = "Swap Ready Ratio", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _swapReadyRatio{ 1.0f }; ///< 가면을 다시 바꿔 쓸 수 있기까지 찬 비율
         PROPERTY( DisplayName = "Win Visibility" )
         WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Lose Visibility" )

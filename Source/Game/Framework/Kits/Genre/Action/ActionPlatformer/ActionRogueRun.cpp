@@ -9,6 +9,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionGrapplingHook.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
+#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCombatSimulation.h"
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
@@ -18,7 +19,7 @@ namespace sw
     {
         struct ActionRogueRunInternal
         {
-            static constexpr int32 kBoonCount = 3;
+            static constexpr int32 kRewardChoiceCount = 3; ///< 한 번에 펴는 축복 · 가면 수(HUD 의 고르기 칸 수)
 
             static constexpr const utf8* kStartChoiceID = "start";
         };
@@ -99,6 +100,34 @@ namespace sw
                 openPath( def, upgrades );
                 return true;
             }
+            case ActionRoguePhase::Mask:
+            {
+                if ( def.findMask( id ) == nullptr )
+                    return false;
+                if ( static_cast<int32>( _listMask.size() ) >= kMaskSlotCount )
+                {
+                    // 칸 순서가 쓴 가면 · 남는 가면 · 새 가면이다.
+                    _listChoice = _listMask;
+                    _listChoice.push_back( id );
+                    _phase = ActionRoguePhase::Discard;
+                    return true;
+                }
+                _listMask.push_back( id );
+                wearMask( def, upgrades ); // 첫 가면이면 바로 쓴다
+                openBoonPhase( def, upgrades );
+                return true;
+            }
+            case ActionRoguePhase::Discard:
+            {
+                // 든 가면을 버리면 그 칸에 새 가면이 들어가고, 새 가면(마지막 칸)을 버리면 그대로다.
+                if ( def.findMask( _listChoice.back() ) == nullptr )
+                    return false;
+                if ( slot < static_cast<int32>( _listMask.size() ) )
+                    _listMask[static_cast<size_t>( slot )] = _listChoice.back();
+                wearMask( def, upgrades );
+                openBoonPhase( def, upgrades );
+                return true;
+            }
             case ActionRoguePhase::Room:
             case ActionRoguePhase::Won:
             {
@@ -110,16 +139,27 @@ namespace sw
 
     void ActionRogueRun::startRun( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
-        const bool bPools = def._listCombo.empty() == false && def._listSpell.empty() == false;
-        if ( bPools == false || openChapter( def, 0 ) == false )
+        const ActionMaskDef* const pStartMask = def.findMask( def._startMask );
+        const bool                 bPools     = def._listCombo.empty() == false && def._listSpell.empty() == false;
+        const bool                 bLoadout   = pStartMask != nullptr || bPools;
+        if ( bLoadout == false || openChapter( def, 0 ) == false )
             return; // 준비 단계에 남는다. 까닭은 지도 · 카탈로그 읽기가 남긴다
         _build.clear();
         _listFood.clear();
+        _listMask.clear();
         _satiety = 0;
-        _comboID = def._listCombo[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( def._listCombo.size() ) - 1 ) )];
-        _spellID = def._listSpell[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( def._listSpell.size() ) - 1 ) )];
-        _health  = getMaxHealth( def, upgrades );
-        _mana    = getMaxMana( def, upgrades );
+        if ( pStartMask != nullptr )
+        {
+            _listMask.push_back( pStartMask->_id );
+            wearMask( def, upgrades );
+        }
+        else
+        {
+            _comboID = def._listCombo[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( def._listCombo.size() ) - 1 ) )];
+            _spellID = def._listSpell[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( def._listSpell.size() ) - 1 ) )];
+        }
+        _health = getMaxHealth( def, upgrades );
+        _mana   = getMaxMana( def, upgrades );
         ++_runCount;
         openPath( def, upgrades );
     }
@@ -174,7 +214,7 @@ namespace sw
     {
         if ( _phase != ActionRoguePhase::Room )
             return;
-        _gold += def._gold + getBonus( upgrades, hashed_string( ActionRogueStat::kGold ) );
+        _gold += def._gold + getBonus( def, upgrades, hashed_string( ActionRogueStat::kGold ) );
         _build.clearRoom();
         _satiety = MathUtil::max( 0, _satiety - def._satietyPerRoom );
         // 방 하나에서 한 명만 구한다 — 같은 종류의 방에 적은 시설은 문서 순서로 하나씩 열린다.
@@ -193,24 +233,88 @@ namespace sw
             _phase = ActionRoguePhase::Won;
             return;
         }
-        _build.roll( upgrades, RunBuild::makeMask( RunUpgradeKind::Boon ), ActionRogueRunInternal::kBoonCount, _random, _listChoice );
+        const bool bMaskOffered = VectorUtil::contains( def._listMaskRoom, roomKind ) && openMaskPhase( def );
+        if ( bMaskOffered == false )
+            openBoonPhase( def, upgrades );
+    }
+
+    void ActionRogueRun::openBoonPhase( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
+    {
+        _build.roll( upgrades, RunBuild::makeMask( RunUpgradeKind::Boon ), ActionRogueRunInternal::kRewardChoiceCount, _random, _listChoice );
         if ( _listChoice.empty() )
             openPath( def, upgrades );
         else
             _phase = ActionRoguePhase::Boon;
     }
 
+    bool ActionRogueRun::openMaskPhase( const ActionRogueDef& def )
+    {
+        vector<hashed_string> listOffer;
+        for ( const ActionMaskDef& mask : def._listMask )
+        {
+            if ( VectorUtil::contains( _listMask, mask._id ) == false )
+                listOffer.push_back( mask._id );
+        }
+        if ( listOffer.empty() )
+            return false;
+        _random.shuffle( listOffer );
+        listOffer.resize( MathUtil::min( listOffer.size(), static_cast<size_t>( ActionRogueRunInternal::kRewardChoiceCount ) ) );
+        _listChoice = std::move( listOffer );
+        _phase      = ActionRoguePhase::Mask;
+        return true;
+    }
+
+    void ActionRogueRun::wearMask( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
+    {
+        const ActionMaskDef* const pMask = findWornMask( def );
+        if ( pMask == nullptr )
+            return;
+        _comboID = pMask->_comboID;
+        _spellID = pMask->_spellID;
+        _health  = MathUtil::min( _health, getMaxHealth( def, upgrades ) );
+        _mana    = MathUtil::min( _mana, getMaxMana( def, upgrades ) );
+    }
+
+    const ActionMaskDef* ActionRogueRun::swapMask( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, ActionPlatformerCombatSimulation& combat )
+    {
+        const bool                 bBothHeld = _phase == ActionRoguePhase::Room && static_cast<int32>( _listMask.size() ) == kMaskSlotCount;
+        const ActionMaskDef* const pSpare    = bBothHeld ? def.findMask( _listMask.back() ) : nullptr;
+        if ( pSpare == nullptr || combat.switchCombo( pSpare->_comboID ) == false )
+            return nullptr;
+        std::swap( _listMask.front(), _listMask.back() );
+        wearMask( def, upgrades );
+        return pSpare;
+    }
+
+    const ActionMaskDef* ActionRogueRun::findWornMask( const ActionRogueDef& def ) const
+    {
+        return _listMask.empty() ? nullptr : def.findMask( _listMask.front() );
+    }
+
+    bool ActionRogueRun::isMaskStateValid( const ActionRogueDef& def ) const
+    {
+        if ( static_cast<int32>( _listMask.size() ) > kMaskSlotCount || VectorUtil::findDuplicate( _listMask ) != nullptr )
+            return false;
+        for ( const hashed_string& maskID : _listMask )
+        {
+            if ( def.findMask( maskID ) == nullptr )
+                return false;
+        }
+        return true;
+    }
+
     void ActionRogueRun::fail( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
         _build.clear();
         _listFood.clear();
+        _listMask.clear();
         _satiety = 0;
         openPreparePhase( def, upgrades );
     }
 
-    void ActionRogueRun::hurt( const RunUpgradeCatalog& upgrades, int32 damage )
+    void ActionRogueRun::hurt( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, int32 damage )
     {
-        (void)DepletionUtil::take( _health, MathUtil::max( 0, damage + getBonus( upgrades, hashed_string( ActionRogueStat::kTaken ) ) ) );
+        (void)DepletionUtil::take( _health, MathUtil::max( 0, damage + getBonus( def, upgrades, hashed_string( ActionRogueStat::kTaken ) ) ) );
     }
 
     bool ActionRogueRun::spendMana( int32 cost )
@@ -252,36 +356,51 @@ namespace sw
         return nullptr;
     }
 
-    int32 ActionRogueRun::getBonus( const RunUpgradeCatalog& upgrades, const hashed_string& stat ) const
+    int32 ActionRogueRun::getBonus( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, const hashed_string& stat ) const
     {
         StatBlock stats;
         _permanent.computeStats( upgrades, stats );
         _build.computeStats( upgrades, stats );
+        const ActionMaskDef* const pMask = findWornMask( def );
+        if ( pMask != nullptr )
+            stats.merge( pMask->_stats );
         return static_cast<int32>( stats.getValue( stat ) );
     }
 
     int32 ActionRogueRun::getMaxHealth( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const
     {
-        return MathUtil::max( 1, def._health + getBonus( upgrades, hashed_string( ActionRogueStat::kHealth ) ) );
+        return MathUtil::max( 1, def._health + getBonus( def, upgrades, hashed_string( ActionRogueStat::kHealth ) ) );
     }
 
     int32 ActionRogueRun::getMaxMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const
     {
-        return MathUtil::max( 0, def._mana + getBonus( upgrades, hashed_string( ActionRogueStat::kMana ) ) );
+        return MathUtil::max( 0, def._mana + getBonus( def, upgrades, hashed_string( ActionRogueStat::kMana ) ) );
     }
 
-    void ActionRogueRun::describeChoices( const RunUpgradeCatalog& upgrades, vector<string>& outListText ) const
+    void ActionRogueRun::describeChoices( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, vector<string>& outListText ) const
     {
         outListText.clear();
+        const bool bMasks    = _phase == ActionRoguePhase::Mask || _phase == ActionRoguePhase::Discard;
+        const bool bUpgrades = bMasks == false && _phase != ActionRoguePhase::Path;
         for ( const hashed_string& choice : _listChoice )
         {
-            const RunUpgradeDef* pDef = _phase == ActionRoguePhase::Path ? nullptr : upgrades.find( choice );
+            StringBuilder<constant::buffer::kMax128> builder;
+            const ActionMaskDef* const               pMask = bMasks ? def.findMask( choice ) : nullptr;
+            if ( pMask != nullptr )
+            {
+                if ( _phase == ActionRoguePhase::Discard )
+                    builder.appendFormat( "Drop %#", pMask->_name.c_str() );
+                else
+                    builder.appendFormat( "%#", pMask->_name.c_str() );
+                outListText.push_back( string( builder.view() ) );
+                continue;
+            }
+            const RunUpgradeDef* pDef = bUpgrades ? upgrades.find( choice ) : nullptr;
             if ( pDef == nullptr )
             {
                 outListText.push_back( string( choice.c_str() ) );
                 continue;
             }
-            StringBuilder<constant::buffer::kMax128> builder;
             if ( pDef->_kind == RunUpgradeKind::Permanent )
                 builder.appendFormat( "%# (%# gold)", pDef->_name.c_str(), pDef->_price );
             else if ( pDef->_curseRooms > 0 )
