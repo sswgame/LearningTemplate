@@ -244,12 +244,12 @@ namespace sw
             case WM_MBUTTONDOWN:
             case WM_XBUTTONDOWN:
             {
-                const MouseButton btn = InputKeyTable::mapWin32MouseButton( event._message, event._wParam );
-                if ( btn < MouseButton::Count )
+                const optional<MouseButton> btn = InputKeyTable::mapWin32MouseButton( event._message, event._wParam );
+                if ( btn.has_value() )
                 {
                     // 클라이언트 영역의 누름만 여기로 온다(제목 표시줄과 X 는 WM_NCLBUTTONDOWN). 포커스를 잃었다 돌아온 뒤 잠금을 다시 잡는 지점이다.
                     // 잠금을 건 그 누름은 게임에 넘기지 않는다(짝인 뗌도 아래에서 삼킨다).
-                    if ( onPlatformPointerPressed( btn ) )
+                    if ( onPlatformPointerPressed( *btn ) )
                         break;
 
                     int32 mouseX = 0;
@@ -258,7 +258,7 @@ namespace sw
 
                     captureMouseOnActiveWindow();
 
-                    postRawEvent( RawInputEvent::makeMouseButtonDown( btn, mouseX, mouseY ) );
+                    postRawEvent( RawInputEvent::makeMouseButtonDown( *btn, mouseX, mouseY ) );
                 }
                 break;
             }
@@ -267,13 +267,13 @@ namespace sw
             case WM_MBUTTONDBLCLK:
             case WM_XBUTTONDBLCLK:
             {
-                const MouseButton btn = InputKeyTable::mapWin32MouseButton( event._message, event._wParam );
-                if ( btn < MouseButton::Count && isMouseButtonConsumed( btn ) == false )
+                const optional<MouseButton> btn = InputKeyTable::mapWin32MouseButton( event._message, event._wParam );
+                if ( btn.has_value() && isMouseButtonConsumed( *btn ) == false )
                 {
                     int32 mouseX = 0;
                     int32 mouseY = 0;
                     readMouseEventPosition( event._lParam, mouseX, mouseY );
-                    postRawEvent( RawInputEvent::makeMouseDoubleClick( btn, mouseX, mouseY ) );
+                    postRawEvent( RawInputEvent::makeMouseDoubleClick( *btn, mouseX, mouseY ) );
                 }
                 break;
             }
@@ -282,8 +282,8 @@ namespace sw
             case WM_MBUTTONUP:
             case WM_XBUTTONUP:
             {
-                const MouseButton btn = InputKeyTable::mapWin32MouseButton( event._message, event._wParam );
-                if ( btn < MouseButton::Count )
+                const optional<MouseButton> btn = InputKeyTable::mapWin32MouseButton( event._message, event._wParam );
+                if ( btn.has_value() )
                 {
                     int32 mouseX = 0;
                     int32 mouseY = 0;
@@ -293,10 +293,10 @@ namespace sw
                     if ( bNoMouseButtonHeld )
                         ReleaseCapture();
 
-                    if ( onPlatformPointerReleased( btn ) )
+                    if ( onPlatformPointerReleased( *btn ) )
                         break; // 잠금을 건 누름의 짝이다. 누름을 삼켰으니 뗌도 게임에 전달하지 않는다
 
-                    postRawEvent( RawInputEvent::makeMouseButtonUp( btn, mouseX, mouseY ) );
+                    postRawEvent( RawInputEvent::makeMouseButtonUp( *btn, mouseX, mouseY ) );
                 }
                 break;
             }

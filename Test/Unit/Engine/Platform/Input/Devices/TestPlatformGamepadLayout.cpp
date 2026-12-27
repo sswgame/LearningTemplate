@@ -18,10 +18,24 @@ SW_TEST_CASE( PlatformGamepadLayoutTest, StandardButtonsMapToEngineButtons )
     SW_EXPECT_TRUE( PlatformGamepadLayout::mapStandardButton( 9 ) == GamepadButton::Start );
     SW_EXPECT_TRUE( PlatformGamepadLayout::mapStandardButton( 12 ) == GamepadButton::DPadUp );
     SW_EXPECT_TRUE( PlatformGamepadLayout::mapStandardButton( 15 ) == GamepadButton::DPadRight );
-    SW_EXPECT_TRUE( PlatformGamepadLayout::mapStandardButton( PlatformGamepadLayout::kStandardLeftTrigger ) == GamepadButton::Count );
-    SW_EXPECT_TRUE( PlatformGamepadLayout::mapStandardButton( PlatformGamepadLayout::kStandardRightTrigger ) == GamepadButton::Count );
-    SW_EXPECT_TRUE( PlatformGamepadLayout::mapStandardButton( 16 ) == GamepadButton::Count );
-    SW_EXPECT_TRUE( PlatformGamepadLayout::mapStandardButton( 64 ) == GamepadButton::Count );
+    SW_EXPECT_FALSE( PlatformGamepadLayout::mapStandardButton( PlatformGamepadLayout::kStandardLeftTrigger ).has_value() );
+    SW_EXPECT_FALSE( PlatformGamepadLayout::mapStandardButton( PlatformGamepadLayout::kStandardRightTrigger ).has_value() );
+    SW_EXPECT_FALSE( PlatformGamepadLayout::mapStandardButton( 16 ).has_value() );
+    SW_EXPECT_FALSE( PlatformGamepadLayout::mapStandardButton( 64 ).has_value() );
+    // 번호마다 줄이 하나다 — 번호로 찾는 표라 겹친 줄은 뒤쪽이 죽은 줄이 된다
+    uint32 mappedCount = 0;
+    uint32 mappedMask  = 0;
+    for ( uint32 index = 0; index < PlatformGamepadLayout::kStandardButtonCount; ++index )
+    {
+        const optional<GamepadButton> button = PlatformGamepadLayout::mapStandardButton( index );
+        if ( button.has_value() )
+        {
+            ++mappedCount;
+            mappedMask |= 1u << static_cast<uint32>( *button );
+        }
+    }
+    SW_EXPECT_EQUAL( 14u, mappedCount );
+    SW_EXPECT_EQUAL( ( 1u << static_cast<uint32>( GamepadButton::Count ) ) - 1u, mappedMask ); // 엔진 버튼 14 개가 모두 한 번씩 나온다
 }
 
 /** @brief [PlatformGamepadLayoutTest] 눌림 배열이 엔진 버튼 비트로 모이고, 방아쇠 · 홈의 눌림은 비트가 없다 */

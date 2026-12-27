@@ -150,7 +150,7 @@ namespace sw
         return Key::Unknown;
     }
 
-    GamepadButton InputKeyTable::mapAndroidGamepadKeyCode( int32 code )
+    optional<GamepadButton> InputKeyTable::mapAndroidGamepadKeyCode( int32 code )
     {
         struct CodeButton
         {
@@ -178,7 +178,7 @@ namespace sw
             if ( entry._code == code )
                 return entry._button;
         }
-        return GamepadButton::Count;
+        return nullopt;
     }
 
     Key InputKeyTable::mapWebKeyCode( string_view domCode )

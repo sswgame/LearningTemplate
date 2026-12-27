@@ -301,8 +301,8 @@ namespace sw
         static constexpr uint32  kStandardRightTrigger = 7;    ///< 축 5
         static constexpr float32 kHatThreshold         = 0.5f; ///< 해트 축이 이 값을 넘으면 그 방향 D패드를 누른 것이다
 
-        /** @brief standard 배치의 버튼 번호 @p index 의 엔진 버튼입니다. 엔진 버튼이 없는 번호(방아쇠 6 · 7, 홈 16, 범위 밖)는 `GamepadButton::Count` 입니다. */
-        static GamepadButton mapStandardButton( uint32 index );
+        /** @brief standard 배치의 버튼 번호 @p index 의 엔진 버튼입니다. 엔진 버튼이 없는 번호(방아쇠 6 · 7, 홈 16, 범위 밖)는 비어 있습니다. */
+        [[nodiscard]] static optional<GamepadButton> mapStandardButton( uint32 index );
         /** @brief standard 배치의 눌림 @p pDigital (@p count 개)를 엔진 버튼 비트(`1 << GamepadButton`)로 모읍니다. */
         static uint32 makeStandardButtonMask( const bool* pDigital, uint32 count );
         /** @brief 플랫폼 세로축(아래가 + — 웹 standard · Android AXIS_Y/RZ)을 엔진 세로축(위가 +)으로 바꿉니다. */

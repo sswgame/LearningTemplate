@@ -420,29 +420,37 @@ namespace sw
         }
     }
 
-    GamepadButton PlatformGamepadLayout::mapStandardButton( uint32 index )
+    optional<GamepadButton> PlatformGamepadLayout::mapStandardButton( uint32 index )
     {
-        // https://w3c.github.io/gamepad/#remapping — 0 아래 · 1 오른쪽 · 2 왼쪽 · 3 위 얼굴 버튼, 4 · 5 어깨, 6 · 7 방아쇠, 8 · 9 가운데 왼쪽 · 오른쪽, 10 · 11 스틱 누름, 12 ~ 15 D패드 위 · 아래 · 왼쪽 · 오른쪽, 16 홈.
-        static constexpr GamepadButton kArrButton[kStandardButtonCount] = {
-            GamepadButton::A,
-            GamepadButton::B,
-            GamepadButton::X,
-            GamepadButton::Y,
-            GamepadButton::LeftShoulder,
-            GamepadButton::RightShoulder,
-            GamepadButton::Count,
-            GamepadButton::Count,
-            GamepadButton::Back,
-            GamepadButton::Start,
-            GamepadButton::LeftThumb,
-            GamepadButton::RightThumb,
-            GamepadButton::DPadUp,
-            GamepadButton::DPadDown,
-            GamepadButton::DPadLeft,
-            GamepadButton::DPadRight,
-            GamepadButton::Count,
+        struct IndexButton
+        {
+            uint32        _index;
+            GamepadButton _button;
         };
-        return index < kStandardButtonCount ? kArrButton[index] : GamepadButton::Count;
+        // https://w3c.github.io/gamepad/#remapping — 0 아래 · 1 오른쪽 · 2 왼쪽 · 3 위 얼굴 버튼, 4 · 5 어깨, 8 · 9 가운데 왼쪽 · 오른쪽, 10 · 11 스틱 누름, 12 ~ 15 D패드 위 · 아래 · 왼쪽 · 오른쪽.
+        // 엔진 버튼이 없는 번호(6 · 7 방아쇠, 16 홈)는 줄이 없다 — 번호로 바로 짚는 표에 "없음" 칸을 두면 끝 표식이 값으로 샌다.
+        static constexpr IndexButton kArrButton[] = {
+            { 0,             GamepadButton::A},
+            { 1,             GamepadButton::B},
+            { 2,             GamepadButton::X},
+            { 3,             GamepadButton::Y},
+            { 4,  GamepadButton::LeftShoulder},
+            { 5, GamepadButton::RightShoulder},
+            { 8,          GamepadButton::Back},
+            { 9,         GamepadButton::Start},
+            {10,     GamepadButton::LeftThumb},
+            {11,    GamepadButton::RightThumb},
+            {12,        GamepadButton::DPadUp},
+            {13,      GamepadButton::DPadDown},
+            {14,      GamepadButton::DPadLeft},
+            {15,     GamepadButton::DPadRight},
+        };
+        for ( const IndexButton& entry : kArrButton )
+        {
+            if ( entry._index == index )
+                return entry._button;
+        }
+        return nullopt;
     }
 
     uint32 PlatformGamepadLayout::makeStandardButtonMask( const bool* pDigital, uint32 count )
@@ -450,9 +458,9 @@ namespace sw
         uint32 mask = 0;
         for ( uint32 index = 0; pDigital != nullptr && index < count; ++index )
         {
-            const GamepadButton button = mapStandardButton( index );
-            if ( pDigital[index] && button != GamepadButton::Count )
-                mask |= EnumUtil::bit<uint32>( button );
+            const optional<GamepadButton> button = mapStandardButton( index );
+            if ( pDigital[index] && button.has_value() )
+                mask |= EnumUtil::bit<uint32>( *button );
         }
         return mask;
     }

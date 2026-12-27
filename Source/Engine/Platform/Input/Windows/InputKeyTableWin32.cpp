@@ -205,7 +205,7 @@ namespace sw
         return Key::Unknown;
     }
 
-    MouseButton InputKeyTable::mapWin32MouseButton( uint32 message, uintptr_t wParam )
+    optional<MouseButton> InputKeyTable::mapWin32MouseButton( uint32 message, uintptr_t wParam )
     {
         switch ( message )
         {
@@ -226,7 +226,7 @@ namespace sw
             case WM_XBUTTONDBLCLK:
                 return ( GET_XBUTTON_WPARAM( wParam ) == XBUTTON1 ) ? MouseButton::X1 : MouseButton::X2;
             default:
-                return MouseButton::Count;
+                return nullopt;
         }
     }
 

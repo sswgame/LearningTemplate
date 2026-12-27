@@ -762,6 +762,7 @@ SW_TEST_CASE( GamepadGyroTest, EvdevCodesMapByVendor )
     SW_EXPECT_TRUE( EvdevGamepadLayout::mapButton( 0x133, EvdevGamepadLayout::kSonyVendorID ) == GamepadButton::Y );
     SW_EXPECT_TRUE( EvdevGamepadLayout::mapButton( 0x133, 0x045E ) == GamepadButton::X );
     SW_EXPECT_TRUE( EvdevGamepadLayout::mapButton( 0x13B, EvdevGamepadLayout::kNintendoVendorID ) == GamepadButton::Start );
+    SW_EXPECT_FALSE( EvdevGamepadLayout::mapButton( 0x138, 0x045E ).has_value() ); // 디지털 방아쇠(BTN_TL2)는 엔진 버튼이 없다 — 축으로 간다
     SW_EXPECT_TRUE( EvdevGamepadLayout::mapTriggerButton( 0x138 ) == GamepadDevice::Axis::LeftTrigger );
     SW_EXPECT_TRUE( EvdevGamepadLayout::mapAxis( 3 ) == GamepadDevice::Axis::RightX );
 

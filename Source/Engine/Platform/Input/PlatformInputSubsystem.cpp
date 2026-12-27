@@ -266,9 +266,9 @@ namespace sw
                     Internal::postGamepadAxis( *this, input._keyCode, input._wheel, padIndex );
                     break;
                 }
-                const GamepadButton button = InputKeyTable::mapAndroidGamepadKeyCode( input._keyCode );
-                if ( button != GamepadButton::Count )
-                    postRawEvent( input._kind == PlatformInputKind::GamepadKeyDown ? RawInputEvent::makeGamepadButtonDown( button, padIndex ) : RawInputEvent::makeGamepadButtonUp( button, padIndex ) );
+                const optional<GamepadButton> button = InputKeyTable::mapAndroidGamepadKeyCode( input._keyCode );
+                if ( button.has_value() )
+                    postRawEvent( input._kind == PlatformInputKind::GamepadKeyDown ? RawInputEvent::makeGamepadButtonDown( *button, padIndex ) : RawInputEvent::makeGamepadButtonUp( *button, padIndex ) );
     #elif defined( SW_PLATFORM_WEB )
                     // 웹 패드는 이벤트가 아니라 `WebGamepadBackend::poll` 이 읽는다 — 창이 이 종류를 보내지 않는다.
     #else

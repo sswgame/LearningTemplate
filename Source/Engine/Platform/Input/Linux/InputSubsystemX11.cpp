@@ -55,8 +55,8 @@ namespace sw
                 return true;
             }
 
-            /** @brief X11 버튼 번호를 마우스 버튼으로 바꿉니다. 휠 번호(4 ~ 7)나 모르는 번호면 Count 입니다. */
-            static MouseButton mapButton( uint32 xButton )
+            /** @brief X11 버튼 번호를 마우스 버튼으로 바꿉니다. 휠 번호(4 ~ 7)나 모르는 번호면 비어 있습니다. */
+            [[nodiscard]] static optional<MouseButton> mapButton( uint32 xButton )
             {
                 static const map<uint32, MouseButton> s_mapXButton{
                     {Button1,   MouseButton::Left},
@@ -66,7 +66,9 @@ namespace sw
                     {      9,     MouseButton::X2},
                 };
                 const auto iter = s_mapXButton.find( xButton );
-                return iter != s_mapXButton.end() ? iter->second : MouseButton::Count;
+                if ( iter == s_mapXButton.end() )
+                    return nullopt;
+                return iter->second;
             }
 
             /** @brief 휠 버튼 번호(4 ~ 7)가 눌렸을 때 그에 맞는 휠 이벤트를 큐에 넣습니다. 그 밖의 번호는 무시합니다. */
@@ -192,8 +194,8 @@ namespace sw
                 const int32 mouseX = static_cast<int32>( pXev->xbutton.x );
                 const int32 mouseY = static_cast<int32>( pXev->xbutton.y );
                 // 버튼 이벤트에도 좌표를 실어 보낸다. 좌표 없이(0, 0) 보내면 클릭할 때마다 커서가 창 왼쪽 위로 튄다.
-                const MouseButton button = InputSubsystemX11Internal::mapButton( pXev->xbutton.button );
-                if ( button == MouseButton::Count )
+                const optional<MouseButton> button = InputSubsystemX11Internal::mapButton( pXev->xbutton.button );
+                if ( button.has_value() == false )
                 {
                     if ( bDown )
                         InputSubsystemX11Internal::postWheelButton( *this, pXev->xbutton.button );
@@ -201,9 +203,9 @@ namespace sw
                 }
                 // 창 안의 누름만 여기로 온다(창 관리자의 제목 표시줄은 우리 창 밖이다). 포커스를 잃었다 돌아온 뒤 잠금을 다시 잡는 지점이다.
                 // 잠금을 건 그 누름과 짝인 뗌은 게임에 넘기지 않는다(Win32 와 같은 규칙).
-                if ( bDown ? onPlatformPointerPressed( button ) : onPlatformPointerReleased( button ) )
+                if ( bDown ? onPlatformPointerPressed( *button ) : onPlatformPointerReleased( *button ) )
                     break;
-                postRawEvent( bDown ? RawInputEvent::makeMouseButtonDown( button, mouseX, mouseY ) : RawInputEvent::makeMouseButtonUp( button, mouseX, mouseY ) );
+                postRawEvent( bDown ? RawInputEvent::makeMouseButtonDown( *button, mouseX, mouseY ) : RawInputEvent::makeMouseButtonUp( *button, mouseX, mouseY ) );
                 break;
             }
             case MotionNotify:
