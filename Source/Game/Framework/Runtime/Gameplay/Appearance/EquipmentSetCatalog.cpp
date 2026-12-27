@@ -8,7 +8,6 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
-#include "Game/Framework/Runtime/Base/GameData/CountTierUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
@@ -105,8 +104,6 @@ namespace sw
                     EquipmentSetBonusDef bonus = GameDataXML::readDef<EquipmentSetBonusDef>( node, _source, context )._value;
                     if ( bonus._listEffect.empty() )
                         context.addError( "Appearance.SetBonusShape", "%#: set '%#' <Bonus> needs effects", _source._path, _set._id.c_str() );
-                    else if ( VectorUtil::containsBy<&EquipmentSetBonusDef::_pieces>( _set._listBonus, bonus._pieces ) )
-                        context.addError( "Appearance.SetBonusDuplicate", "%#: set '%#' has two <Bonus pieces=\"%#\">", _source._path, _set._id.c_str(), bonus._pieces );
                     _set._listBonus.push_back( std::move( bonus ) );
                     return true;
                 }
@@ -162,8 +159,8 @@ namespace sw
                     if ( hasPieceSlot( def._listPiece, slot ) == false )
                         context.addError( "Appearance.SetCompleteSlotUnknown", "%#: set '%#' <Complete> names slot '%#' the set has no piece for", source._path, def._id.c_str(), slot.c_str() );
                 }
-                CountTierUtil::forEachUnreachable<&EquipmentSetBonusDef::_pieces>( def._listBonus, static_cast<int32>( def._listPiece.size() ), [&]( const EquipmentSetBonusDef& bonus )
-                { context.addError( "Appearance.SetBonusUnreachable", "%#: set '%#' <Bonus pieces=\"%#\"> is more than the set has", source._path, def._id.c_str(), bonus._pieces ); } );
+                CountTierUtil::forEachProblem( def._listBonus, static_cast<int32>( def._listPiece.size() ), [&]( const EquipmentSetBonusDef& bonus, const utf8* pReason )
+                { context.addError( "Appearance.SetBonusTier", "%#: 세트 '%#' 의 <Bonus count=\"%#\">: %#", source._path, def._id.c_str(), bonus._count, pReason ); } );
                 (void)GameDataXML::addUnique( def, node, source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
@@ -204,10 +201,10 @@ namespace sw
             if ( set._listBonus.empty() )
                 continue;
             const int32 wornCount = computeProgress( set._id, listSlot, bodyType )._equippedCount;
-            CountTierUtil::forEachReached<&EquipmentSetBonusDef::_pieces>( set._listBonus, wornCount, [&]( const EquipmentSetBonusDef& bonus )
+            CountTierUtil::forEachReached( set._listBonus, wornCount, [&]( const EquipmentSetBonusDef& bonus )
             {
                 StringBuilder<constant::buffer::kMax128> sourceName;
-                sourceName.appendFormat( "set:%#/%#", set._id.c_str(), bonus._pieces );
+                sourceName.appendFormat( "set:%#/%#", set._id.c_str(), bonus._count );
                 const hashed_string sourceID( sourceName.c_str() );
                 for ( const CatalogKey<AbilityEffectDef>& effect : bonus._listEffect )
                 {

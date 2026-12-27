@@ -322,7 +322,7 @@ SW_TEST_CASE( ItemWorkshopTest, SetBonusNeedsPiecesAndExclusivePairsAreRefused )
     ValidationContext context;
     XMLDocument       document;
     SW_REQUIRE_TRUE( document.parseData( R"(<EquipmentSetCatalog>
-  <Set id="Warden"><Piece slot="Head" items="helm"/><Piece slot="Feet" items="boots"/><Bonus pieces="2" effects="GE_Oath"/></Set>
+  <Set id="Warden"><Piece slot="Head" items="helm"/><Piece slot="Feet" items="boots"/><Bonus count="2" effects="GE_Oath"/></Set>
   <Exclusive items="bow,shield"/>
 </EquipmentSetCatalog>)",
                                          "ItemWorkshopTest" ) );

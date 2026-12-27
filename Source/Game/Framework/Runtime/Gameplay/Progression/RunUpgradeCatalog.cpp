@@ -9,7 +9,6 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
-#include "Game/Framework/Runtime/Base/GameData/CountTierUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
@@ -105,11 +104,9 @@ namespace sw
                 context.addError( "RunUpgradeCatalog.TagBonusEmpty", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\"> 에 <Stats> 가 없습니다", tagSet._tag.c_str(), bonus._count );
             tagSet._listBonus.push_back( std::move( bonus ) );
         }
-        const RunTagBonusDef* const pRepeated = VectorUtil::findDuplicateBy<&RunTagBonusDef::_count>( tagSet._listBonus );
-        const bool                  bUnique   = pRepeated == nullptr && VectorUtil::containsBy<&RunTagSetDef::_tag>( _listTagSet, tagSet._tag ) == false;
-        if ( bUnique == false || tagSet._listBonus.empty() )
+        if ( VectorUtil::containsBy<&RunTagSetDef::_tag>( _listTagSet, tagSet._tag ) || tagSet._listBonus.empty() )
         {
-            context.addError( "RunUpgradeCatalog.TagSetShape", "<TagSet tag=\"%#\"> 은 태그마다 하나이고, 개수가 서로 다른 <Bonus> 가 하나 이상 있어야 합니다", tagSet._tag.c_str() );
+            context.addError( "RunUpgradeCatalog.TagSetShape", "<TagSet tag=\"%#\"> 은 태그마다 하나이고 <Bonus> 가 하나 이상 있어야 합니다", tagSet._tag.c_str() );
             bValid = false;
         }
         if ( bValid )
@@ -141,9 +138,9 @@ namespace sw
         {
             const int32 taggedCount = ContainerUtil::countIf( getAll(), [&tagSet]( const RunUpgradeDef& def )
             { return VectorUtil::contains( def._listTag, tagSet._tag ); } );
-            CountTierUtil::forEachUnreachable<&RunTagBonusDef::_count>( tagSet._listBonus, taggedCount, [&]( const RunTagBonusDef& bonus )
+            CountTierUtil::forEachProblem( tagSet._listBonus, taggedCount, [&]( const RunTagBonusDef& bonus, const utf8* pReason )
             {
-                context.addError( "RunUpgradeCatalog.TagBonusUnreachable", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\"> 은 그 태그의 선택지 수(%#)보다 많습니다", tagSet._tag.c_str(), bonus._count, taggedCount );
+                context.addError( "RunUpgradeCatalog.TagBonusTier", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\">(그 태그의 선택지 %# 개): %#", tagSet._tag.c_str(), bonus._count, taggedCount, pReason );
                 bValid = false;
             } );
         }
@@ -300,7 +297,7 @@ namespace sw
         }
         for ( const RunTagSetDef& tagSet : catalog.getTagSets() )
         {
-            CountTierUtil::forEachReached<&RunTagBonusDef::_count>( tagSet._listBonus, countTag( catalog, tagSet._tag ), [&outStats]( const RunTagBonusDef& bonus )
+            CountTierUtil::forEachReached( tagSet._listBonus, countTag( catalog, tagSet._tag ), [&outStats]( const RunTagBonusDef& bonus )
             { outStats.merge( bonus._stats ); } );
         }
     }
@@ -321,7 +318,7 @@ namespace sw
         int32 count = 0;
         for ( const RunTagSetDef& tagSet : catalog.getTagSets() )
         {
-            CountTierUtil::forEachReached<&RunTagBonusDef::_count>( tagSet._listBonus, countTag( catalog, tagSet._tag ), [&count]( const RunTagBonusDef& )
+            CountTierUtil::forEachReached( tagSet._listBonus, countTag( catalog, tagSet._tag ), [&count]( const RunTagBonusDef& )
             { ++count; } );
         }
         return count;
