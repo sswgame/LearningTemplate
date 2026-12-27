@@ -81,7 +81,6 @@ namespace sw
         , _listRideShown{}
         , _tintCache{}
         , _arrGuestLook{}
-        , _shownRevision{ 0 }
         , _bTiltShift{ SW_TRUE }
     {
     }
@@ -96,8 +95,7 @@ namespace sw
         _listStaffView.clear();
         _listLitterView.clear();
         _listAnimalView.clear();
-        _guestPoolCount = 0;
-        _shownRevision  = 0;
+        _guestPoolCount = 0; // 맞춘 판 번호는 베이스가 플레이 끝에 지운다 — 여기서 지우면 `syncViews` 가 걷은 다음 프레임에 또 걷는다
     }
 
     const shared_ptr<MaterialInstance>& ParkViewComponent::getGuestVisual( int32 bucket ) const
@@ -300,16 +298,16 @@ namespace sw
     void ParkViewComponent::syncViews( GameObjectManager& manager, const ParkGameModeComponent& director )
     {
         const vector<ParkGameModeComponent::RidePlacement>& listPlacement = director.getPlacements();
-        if ( _shownRevision != director.getParkRevision() )
+        const bool                                          bShownBefore  = isViewRevisionShown();
+        if ( consumeViewRevision( director ) )
         {
             // 처음이거나 걷은 뒤, 또는 공원이 복원됐다 — 손님 풀과 지은 것을 모두 다시 세운다. 탑승 중이던 열차는 없는 것으로 친다.
-            if ( _shownRevision != 0 )
+            if ( bShownBefore )
             {
                 _ridingPlacement = constant::invalid_index::kInt32;
                 _selectedGuest   = 0;
             }
             destroyViews( manager );
-            _shownRevision = director.getParkRevision();
             _listRideShown.assign( listPlacement.size(), SW_FALSE );
         }
         growGuestPool( manager, director );

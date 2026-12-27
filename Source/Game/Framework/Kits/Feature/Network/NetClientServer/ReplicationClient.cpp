@@ -85,7 +85,12 @@ namespace sw
         const uint32 tick = body._tick;
         if ( _listSnapshot.hasNewest() && tick <= _listSnapshot.getNewest() )
             return NetHandleResult::Handled; // 늦게 도착한 오래된 스냅샷이다
-        const NetSnapshot*            pBaseline  = body._bHasBaseline ? _listSnapshot.find( body._baselineTick ) : nullptr;
+        // 기준 없는 본문이 다 싣지 못한 것이면(확인이 끊겨 서버가 기준을 잃었고 예산이 모자랐다) 가장 새 스냅샷을 넘겨 그 복제 객체를 이어 둔다(`NetSnapshot::readDelta`).
+        const NetSnapshot* pBaseline = nullptr;
+        if ( body._bHasBaseline )
+            pBaseline = _listSnapshot.find( body._baselineTick );
+        else if ( body._bComplete == false )
+            pBaseline = getLatest();
         const NetSnapshot::ReadResult readResult = NetSnapshot::readDelta( body, pBaseline, _acceptedTypes, _decodeScratch );
         if ( readResult == NetSnapshot::ReadResult::Malformed )
             return NetHandleResult::Malformed; // 기준과 맞지 않는 조각 · 모르는 타입 번호

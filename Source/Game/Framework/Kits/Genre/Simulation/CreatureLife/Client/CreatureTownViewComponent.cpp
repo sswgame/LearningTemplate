@@ -80,7 +80,7 @@ namespace sw
 
     /**
      * @class CreatureTownViewComponent
-     * @brief 셀의 오브젝트마다 프리팹 하나, 사는 생물마다 프리팹 하나를 세웁니다. 마을이 바뀐 때(`getTownRevision`)에 바뀐 슬롯만 지우고 다시 세운다.
+     * @brief 셀의 오브젝트마다 프리팹 하나, 사는 생물마다 프리팹 하나를 세웁니다. 마을이 바뀐 때(`getViewRevision`)에 바뀐 슬롯만 지우고 다시 세운다.
      * @details 생물은 머무는 서식지가 차지한 셀들의 가운데에 선다(서식지가 사라졌으면 마을 모서리). `_talkAction` 을 누르면 `_talkSpecies` 와 대화하고, 선물 · 배달 · 능력 · 집 짓기 액션은 같은 이름의 디렉터 명령을 보낸다.
      */
     REFLECT( Category = "CreatureLife", DisplayName = "Creature Town View",
@@ -190,8 +190,6 @@ namespace sw
         SimulationViewSync<CreatureView>      _creatureViews;     ///< 온 순서 → 생물
         shared_ptr<const CreatureLifeCatalog> _pValidatedCatalog; ///< 뷰 표를 견준 카탈로그의 판 — 마을이 새 판에 묶이면 다시 견준다
         PROPERTY( Transient )
-        uint32 _shownRevision; ///< 맞춘 마을 판(0 이면 아직 — 열린 디렉터의 판은 1 부터다)
-        PROPERTY( Transient )
         uint8                  _bViewsRejected : 1; ///< 뷰 표에 빠진 줄이 있어 모습을 세우지 않는다
         [[maybe_unused]] uint8 _reserved       : 7;
     };
@@ -201,7 +199,6 @@ namespace sw
         , _objectViews{}
         , _creatureViews{}
         , _pValidatedCatalog{}
-        , _shownRevision{ 0 }
         , _bViewsRejected{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -220,7 +217,6 @@ namespace sw
     {
         _objectViews.destroyAll( manager );
         _creatureViews.destroyAll( manager );
-        _shownRevision = 0;
     }
 
     void CreatureTownViewComponent::updateView( GameObjectManager& manager, CreatureTownGameModeComponent& director )
@@ -232,10 +228,9 @@ namespace sw
             _pValidatedCatalog = director.getCatalogSnapshot();
             _bViewsRejected    = validateViews( *pCatalog ) ? SW_FALSE : SW_TRUE;
         }
-        if ( _bViewsRejected == SW_TRUE || _shownRevision == director.getTownRevision() )
+        if ( _bViewsRejected == SW_TRUE || consumeViewRevision( director ) == false )
             return;
         syncTown( manager, director.getTown() );
-        _shownRevision = director.getTownRevision();
     }
 
     void CreatureTownViewComponent::submitInput( const GameModeInput& input, CreatureTownGameModeComponent& director )

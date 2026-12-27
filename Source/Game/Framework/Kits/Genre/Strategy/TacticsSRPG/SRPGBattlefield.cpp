@@ -10,9 +10,9 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/GridReachability.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
-#include "Game/Framework/Runtime/Character/Navigation/GridReachability.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"

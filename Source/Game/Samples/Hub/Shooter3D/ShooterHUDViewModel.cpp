@@ -23,9 +23,11 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_FIELD( _weaponName, weaponName );
     }
 
-    void ShooterHUDViewModel::setItemName( string_view itemName )
+    void ShooterHUDViewModel::setAimDistance( float32 distance )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _itemName, itemName );
+        const bool bMeasured = distance > 0.0f;
+        (void)SW_SET_VIEW_MODEL_FIELD( _aimDistance, bMeasured ? MathUtil::roundToIntClamped<int32>( MathUtil::floor( distance ) ) : 0 );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _aimDistanceVisibility, bMeasured );
     }
 
     void ShooterHUDViewModel::setCrosshairShown( bool bShown )

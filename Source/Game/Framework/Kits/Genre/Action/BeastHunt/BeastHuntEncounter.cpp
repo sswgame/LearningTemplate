@@ -42,8 +42,6 @@ namespace sw
             }
             static constexpr float2 kStartFacing{ -1.0f, 0.0f };
 
-            static float2 computeRight( const float2& forward ) { return float2{ forward._y, -forward._x }; }
-
             static float2 clampToArena( const float2& point ) { return point.clampedToLength( kArenaRadius ); }
 
             static int32 computeSharpnessTotal( const BeastHuntWeaponDef& weapon )
@@ -627,7 +625,7 @@ namespace sw
         _mood = BeastHuntMonsterState::Fight;
         if ( _quarry.applyDamage( 0.0f, def._health._poiseMax )._bPoiseBroken == SW_TRUE )
             ++_topples;
-        _hunterPosition = Internal::clampToArena( _quarryPosition + Internal::computeRight( _quarryFacing ) * ( Internal::kQuarryRadius + Internal::kStandMargin ) );
+        _hunterPosition = Internal::clampToArena( _quarryPosition + _quarryFacing.perpendicularRight() * ( Internal::kQuarryRadius + Internal::kStandMargin ) );
     }
 
     void BeastHuntEncounter::throwTranq()
@@ -691,7 +689,7 @@ namespace sw
         using Internal = BeastHuntEncounterInternal;
 
         const BeastHuntRules& rules      = _pCatalog->getRules();
-        const float2          right      = Internal::computeRight( _quarryFacing );
+        const float2          right      = _quarryFacing.perpendicularRight();
         const float2          arrStand[] = {
             _quarryPosition + right * Internal::kAllyStand,
             _quarryPosition - right * Internal::kAllyStand,
@@ -785,7 +783,7 @@ namespace sw
                 return;
             }
             _mood           = BeastHuntMonsterState::Fight;
-            _hunterPosition = Internal::clampToArena( _quarryPosition + Internal::computeRight( _quarryFacing ) * ( Internal::kQuarryRadius + Internal::kStandMargin ) );
+            _hunterPosition = Internal::clampToArena( _quarryPosition + _quarryFacing.perpendicularRight() * ( Internal::kQuarryRadius + Internal::kStandMargin ) );
             hurtHunter( def._shakeDamage );
             return;
         }

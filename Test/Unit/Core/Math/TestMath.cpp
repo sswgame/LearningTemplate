@@ -1408,4 +1408,18 @@ SW_TEST_CASE( MathTest, AABBFromPointsAndOriginRadius )
     SW_EXPECT_NEAR( MathUtil::sqrt( 3.0f ), around.getOriginRadius(), 1e-5 );
 }
 
+/**
+ * @brief [MathTest] float2 의 오른쪽 수직 벡터는 앞이 +y 일 때 +x 이고, 앞과 직교하며 길이를 지킨다
+ * @details 변이: (-y, x)(왼쪽)로 바꾸면 첫 단언이 진다.
+ */
+SW_TEST_CASE( MathTest, Float2PerpendicularRight )
+{
+    SW_EXPECT_TRUE( float2( 0.0f, 1.0f ).perpendicularRight() == float2( 1.0f, 0.0f ) );
+    SW_EXPECT_TRUE( float2( 1.0f, 0.0f ).perpendicularRight() == float2( 0.0f, -1.0f ) );
+    const float2 forward{ 3.0f, -4.0f };
+    const float2 right = forward.perpendicularRight();
+    SW_EXPECT_NEAR( 0.0f, forward.dot( right ), 1e-6 );
+    SW_EXPECT_NEAR( forward.getLength(), right.getLength(), 1e-6 );
+}
+
 SW_TEST_FILE_END()

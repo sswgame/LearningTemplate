@@ -17,7 +17,7 @@
 	<WaitUntil watch="BeastHunt.Weapon" equals="0" timeoutFrames="30"/>
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
-	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<Expect watch="BeastHunt.Members" equals="1"/>
 	<Expect watch="BeastHunt.QuarryMaxHealth" equals="1500"/>
 	<Expect watch="BeastHunt.HunterMaxHealth" equals="100"/>

@@ -182,10 +182,11 @@ namespace sw
         /** @brief 캠페인(명단 · 자금 · 도전 조건 · 노획 · 뽑기 수)입니다. */
         const SRPGCampaign& getCampaign() const { return _campaign; }
         const GrowthLog&    getGrowthLog() const { return _growthLog; }
-        /** @brief 판이 열렸고 진행 중이며 사람이 모는 아군 페이즈라 명령을 받으면 true 입니다(자동 전투면 false). */
+        /**
+         * @brief 판이 열렸고 진행 중이며 사람이 모는 아군 페이즈라 명령을 받으면 true 입니다(자동 전투면 false).
+         * @details 입력은 판이 도는 동안 받는다(베이스 `isAcceptingInput`) — 자동 · 건너뛰기 · 배속은 AI 가 도는 페이즈에도 받고, 커서와 유닛 명령은 뷰가 이것으로 가른다.
+         */
         bool isAwaitingCommand() const;
-        /** @brief 판이 도는 동안 입력을 받습니다. 자동 · 건너뛰기 · 배속은 AI 가 도는 페이즈에도 받고, 커서와 유닛 명령은 뷰가 `isAwaitingCommand` 로 가른다. */
-        bool isAcceptingInput() const override { return isMatchInProgress(); }
         /** @brief 아래 감시 값은 판이 열리기 전이면 빈 값입니다(전장이 아직 없다). */
         FUNCTION( Watch = "SRPG.PhaseTeam", Tooltip = "Team number whose phase it is (0 player, 1 enemy, 2 third)" )
         optional<int32> findPhaseTeam() const { return _field.transform( &SRPGBattlefield::getPhaseTeam ); }

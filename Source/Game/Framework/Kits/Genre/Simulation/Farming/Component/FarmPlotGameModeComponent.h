@@ -55,9 +55,8 @@ namespace sw
         // ---- 읽기(클라이언트 모듈) ----
         /** @brief 열린 판의 밭입니다. 판이 열리기 전에 부르면 계약 위반으로 멈춘다. */
         const FarmField& getField() const { return requireField(); }
-        /** @brief 밭이 바뀔 때마다 오르는 번호입니다(열린 판은 1 부터) — 뷰가 견주어 바뀐 때만 맞춥니다. */
-        uint32 getFieldRevision() const { return _fieldRevision; }
-        void   collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
+        // 밭이 바뀔 때마다 베이스의 판 번호(`getViewRevision`)를 올린다 — 뷰가 견주어 바뀐 때만 맞춘다.
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -100,8 +99,6 @@ namespace sw
         optional<FarmField> _field; ///< 판을 열 때 짓고, 읽을 때는 같은 크기 · 카탈로그로 새로 지은 밭에 읽는다(`FarmField::serializeSection`)
         PROPERTY( Transient )
         GameSpeedControl _speed; ///< 배속(빨리 감기를 누르는 동안 `_fastTimeScale`) — 공유 시계와 시뮬레이션이 같은 값을 받는다
-        PROPERTY( Transient )
-        uint32 _fieldRevision; ///< `getFieldRevision`. 뷰가 맞출 때를 알리는 판이라 싣지 않고 읽을 때마다 오른다
         PROPERTY( Transient )
         uint8                  _bFastForward : 1; ///< 마지막 빨리 감기 명령 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         [[maybe_unused]] uint8 _reserved     : 7;

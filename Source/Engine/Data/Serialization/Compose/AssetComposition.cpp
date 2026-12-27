@@ -12,6 +12,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -77,6 +78,18 @@ namespace sw
             static void addPending( AssetComposition::State& state, const string& assetID )
             {
                 VectorUtil::addUnique( state._listPendingReload, assetID );
+            }
+
+            /**
+             * @brief 읽기 문맥이 바뀌었음을 에셋 입구 쪽에 올립니다(`AssetPaths::advanceReadContextRevision`). 변경 알림마다 잠금 밖에서 부른다.
+             * @details 읽어 둔 결과를 든 쪽(입력 맵 · 오디오 이벤트 · 쥐어 둔 카탈로그)은 캐시 레지스트리에 없어 다시 읽을 목록이 닿지 않는다. 그쪽은 이 횟수로 낡음을 안다(`AssetReadDigest`).
+             *          엔진 범위 없이 도는 도구 · 제 기록을 따로 세운 테스트는 올릴 곳이 없다.
+             */
+            static void advanceReadContext()
+            {
+                AssetPaths* const pAssetPaths = engine::findSubsystem<AssetPaths>();
+                if ( pAssetPaths != nullptr )
+                    pAssetPaths->advanceReadContextRevision();
             }
 
             /**
@@ -260,6 +273,7 @@ namespace sw
             return ContainerUtil::containsIf( listTag, [&listChangedTag]( const string& tag )
             { return VectorUtil::contains( listChangedTag, tag ); } );
         };
+        AssetCompositionInternal::advanceReadContext();
         ScopedLock<mutex> lock{ state._mutex };
         ++state._generation;
         for ( const auto& [assetID, record] : state._mapRecord )
@@ -279,6 +293,7 @@ namespace sw
 
     void AssetComposition::notifyLayersChanged( const vector<string>& listRoot )
     {
+        AssetCompositionInternal::advanceReadContext();
         // 층 파일이 있는지는 잠금 밖에서 본다(파일 · 팩 색인을 읽는다). 후보는 에셋 id 로 합성한 적이 있는 것 — 읽지 않은 에셋은 다음 읽기가 새 층을 본다.
         vector<string> listCandidate;
         {
@@ -315,6 +330,7 @@ namespace sw
 
     void AssetComposition::notifyRemapChanged( const vector<string>& listAssetID )
     {
+        AssetCompositionInternal::advanceReadContext();
         State&            state = *_pState;
         ScopedLock<mutex> lock{ state._mutex };
         ++state._generation;

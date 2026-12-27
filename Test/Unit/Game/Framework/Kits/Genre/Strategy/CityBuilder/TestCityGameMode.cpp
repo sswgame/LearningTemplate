@@ -60,7 +60,7 @@ SW_TEST_CASE( CityGameModeTest, FastForwardBeforeTheTownOpensIsRefused )
     SharedCityGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SharedCityGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->submitFastForward( true ) );
-    SW_EXPECT_EQUAL( 0u, pGameMode->getLayoutRevision() ); // 뷰는 맞출 배치가 없다
+    SW_EXPECT_EQUAL( 0u, pGameMode->getViewRevision() ); // 뷰는 맞출 배치가 없다
 }
 
 /** @brief [CityGameModeTest] 판이 열리기 전의 짓기 · 허물기 · 시간 명령은 거절한다 — 배치 판과 센 수가 그대로다 */
@@ -74,7 +74,7 @@ SW_TEST_CASE( CityGameModeTest, BuildCommandsBeforeTheTownOpensAreRefused )
     SW_EXPECT_FALSE( pGameMode->submitDemolish( int2{ 0, 0 } ) );
     SW_EXPECT_FALSE( pGameMode->submitTimeInput( GameSpeedCommand::TogglePause ) );
     SW_EXPECT_NULL( pGameMode->getOwner().findInterface<ICityAutoPlanner>() ); // 자동 계획이 없는 디렉터는 포트가 없다
-    SW_EXPECT_EQUAL( 0u, pGameMode->getLayoutRevision() );
+    SW_EXPECT_EQUAL( 0u, pGameMode->getViewRevision() );
     SW_EXPECT_EQUAL( uint64{ 0 }, pGameMode->getBuildCount().get() );
     SW_EXPECT_EQUAL( uint64{ 0 }, pGameMode->getDemolishCount().get() );
     SW_EXPECT_NULL( pGameMode->findCityWallet() ); // 플레이어 상태를 가리키지 않았다
@@ -91,7 +91,7 @@ SW_TEST_CASE( CityGameModeTest, TownWithoutCityDataDoesNotOpen )
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     SW_EXPECT_FALSE( pGameMode->submitFastForward( true ) );
-    SW_EXPECT_EQUAL( 0u, pGameMode->getLayoutRevision() );
+    SW_EXPECT_EQUAL( 0u, pGameMode->getViewRevision() );
     manager.endPlay();
 }
 

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Character/Combat/Killcam/KillcamShot.h"
+#include "Game/Samples/Hub/Shooter3D/KillcamShot.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterXrayComponent.h"
 

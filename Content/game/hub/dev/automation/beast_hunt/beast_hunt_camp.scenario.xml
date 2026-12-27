@@ -22,7 +22,7 @@
 	<WaitUntil watch="BeastHunt.MealReady" equals="1" timeoutFrames="30"/>
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
-	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<Expect watch="BeastHunt.AttackBonus" near="0.2" tolerance="0.001"/>
 	<!-- 약해진 괴물을 함정 + 마취로 잡아 사냥을 마친다 -->
 	<DevCommand line="beasthunt.weaken Director 10"/>

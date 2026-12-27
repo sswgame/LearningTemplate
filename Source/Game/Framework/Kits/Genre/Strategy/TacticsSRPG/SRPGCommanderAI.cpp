@@ -4,8 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/GridReachability.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
-#include "Game/Framework/Runtime/Character/Navigation/GridReachability.h"
 
 namespace sw
 {

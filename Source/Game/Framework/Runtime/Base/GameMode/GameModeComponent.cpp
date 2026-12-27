@@ -77,12 +77,14 @@ namespace sw
         , _restore{}
         , _soundQueue{}
         , _compactThreshold{ GameModeComponentInternal::kMinCompactThreshold }
+        , _viewRevision{ 0 }
         , _pendingRuleDeltaTime{}
         , _bStarted{ SW_FALSE }
         , _bViewsSpawned{ SW_FALSE }
         , _bFlushScheduled{ SW_FALSE }
         , _bRuleOnSubTick{ SW_FALSE }
         , _bAutoPlay{ SW_FALSE }
+        , _bBotsHeld{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -115,7 +117,11 @@ namespace sw
         _listFollowedAsset.clear();
         resetRuntimeState();
         if ( startGame() )
+        {
+            _autoPlayTimer.start( _autoPlayInterval ); // 첫 자동 플레이 수도 한 간격 뒤다(`consumeAutoPlayStep`)
+            markViewChanged();                         // 새 판이다 — 뷰가 앞 판의 모습을 다시 맞춘다
             return true;
+        }
         for ( shared_ptr<BoundAsset>& previous : listPrevious )
         {
             _listFollowedAsset.push_back( std::move( previous ) ); // 다시 묶지 못한 규칙 객체가 남았다 — 쥔 채로 둔다
@@ -165,7 +171,20 @@ namespace sw
         }
         GameModeComponentInternal::notifyAndCheckStateUnchanged( *this, bRebound, [this, bRebound]
         { onStateRestored( bRebound ); } );
+        markViewChanged();
         despawnViews(); // 새 판의 모습으로 다시 세운다(이번 규칙 틱이 플러시를 잡는다)
+    }
+
+    void GameModeComponent::markViewChanged()
+    {
+        ++_viewRevision;
+        if ( _viewRevision == 0 )
+            _viewRevision = 1; // 0 은 뷰의 "맞춘 적 없음" 이라 한 바퀴 돈 뒤에도 건너뛴다
+    }
+
+    bool GameModeComponent::consumeAutoPlayStep( GameSeconds frameTime )
+    {
+        return isAutoPlayOn() && _autoPlayTimer.updateRepeat( frameTime, _autoPlayInterval, true );
     }
 
     void GameModeComponent::resetRuntimeState()
@@ -308,6 +327,8 @@ namespace sw
             reportFatalError( "GameModeComponent '%#' has no reflected type - its state fields cannot be carried", getTypeName().c_str() );
         io.reflectedAs( *pType, *this );
         if ( io.isOk() )
+            io.value( _autoPlayTimer );
+        if ( io.isOk() )
             serializeGameState( io );
     }
 
@@ -354,6 +375,7 @@ namespace sw
         _soundQueue.clear();
         GameModeComponentInternal::notifyAndCheckStateUnchanged( *this, bRestored, [this, bRestored]
         { onStateRestored( bRestored ); } );
+        markViewChanged(); // 읽은 상태든 되돌린 상태든 뷰가 맞춘 모습과 다를 수 있다
         // 지금 상태대로 다시 세운다. 틱 밖(상태 복원 · 시작)이면 그 자리에서 세워, 리플레이 키 복원이 세운 바디를 (디렉터, 상태의 열쇠)로 짝짓는다(`Component::recordSpawnedChild`).
         despawnViews();
         scheduleFlush();

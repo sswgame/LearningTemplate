@@ -33,8 +33,6 @@ namespace sw
             static constexpr float32  kPartyCenter       = 1.5f; ///< 공격대 번호의 가운데(좌우로 벌려 세운다)
             static constexpr float2   kStartFacing{ 0.0f, -1.0f };
 
-            static float2 computeRight( const float2& forward ) { return float2{ forward._y, -forward._x }; }
-
             static float2 clampToRadius( const float2& point, float32 radius ) { return point.clampedToLength( radius ); }
         };
     } // namespace
@@ -325,7 +323,7 @@ namespace sw
         const BossRaidClassDef&    classDef = _pCatalog->getClasses()[static_cast<size_t>( member._classIndex )];
         const BossRaidMechanicDef* pGimmick = findGimmick();
         const bool                 bLeader  = index == 0;
-        const float2               right    = Internal::computeRight( _bossFacing );
+        const float2               right    = _bossFacing.perpendicularRight();
         const float32              side     = ( static_cast<float32>( index ) - Internal::kPartyCenter ) * Internal::kAllySpacing;
         BossRaidCommand            command;
 
@@ -358,7 +356,7 @@ namespace sw
         }
         else if ( pPattern != nullptr && bInDanger )
         {
-            const float2  escapeRight    = Internal::computeRight( _patternForward );
+            const float2  escapeRight    = _patternForward.perpendicularRight();
             const float32 escape         = pPattern->_radius + Internal::kDodgeMargin;
             const float2  arrCandidate[] = {
                 goal,

@@ -24,7 +24,6 @@ namespace sw
         , _pFriendshipCatalog{}
         , _town{}
         , _listTownEvent{}
-        , _townRevision{ 0 }
     {
     }
 
@@ -65,9 +64,7 @@ namespace sw
             if ( bodyIO.isOk() )
                 _town = std::move( read ); // 읽다 어긋나면 열린 마을을 그대로 둔다
         } );
-        io.end();
-        if ( io.isReading() && io.isOk() )
-            ++_townRevision;
+        io.end(); // 읽은 마을의 모습은 베이스가 판 번호를 올려 뷰에 알린다(`onStateApplied`)
     }
 
     optional<CreatureTown> CreatureTownGameModeComponent::makeTown( GameStateComponent& state, ReputationComponent& reputation, QuestLogComponent& questLog ) const
@@ -129,7 +126,6 @@ namespace sw
         if ( pState->isFreshGame() && placeObjects( _listStartObject ) == false )
             return false;
         _town->pollEvents( _listTownEvent ); // 시작 배치가 이룬 서식지는 새 소식이 아니다
-        ++_townRevision;
         return true;
     }
 
@@ -173,7 +169,7 @@ namespace sw
         CreatureTown&               town   = requireTown();
         const CreatureAbilityResult result = town.useAbility( speciesID, abilityID, x, y, pBag->requireInventory() );
         if ( result == CreatureAbilityResult::Ok )
-            ++_townRevision; // 셀의 오브젝트가 바뀌었다
+            markViewChanged(); // 셀의 오브젝트가 바뀌었다
         SW_LOG_INFO_ID( "CreatureTown.UseAbility", "[CreatureTown] '%#' uses '%#' on (%#, %#): %# (%# uses left)", speciesID.c_str(), abilityID.c_str(), x, y, getEnumName( result ),
                         town.countAbilityUsesLeft( speciesID, abilityID ) );
         return result == CreatureAbilityResult::Ok;
@@ -191,7 +187,7 @@ namespace sw
             return false;
         }
         const int32 movedCount = town.assignHomeless();
-        ++_townRevision; // 집 오브젝트가 놓였다
+        markViewChanged(); // 집 오브젝트가 놓였다
         SW_LOG_INFO_ID( "CreatureTown.HouseBuilt", "[CreatureTown] house %# built at (%#, %#): %# moved in (%# houses)", *houseIndex, x, y, movedCount, town.getHouses().size() );
         return true;
     }
@@ -213,7 +209,7 @@ namespace sw
             if ( clockEvent._kind == WorldClockEvent::Kind::HourChanged )
             {
                 if ( 0 < town.attractVisitorsAt( clock.getDay(), clockEvent._value, clock.getDayPhase(), weather ) )
-                    ++_townRevision;
+                    markViewChanged();
             }
             else if ( clockEvent._kind == WorldClockEvent::Kind::DayChanged )
             {
@@ -335,7 +331,7 @@ namespace sw
         if ( bChangesTown == false || wallet.getWallet().trySpend( wallet.getCurrency(), _upgradePrice ) == false )
             return;
         (void)placeObjects( _listUpgradeObject ); // 놓기 전에 모든 셀이 받는 것을 보았다
-        ++_townRevision;
+        markViewChanged();
         SW_LOG_INFO_ID( "CreatureTown.UpgradeBought", "[CreatureTown] '%#' built on day %#", _upgradeHabitat.c_str(), day );
     }
 } // namespace sw

@@ -97,14 +97,13 @@ namespace sw
 
     void PartyItemSpawnState::place( const SpawnEvent& spawned )
     {
-        // 원판 안에 고르게 놓으려고 반지름에 제곱근을 쓴다.
-        const float32     radius = _spawnRadius * MathUtil::sqrt( _placementRandom.nextFloat() );
-        const float32     angle  = _placementRandom.nextRange( 0.0f, 2.0f * MathUtil::kPi );
+        // 원판 안에 고르게 놓는다. 앞 코드가 x 에 사인 · z 에 코사인을 써서, 놓인 자리가 그대로이도록 변위의 두 성분을 바꿔 싣는다.
+        const float2      offset = _placementRandom.nextInDisk( _spawnRadius );
         const float32     height = _pCatalog->getSettings()._height; // 감독이 낸 것이라 카탈로그가 있다
         PartyItemInstance instance;
         instance._itemID   = spawned._entryID;
         instance._spawnID  = spawned._spawnID;
-        instance._position = float3{ _center._x + MathUtil::sin( angle ) * radius, _center._y + height, _center._z + MathUtil::cos( angle ) * radius };
+        instance._position = float3{ _center._x + offset._y, _center._y + height, _center._z + offset._x };
         _listInstance.push_back( instance );
 
         PartyItemEvent event;

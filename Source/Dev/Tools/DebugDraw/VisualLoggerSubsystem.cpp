@@ -16,7 +16,6 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -46,6 +45,22 @@ namespace sw
         PROPERTY( Required )
         float4 _color{};
 
+        /** @brief 기록 @p entry 의 저장 꼴입니다(`makeEntry` 의 짝). */
+        [[nodiscard]] static VisualLogFileEntry make( const VisualLogEntry& entry )
+        {
+            VisualLogFileEntry fileEntry{};
+            fileEntry._frame    = entry._frame;
+            fileEntry._object   = entry._objectID;
+            fileEntry._category = entry._category;
+            fileEntry._shape    = entry._shape;
+            fileEntry._text     = entry._text;
+            fileEntry._radius   = entry._radius;
+            fileEntry._position = entry._position._value;
+            fileEntry._extent   = entry._extent;
+            fileEntry._color    = entry._color;
+            return fileEntry;
+        }
+
         [[nodiscard]] VisualLogEntry makeEntry() const
         {
             VisualLogEntry entry = VisualLogEntry::make( _object, _category, _shape, AbsolutePosition{ _position }, _extent, _radius, _color, _text );
@@ -70,16 +85,6 @@ namespace sw
 
     namespace
     {
-        void writeFloats( const JSONValue& parent, string_view key, const float32* pValue, uint32 count )
-        {
-            JSONValue array = parent.set( key );
-            array.setArray();
-            for ( uint32 index = 0; index < count; ++index )
-            {
-                array.pushBack().setFloat( static_cast<float64>( pValue[index] ) );
-            }
-        }
-
         bool matchesFilter( const VisualLogEntry& entry, uint64 objectID, const hashed_string& category )
         {
             const bool bObjectMismatch   = objectID != 0 && entry._objectID != objectID;
@@ -259,37 +264,21 @@ namespace sw
 
     bool VisualLoggerSubsystem::saveToFile( const AbsolutePath& absPath ) const
     {
-        JSONDocument document;
-        JSONValue    root = document.makeObject();
-        root.set( "version" ).setUint( kFileFormat._version );
-        vector<VisualLogEntry> listEntry;
-        uint64                 frame = 0;
+        // 키 이름과 값 꼴은 읽는 형식(`VisualLogFile`)의 칸이 정한다 — 칸을 고치면 읽기와 쓰기가 함께 따라온다.
+        VisualLogFile file{};
+        file._version = kFileFormat._version;
         {
             // 한 번에 뜬다 — 사이에 append · endFrame 이 끼면 기록의 프레임이 `frame` 을 넘어 loadFromFile 이 파일을 거절한다.
             ScopedLock<mutex> lock{ _mutex };
-            frame = _frame;
-            listEntry.assign( _listEntry.begin(), _listEntry.end() );
+            file._frame = _frame;
+            file._listEntry.reserve( _listEntry.size() );
+            for ( const VisualLogEntry& entry : _listEntry )
+            {
+                file._listEntry.push_back( VisualLogFileEntry::make( entry ) );
+            }
         }
-        root.set( "frame" ).setUint( frame );
-        JSONValue listNode = root.set( "entries" );
-        listNode.setArray();
-        for ( const VisualLogEntry& entry : listEntry )
-        {
-            JSONValue node = listNode.pushBack();
-            node.setObject();
-            node.set( "frame" ).setUint( entry._frame );
-            node.set( "object" ).setUint( entry._objectID );
-            node.set( "category" ).setString( entry._category.c_str() );
-            node.set( "shape" ).setString( getEnumName( entry._shape ) );
-            node.set( "text" ).setString( entry._text );
-            node.set( "radius" ).setFloat( static_cast<float64>( entry._radius ) );
-            const float32 arrPosition[3] = { entry._position._value._x, entry._position._value._y, entry._position._value._z };
-            const float32 arrExtent[3]   = { entry._extent._x, entry._extent._y, entry._extent._z };
-            const float32 arrColor[4]    = { entry._color._x, entry._color._y, entry._color._z, entry._color._w };
-            writeFloats( node, "position", arrPosition, 3 );
-            writeFloats( node, "extent", arrExtent, 3 );
-            writeFloats( node, "color", arrColor, 4 );
-        }
+        JSONDocument document;
+        JSONFields::writeProperties( document.makeObject(), file );
         return document.saveToFile( absPath, 1 );
     }
 

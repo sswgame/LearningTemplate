@@ -42,7 +42,9 @@ namespace sw
             const bool        bSkipSmartObject = pSmart->isPendingDestroy() || pSmart->getDefinitionID() != kind;
             if ( bSkipSmartObject )
                 continue;
-            const int32 slotCount = pSmart->getSlotCount();
+            // 열쇠는 파일 id 다 — 오브젝트가 내려갔다 새 런타임 id 로 올라와도 같은 예약에 닿는다. 0 은 씬이 저장하지 않는 오브젝트(다시 스폰되는 중첩 부품)라 런타임 id 로 가린다.
+            const uint64 fileID    = _scene.getOrAssignFileID( owner.getObjectID() );
+            const int32  slotCount = pSmart->getSlotCount();
             for ( int32 slot = 0; slot < slotCount; ++slot )
             {
                 Candidate candidate;
@@ -50,20 +52,31 @@ namespace sw
                 if ( pSmart->tryComputeSlotTransform( slot, candidate._position, yaw ) == false )
                     continue;
                 candidate._position = _manager.getWorldOrigin().toAbsolute( candidate._position ); // 일정은 절대 자리로 산다
-                candidate._slot     = ScheduleSlotKey{ owner.getObjectID(), slot };
+                candidate._slot     = fileID != 0 ? ScheduleSlotKey{ 0, slot, fileID } : ScheduleSlotKey{ owner.getObjectID(), slot };
                 outListCandidate.push_back( candidate );
             }
         }
-        // 순회 순서에 기대지 않는다 — (오브젝트 id, 슬롯) 순이라 같은 씬이면 늘 같은 후보 순서다.
+        // 순회 순서에 기대지 않는다 — (오브젝트 id, 파일 id, 슬롯) 순이라 같은 씬이면 늘 같은 후보 순서다.
         VectorUtil::sort( outListCandidate, []( const Candidate& a, const Candidate& b )
         {
-            return Ascending<&ScheduleSlotKey::_objectID, &ScheduleSlotKey::_index>{}( a._slot, b._slot );
+            return Ascending<&ScheduleSlotKey::_objectID, &ScheduleSlotKey::_fileID, &ScheduleSlotKey::_index>{}( a._slot, b._slot );
         } );
+    }
+
+    GameObject* SmartObjectScheduleSlotProvider::findSlotObject( const ScheduleSlotKey& slot ) const
+    {
+        const uint64 objectID = slot._fileID != 0 ? _scene.findObjectIDByFileID( slot._fileID ) : slot._objectID;
+        return _manager.findGameObjectByID( objectID );
+    }
+
+    bool SmartObjectScheduleSlotProvider::isSlotHeld( const ScheduleSlotKey& slot ) const
+    {
+        return _scene.isFileIDHeld( slot._fileID );
     }
 
     bool SmartObjectScheduleSlotProvider::tryComputeSlotPosition( const ScheduleSlotKey& slot, float3& outPosition ) const
     {
-        const GameObject* pObject = _manager.findGameObjectByID( slot._objectID );
+        const GameObject* pObject = findSlotObject( slot );
         if ( pObject == nullptr )
             return false;
         const SmartObjectComponent* pSmart = pObject->getComponent<SmartObjectComponent>();
@@ -79,17 +92,19 @@ namespace sw
         const hashed_string area = request._area.empty() ? _defaultArea : request._area;
 
         // 멱등 — 같은 NPC · 종류 · 날의 겹치는 창이면 이미 가진 예약이다. 오브젝트가 사라졌으면 그 예약은 버리고 새로 고른다.
+        // 내려간 오브젝트(스트리밍 셀 · 데이터 레이어)의 예약은 그대로 둔다 — 예약할 때의 자리로 답하고, 다시 오르면 같은 열쇠(파일 id)로 이어진다.
         for ( size_t reservationIndex = 0; reservationIndex < _reservationList.getCount(); ++reservationIndex )
         {
             const ScheduleReservation& reservation = _reservationList.getAll()[reservationIndex];
             if ( reservation.isHeldFor( request ) == false )
                 continue;
-            float3 position{};
-            if ( tryComputeSlotPosition( reservation._slot, position ) )
+            float3     position{};
+            const bool bLive = tryComputeSlotPosition( reservation._slot, position );
+            if ( bLive || isSlotHeld( reservation._slot ) )
             {
                 if ( _reservationList.tryExtend( reservationIndex, request, kSlotCapacity ) == false )
                     continue; // 나머지 시간은 남의 것이다 — 새로 고른다
-                outLocation      = ScheduleLocation{ position, area };
+                outLocation      = ScheduleLocation{ bLive ? position : reservation._position, area };
                 outReservationID = reservation._id;
                 return true;
             }
@@ -117,7 +132,7 @@ namespace sw
             return false;
 
         const Candidate& chosen = listCandidate[static_cast<size_t>( bestIndex )];
-        outReservationID        = _reservationList.add( request, chosen._slot );
+        outReservationID        = _reservationList.add( request, chosen._slot, chosen._position );
         outLocation             = ScheduleLocation{ chosen._position, area };
         return true;
     }
@@ -132,7 +147,7 @@ namespace sw
         const ScheduleReservation* pReservation = _reservationList.findByID( reservationID );
         if ( pReservation == nullptr )
             return nullptr;
-        GameObject* pObject = _manager.findGameObjectByID( pReservation->_slot._objectID );
+        GameObject* pObject = findSlotObject( pReservation->_slot );
         outSlot             = pReservation->_slot._index;
         return pObject != nullptr ? pObject->getComponent<SmartObjectComponent>() : nullptr;
     }
@@ -156,17 +171,22 @@ namespace sw
         outListReservation.clear();
         for ( const ScheduleReservation& reservation : _reservationList.getAll() )
         {
-            float3 position{};
-            if ( tryComputeSlotPosition( reservation._slot, position ) == false )
+            float3     position{};
+            const bool bLive = tryComputeSlotPosition( reservation._slot, position );
+            if ( bLive == false && isSlotHeld( reservation._slot ) == false )
                 continue; // 사라진 오브젝트 — 복원도 버린다
-            ScheduleReservationSaveState state;
-            if ( GameObjectReference::makeReference( _scene, reservation._slot._objectID, state._object ) == false )
+            // 내려간 오브젝트의 예약도 적는다 — 열쇠가 파일 id 라 오브젝트 없이 참조를 만든다. 런타임 id 로 가린 슬롯(파일 id 0)은 정체가 없다.
+            optional<GameObjectReference> object = GameObjectReference::makeFileReference( _scene, reservation._slot._fileID );
+            if ( object.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "SmartObject.ReservationHasNoIdentity", "The smart object reserved by '%#' has no saved identity in scene '%#' - the reservations are not saved",
                                  reservation._npc.c_str(), _scene.getSourcePath() );
                 outListReservation.clear();
                 return;
             }
+            ScheduleReservationSaveState state;
+            state._object      = std::move( *object );
+            state._position    = bLive ? position : reservation._position;
             state._npc         = reservation._npc;
             state._kind        = reservation._kind;
             state._id          = reservation._id;
@@ -183,13 +203,15 @@ namespace sw
         clear();
         for ( const ScheduleReservationSaveState& state : listReservation )
         {
-            ScheduleSlotKey slot{ 0, state._slot };
-            if ( GameObjectReference::resolveInScene( _scene, state._object, slot._objectID ) != GameObjectResolveResult::Resolved )
-                continue; // 지웠거나 내려간(`ObjectNotLoaded`) 오브젝트다. 예약은 살아 있는 오브젝트 id 로만 들므로 다시 세운 계획이 새 자리를 고른다
-            float3 position{};
-            if ( tryComputeSlotPosition( slot, position ) == false )
-                continue;
-            _reservationList.restore( state, slot ); // 깨진 저장의 id(0 · 최댓값 · 겹침)는 표가 버린다
+            uint64                        objectID = 0;
+            const GameObjectResolveResult result   = GameObjectReference::resolveInScene( _scene, state._object, objectID );
+            const ScheduleSlotKey         slot{ 0, state._slot, state._object._fileID };
+            float3                        position = state._position;
+            // 살아 있는 오브젝트면 지금 슬롯 자리로 다시 잰다(슬롯이 사라졌으면 버린다). 내려간 오브젝트(`ObjectNotLoaded`)는 저장한 자리와 파일 id 로 든다 — 셀이 오르면 같은 열쇠로 이어진다.
+            // 지운 오브젝트 · 다른 씬의 참조는 버리고, 다시 세운 계획이 새 자리를 고른다.
+            const bool bLive = result == GameObjectResolveResult::Resolved && tryComputeSlotPosition( slot, position );
+            if ( bLive || result == GameObjectResolveResult::ObjectNotLoaded )
+                _reservationList.restore( state, slot, position ); // 깨진 저장의 id(0 · 최댓값 · 겹침)는 표가 버린다
         }
     }
 } // namespace sw

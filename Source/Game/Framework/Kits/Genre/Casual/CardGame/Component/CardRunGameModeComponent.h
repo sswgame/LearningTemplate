@@ -124,8 +124,6 @@ namespace sw
         uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Category = "Run", DisplayName = "Genre Minigames", Tooltip = "Minigames the safe cartridge switches to, one per play in this order" )
         vector<hashed_string> _listGenreMinigame{};
-        PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves", Min = 0.01, Units = s )
-        Duration _autoPlayInterval{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "Play Sound" )
         hashed_string _playSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "End Turn Sound" )
@@ -142,7 +140,5 @@ namespace sw
         vector<int32> _listTribute; ///< 제물로 표시한 손패 자리
         PROPERTY( CustomState )
         int32 _altarDonor{ CardRun::kNoSlot }; ///< 제단에서 바치기로 고른 덱 자리(-1 이면 아직)
-        PROPERTY( RuntimeState )
-        Countdown _autoPlayTimer{};
     };
 } // namespace sw

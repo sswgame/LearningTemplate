@@ -39,18 +39,12 @@ namespace sw
         if ( game.has_value() == false )
             return false;
         _game.emplace( std::move( *game ) );
-        _autoPlayTimer.start( _autoPlayInterval );
         return true;
     }
 
     void KlondikeGameModeComponent::onGameStarted()
     {
         SW_LOG_INFO_ID( "Klondike.Started", "[Klondike] 새 판을 열었다(스톡 %# 장, 한 번에 %# 장 뒤집기) - 명령(뽑기, 옮기기, 되돌리기)을 기다린다", requireGame().getState()._stock.getCount(), _rules._drawCount );
-    }
-
-    bool KlondikeGameModeComponent::isAwaitingCommand() const
-    {
-        return isMatchInProgress() && isAutoPlayOn() == false;
     }
 
     bool KlondikeGameModeComponent::applyDrawStock()
@@ -63,7 +57,7 @@ namespace sw
 
     bool KlondikeGameModeComponent::drawStock()
     {
-        if ( isAwaitingCommand() == false )
+        if ( isAwaitingPlayerCommand() == false )
             return false;
         if ( applyDrawStock() == false )
         {
@@ -75,7 +69,7 @@ namespace sw
 
     bool KlondikeGameModeComponent::undo()
     {
-        if ( isAwaitingCommand() == false )
+        if ( isAwaitingPlayerCommand() == false )
             return false;
         if ( requireGame().undo() == false )
         {
@@ -134,7 +128,7 @@ namespace sw
 
     bool KlondikeGameModeComponent::moveFrom( int32 source )
     {
-        if ( isAwaitingCommand() == false )
+        if ( isAwaitingPlayerCommand() == false )
             return false;
         const bool bValidSource = kWasteSource <= source && source < kSourceCount;
         bool       bMoved       = bValidSource && moveToFoundationFrom( source );
@@ -189,7 +183,7 @@ namespace sw
 
     void KlondikeGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        if ( isAutoPlayOn() == false || _autoPlayTimer.updateRepeat( frameTime, _autoPlayInterval, true ) == false )
+        if ( consumeAutoPlayStep( frameTime ) == false )
             return;
         const bool bStuck = stepAutoPlay() == false;
         settle();

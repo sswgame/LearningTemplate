@@ -266,7 +266,7 @@ namespace sw
         const InventorySlot                   taken = inventory.takeFromSlot( inventorySlot, 1 );
         vector<InventorySlot>                 listRemoved;
         (void)equip( targetSlot, taken, listRemoved );
-        if ( inventory.addStacks( listRemoved ) == false )
+        if ( inventory.addStacks( listRemoved, inventoryRollback ) == false )
             return EquipResult::InventoryFull;
         inventoryRollback.commit();
         slotsRollback.commit();

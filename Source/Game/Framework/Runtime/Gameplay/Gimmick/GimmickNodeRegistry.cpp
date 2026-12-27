@@ -30,7 +30,7 @@ namespace sw
             static constexpr int32  kDelayQueueStart  = 4;
             static constexpr int32  kMaxElevatorFloor = 8;
             static constexpr int32  kBackwardStep     = -1; ///< 왕복 작동기의 되돌아오는 방향
-            /// @brief Spawner 한 번(Reset 사이)에 낼 수 있는 수의 천장. 0 을 "무제한" 으로 두면 타이머에 묶인 스포너가 오브젝트를 끝없이 늘린다.
+            /// @brief Spawner 의 maxCount(Reset 사이에 내는 수) · maxAlive(동시에 살려 두는 수)의 천장. 0 을 "무제한" 으로 두면 타이머에 묶인 스포너가 오브젝트를 끝없이 늘린다.
             static constexpr int32 kMaxSpawnerCount = 256;
 
             static GimmickParamInfo makeParam( const utf8* pName, const utf8* pDefault, GimmickParamKind type = GimmickParamKind::Number )
@@ -532,17 +532,28 @@ namespace sw
             [[nodiscard]] static bool initializeSpawner( GimmickNodeContext& context )
             {
                 const int32 maxCount = static_cast<int32>( context.getNumber( 0 ) );
-                return isInRange( maxCount, 1, kMaxSpawnerCount ) || failParam( context, "maxCount must be 1..kMaxSpawnerCount (256)" );
+                const int32 maxAlive = static_cast<int32>( context.getNumber( 3 ) );
+                if ( isInRange( maxCount, 1, kMaxSpawnerCount ) == false )
+                    return failParam( context, "maxCount must be 1..kMaxSpawnerCount (256)" );
+                return isInRange( maxAlive, 1, kMaxSpawnerCount ) || failParam( context, "maxAlive must be 1..kMaxSpawnerCount (256)" );
             }
 
-            /** @brief Spawner 의 입력은 Spawn 과 Reset(오름)이고, 출력은 OnSpawn 과 Exhausted 이다. 매개변수는 maxCount(1..kMaxSpawnerCount), prefab, offset 이다. 상태 int[0] 은 스폰한 수이다. */
+            /**
+             * @brief Spawner 의 입력은 Spawn 과 Reset(오름)이고, 출력은 OnSpawn 과 Exhausted 이다. 매개변수는 maxCount · prefab · offset · maxAlive(둘 다 1..kMaxSpawnerCount)이다. 상태 int[0] 은 Reset 뒤로 스폰한 수이다.
+             * @details 낼 수 있는 수를 두 값으로 묶는다(소스 엔진 `npc_maker` 의 MaxNPCCount · MaxLiveChildren, UEFN Creature Spawner 의 총 스폰 한도 · 동시 수와 같은 짝).
+             *          maxCount 는 Reset 사이의 누계, maxAlive 는 지금 살아 있는 수의 상한이다. 살아 있는 수는 바깥이 `_triggerValue` 로 넣는다(`GimmickComponent::countLiveSpawns`).
+             *          누계만 보면 Reset 을 타이머에 이은 회로가 오브젝트를 끝없이 늘린다. 살아 있는 수가 찬 동안의 Spawn 은 내지 않고 누계에도 세지 않는다.
+             */
             static void stepSpawner( GimmickNodeContext& context )
             {
                 if ( context.isRising( 1 ) )
                     context._pIntState[0] = 0;
                 const int32 maxCount   = static_cast<int32>( context.getNumber( 0 ) );
+                const int32 maxAlive   = static_cast<int32>( context.getNumber( 3 ) );
                 const bool  bExhausted = context._pIntState[0] >= maxCount;
-                const bool  bSpawn     = context.isRising( 0 ) && bExhausted == false;
+                const bool  bFull      = MathUtil::roundToInt<int32>( context._triggerValue ) >= maxAlive;
+                const bool  bBlocked   = bExhausted || bFull;
+                const bool  bSpawn     = context.isRising( 0 ) && bBlocked == false;
                 if ( bSpawn )
                     ++context._pIntState[0];
                 context.setOutput( 0, bSpawn );
@@ -900,8 +911,9 @@ namespace sw
                                   Internal::makeParam( "axis", "0 1 0", kV ) },
                                 1, 0, nullptr, &Internal::stepRotator ),
             Internal::makeKind( "Spawner", kA, { "Spawn", "Reset" }, { "OnSpawn", "Exhausted" },
-                                { Internal::makeParam( "maxCount", "1" ), Internal::makeAssetParam( "prefab", PrefabAssetType::kAssetType ), Internal::makeParam( "offset", "0 0 0", kV ) }, 0, 1,
-                                &Internal::initializeSpawner, &Internal::stepSpawner ),
+                                { Internal::makeParam( "maxCount", "1" ), Internal::makeAssetParam( "prefab", PrefabAssetType::kAssetType ), Internal::makeParam( "offset", "0 0 0", kV ),
+                                  Internal::makeParam( "maxAlive", "256" ) }, // 적지 않으면 천장(`kMaxSpawnerCount`)이다 — 있던 회로의 누계 동작은 그대로다
+                                0, 1, &Internal::initializeSpawner, &Internal::stepSpawner ),
             Internal::makeKind( "Hazard", kA, { "Enable" }, { "Active", "OnActivate", "OnDamageTick" },
                                 { Internal::makeParam( "onTime", "1" ), Internal::makeParam( "offTime", "0" ), Internal::makeParam( "phase", "0" ),
                                   Internal::makeParam( "startEnabled", "1" ), Internal::makeParam( "damage", "10" ), Internal::makeParam( "damageInterval", "0.5" ) },

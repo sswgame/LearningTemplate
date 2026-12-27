@@ -44,7 +44,7 @@ namespace sw
     bool AreaShape::containsAt( const float2& origin, const float2& forward, const float2& point ) const
     {
         const float2 delta = point - origin;
-        return contains( delta.dot( float2{ forward._y, -forward._x } ), delta.dot( forward ) );
+        return contains( delta.dot( forward.perpendicularRight() ), delta.dot( forward ) );
     }
 
     float2 AreaShape::computePoint( float32 u, float32 v ) const

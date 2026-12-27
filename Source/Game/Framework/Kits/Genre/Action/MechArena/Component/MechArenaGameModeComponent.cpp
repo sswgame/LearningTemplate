@@ -46,7 +46,6 @@ namespace sw
         , _hangar{}
         , _listSortie{}
         , _simulation{}
-        , _bBotIdle{ SW_FALSE }
         , _listEvent{}
     {
     }
@@ -350,7 +349,7 @@ namespace sw
         const bool        bDecision = hand._think.updateRepeat( step, _botThink, true );
         const MechPilot&  self      = *requireSimulation().findPilot( pilot );
         MechInput         input;
-        if ( self._state != MechPilotState::Active || _bBotIdle == SW_TRUE ) // 못 뛰는 조종사는 가까운 적을 찾지 않는다
+        if ( self._state != MechPilotState::Active || isBotHeld() ) // 못 뛰는 조종사 · 세워 둔 조종사(`gamemode.holdbots`)는 가까운 적을 찾지 않는다
             return input;
         const optional<int32> target = findNearestEnemy( pilot );
         if ( target.has_value() == false )

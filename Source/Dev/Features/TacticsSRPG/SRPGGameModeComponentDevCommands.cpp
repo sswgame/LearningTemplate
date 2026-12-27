@@ -15,7 +15,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Component/SRPGGameModeComponent.h"
-#include "Game/Framework/Runtime/Character/Navigation/GridReachability.h"
+#include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/GridReachability.h"
 
 namespace sw
 {

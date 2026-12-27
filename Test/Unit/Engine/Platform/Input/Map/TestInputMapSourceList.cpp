@@ -1,6 +1,7 @@
 // InputMapSourceList — 입력 맵 묶음: 차례대로 쌓기, 레이어 겹침, 차이(덮기 · 지우기), 재배치 우선순위, 파일별 저장 글, 저장소의 모든 게임 묶음(nogpu).
 #include "pch.h"
 
+#include "Core/Diagnostics/CacheStats.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/fixed_string.h"
@@ -14,6 +15,9 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestInputMapSourceList )
 
@@ -116,6 +120,55 @@ SW_TEST_CASE( InputMapSourceListTest, LaterDiffCanResolveAnEarlierClash )
     SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "same_layer", "unsnarl" } ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputKey::fromKey( Key::G ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Game.Clash" ) == InputKey::fromKey( Key::E ) );
+}
+
+/**
+ * @brief [InputMapSourceListTest] 같은 묶음을 다시 읽으라 하면 파일이 그대로인 동안 읽어 둔 정의를 베끼고(앞 게임의 재배치는 남지 않는다), 파일이 바뀌면 다시 읽는다
+ * @details 게임 인스턴스가 다시 설 때마다(시나리오 단계마다) 같은 묶음을 읽고 겹침을 검사하던 자리다. 베낀 맵은 새로 읽은 맵과 같아야 한다 —
+ *          앞 인스턴스가 바꾼 바인딩이 다음 인스턴스로 새면 시나리오 결과가 앞 단계에 매인다.
+ */
+SW_TEST_CASE( InputMapSourceListTest, UnchangedSourceListIsCopiedAndChangedSourceListIsReadAgain )
+{
+    static constexpr const utf8* kMapWithE = R"(<InputMap><layers><layer name="Common" enabled="1" blockLower="0"/></layers>
+<action name="Use" layer="Common" trigger="Pressed"><bind source="Key" code="E"/></action></InputMap>)";
+    static constexpr const utf8* kMapWithF = R"(<InputMap><layers><layer name="Common" enabled="1" blockLower="0"/></layers>
+<action name="Use" layer="Common" trigger="Pressed"><bind source="Key" code="F"/></action></InputMap>)";
+
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              filePath = domain.makeDiskPath( "reload.input.xml" );
+    const vector<AssetID>           listAsset{ test::ScopedScratchDomain::makeID( "reload.input.xml" ) };
+    const hashed_string             use( "Use" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( filePath, kMapWithE ).has_value() );
+    const CacheStatsCounters* const pStats = CacheStats::getOrCreate( InputMap::kSourceListCacheName ).getCounters();
+    SW_REQUIRE_TRUE( pStats != nullptr );
+    const uint64 hitCount  = pStats->getHitCount();
+    const uint64 missCount = pStats->getMissCount();
+
+    InputMap map;
+    SW_REQUIRE_TRUE( map.loadSources( listAsset ) );
+    SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
+    SW_EXPECT_EQUAL( hitCount, pStats->getHitCount() );
+
+    // 앞 게임이 남기는 것 — 재배치한 키와, 내려가며 비운 맵(`GameInstance::shutdown`).
+    SW_REQUIRE_TRUE( map.rebindKey( use, Key::G ) );
+    SW_EXPECT_TRUE( map.isActionRemapped( use ) );
+    map.clear();
+    SW_EXPECT_FALSE( map.hasAction( use ) );
+
+    SW_REQUIRE_TRUE( map.loadSources( listAsset ) );
+    SW_EXPECT_EQUAL( hitCount + 1, pStats->getHitCount() ); // 읽어 둔 것을 썼다
+    SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
+    SW_EXPECT_EQUAL( uint32{ 1 }, map.getSourceCount() );
+    SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputKey::fromKey( Key::E ) );
+    SW_EXPECT_FALSE( map.isActionRemapped( use ) );
+    SW_EXPECT_TRUE( map.findBindingLayer( use, 0 ) == hashed_string( "Common" ) );
+
+    // 파일이 바뀌면 다시 읽는다.
+    SW_REQUIRE_TRUE( FileUtil::writeFile( filePath, kMapWithF ).has_value() );
+    SW_REQUIRE_TRUE( map.loadSources( listAsset ) );
+    SW_EXPECT_EQUAL( missCount + 2, pStats->getMissCount() );
+    SW_EXPECT_EQUAL( hitCount + 1, pStats->getHitCount() );
+    SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputKey::fromKey( Key::F ) );
 }
 
 /**

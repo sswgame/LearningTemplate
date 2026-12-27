@@ -60,7 +60,7 @@ class Stage(abc.ABC):
     name: str
     last_start: str                                 # `--from` 이 이 이름까지면 돈다(제 이름이면 `--from` 으로 고를 수 있는 단계)
     record: str | None = None                       # 통과 기록 · 단계 시간의 이름(없으면 적지 않는다)
-    blocks_push: bool = True                        # 거짓이면 WINDOWS_OK 뒤에 돌고, 져도 다음 단계를 돈다(끝에서 진다)
+    needs_linux: bool = False                       # 참이면 --no-linux 가 뺀다
     time_limit: str | None                          # 단계와 그 갈래가 띄우는 자식의 시한 칸(TimeLimits.json `_scripts`). None 은 자식을 띄우지 않는 단계뿐이다(`StageContext.run` 이 막는다)
     log: str = ""                                   # 진 단계의 로그(실패 요약에 적는다)
     inputs: tuple[Prerequisite, ...] = ()           # 앞 단계가 만든 것 가운데 있어야 하는 것. 만드는 앞 단계가 없으면 실행기가 시작에서 멈춘다
@@ -80,20 +80,27 @@ class Stage(abc.ABC):
         """졌을 때의 끝 줄."""
         return make_windows_failure(reason, sha)
 
+    def is_blocking_push(self, shell: StageContext) -> bool:
+        """거짓이면 build/Verify/ok · WINDOWS_OK 뒤에 돌고, 져도 다음 단계를 돈다(끝에서 진다). 실행기가 시작에서 한 번 묻는다."""
+        return True
+
+    def is_pass_recorded(self, shell: StageContext) -> bool:
+        """통과하면 단계 기록을 이 커밋으로 옮기나."""
+        return True
+
     def make_rerun(self) -> str:
         """이 단계를 다시 돌리는 명령 — 실패 요약에서 더 좁은 명령(ctest -R · 시나리오 재현 줄)을 모르는 줄에 적는다."""
-        return f"bash Scripts/verify/preflight.sh --from {self.last_start}{' --no-linux' if self.blocks_push else ''}"
+        return f"bash Scripts/verify/preflight.sh --from {self.last_start}{'' if self.needs_linux else ' --no-linux'}"
 
 
 class BackgroundStage(Stage):
     """
-    push 를 막는 단계가 모두 통과하면 따로 된 프로세스로 떼어 띄우고 손을 떼는 단계. 입력이 마련되지 못했으면 띄우지 않는다.
+    push 를 막는 단계가 모두 통과하고 WINDOWS_OK 뒤의 Windows 단계(push 를 막지 않게 둔 부하 측정)까지 끝나면 따로 된 프로세스로 떼어 띄우고 손을 떼는 단계. 입력이 마련되지 못했으면 띄우지 않는다.
     먼저 띄우면 빌드 · 시나리오 · 부하 측정과 CPU · 컴파일 토큰을 다툰다. 진 실행은 곧 다시 돌리므로 띄우지 않는다(2026-12-27: 진 실행의 tidy 가 다음 실행과 2 시간 겹쳤다. 2026-12-27: tidy 1012 초가 build 단계 1135 초와 거의 다 겹쳤다). 합류하지 않으므로 끝 줄 · WINDOWS_OK · build/Verify/ok 어디에도 들지 않고, 이 실행이 끝나도 계속 돈다.
     결과는 그 프로세스가 제 로그 끝 줄과 단계 기록에만 남기고, 다음 실행이 시작에서 읽어 보고만 한다(사용자 결정 2026-11-30: tidy 를 기다리지 않는다).
     언리얼 Horde 의 정적 분석처럼 제출과 따로 도는 작업이다.
     """
 
-    blocks_push = False
     title: str
     log: str
     lock: str            # 떼어 낸 프로세스가 끝날 때까지 쥔다 — 둘이 같은 로그 · 캐시 · 빌드 폴더에 쓰지 않게
@@ -113,6 +120,9 @@ class BackgroundStage(Stage):
     def make_command(self, sha: str) -> list[str]:
         """떼어 띄울 명령 — `preflight <단계 이름> --sha <sha>`."""
         return ["py", "-3", "-m", "Scripts", "preflight", self.name, "--sha", sha]
+
+    def is_blocking_push(self, shell: StageContext) -> bool:
+        return False
 
     @abc.abstractmethod
     def run_body(self, shell: StageContext) -> tuple[int, str]:
@@ -167,6 +177,8 @@ class PreflightRun:
         self._current: tuple[str, float] | None = None
         self._expected: dict[str, float] = {}   # 기록 이름 → 지난 통과 p50(초)
         self._times: list[tuple[str, str, float]] = []   # 끝의 단계 시간 표 — (기록 이름, 결과, 초)
+        # WINDOWS_OK 뒤에 차례로 도는 단계. 떼어 띄우는 단계는 push 를 막지 않아도 여기 들지 않는다(기다리지 않는다)
+        self._list_after_push = [stage for stage in stages if not isinstance(stage, BackgroundStage) and not stage.is_blocking_push(shell)]
         list_made: list[Prerequisite] = []
         for stage in stages:   # 시한 칸이 빠졌거나 입력을 만드는 앞 단계가 없으면 그 단계에 닿기 전에 시작에서 멈춘다(--dry-run 도)
             self._start_limit(stage)
@@ -187,9 +199,8 @@ class PreflightRun:
         try:
             self._select()
             for stage in self.stages:
-                if stage.blocks_push:
+                if not isinstance(stage, BackgroundStage) and stage not in self._list_after_push:
                     self._run_stage(stage)
-            self._start_background(interruptible=False)
             self._write_ok()
             return self._run_after_push()
         except RunStop as stopped:
@@ -206,11 +217,6 @@ class PreflightRun:
 
     # --- 고르기
 
-    @staticmethod
-    def _is_after_push(stage: Stage) -> bool:
-        """WINDOWS_OK 뒤에 차례로 도는 단계(--no-linux 가 뺀다). 떼어 띄우는 단계는 push 를 막지 않아도 --no-linux 에서 뜬다."""
-        return not stage.blocks_push and not isinstance(stage, BackgroundStage)
-
     def _is_in_range(self, stage: Stage) -> bool:
         return self._start_names.index(self.shell.options.start) <= self._start_names.index(stage.last_start)
 
@@ -221,7 +227,7 @@ class PreflightRun:
         """
         map_record: dict[str, bool] = {}
         for stage in self.stages:
-            if self.shell.options.no_linux and self._is_after_push(stage):
+            if self.shell.options.no_linux and stage.needs_linux:
                 continue
             in_range = self._is_in_range(stage)
             record = stage.record
@@ -314,27 +320,31 @@ class PreflightRun:
         self.shell.write_line(f"WINDOWS_OK={self.shell.sha} (시작 단계 {self.shell.options.start}{notes})")
 
     def _run_after_push(self) -> int:
-        """WINDOWS_OK 뒤 단계. 져도 다음을 돌고, 끝 줄은 모아 마지막에 찍는다. 떼어 띄운 단계는 기다리지 않는다."""
+        """WINDOWS_OK 뒤 단계. 져도 다음을 돌고, 끝 줄은 모아 마지막에 찍는다. 통과한 단계는 그 자리에서 기록을 옮긴다(뒤 단계가 져도 남는다). 떼어 띄운 단계는 기다리지 않는다."""
         options, sha = self.shell.options, self.shell.sha
-        list_stage = [stage for stage in self._selected if self._is_after_push(stage)]
+        list_stage = [stage for stage in self._selected if stage in self._list_after_push]
         list_failure: list[str] = []
-        map_started: dict[str, float] = {}
         for stage in list_stage:
+            if stage.needs_linux:   # Linux 는 WSL 의 제 빌드 폴더에서 돌아 tidy 와 겹쳐도 된다. 그 앞의 Windows 단계(부하 측정)는 CPU 를 다투므로 끝난 뒤에 띄운다
+                self._start_background(interruptible=False)
             self._enter(stage)
             self._start_limit(stage)
-            if stage.record is not None:
-                map_started.setdefault(stage.record, time.monotonic())
-            started, result = time.monotonic(), "passed"
+            started = time.monotonic()
             try:
                 stage.run(self.shell)
             except StageFailedError as failed:
                 self._record_stage_failure(stage, str(failed))
                 list_failure.append(stage.make_failure(str(failed), sha))
-                result = "failed"
-            if not self._dry:
-                self.shell.write_line(f"== {stage.name} {result} - 걸린 {format_duration(time.monotonic() - started)}")
+                if not self._dry:
+                    self.shell.write_line(f"== {stage.name} failed - 걸린 {format_duration(time.monotonic() - started)}")
+                continue
+            if stage.record is not None and stage.is_pass_recorded(self.shell):
+                self._pass(stage.record, "passed", started)
+            elif not self._dry:
+                self.shell.write_line(f"== {stage.name} passed - 걸린 {format_duration(time.monotonic() - started)}")
         if list_stage:
             self.shell.announce("done")
+        self._start_background(interruptible=False)
         self._start_background(interruptible=True)   # Linux 체인까지 끝난 뒤 — GPU 를 다투지 않는다. Linux 가 져도 Windows 는 통과했으니 띄운다
         if list_failure:
             self._write_final("\n".join(list_failure))
@@ -342,15 +352,9 @@ class PreflightRun:
         if options.no_linux:
             self._write_final("Linux 를 돌리지 않았다(--no-linux)")
             return ExitCode.PASSED
-        if not list_stage:
-            if not self._dry:
-                self._write_final(f"VERIFIED={sha} (시작 단계 {options.start}, linux 는 단계 기록으로 건너뜀)")
-            return ExitCode.PASSED
-        if not options.record:   # 기록 실행은 골든을 새로 뜬 것이라 Linux 통과가 아니다
-            for record, started in map_started.items():
-                self._pass(record, "passed", started)
         if not self._dry:
-            self._write_final(f"VERIFIED={sha} (시작 단계 {options.start})")
+            skipped = "" if any(stage.needs_linux for stage in list_stage) else ", linux 는 단계 기록으로 건너뜀"
+            self._write_final(f"VERIFIED={sha} (시작 단계 {options.start}{skipped})")
         return ExitCode.PASSED
 
     # --- 겹침

@@ -47,7 +47,6 @@ namespace sw
         if ( run.has_value() == false )
             return false;
         _run.emplace( std::move( *run ) );
-        _autoPlayTimer.start( _autoPlayInterval );
         return true;
     }
 
@@ -492,7 +491,7 @@ namespace sw
 
     void CardRunGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        if ( isAutoPlayOn() && _autoPlayTimer.updateRepeat( frameTime, _autoPlayInterval, true ) )
+        if ( consumeAutoPlayStep( frameTime ) )
         {
             stepAutoPlay();
             settle();

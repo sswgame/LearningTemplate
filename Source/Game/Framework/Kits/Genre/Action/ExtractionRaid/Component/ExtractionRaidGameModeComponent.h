@@ -46,7 +46,7 @@ namespace sw
         void setCommand( const ExtractionRaidCommand& command ) { _command = command; }
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        bool isAcceptingInput() const override { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
+        bool isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
         /** @brief 열린 판의 규칙 상태입니다. 열린 판에서만 부른다(클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다. */
         const ExtractionRaidRun&     getRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
         const ExtractionRaidCatalog* findCatalog() const { return _pCatalog.get(); }
@@ -89,8 +89,6 @@ namespace sw
         void placePlayer( float32 x, float32 z );
         FUNCTION( DevCommand = "extractionraid.face", Tooltip = "Turn the player toward the direction x, z" )
         void facePlayer( float32 x, float32 z );
-        FUNCTION( DevCommand = "extractionraid.pacify", Tooltip = "1 keeps bots still and harmless" )
-        void setPacified( int32 bPacified );
         FUNCTION( DevCommand = "extractionraid.hurt", Tooltip = "Deal this much damage to the player" )
         void hurtPlayer( int32 damage );
         FUNCTION( DevCommand = "extractionraid.clock", Tooltip = "Set the seconds left to extract" )

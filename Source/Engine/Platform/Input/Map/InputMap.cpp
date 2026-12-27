@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Diagnostics/CacheStats.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Content/AssetReadOrigin.h"
@@ -122,6 +123,7 @@ namespace sw
     InputMap::InputMap()
         : _pInput{ nullptr }
         , _def{}
+        , _pLoadedSourceList{}
         , _listLayerStack{}
         , _listLayerEnable{}
         , _bindingRevision{ 0 }
@@ -1129,12 +1131,60 @@ namespace sw
             clear();
             return false;
         }
-        bool bValid = true;
+        // 같은 묶음이고 읽은 파일이 그대로면 지난번 정의를 베낀다 — 파일 읽기 · 파싱 · 겹침 검사(바인딩 수의 제곱)를 다시 하지 않는다.
+        const CacheStatsHandle stats           = CacheStats::getOrCreate( kSourceListCacheName );
+        const bool             bSameSourceList = _pLoadedSourceList != nullptr && _pLoadedSourceList->_listAsset == listAsset;
+        if ( bSameSourceList && _pLoadedSourceList->_digest.isCurrent() )
+        {
+            stats.recordHit();
+            AssetReadTrace::replay( _pLoadedSourceList->_digest ); // 바깥 기록은 이 맵이 기댄 파일을 그대로 안다
+            _def = _pLoadedSourceList->_def.cloneWithoutCallbacks();
+            for ( ActionEntry& entry : _def._listActionEntry )
+            {
+                entry._generation = ++_nextGeneration; // 새로 읽을 때와 같다 — 앞 정의의 액션 핸들이 살아나지 않는다
+                rebuildBindingStates( entry );         // 눌림의 첫 상태는 지금 장치로 다시 잡는다(`commitBinding` — 읽어 둔 때의 눌림을 들고 오지 않는다)
+            }
+            resetFrameState();
+            return true;
+        }
+        stats.recordMiss();
+        AssetReadTrace trace;
+        bool           bValid = true;
         for ( size_t index = 0; index < listAsset.size() && bValid; ++index )
         {
             bValid = loadDefinition( listAsset[index], index > 0, false );
         }
-        return finishSources( bValid, listAsset.back().view() );
+        if ( finishSources( bValid, listAsset.back().view() ) == false )
+            return false;
+        const shared_ptr<LoadedSourceList> pLoaded = make_shared<LoadedSourceList>();
+        pLoaded->_listAsset                        = listAsset;
+        pLoaded->_digest                           = trace.makeDigest();
+        pLoaded->_def                              = _def.cloneWithoutCallbacks();
+        _pLoadedSourceList                         = pLoaded;
+        return true;
+    }
+
+    InputMap::MapDef InputMap::MapDef::cloneWithoutCallbacks() const
+    {
+        MapDef clone;
+        clone._mapAction = _mapAction;
+        clone._mapLayer  = _mapLayer;
+        for ( const ActionEntry& source : _listActionEntry )
+        {
+            ActionEntry entry;
+            entry._definition  = source._definition;
+            entry._listBinding = source._listBinding;
+            entry._handleIndex = source._handleIndex;
+            entry._generation  = source._generation;
+            clone._listActionEntry.push_back( std::move( entry ) );
+        }
+        clone._listLayerEntry     = _listLayerEntry;
+        clone._listActionName     = _listActionName;
+        clone._listLayerName      = _listLayerName;
+        clone._listSource         = _listSource;
+        clone._currentSourceIndex = _currentSourceIndex;
+        clone._virtualCursorStick = _virtualCursorStick;
+        return clone;
     }
 
     bool InputMap::loadSourceTexts( const vector<InputMapSourceText>& listSource )

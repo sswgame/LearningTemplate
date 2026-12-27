@@ -52,7 +52,6 @@ namespace sw
         _gear       = 0;
         _bPreparing = SW_TRUE;
         _bReady     = SW_TRUE;
-        _autoPlayTimer.start( _autoPlayInterval );
         return true;
     }
 
@@ -83,12 +82,13 @@ namespace sw
             return;
         if ( _bPreparing == SW_TRUE )
         {
-            if ( isAutoPlayOn() && _autoPlayTimer.update( frameTime ) )
+            if ( consumeAutoPlayStep( frameTime ) )
                 startTrial();
             return;
         }
         const float32 bossHealth   = _encounter.getBossHealth().getHealth();
         const float32 playerHealth = _encounter.getPlayerHealth().getHealth();
+        _encounter.setPacified( isBotHeld() ); // 개발 명령 `gamemode.holdbots` — 적과 거인을 세워 둔다
         _encounter.update( frameTime, isAutoPlayOn() ? _encounter.makeBotCommand() : _command );
         // 누름은 한 걸음에만 쓴다(이동 · 가드 유지는 다음 입력까지 유지)
         const float2 move    = _command._move;
@@ -124,12 +124,6 @@ namespace sw
     {
         if ( isPlaying() )
             _encounter.placePlayer( float2{ _pCatalog->getSummon()._x, _pCatalog->getSummon()._z } );
-    }
-
-    void RuinTrialGameModeComponent::setPacified( int32 bPacified )
-    {
-        if ( isPlaying() )
-            _encounter.setPacified( bPacified != 0 );
     }
 
     void RuinTrialGameModeComponent::weakenBoss( int32 percent )

@@ -289,7 +289,9 @@ namespace sw
         if ( acquireStructuredUploadStaging( totalSize, stagingOffset, stagingBuffer ) == false )
             return RHISubmitResult::Busy;
 
-        vector<VkBufferCopy> listRegion; // 프레임 스트림에 기록하는 길만 쓴다(다른 길 · 빈 갱신은 할당하지 않는다)
+        // 프레임 스트림에 기록하는 길만 쓴다(다른 길 · 빈 갱신은 만들지 않는다). 렌더 스레드가 프레임마다 여러 번 부르는 길이라 조각이 인라인 칸 안이면 힙을 잡지 않는다.
+        constexpr size_t                               kInlineRegionCount = 16;
+        small_vector<VkBufferCopy, kInlineRegionCount> listRegion;
         listRegion.reserve( regionCount );
 
         const VulkanAllocation& staging = _arrStructuredUploadSlot[getFrameSlot()]._memory;

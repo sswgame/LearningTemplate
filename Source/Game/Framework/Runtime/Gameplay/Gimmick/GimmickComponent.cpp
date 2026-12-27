@@ -218,6 +218,12 @@ namespace sw
             self._circuit.setTriggerValue( context._node, distance );
         }
 
+        /** @brief Spawner 는 제 노드가 세워 지금 살아 있는 수를 읽는다(maxAlive 가 본다). */
+        static void readSpawner( GimmickComponent& self, const TriggerContext& context )
+        {
+            self._circuit.setTriggerValue( context._node, static_cast<float32>( self.countLiveSpawns( context._manager, context._node ) ) );
+        }
+
         // ------------------------------------------------------------------------------
         // 액추에이터 적용
         // ------------------------------------------------------------------------------
@@ -308,7 +314,19 @@ namespace sw
             } );
         }
 
-        /** @brief 스폰 출력이 켜진 스텝마다(`recordPulse`) 프리팹을 대상 위치(오프셋 더함)에 스폰합니다. 스폰은 틱 뒤로 미룹니다. */
+        /** @brief 틱 뒤로 미룬 스폰 하나입니다. 칸을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본 하나로 넘긴다. */
+        struct SpawnRequest
+        {
+            AssetID          _prefab;
+            float3           _position;
+            GameObjectHandle _spawner; ///< 세우는 기믹의 오브젝트
+            hashed_string    _node;    ///< 세우는 Spawner 노드의 id
+        };
+
+        /**
+         * @brief 스폰 출력이 켜진 스텝마다(`recordPulse`) 프리팹을 대상 위치(오프셋 더함)에 스폰합니다. 스폰은 틱 뒤로 미룹니다.
+         * @details 세운 오브젝트에 표지(`GimmickSpawnedComponent`)를 달아 이 기믹의 이 노드가 살아 있는 수를 센다(`readSpawner`).
+         */
         static void applySpawner( GimmickComponent& self, const ActuatorContext& context )
         {
             const AssetID& prefab       = self._circuit.getParamAsset( self.getBoundParam( context._node, 0 ) );
@@ -317,13 +335,16 @@ namespace sw
                 return;
             const float3       position = context._pScene->getWorldPosition() + self._circuit.getParamVector( self.getBoundParam( context._node, 1 ) );
             GameObjectManager* pManager = &context._manager;
-            // id 를 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 공유 사본 하나로 넘긴다.
-            context._manager.executeOrDeferPostTick( [pManager, pPrefab = sw::make_shared<const AssetID>( prefab ), position]
+            const SpawnRequest request{ prefab, position, self.getOwner().getHandle(), self._circuit.getNodeID( context._node ) };
+            context._manager.executeOrDeferPostTick( [pManager, pRequest = sw::make_shared<const SpawnRequest>( request )]
             {
-                GameObject*     pSpawned      = PrefabCache::spawnInScene( *pManager, pPrefab->view(), SpawnLifetime::Persistent );
-                SceneComponent* pSpawnedScene = pSpawned != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
+                GameObject* pSpawned = PrefabCache::spawnInScene( *pManager, pRequest->_prefab.view(), SpawnLifetime::Persistent );
+                if ( pSpawned == nullptr )
+                    return;
+                SceneComponent* pSpawnedScene = pSpawned->getPrimarySceneComponent();
                 if ( pSpawnedScene != nullptr )
-                    pSpawnedScene->setWorldPosition( position );
+                    pSpawnedScene->setWorldPosition( pRequest->_position );
+                GimmickSpawnedComponent::mark( *pSpawned, pRequest->_spawner, pRequest->_node );
             } );
         }
 
@@ -337,6 +358,15 @@ namespace sw
             { (void)GameSound::play( *pSound ); } );
         }
     };
+
+    void GimmickSpawnedComponent::mark( GameObject& spawned, GameObjectHandle spawner, const hashed_string& node )
+    {
+        GimmickSpawnedComponent* pMark = spawned.addComponent<GimmickSpawnedComponent>();
+        if ( pMark == nullptr )
+            return;
+        pMark->_spawner = spawner;
+        pMark->_node    = node;
+    }
 
     GimmickComponent::GimmickComponent( GameObject& owner )
         : Component{ owner }
@@ -375,7 +405,7 @@ namespace sw
             {        "Mover",       { "faceForward", nullptr },        nullptr, false,       Need::Nothing,     &Info::bindMover,                                         nullptr,                  nullptr,    &Info::applyMover},
             {     "Elevator",              { "axis", nullptr },        nullptr, false,       Need::Nothing,              nullptr,                                         nullptr,                  nullptr, &Info::applyElevator},
             {      "Rotator",              { "axis", nullptr },        nullptr, false,       Need::Nothing,              nullptr,                                         nullptr,                  nullptr,  &Info::applyRotator},
-            {      "Spawner",           { "prefab", "offset" },      "OnSpawn",  true,       Need::Nothing,              nullptr,                                         nullptr,                  nullptr,  &Info::applySpawner},
+            {      "Spawner",           { "prefab", "offset" },      "OnSpawn",  true,       Need::Nothing,              nullptr,                                         nullptr,       &Info::readSpawner,  &Info::applySpawner},
             {       "Hazard",            { "damage", nullptr }, "OnDamageTick",  true, Need::OverlapSensor,              nullptr,                                         nullptr,                  nullptr,   &Info::applyHazard},
             {        "Light",         { "intensity", nullptr },          "Lit", false,       Need::Nothing,              nullptr,                                         nullptr,                  nullptr,    &Info::applyLight},
             {        "Sound",             { "sound", nullptr },       "OnPlay",  true,       Need::Nothing,              nullptr,                                         nullptr,                  nullptr,    &Info::applySound},
@@ -679,6 +709,25 @@ namespace sw
         read._pAcknowledge = pAcknowledge;
         _listTriggerRead.push_back( read );
         return read._read._amount;
+    }
+
+    int32 GimmickComponent::countLiveSpawns( const GameObjectManager& manager, int32 node ) const
+    {
+        const GameObjectHandle spawner = getOwner().getHandle();
+        const hashed_string&   nodeID  = _circuit.getNodeID( node );
+        int32                  count   = 0;
+        // 표지의 칸과 등록 목록의 구조는 틱 중에 바뀌지 않는다(`GimmickSpawnedComponent::kTickReadSafe`, 구조 변경은 틱 뒤로 미뤄진다).
+        for ( const GimmickSpawnedComponent* pSpawned : manager.getComponentRegistry().getAll<GimmickSpawnedComponent>() )
+        {
+            if ( pSpawned->isPendingDestroy() == false && pSpawned->isSpawnedBy( spawner, nodeID ) )
+                ++count;
+        }
+        for ( const int32 pendingNode : _listPendingPulse )
+        {
+            if ( pendingNode == node )
+                ++count;
+        }
+        return count;
     }
 
     void GimmickComponent::pullTriggers( const GameObjectManager& manager, bool bFirstStep )

@@ -1,0 +1,124 @@
+#include "pch.h"
+
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Runtime/Character/AI/Blackboard.h"
+#include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/AutoHuntComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestAutoHuntComponent )
+
+using namespace sw;
+
+struct TestAutoHuntComponentInternal
+{
+    /** @brief 칸 하나짜리 가방과 자동 사냥, 블랙보드를 갖춘 판입니다. */
+    struct World
+    {
+        GameObjectManager   _manager{};
+        ItemCatalog         _catalog{};
+        Blackboard          _blackboard{};
+        GameObject*         _pBagOwner{ nullptr };
+        InventoryComponent* _pBag{ nullptr };
+        AutoHuntComponent*  _pHunt{ nullptr };
+
+        World()
+        {
+            _pBagOwner = _manager.createGameObject( hashed_string( "PlayerState" ) );
+            _pBag      = _pBagOwner->addComponent<InventoryComponent>();
+            _pHunt     = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<AutoHuntComponent>();
+            _blackboard.declare( PickupComponent::kPositionKey, PickupComponent::kDistanceKey );
+        }
+
+        [[nodiscard]] bool initializeBag()
+        {
+            InventoryDesc settings;
+            settings._slotCount = 1;
+            return _pBag->initialize( _catalog, settings ) == GameStateInitResult::Fresh;
+        }
+
+        void dropItem( const float3& position )
+        {
+            GameObject*     pObject = _manager.createGameObject( hashed_string( "Drop" ) );
+            SceneComponent* pRoot   = pObject->addComponent<SceneComponent>();
+            pRoot->setWorldPosition( position );
+            InventorySlot slot;
+            slot._itemID = hashed_string( "Sword" );
+            slot._count  = 1;
+            pObject->addComponent<PickupComponent>()->setItem( slot );
+        }
+
+        void update( const float3& position, bool bAlive ) { _pHunt->updateHunt( _blackboard, _manager, _pBagOwner, position, bAlive ); }
+    };
+};
+
+/** @brief [AutoHuntTest] 토글로 켜고, 이동 · 버튼 조작은 수동으로 돌리며, 꺼져 있을 때의 조작은 아무것도 바꾸지 않는다 */
+SW_TEST_CASE( AutoHuntTest, ManualInputReturnsControl )
+{
+    TestAutoHuntComponentInternal::World world;
+    AutoHuntComponent&                   hunt = *world._pHunt;
+
+    hunt.applyPlayerInput( false, true, 1.0f );
+    SW_EXPECT_TRUE( hunt.getStopReason() == AutoHuntStopReason::None );
+    hunt.applyPlayerInput( true, false, 0.0f );
+    SW_REQUIRE_TRUE( hunt.isOn() );
+    hunt.applyPlayerInput( false, false, 0.1f ); // 데드존 안의 흔들림은 조작이 아니다
+    SW_EXPECT_TRUE( hunt.isOn() );
+    hunt.applyPlayerInput( false, false, 0.5f );
+    SW_EXPECT_TRUE( hunt.isOn() == false );
+    SW_EXPECT_TRUE( hunt.getStopReason() == AutoHuntStopReason::Manual );
+    hunt.applyPlayerInput( true, false, 0.0f );
+    hunt.applyPlayerInput( false, true, 0.0f );
+    SW_EXPECT_TRUE( hunt.isOn() == false );
+}
+
+/** @brief [AutoHuntTest] 쓰러지거나 시작 자리에서 범위 밖으로 나가면 그 까닭으로 멈춘다 */
+SW_TEST_CASE( AutoHuntTest, StopsOnDeathAndLeash )
+{
+    TestAutoHuntComponentInternal::World world;
+    AutoHuntComponent&                   hunt = *world._pHunt;
+
+    hunt.setOn( true );
+    world.update( float3{}, true );
+    SW_EXPECT_TRUE( hunt.isInLeash( float3{ 11.0f, 0.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( hunt.isInLeash( float3{ 13.0f, 0.0f, 0.0f } ) == false );
+    world.update( float3{ 13.0f, 0.0f, 0.0f }, true );
+    SW_EXPECT_TRUE( hunt.getStopReason() == AutoHuntStopReason::OutOfRange );
+
+    hunt.setOn( true );
+    world.update( float3{}, false );
+    SW_EXPECT_TRUE( hunt.getStopReason() == AutoHuntStopReason::Died );
+}
+
+/** @brief [AutoHuntTest] 꺼져 있으면 줍지 않고, 켜면 먼 것은 칸에 적고 닿으면 가방에 넣으며, 가방이 받지 않으면 멈춘다 */
+SW_TEST_CASE( AutoHuntTest, LootsAndStopsWhenBagIsFull )
+{
+    SW_EXPECT_LOG( "Pickup.NotGranted" );
+    TestAutoHuntComponentInternal::World world;
+    AutoHuntComponent&                   hunt = *world._pHunt;
+    SW_REQUIRE_TRUE( world.initializeBag() );
+    world.dropItem( float3{ 3.0f, 0.0f, 0.0f } );
+    world._manager.beginPlay();
+
+    world.update( float3{}, true );
+    SW_EXPECT_TRUE( world._blackboard.get( PickupComponent::kDistanceKey ).has_value() == false );
+    hunt.setOn( true );
+    world.update( float3{}, true );
+    SW_REQUIRE_TRUE( world._blackboard.get( PickupComponent::kDistanceKey ).has_value() );
+    SW_EXPECT_NEAR( 3.0f, *world._blackboard.get( PickupComponent::kDistanceKey ), 0.001f );
+    world.update( float3{ 2.5f, 0.0f, 0.0f }, true );
+    SW_EXPECT_EQUAL( 1, world._pBag->requireInventory().getItemCount( hashed_string( "Sword" ) ) );
+    SW_EXPECT_TRUE( hunt.isOn() );
+
+    world.dropItem( float3{ 2.5f, 0.0f, 0.0f } );
+    world.update( float3{ 2.5f, 0.0f, 0.0f }, true );
+    SW_EXPECT_TRUE( hunt.getStopReason() == AutoHuntStopReason::BagFull );
+}
+
+SW_TEST_FILE_END()

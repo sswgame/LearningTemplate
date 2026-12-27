@@ -426,7 +426,7 @@ namespace sw
         if ( pLevel != nullptr )
             ItemWorkshopInternal::appendPieces( pLevel->_salvage, listOutput );
         piece.appendSocketedPieces( listOutput );
-        if ( bag.addStacks( listOutput ) == false )
+        if ( bag.addStacks( listOutput, rollback ) == false )
             return InventoryCommandResult::NoRoom;
         rollback.commit();
         return InventoryCommandResult::Ok;

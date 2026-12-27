@@ -55,7 +55,6 @@ namespace sw
         , _listWalkerLook{}
         , _shownCatalog{}
         , _walkerLookStride{ 0 }
-        , _shownRevision{ 0 }
         , _bViewsValid{ SW_FALSE }
         , _bTerrainSpawned{ SW_FALSE }
         , _reserved{ 0 }
@@ -83,7 +82,7 @@ namespace sw
         _zoneViews.destroyAll( manager );
         manager.destroyGameObjects( _listGroundObject );
         manager.destroyGameObjects( _listWalkerObject );
-        _shownRevision   = 0;
+        invalidateViewRevision();
         _bTerrainSpawned = SW_FALSE;
     }
 
@@ -117,11 +116,8 @@ namespace sw
         const CitySimulation& city = director.getCity();
         if ( _bTerrainSpawned == SW_FALSE )
             spawnTerrain( manager, city, catalog );
-        if ( _shownRevision != director.getLayoutRevision() )
-        {
+        if ( consumeViewRevision( director ) )
             syncTiles( manager, city );
-            _shownRevision = director.getLayoutRevision();
-        }
         spawnWalkers( manager, catalog, city.getWalkers().size() );
     }
 

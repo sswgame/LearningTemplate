@@ -20,6 +20,9 @@ namespace sw
     };
 
     inline constexpr int32 kNoTeam = constant::invalid_index::kInt32; ///< 팀 없음. 누구와도 중립이다
+    /** @brief 두 편으로 싸우는 판의 팀 번호입니다(더한 차례 그대로 플레이어 편 0 · 적 편 1). 키트가 같은 수를 제 상수로 다시 적지 않는다. 편이 셋 이상인 판은 `MatchState::addTeam` 이 매긴 번호에 역할 이름을 붙인다. */
+    inline constexpr int32 kPlayerTeam = 0;
+    inline constexpr int32 kEnemyTeam  = 1;
 
     /** @brief 팀 번호 둘의 관계를 정합니다(언리얼 `FGenericTeamId::GetAttitude` 자리). 판 규칙(`MatchState`)과 장르 키트가 같은 규칙을 쓴다. */
     struct TeamAttitudeInfo

@@ -179,7 +179,7 @@ namespace sw
     float2 SeaVoyageSimulation::toDeck( const SeaPose& pose, const float2& world )
     {
         const float2 offset{ world._x - pose._position._x, world._y - pose._position._y };
-        return float2{ offset.dot( computeRight( pose._forward ) ), offset.dot( pose._forward ) };
+        return float2{ offset.dot( pose._forward.perpendicularRight() ), offset.dot( pose._forward ) };
     }
 
     int32 SeaVoyageSimulation::findBearingSide( const SeaPose& shooter, const SeaPose& target, float32 range )

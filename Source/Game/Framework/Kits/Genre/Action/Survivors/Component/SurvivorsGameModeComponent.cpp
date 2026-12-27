@@ -50,7 +50,6 @@ namespace sw
             return false;
         openProgress();
         _bReady = SW_TRUE;
-        _autoPlayTimer.start( _autoPlayInterval );
         return true;
     }
 
@@ -144,7 +143,7 @@ namespace sw
 
     bool SurvivorsGameModeComponent::choose( int32 slot )
     {
-        const bool bReady = isAwaitingCommand() && hasRun();
+        const bool bReady = isAwaitingPlayerCommand() && hasRun();
         if ( bReady == false )
             return false;
         const SurvivorsPhase before = _run.getPhase();
@@ -162,13 +161,13 @@ namespace sw
 
     bool SurvivorsGameModeComponent::reroll()
     {
-        const bool bReady = isAwaitingCommand() && hasRun();
+        const bool bReady = isAwaitingPlayerCommand() && hasRun();
         return bReady && _run.reroll( *_pCatalog );
     }
 
     bool SurvivorsGameModeComponent::banish( int32 slot )
     {
-        const bool bReady = isAwaitingCommand() && hasRun();
+        const bool bReady = isAwaitingPlayerCommand() && hasRun();
         return bReady && _run.banish( *_pCatalog, slot );
     }
 
@@ -324,7 +323,7 @@ namespace sw
             _move               = float2{ MathUtil::cos( angle ), MathUtil::sin( angle ) };
             return;
         }
-        if ( _autoPlayTimer.updateRepeat( frameTime, _autoPlayInterval, true ) )
+        if ( consumeAutoPlayStep( frameTime ) )
             (void)_run.choose( *_pCatalog, _rules, 0 );
     }
 

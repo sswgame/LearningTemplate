@@ -296,4 +296,34 @@ SW_TEST_CASE( DeterministicRandom32Test, IntWeightSumPastInt32AssertsAndSaturate
     SW_EXPECT_TRUE( index == 0 ); // 굴림은 [0, 최댓값) 이라 첫 원소의 구간 안이다
 }
 
+/**
+ * @brief [DeterministicRandom32Test] 원판 점은 반지름 안에 있고, 난수를 거리 → 각 차례로 두 번 쓰며, 넓이에 고르다
+ * @details 변이: 거리의 제곱근을 빼면 안쪽 절반 반지름에 드는 비율이 1/4 에서 1/2 로 올라 마지막 단언이 진다. 차례를 바꾸면 둘째 단언이 진다.
+ */
+SW_TEST_CASE( DeterministicRandom32Test, NextInDiskIsUniformAndOrdered )
+{
+    constexpr float32 kRadius = 10.0f;
+    constexpr uint32  kSeed   = 20261228u;
+
+    sw::DeterministicRandom32 random( kSeed );
+    sw::DeterministicRandom32 reference( kSeed );
+    const sw::float2          first    = random.nextInDisk( kRadius );
+    const float32             distance = kRadius * sw::MathUtil::sqrt( reference.nextFloat() );
+    const float32             angle    = reference.nextFloat() * sw::MathUtil::kTwoPi;
+    SW_EXPECT_NEAR( sw::MathUtil::cos( angle ) * distance, first._x, 1e-5 );
+    SW_EXPECT_NEAR( sw::MathUtil::sin( angle ) * distance, first._y, 1e-5 );
+    SW_EXPECT_EQUAL( reference.getState(), random.getState() ); // 난수 두 번
+
+    constexpr int32 kSampleCount = 4000;
+    int32           innerCount   = 0;
+    for ( int32 index = 0; index < kSampleCount; ++index )
+    {
+        const float32 length = random.nextInDisk( kRadius ).getLength();
+        SW_EXPECT_TRUE( length <= kRadius + 1e-4f );
+        innerCount += length < kRadius * 0.5f ? 1 : 0;
+    }
+    // 안쪽 절반 반지름의 넓이는 전체의 1/4 이다(표본 4000 의 표준 편차는 약 27).
+    SW_EXPECT_TRUE( 850 <= innerCount && innerCount <= 1150 );
+}
+
 SW_TEST_FILE_END()

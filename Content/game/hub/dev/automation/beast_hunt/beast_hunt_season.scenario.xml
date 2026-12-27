@@ -43,7 +43,7 @@
 	<AdvanceSimulation frames="1"/>
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
-	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
 	<AdvanceSimulation frames="1780"/> <!-- 경쟁 상대가 아직 오지 않은 29.7 초(시간이 내용) -->
 	<Expect watch="BeastHunt.Mood" is="Fight"/>
 	<WaitUntil watch="BeastHunt.Mood" is="TurfWar" timeoutFrames="320"/>
