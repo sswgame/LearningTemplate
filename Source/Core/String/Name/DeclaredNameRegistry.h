@@ -44,9 +44,10 @@ namespace sw
         /**
          * @brief 전체 이름 @p fullName 을 부모 id @p parentID 아래로 선언합니다. 같은 철자로 이미 있으면 그 이름이고 `_bAdded` 는 false 다(여러 팩의 표가 공용 뿌리를 함께 선언한다).
          * @details 더했는지는 표 잠금 안의 삽입 결과다. 잠금 밖에서 수 · 있음을 앞뒤로 묻는 판정은 다른 스레드의 선언과 겹치면 틀린다.
-         * @return 풀이 서지 않았으면 `Unsupported`, 같은 이름이 다른 철자(대소문자)로 있거나 다른 이름과 해시가 부딪히면 `AlreadyExists` 이고 표는 그대로입니다.
+         * @param payload 줄에 함께 두는 값입니다(뜻은 표 종류가 정한다 — 플래그 표는 수명). 같은 이름을 다른 값으로 다시 선언하면 어느 쪽이 맞는지 모르므로 오류다.
+         * @return 풀이 서지 않았으면 `Unsupported`, 같은 이름이 다른 철자(대소문자) · 다른 값으로 있거나 다른 이름과 해시가 부딪히면 `AlreadyExists` 이고 표는 그대로입니다.
          */
-        [[nodiscard]] static expected<DeclaredNameResult<TName>> declare( string_view fullName, uint64 parentID )
+        [[nodiscard]] static expected<DeclaredNameResult<TName>> declare( string_view fullName, uint64 parentID, uint32 payload = 0 )
         {
             Table* pTable = findTable();
             if ( pTable == nullptr )
@@ -58,14 +59,29 @@ namespace sw
             const uint64             id = hashName( fullName );
             const ScopedMemoryTag    poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
             UniqueLock<shared_mutex> lock{ pTable->_mutex };
-            const auto [it, bInserted] = pTable->_mapEntry.try_emplace( id, Entry{ internedName.c_str(), parentID } );
+            const auto [it, bInserted] = pTable->_mapEntry.try_emplace( id, Entry{ internedName.c_str(), parentID, payload } );
             // 철자가 다르면 어느 쪽이 맞는지 모르므로 오류이고, 이름이 다르면 해시가 부딪힌 것이다.
             if ( bInserted == false && string_view( it->second._pName ) != fullName )
             {
                 const bool bSameName = StringUtil::equals( string_view( it->second._pName ), fullName, TextCase::IgnoreCase );
                 return unexpected( Error{ ErrorKind::AlreadyExists, bSameName ? "the name is already declared with another spelling" : "the name shares a hash with another declared name", fullName } );
             }
+            if ( bInserted == false && it->second._payload != payload )
+                return unexpected( Error{ ErrorKind::AlreadyExists, "the name is already declared with another value", fullName } );
             return DeclaredNameResult<TName>{ DeclaredNameAccess::make<TName>( id, it->second._pName ), bInserted };
+        }
+
+        /** @brief @p name 의 줄에 둔 값(`declare` 의 payload)입니다. 선언되지 않은 이름이면 비었습니다. */
+        [[nodiscard]] static optional<uint32> findPayload( TName name )
+        {
+            const Table* pTable = findTable();
+            if ( name.isValid() == false || pTable == nullptr )
+                return nullopt;
+            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
+            const Entry*                   pEntry = findLocked( *pTable, name.getID() );
+            if ( pEntry == nullptr )
+                return nullopt;
+            return pEntry->_payload;
         }
 
         /** @brief 선언된 이름 @p name 입니다. 없으면 비었습니다. */

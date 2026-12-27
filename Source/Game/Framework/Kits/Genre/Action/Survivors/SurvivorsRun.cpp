@@ -94,7 +94,7 @@ namespace sw
             }
             case SurvivorsPhase::LevelUp:
             {
-                if ( _build.take( catalog, id ) == false )
+                if ( _build.take( catalog, id, &_permanent ) == false )
                     return false;
                 computeStats( catalog, rules );
                 --_pendingLevelCount;
@@ -172,7 +172,7 @@ namespace sw
         bool bTaken = rankCount > 0;
         for ( int32 rank = 0; rank < rankCount && bTaken; ++rank )
         {
-            bTaken = _build.take( catalog, id );
+            bTaken = _build.take( catalog, id, &_permanent );
         }
         computeStats( catalog, rules );
         return bTaken;
@@ -279,10 +279,10 @@ namespace sw
         {
             // 저주가 붙은 축복 하나를 바로 받는다.
             vector<hashed_string> listPick;
-            _build.roll( catalog, RunBuild::makeMask( RunUpgradeKind::Boon ), static_cast<int32>( catalog.getCount() ), _random, listPick );
+            _build.roll( catalog, RunBuild::makeMask( RunUpgradeKind::Boon ), static_cast<int32>( catalog.getCount() ), _random, listPick, &_permanent );
             for ( const hashed_string& id : listPick )
             {
-                if ( catalog.find( id )->_curseRooms > 0 && _build.take( catalog, id ) )
+                if ( catalog.find( id )->_curseRooms > 0 && _build.take( catalog, id, &_permanent ) )
                     break;
             }
             computeStats( catalog, rules );
@@ -426,7 +426,7 @@ namespace sw
             if ( pTimer->_remaining > 0.0f )
                 continue;
             StatBlock weapon;
-            pDef->addStats( rank._rank, weapon );
+            pDef->_stats.addStats( rank._rank, weapon );
             pTimer->_remaining        = weapon.getValue( hashed_string( SurvivorsStat::kCooldown ) ) * cooldownScale;
             const float32 damage      = weapon.getValue( hashed_string( SurvivorsStat::kDamage ) ) * might;
             const float32 range       = weapon.getValue( hashed_string( SurvivorsStat::kRange ) );
@@ -525,7 +525,7 @@ namespace sw
     void SurvivorsRun::rollLevelChoices( const RunUpgradeCatalog& catalog )
     {
         const uint32 kindMask = RunBuild::makeMask( RunUpgradeKind::Boon ) | RunBuild::makeMask( RunUpgradeKind::Weapon ) | RunBuild::makeMask( RunUpgradeKind::Passive ) | RunBuild::makeMask( RunUpgradeKind::Evolution );
-        _build.roll( catalog, kindMask, kLevelChoiceCount, _random, _listChoice );
+        _build.roll( catalog, kindMask, kLevelChoiceCount, _random, _listChoice, &_permanent );
         if ( _listChoice.empty() == false )
             return;
         _pendingLevelCount = 0; // 더 고를 것이 없으면 레벨만 오른다

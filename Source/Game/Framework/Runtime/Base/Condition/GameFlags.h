@@ -72,7 +72,12 @@ namespace sw
         bool hasFlag( const FlagName& flag ) const;
         /** @brief 지웁니다. 있었으면 true 입니다. */
         bool clearFlag( const FlagName& flag );
-        void clear();
+        /**
+         * @brief 선언한 수명(`<Flag lifetime>`)이 @p lifetime 이거나 그보다 짧은 플래그를 지우고 지운 수를 돌려줍니다 — 판이 끝나면(`Run`) 방 플래그도 지워진다.
+         * @details 선언이 빠진 플래그(내린 모드의 것)는 수명을 몰라 남긴다.
+         */
+        int32 clearLifetime( FlagLifetime lifetime );
+        void  clear();
 
         /** @brief 컴파일된 조건식을 이 플래그로 평가합니다. 빈 식은 참입니다. */
         bool evaluate( const ConditionExpr& expression ) const;

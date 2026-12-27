@@ -16,12 +16,10 @@
 
 namespace sw
 {
-    void RunUpgradeDef::addStats( int32 rank, StatBlock& outStats ) const
+    int32 RunUpgradeDef::countTag( const hashed_string& tag ) const
     {
-        if ( rank <= 0 )
-            return;
-        outStats.merge( _baseStats );
-        outStats.merge( _rankStats, static_cast<float32>( rank - 1 ) );
+        const SkillRank* const pBonus = VectorUtil::findBy<&SkillRank::_id>( _listTagBonus, tag );
+        return ( VectorUtil::contains( _listTag, tag ) ? 1 : 0 ) + ( pBonus != nullptr ? pBonus->_rank : 0 );
     }
 
     RunUpgradeCatalog::RunUpgradeCatalog()
@@ -43,10 +41,9 @@ namespace sw
         ValidationContext context( kXMLRootName );
         for ( const RunUpgradeDef& def : getAll() )
         {
-            for ( const StatBlock* pStats : { &def._baseStats, &def._rankStats, &def._curseStats } )
-            {
-                (void)pStats->validateNames( listName, def._id.c_str(), context ); // 틀린 이름을 모두 적고 끝에서 판정한다
-            }
+            // 틀린 이름을 모두 적고 끝에서 판정한다.
+            (void)def._stats.validateNames( listName, def._id.c_str(), context );
+            (void)def._curseStats.validateNames( listName, def._id.c_str(), context );
         }
         for ( const RunTagSetDef& tagSet : _listTagSet )
         {
@@ -75,11 +72,7 @@ namespace sw
         auto [def, bValid] = XMLFields::readProperties<RunUpgradeDef>( node, context );
         if ( def._name.empty() )
             def._name = def._id.c_str();
-        const XMLNode statNode = node.findChild( "Stats" );
-        if ( statNode && def._baseStats.readAttributes( statNode, context ) == false )
-            bValid = false;
-        const XMLNode rankNode = node.findChild( "PerRank" );
-        if ( rankNode && def._rankStats.readAttributes( rankNode, context ) == false )
+        if ( def._stats.readChildren( node, context ) == false )
             bValid = false;
         const XMLNode curseNode = node.findChild( "Curse" );
         if ( curseNode && def._curseStats.readAttributes( curseNode, context ) == false )
@@ -121,26 +114,43 @@ namespace sw
         {
             // 판을 넘는 종류는 판의 선택(`RunBuild`)과 다른 벌에 쌓인다 — 함께 세지 않으므로 태그를 적지 못한다.
             const bool bAcrossRuns = def._kind == RunUpgradeKind::Condition || def._kind == RunUpgradeKind::Permanent || def._kind == RunUpgradeKind::Keepsake;
-            if ( bAcrossRuns && def._listTag.empty() == false )
+            const bool bTagged     = def._listTag.empty() == false || def._listTagBonus.empty() == false;
+            if ( bAcrossRuns && bTagged )
             {
-                context.addError( "RunUpgradeCatalog.TagAcrossRuns", "<Upgrade id=\"%#\"> 은 판 안에서 고르는 종류가 아니라 tags 를 적을 수 없습니다", def._id.c_str() );
+                context.addError( "RunUpgradeCatalog.TagAcrossRuns", "<Upgrade id=\"%#\"> 은 판 안에서 고르는 종류가 아니라 tags · tagBonus 를 적을 수 없습니다", def._id.c_str() );
                 bValid = false;
             }
-            for ( const hashed_string& tag : def._listTag )
+            vector<hashed_string> listNamed = def._listTag;
+            for ( const SkillRank& bonus : def._listTagBonus )
+            {
+                listNamed.push_back( bonus._id );
+            }
+            for ( const hashed_string& tag : listNamed )
             {
                 if ( VectorUtil::containsBy<&RunTagSetDef::_tag>( _listTagSet, tag ) )
                     continue;
                 context.addError( "RunUpgradeCatalog.TagUnknown", "<Upgrade id=\"%#\"> 의 태그 '%#' 에 <TagSet> 이 없습니다", def._id.c_str(), tag.c_str() );
                 bValid = false;
             }
+            // 덧수는 태그마다 한 줄이다 — 둘이면 `countTag` 가 앞의 것만 센다.
+            const SkillRank* const pRepeated = VectorUtil::findDuplicateBy<&SkillRank::_id>( def._listTagBonus );
+            if ( pRepeated != nullptr )
+            {
+                context.addError( "RunUpgradeCatalog.TagBonusRepeated", "<Upgrade id=\"%#\"> 의 tagBonus 에 태그 '%#' 이 둘 있습니다", def._id.c_str(), pRepeated->_id.c_str() );
+                bValid = false;
+            }
         }
         for ( const RunTagSetDef& tagSet : _listTagSet )
         {
-            const int32 taggedCount = ContainerUtil::countIf( getAll(), [&tagSet]( const RunUpgradeDef& def )
-            { return VectorUtil::contains( def._listTag, tagSet._tag ); } );
+            // 다 모은 수: 그 태그의 선택지를 모두 골랐을 때 `RunBuild::countTag` 가 내는 값이다(덧수 포함).
+            int32 taggedCount = 0;
+            for ( const RunUpgradeDef& def : getAll() )
+            {
+                taggedCount += def.countTag( tagSet._tag );
+            }
             CountTierUtil::forEachProblem( tagSet._listBonus, taggedCount, [&]( const RunTagBonusDef& bonus, const utf8* pReason )
             {
-                context.addError( "RunUpgradeCatalog.TagBonusTier", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\">(그 태그의 선택지 %# 개): %#", tagSet._tag.c_str(), bonus._count, taggedCount, pReason );
+                context.addError( "RunUpgradeCatalog.TagBonusTier", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\">(다 모으면 %# 개): %#", tagSet._tag.c_str(), bonus._count, taggedCount, pReason );
                 bValid = false;
             } );
         }
@@ -157,13 +167,15 @@ namespace sw
         return pRank != nullptr ? pRank->_rank : 0;
     }
 
-    bool RunBuild::isAvailable( const RunUpgradeDef& def ) const
+    bool RunBuild::isAvailable( const RunUpgradeDef& def, const RunBuild* pPermanent ) const
     {
         if ( VectorUtil::contains( _listBanished, def._id ) || getRank( def._id ) >= def._maxRank )
             return false;
         for ( const SkillRank& requirement : def._listRequirement )
         {
-            if ( getRank( requirement._id ) < requirement._rank )
+            // id 는 카탈로그에서 하나라 한 선택지의 랭크는 두 벌 가운데 한쪽에만 있다.
+            const int32 permanentRank = pPermanent != nullptr ? pPermanent->getRank( requirement._id ) : 0;
+            if ( getRank( requirement._id ) + permanentRank < requirement._rank )
                 return false;
         }
         for ( const hashed_string& excluded : def._listExclude )
@@ -174,31 +186,51 @@ namespace sw
         return true;
     }
 
-    void RunBuild::roll( const RunUpgradeCatalog& catalog, uint32 kindMask, int32 count, DeterministicRandom32& random, vector<hashed_string>& outListID ) const
+    void RunBuild::roll( const RunUpgradeCatalog& catalog, uint32 kindMask, int32 count, DeterministicRandom32& random, vector<hashed_string>& outListID, const RunBuild* pPermanent ) const
     {
+        struct Candidate
+        {
+            const RunUpgradeDef* _pDef{ nullptr };
+            float32              _weight{ 0.0f };
+        };
         outListID.clear();
-        vector<const RunUpgradeDef*> listCandidate;
+        // 가진 태그의 배율은 뽑는 동안 바뀌지 않는다 — 태그마다 한 번만 센다.
+        vector<const RunTagSetDef*> listHeldTagSet;
+        for ( const RunTagSetDef& tagSet : catalog.getTagSets() )
+        {
+            if ( countTag( catalog, tagSet._tag ) > 0 )
+                listHeldTagSet.push_back( &tagSet );
+        }
+        vector<Candidate> listCandidate;
         for ( const RunUpgradeDef& def : catalog.getAll() )
         {
-            const bool bKindWanted = ( makeMask( def._kind ) & kindMask ) != 0 && def._weight > 0.0f;
-            if ( bKindWanted && isAvailable( def ) )
-                listCandidate.push_back( &def );
+            const bool bKindWanted = ( makeMask( def._kind ) & kindMask ) != 0;
+            if ( bKindWanted == false || isAvailable( def, pPermanent ) == false )
+                continue;
+            float32 weight = def._weight;
+            for ( const RunTagSetDef* pTagSet : listHeldTagSet )
+            {
+                if ( VectorUtil::contains( def._listTag, pTagSet->_tag ) )
+                    weight *= pTagSet->_heldWeight;
+            }
+            if ( weight > 0.0f )
+                listCandidate.push_back( Candidate{ &def, weight } );
         }
         while ( static_cast<int32>( outListID.size() ) < count && listCandidate.empty() == false )
         {
-            const optional<int32> picked = random.pickWeightedIndex( listCandidate, []( const RunUpgradeDef* pDef )
-            { return pDef->_weight; } );
+            const optional<int32> picked = random.pickWeightedIndex( listCandidate, []( const Candidate& candidate )
+            { return candidate._weight; } );
             if ( picked.has_value() == false )
                 return;
-            outListID.push_back( listCandidate[static_cast<size_t>( *picked )]->_id );
+            outListID.push_back( listCandidate[static_cast<size_t>( *picked )]._pDef->_id );
             listCandidate.erase( listCandidate.begin() + *picked );
         }
     }
 
-    bool RunBuild::take( const RunUpgradeCatalog& catalog, const hashed_string& id )
+    bool RunBuild::take( const RunUpgradeCatalog& catalog, const hashed_string& id, const RunBuild* pPermanent )
     {
         const RunUpgradeDef* pDef = catalog.find( id );
-        if ( pDef == nullptr || isAvailable( *pDef ) == false )
+        if ( pDef == nullptr || isAvailable( *pDef, pPermanent ) == false )
             return false;
         if ( pDef->_replaces.empty() == false )
         {
@@ -293,7 +325,7 @@ namespace sw
             if ( getCurseRooms( rank._id ) > 0 )
                 outStats.merge( pDef->_curseStats );
             else
-                pDef->addStats( rank._rank, outStats );
+                pDef->_stats.addStats( rank._rank, outStats );
         }
         for ( const RunTagSetDef& tagSet : catalog.getTagSets() )
         {
@@ -308,7 +340,7 @@ namespace sw
         for ( const SkillRank& rank : _listRank )
         {
             const RunUpgradeDef* pDef = catalog.find( rank._id );
-            count += pDef != nullptr && VectorUtil::contains( pDef->_listTag, tag ) ? 1 : 0;
+            count += pDef != nullptr ? pDef->countTag( tag ) : 0;
         }
         return count;
     }
