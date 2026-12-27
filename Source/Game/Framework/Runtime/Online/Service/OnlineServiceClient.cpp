@@ -218,7 +218,7 @@ namespace sw
     {
         QueuedCall call;
         call._bodyBytes.assign( body.getBytes().data(), static_cast<size_t>( body.getByteCount() ) );
-        call._params = params;
+        call._params = static_cast<const NetRequestParams&>( params );
         if ( call._params._traceID.isValid() == false )
             call._params._traceID = LogContext::getCurrent()._traceID; // Hello 전에 모았다 보내도 부른 쪽의 추적 id 로
         call._onResponse       = onResponse;

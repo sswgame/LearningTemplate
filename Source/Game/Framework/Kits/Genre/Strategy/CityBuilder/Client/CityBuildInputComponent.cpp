@@ -34,6 +34,7 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&CityBuildInputComponent::updateInput, &CityBuildInputComponent::submitInput>() )
         , _cursorTile{}
         , _cursorSize{ 1 }
+        , _bActionsValid{ SW_FALSE }
         , _bCursorValid{ SW_FALSE }
         , _reserved{ 0 }
     {

@@ -23,7 +23,7 @@ namespace sw::editor
      * @class RetargetProfileEditModel
      * @brief 편집 중인 리타깃 프로필 한 벌입니다. 파일 머리말 참고.
      */
-    class RetargetProfileEditModel : public EditorDocumentModel<RetargetProfile>
+    class RetargetProfileEditModel final : public EditorDocumentModel<RetargetProfile>
     {
     public:
         const RetargetProfile& getProfile() const { return _profile; }

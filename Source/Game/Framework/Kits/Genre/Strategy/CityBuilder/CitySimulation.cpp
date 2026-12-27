@@ -160,13 +160,13 @@ namespace sw
         , _pCatalog{ &catalog }
         , _pWallet{ &wallet }
         , _settings{ catalog.getRules() }
+        , _floodFertility{ _settings._floodFertilityStart }
         , _topology{ width, height }
         , _land{}
+        , _bDesirabilityDirty{ SW_TRUE }
     {
         _listTile.assign( static_cast<size_t>( _topology.getCellCount() ), CityTile{} );
-        _stepTimer          = FixedStepTimer( _settings._fixedStep, 5.0f );
-        _floodFertility     = _settings._floodFertilityStart;
-        _bDesirabilityDirty = SW_TRUE;
+        _stepTimer = FixedStepTimer( _settings._fixedStep, 5.0f );
         _random.setSeed( _settings._randomSeed );
         _disasterRandom.setSeed( _settings._randomSeed + 1u );
     }

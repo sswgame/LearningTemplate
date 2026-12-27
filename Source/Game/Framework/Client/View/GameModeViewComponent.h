@@ -107,8 +107,8 @@ namespace sw
         struct Slot
         {
             hashed_string _action;
-            Query         _query;
-            uint8         _index; ///< 발동 · 누름은 버튼 번호, 축은 첫 값 칸(2D 의 `kMoveSlot` 은 이동 칸)
+            Query         _query{};
+            uint8         _index{ 0 }; ///< 발동 · 누름은 버튼 번호, 축은 첫 값 칸(2D 의 `kMoveSlot` 은 이동 칸)
         };
         static constexpr uint8 kMoveSlot = 0xFF;
 

@@ -60,7 +60,7 @@ namespace sw
         [[nodiscard]] static bool appendIntentHistory( const ControlIntentHistory& history, ReplayFile& inoutFile );
 
         /** @brief 붙지 않은 기록기만 옮깁니다(`start` 의 반환). 붙은 기록기는 조종 시스템이 주소를 들고 있다. */
-        ReplayRecorder( ReplayRecorder&& other );
+        ReplayRecorder( ReplayRecorder&& other ) noexcept;
         ReplayRecorder( const ReplayRecorder& )            = delete;
         ReplayRecorder& operator=( const ReplayRecorder& ) = delete;
         ReplayRecorder& operator=( ReplayRecorder&& )      = delete;
@@ -133,9 +133,9 @@ namespace sw
         struct NamedTrack
         {
             hashed_string          _name;
-            uint32                 _lastTick;     ///< 의도를 마지막으로 쓴 틱(`_bWritten` 일 때만 뜻이 있다)
-            ControlIntentTrackKind _kind;         ///< 같은 이름이라도 종류가 다르면 다른 파일 트랙이다
-            uint8                  _bWritten : 1; ///< 의도를 한 번이라도 썼다
+            uint32                 _lastTick{ 0 };     ///< 의도를 마지막으로 쓴 틱(`_bWritten` 일 때만 뜻이 있다)
+            ControlIntentTrackKind _kind{};            ///< 같은 이름이라도 종류가 다르면 다른 파일 트랙이다
+            bool                   _bWritten{ false }; ///< 의도를 한 번이라도 썼다
         };
 
         ReplayRecorder( uint64 buildID, IIntentRewindTarget& world, uint32 keyIntervalTicks );

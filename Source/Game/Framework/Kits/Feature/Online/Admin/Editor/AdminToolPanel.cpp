@@ -53,7 +53,7 @@ namespace sw::editor
         , _gmAddressText{}
         , _loginNameText{}
         , _arrPassword{}
-        , _accountText{}
+        , _accountText{ "100" } // 메모리 제공자의 첫 계정(`FakeAdminProvider::kSeedPlayerID`)이다
         , _assetText{ "cur.gold" }
         , _memoText{}
         , _reasonText{ "gm.notice" }
@@ -77,7 +77,6 @@ namespace sw::editor
         , _scopedKind{ ServiceScopedSanctionKind::ChatMute }
         , _bRefund{ SW_FALSE }
     {
-        _accountText = "100"; // 메모리 제공자의 첫 계정(`FakeAdminProvider::kSeedPlayerID`)이다
     }
 
     void AdminToolPanel::drawContent()

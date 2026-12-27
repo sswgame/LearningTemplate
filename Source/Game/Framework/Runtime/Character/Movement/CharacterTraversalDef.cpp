@@ -967,7 +967,7 @@ namespace sw
 #define SW_TRAVERSAL_MODE_HOLDING( id, bHolding ) \
     case TraversalMode::id:                       \
         return bHolding;
-            SW_TRAVERSAL_MODE_LIST( SW_TRAVERSAL_MODE_HOLDING )
+            SW_TRAVERSAL_MODE_LIST( SW_TRAVERSAL_MODE_HOLDING ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
 #undef SW_TRAVERSAL_MODE_HOLDING
         }
         return false; // 열거 밖 값

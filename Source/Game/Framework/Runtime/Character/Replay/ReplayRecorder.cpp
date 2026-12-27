@@ -30,7 +30,7 @@ namespace sw
     {
     }
 
-    ReplayRecorder::ReplayRecorder( ReplayRecorder&& other )
+    ReplayRecorder::ReplayRecorder( ReplayRecorder&& other ) noexcept
         : _file{ std::move( other._file ) }
         , _pWorld{ other._pWorld }
         , _keyIntervalTicks{ other._keyIntervalTicks }
@@ -104,16 +104,16 @@ namespace sw
             const hashed_string&         name      = source._pawnName;
             const ControlIntentTrackKind kind      = source._kind;
             const optional<size_t>       found     = VectorUtil::findIndexIf( inoutListTrack, [&name, kind, tick]( const NamedTrack& track )
-            { return track._kind == kind && track._name == name && ( track._bWritten == SW_FALSE || track._lastTick != tick ); } );
+            { return track._kind == kind && track._name == name && ( track._bWritten == false || track._lastTick != tick ); } );
             const size_t                 fileIndex = found.value_or( inoutListTrack.size() );
             if ( found.has_value() == false )
-                inoutListTrack.push_back( NamedTrack{ name, 0, kind, SW_FALSE } );
+                inoutListTrack.push_back( NamedTrack{ name, 0, kind, false } );
             listFileTrack[static_cast<size_t>( trackIndex )] = static_cast<uint64>( fileIndex );
             if ( bHasIntent )
             {
                 ++intentCount;
                 inoutListTrack[fileIndex]._lastTick = tick;
-                inoutListTrack[fileIndex]._bWritten = SW_TRUE;
+                inoutListTrack[fileIndex]._bWritten = true;
             }
         }
         if ( intentCount == 0 && inoutListTrack.size() == namedBefore )

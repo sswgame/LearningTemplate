@@ -115,6 +115,7 @@ namespace sw
      * @endcode
      */
     template <typename TCatalog>
+    // NOLINTNEXTLINE(bugprone-crtp-constructor-accessibility): 사이 틀(`GameCatalog<Def, XMLCatalog<T>>`)이 이 기반을 세운다 — 생성자를 `friend TCatalog` 로만 닫으면 그 카탈로그들이 지어지지 않는다
     class XMLCatalog
     {
         friend struct AssetTypeLoader;

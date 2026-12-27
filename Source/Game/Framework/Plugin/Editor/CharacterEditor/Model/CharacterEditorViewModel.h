@@ -115,7 +115,7 @@ namespace sw::editor
      * @class CharacterEditorViewModel
      * @brief 캐릭터 편집 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class CharacterEditorViewModel : public EditorDocumentModel<CharacterSocketDocument>
+    class CharacterEditorViewModel final : public EditorDocumentModel<CharacterSocketDocument>
     {
     public:
         /** @brief 활성 게임 팩의 캐릭터 편집 데이터 상태입니다. */

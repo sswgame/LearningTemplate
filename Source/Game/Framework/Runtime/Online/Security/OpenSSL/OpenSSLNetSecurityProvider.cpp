@@ -313,7 +313,7 @@ namespace sw
                 bMade           = bMade && pSerial != nullptr && BN_to_ASN1_INTEGER( pSerial, X509_get_serialNumber( pCertificate ) ) != nullptr;
                 BN_free( pSerial );
                 bMade = bMade && X509_gmtime_adj( X509_getm_notBefore( pCertificate ), -60 ) != nullptr &&
-                        X509_gmtime_adj( X509_getm_notAfter( pCertificate ), static_cast<long>( validDays * constant::time::kSecondsPerDay ) ) != nullptr &&
+                        X509_gmtime_adj( X509_getm_notAfter( pCertificate ), static_cast<long>( validDays * constant::time::kSecondsPerDay ) ) != nullptr && // NOLINT(google-runtime-int): OpenSSL `X509_gmtime_adj` 의 인자 형식이 long 이다
                         X509_set_pubkey( pCertificate, pSubjectKey ) == 1;
                 // OpenSSL 4 의 `X509_get_subject_name` 은 const 라 이름을 따로 만들어 넣는다(`X509_set_subject_name` 은 복사한다).
                 X509_NAME* pName = bMade ? X509_NAME_new() : nullptr;

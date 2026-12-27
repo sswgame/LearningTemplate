@@ -49,7 +49,7 @@ namespace sw
 #define SW_BEHAVIOR_NODE_KIND_PARAMS( id, category, paramsType ) \
     case BehaviorNodeKind::id:                                   \
         return InstancedStructOps::of<paramsType>();
-                    SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_PARAMS )
+                    SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_PARAMS ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
 #undef SW_BEHAVIOR_NODE_KIND_PARAMS
                 }
                 return InstancedStructOps::of<EmptyParams>(); // 열거 밖 값

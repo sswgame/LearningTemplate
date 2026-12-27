@@ -114,7 +114,7 @@ namespace sw
             static AppearanceMaterialValueDef readMaterialValue( const XMLNode& node, ValidationContext& context, const XMLSourceText& source )
             {
                 auto [params, bRead]             = GameDataXML::readDef<AppearanceMaterialValueParams>( node, source, context );
-                AppearanceMaterialValueDef value = params;
+                AppearanceMaterialValueDef value = static_cast<const AppearanceMaterialValueDef&>( params );
                 const optional<float4>     bound = AppearanceMaterialValueDef::makeValue( params._listValue );
                 if ( bound.has_value() )
                     value._value = *bound;

@@ -424,7 +424,7 @@ namespace sw
         CameraBlendRule rule;
         rule._from  = row._from;
         rule._to    = row._to;
-        rule._blend = row;
+        rule._blend = static_cast<const BlendCurveDef&>( row );
         if ( bRowRead == false )
         {
             context.addError( "CameraPreset.BlendInvalidFieldsSkipped", "<Blend from=\"%#\" to=\"%#\"> has invalid fields - skipped", row._from.c_str(), row._to.c_str() );

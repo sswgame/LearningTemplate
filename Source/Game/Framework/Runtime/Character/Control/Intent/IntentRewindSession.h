@@ -27,7 +27,9 @@ namespace sw
     class IIntentRewindTarget
     {
     public:
-        virtual ~IIntentRewindTarget() = default;
+        virtual ~IIntentRewindTarget()                               = default;
+        IIntentRewindTarget( const IIntentRewindTarget& )            = delete;
+        IIntentRewindTarget& operator=( const IIntentRewindTarget& ) = delete;
 
         /** @brief 지금까지 돈 틱 수(다음에 돌 틱의 번호)입니다. */
         virtual uint32 getTick() const = 0;
@@ -55,9 +57,7 @@ namespace sw
         virtual const vector<GameObjectHash>* findTickObjectHashes() const { return nullptr; }
 
     protected:
-        IIntentRewindTarget()                                        = default;
-        IIntentRewindTarget( const IIntentRewindTarget& )            = delete;
-        IIntentRewindTarget& operator=( const IIntentRewindTarget& ) = delete;
+        IIntentRewindTarget() = default;
     };
 
     /**

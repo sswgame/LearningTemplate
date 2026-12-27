@@ -41,7 +41,7 @@ namespace sw::editor
      * @brief 노드 트리 하나의 편집 상태입니다. 루트는 하나다.
      * @details 파일 읽기는 기반의 `loadDocument( path )` 다. 읽는 새 값이 이 형식 한 벌이고(`parse` 가 사본에 읽는 것과 같다), 다 읽었을 때만 트리를 넘겨받는다.
      */
-    class BehaviorTreeEditModel : public EditorDocumentModel<BehaviorTreeEditModel>
+    class BehaviorTreeEditModel final : public EditorDocumentModel<BehaviorTreeEditModel>
     {
     public:
         /** @brief "노드 없음" 번호입니다(루트의 부모, 빈 트리의 루트). 번호는 1 부터라 0 이 비어 있다. */

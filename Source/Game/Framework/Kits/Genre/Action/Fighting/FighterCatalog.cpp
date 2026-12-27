@@ -187,9 +187,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // FighterCatalog
     // ------------------------------------------------------------------------------
-    FighterCatalog::FighterCatalog()
-    {
-    }
+    FighterCatalog::FighterCatalog() = default;
 
     bool FighterCatalog::loadFromAsset( const AssetID& assetID )
     {
