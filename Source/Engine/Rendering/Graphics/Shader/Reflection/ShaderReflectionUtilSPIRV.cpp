@@ -645,6 +645,7 @@ namespace sw
             static bool tryGetCapabilityFeature( SPIRVCapability capability, RHIDeviceFeature& outFeature )
             {
                 static constexpr FeatureCapabilities kArrFeatureCapabilities[] = {
+// NOLINTNEXTLINE(bugprone-macro-parentheses): `spirvCapabilities` 는 괄호째 넘어오는 호출 인자 목록이고 `id` 는 열거자 이름이다 — 괄호로 싸면 호출 · 한정 이름이 깨진다.
 #define SW_RHI_DEVICE_FEATURE_CAPABILITIES( id, vulkanSlot, spirvCapabilities ) makeFeatureCapabilities<RHIDeviceFeature::id> spirvCapabilities,
                     SW_RHI_DEVICE_FEATURE_LIST( SW_RHI_DEVICE_FEATURE_CAPABILITIES )
 #undef SW_RHI_DEVICE_FEATURE_CAPABILITIES
@@ -703,10 +704,10 @@ namespace sw
                     const bool bPointerStore   = ( op == SPIRVOp::Store || op == SPIRVOp::AtomicStore || op == SPIRVOp::AtomicFlagClear ) && count >= 2;
                     const bool bAtomic         = op == SPIRVOp::AtomicLoad || ( SPIRVOp::AtomicExchange <= op && op <= SPIRVOp::AtomicXor ) || op == SPIRVOp::AtomicFlagTestAndSet ||
                                                  op == SPIRVOp::AtomicFMinEXT || op == SPIRVOp::AtomicFMaxEXT || op == SPIRVOp::AtomicFAddEXT;
-                    if ( bDerivedPointer && isStorage( pInst[3] ) )
-                        uniqueStoragePointer.insert( pInst[2] ); // (결과 타입, 결과, 바탕, …) — 저장 자원 안을 가리키는 포인터도 저장 자원이다
-                    else if ( op == SPIRVOp::ImageTexelPointer && count >= 3 )
-                        uniqueStoragePointer.insert( pInst[2] ); // 스토리지 이미지 텍셀 — 원자 연산만 받는다
+                    const bool bTexelPointer   = op == SPIRVOp::ImageTexelPointer && count >= 3; // 스토리지 이미지 텍셀 — 원자 연산만 받는다
+                    const bool bStorageDerived = bDerivedPointer && isStorage( pInst[3] );       // (결과 타입, 결과, 바탕, …) — 저장 자원 안을 가리키는 포인터도 저장 자원이다
+                    if ( bTexelPointer || bStorageDerived )
+                        uniqueStoragePointer.insert( pInst[2] );
                     else if ( op == SPIRVOp::ImageWrite )
                         bStores = true;
                     else if ( bPointerStore )

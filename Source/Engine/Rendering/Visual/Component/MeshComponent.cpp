@@ -428,11 +428,10 @@ namespace sw
         // 등록 전에 받은 메시가 LOD 를 가졌으면 이제부터 LOD 고르기가 본다.
         if ( _mesh != nullptr && _mesh->getLODCount() > 1 )
             _pPrimitiveRegistry->addLODPrimitive( this );
-        // 등록 전에 요청한 메시 로드가 아직 끝나지 않았으면 이제부터 씬 프레임이 기다린다.
-        if ( _meshLoad.isLoading() )
+        // 등록 전에 요청한 메시 로드가 아직 끝나지 않았으면 이제부터 씬 프레임이 기다린다. 등록 전에 시작한 등장 · 대기도 이제부터 씬 프레임이 진행한다.
+        const bool bAppearancePending = _bAwaitingAppearance == SW_TRUE || _appearanceRate != 0.0f;
+        if ( _meshLoad.isLoading() || bAppearancePending )
             _pPrimitiveRegistry->addAssetWaiter( this, &MeshComponent::updateLoadCompletion );
-        else if ( _bAwaitingAppearance == SW_TRUE || _appearanceRate != 0.0f )
-            _pPrimitiveRegistry->addAssetWaiter( this, &MeshComponent::updateLoadCompletion ); // 등록 전에 시작한 등장 · 대기도 이제부터 씬 프레임이 진행한다
         // 픽셀 퍼펙트 카메라가 이미 정한 스냅 단위를 이어받는다(정한 뒤에 생긴 스프라이트도 격자에 붙는다).
         setPixelSnapUnit( manager.getCameraRegistry().getPixelSnapUnit() );
     }
