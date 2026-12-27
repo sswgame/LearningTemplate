@@ -33,6 +33,7 @@ from common.module_manifest import ModuleManifest, read_module_manifest, read_mo
 from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_SOURCE_GAMES  # noqa: E402
 from common.key_tables import ScriptMember  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
+from common.content_layout import get_content_layout  # noqa: E402
 from assets.pack_files import LIST_SHARED_PACK, read_pack_list  # noqa: E402
 from assets.asset_guid import make_source_disk_path  # noqa: E402
 
@@ -134,18 +135,19 @@ def _require_content_modules(project_root: Path, inputs_path: Path) -> int:
     for game_folder in list_game_folder:
         preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game_folder.name}.json"
         pack_root = require_value(require_config(preset_path), ScriptMember.GameConfig._packRoot, str, preset_path)
-        pack_folder = project_root / make_source_disk_path(pack_root)
+        layout = get_content_layout(project_root, game_folder.name)   # `game` · `dlc/<이름>` 은 이 게임의 폴더다
+        pack_folder = project_root / layout.make_content_path(pack_root)
         if not pack_folder.is_dir():
             raise GeneratorError(preset_path, f"{ScriptMember.GameConfig._packRoot} '{pack_root}' 폴더가 없다")
         set_module = _collect_game_modules(game_folder, read_module_manifest(game_folder / "SWGame.module.json", source_root, read_module_words(source_root)), map_manifest_by_name)
         set_shared = set_module - {f"game:{game_folder.name}"}
         set_every_game = set_shared if set_every_game is None else set_every_game & set_shared
         try:
-            list_pack_root = [pack for pack in read_pack_list(project_root, pack_root) if pack not in LIST_SHARED_PACK]
+            list_pack_root = [pack for pack in read_pack_list(project_root, game_folder.name, pack_root) if pack not in LIST_SHARED_PACK]
         except ConfigError as error:
             raise GeneratorError(preset_path, f"그 게임이 싣는 팩을 모른다 — {error}") from error
         for game_pack_root in list_pack_root:
-            list_problem += _find_problems(game_pack_root, project_root / make_source_disk_path(game_pack_root), set_module, map_owner,
+            list_problem += _find_problems(game_pack_root, project_root / layout.make_content_path(game_pack_root), set_module, map_owner,
                                         f"Source/Game/Samples/{game_folder.name}/SWGame.module.json 의 _listDependency 에 그 모듈을 더하거나 콘텐츠에서 빼세요")
     list_problem += _find_problems("common", project_root / make_source_disk_path("common"), set_every_game or set(), map_owner,
                                 "common/ 은 모든 게임이 가진 모듈(" + ", ".join(sorted(set_every_game or set())) + ")의 형식만 쓴다 — 그 게임의 팩으로 옮기세요")

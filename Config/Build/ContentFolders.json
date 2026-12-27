@@ -219,7 +219,7 @@
         "layers": "겹침 층 — 안의 경로가 덮는 도메인 경로를 흉내 낸다"
     },
     "_layout": {
-        "_comment": "형식 폴더 안의 모양(lint assets 의 structure). _mixedFolders: 파일과 하위 폴더를 섞어도 되는 형식 폴더와 까닭. _packFolders: common 도메인에서 `<배포처>/<팩>/` 두 단을 꼭 쓰는 폴더. _vendors: 원본 배포처 — `<배포처>_<팩>` 처럼 붙인 폴더를 막는다. _testFolders: 배포 도메인에 두지 않는 시험 자료 폴더 이름(dev/<도메인>/ 으로). _retiredFolders: 없앤 폴더 이름과 까닭(산출물 경로도 본다). _topics: 개발 전용 맵 · 시나리오의 주제 폴더. _gameFolders: 미니게임 묶음(*.minigames.xml 의 맵이 든 maps/ 폴더)이 아닌 game 폴더와 까닭. _scenarioGroups: 묶음 · 주제가 아닌 automation/ 폴더와 까닭.",
+        "_comment": "형식 폴더 안의 모양(lint assets 의 structure). _mixedFolders: 파일과 하위 폴더를 섞어도 되는 형식 폴더와 까닭. _packFolders: common 도메인에서 `<배포처>/<팩>/` 두 단을 꼭 쓰는 폴더. _vendors: 원본 배포처 — `<배포처>_<팩>` 처럼 붙인 폴더를 막는다. _testFolders: 배포 도메인에 두지 않는 시험 자료 폴더 이름(dev/<도메인>/ 으로). _retiredFolders: 없앤 폴더 이름과 까닭(산출물 경로도 본다). _topics: 개발 전용 맵 · 시나리오의 주제 폴더. _gameFolders: 미니게임 묶음(*.minigames.xml 의 맵이 든 maps/ 폴더)이 아닌 game 폴더와 까닭. 묶음 이름은 게임마다 따로 모으고, 그 게임과 DLC 의 배포(resource) · 원본(raw) 뿌리가 형식 폴더 아래 같은 이름을 쓴다(DLC 는 자기 이름의 폴더도). _scenarioGroups: 묶음 · 주제가 아닌 automation/ 폴더와 까닭.",
         "_mixedFolders": {
             "automation": "시나리오 묶음 — 곁에 제 시험 자료 폴더와 이어 도는 sequence/ 를 둔다",
             "localization": "언어 파일과 plugins/ · po/ · tm/ — 현지화 도구가 정한 배치"
@@ -234,6 +234,7 @@
         "_topics": [ "avatar", "cutscene", "effects", "gameplay", "interface", "lighting", "motion", "outdoor", "rendering", "simulation", "surface", "world" ],
         "_gameFolders": {
             "ground": "여러 미니게임이 쓰는 바닥 머티리얼",
+            "poly_pizza": "원본 배포처의 모델 묶음 — 미니게임 스무 개 남짓이 쓴다",
             "sprite_fusion": "원본 배포처의 효과 묶음 — 여러 미니게임이 쓴다",
             "wild_west": "서부 맵 묶음 — 미니게임 정의 없이 맵으로 바로 연다"
         },

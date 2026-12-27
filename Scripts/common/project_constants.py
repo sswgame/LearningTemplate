@@ -44,8 +44,8 @@ DIR_EDITOR_STATE = "Editor"
 DIR_STATE_EDITOR = DIR_STATE + "/" + DIR_EDITOR_STATE
 # 게임 프리셋 폴더: 게임마다 `<게임>.json` 하나(팩 루트, 시작 씬은 팩의 gamesettings). 실행은 구운 게임 이름(`config::kGameName`)의 것을 쓴다.
 DIR_RUNTIME_GAME_PRESET = "Config/Game"
-# 하나뿐인 게임의 이름(Source/Game/Samples · Config/Game · Config/Server 의 파일 이름). CMake 는 `SW_GAME_NAME` 으로 읽고, 두 번째 게임은 configure 가 막는다(GenerateConfigConstants.cmake).
-# 게임을 인자 · 캐시 옵션으로 받는 명령은 없다. 모두 이 값을 쓴다.
+# 빌드가 고른 게임의 이름(Source/Game/Samples · Config/Game · Config/Server 의 파일 이름). CMake 는 `SW_GAME_NAME` 으로 읽고, 두 번째 게임은 configure 가 막는다(GenerateConfigConstants.cmake).
+# 게임을 인자 · 캐시 옵션으로 받는 명령은 없다. 모두 이 값을 쓴다. 게임 목록은 따로 적지 않고 프리셋 폴더에서 읽는다(`common.content_layout.list_game_names`).
 GAME_NAME = "Hub"
 # 스크립트가 부르는 CMakePresets.json 프리셋 이름은 모두 여기 둔다. `ALL_PRESETS` 의 이름마다 구성 · 빌드 프리셋이 둘 다 있는지 단위 테스트가 본다(test_script_command).
 DEBUG_PRESET = "Ninja-Debug"

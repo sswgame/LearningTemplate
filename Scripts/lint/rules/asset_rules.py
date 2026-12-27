@@ -9,6 +9,7 @@ Scripts/lint/rules/asset_rules.py
    옮기는 명령은 `py -3 -m Scripts move-asset`, 경로로 적은 참조를 `guid:` 로 고쳐 쓰는 명령은 `py -3 -m Scripts asset-ids --rewrite-references`.
 3. 이름(`snakeCase`): 낱말을 `_` 없이 붙여 쓴 파일 · 폴더 이름. 낱말은 이름 표(`NamingWords.json`)로 나누고 한 낱말은 `ContentFolders.json` 의 `_singleWords` 에 적는다.
 4. 폴더 모양(`structure`): 파일과 하위 폴더의 섞임, 형식 폴더와 겹치는 하위 폴더 이름, `<배포처>/<팩>` 두 단, 배포 도메인의 시험 자료, 미니게임 묶음 · 주제가 아닌 폴더, 없앤 폴더 이름(산출물도 본다). 이름은 `ContentFolders.json` 의 `_layout` 에서 온다.
+   묶음은 게임마다 모으고(`list_content_layouts`), 그 게임과 DLC 의 배포 · 원본 뿌리가 같은 묶음 이름을 쓰는지 본다.
 5. 팩 매니페스트(`packManifest`): `<Data>` 줄의 차례와 `kind` = 파일 접미사. 차례는 `py -3 -m Scripts sort-pack-manifest` 가 고친다.
 
   py -3 -m Scripts lint assets [--self-check]
@@ -24,9 +25,9 @@ from assets.asset_guid import (
     is_extracted_source, is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text, make_output_guid, make_output_id, make_source_disk_path, open_index_guid_rows, open_index_outputs, parse_meta,
     read_output_ids, read_worktree_texts,
 )
-from common.content_layout import AUTHORED, DEVELOPMENT, SOURCE, AssetIDParts
+from common.content_layout import AUTHORED, DEVELOPMENT, SOURCE, AssetIDParts, ContentLayout, find_layout_of, list_content_layouts, load_content_layout
 from common.cpp_text import get_line_of
-from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET
+from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET, GAME_NAME
 from assets.pack_manifest import MANIFEST_SUFFIX, read_data_rows, sort_data_lines
 from assets.asset_reference_scan import (CONFIG_PATH, MISSING_TABLE_MESSAGE, FieldConfig, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
                                          extract_config_patterns, extract_references, find_path_reference_problems, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
@@ -256,19 +257,20 @@ AUTOMATION_FOLDER = "automation"   # 시나리오 접미사의 형식 폴더 —
 CHECKED_DOUBLE_EXTENSIONS = (".xml", ".json")   # 이중 접미사(`.x.xml`)가 형식을 말하는 끝 확장자 — 그 밖(`foo.v2.png`)은 이름의 점일 수 있다
 
 
-def _find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
+def _find_placement_problem(path: str, table: Mapping[str, Any], list_layout: tuple[ContentLayout, ...] = (LAYOUT,)) -> str | None:
     """
     콘텐츠 뿌리 아래 파일 하나의 자리 문제(없으면 None) — `Content/<도메인 폴더>/<종류 폴더>/<형식 폴더>/…`. 도메인 폴더의 첫 층은 종류 폴더뿐이다(도메인 폴더 하나가 서브모듈이 될 수 있게).
     미니게임 이름은 형식 폴더 뒤 상대 경로에 든다. 형식 폴더는 표의 이름, 접미사가 표에 있으면 그 폴더,
-    이중 접미사가 표에 없으면 표에 줄을 더하라고 막는다.
+    이중 접미사가 표에 없으면 표에 줄을 더하라고 막는다. 게임 폴더는 @p list_layout 의 게임마다 하나이고 모든 게임 · DLC 뿌리가 같은 표를 따른다.
     """
     if path.endswith(META_EXTENSION):
         return None
-    asset_id = find_asset_id(path)
-    parts = LAYOUT.split_asset_id(asset_id) if asset_id is not None else None
+    found = find_layout_of(path, list_layout)
+    parts = found[0].split_asset_id(found[1]) if found is not None else None
     if parts is None:
+        list_domain_folder = dict.fromkeys(domain.folder for layout in list_layout for domain in layout.domains)
         return (f"{path}: 콘텐츠 자리가 아니다 — {CONTENT_FOLDER}/<도메인>/ 의 첫 층은 {' · '.join(kind.folder for kind in LAYOUT.kinds)} 뿐이다"
-                f"(도메인 폴더 {' · '.join(domain.folder for domain in LAYOUT.domains)}, DLC 는 {LAYOUT.dlc_parent}/<이름>)")
+                f"(도메인 폴더 {' · '.join(list_domain_folder)}, DLC 는 <게임 폴더>/{LAYOUT.dlc_folder}/<이름>)")
     is_raw = parts.kind == SOURCE   # 원본 폴더에는 임포트 종류 폴더(`_rawFolders`)만 둔다
     rest = parts.relative.split("/")
     if len(rest) < 2:
@@ -295,13 +297,16 @@ def _find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
 
 
 def _find_game_list_problems(list_file: Iterable[str]) -> list[str]:
-    """게임마다 프리셋(`Config/Game/<게임>.json`)과 콘텐츠 폴더(`Content/game/<게임 소문자>`)가 한 쌍인가."""
+    """게임마다 프리셋(`Config/Game/<게임>.json`)과 콘텐츠 폴더(`Content/game/<게임 소문자>`)가 한 쌍인가. 게임이 둘 이상이면 id 로 색인하는 갈래가 보지 못하는 게임이 있다고 알린다."""
     list_file = list(list_file)
     set_preset = {path[len(DIR_RUNTIME_GAME_PRESET) + 1:-len(".json")].lower() for path in list_file if path.startswith(DIR_RUNTIME_GAME_PRESET + "/") and path.endswith(".json")}
-    game_root = f"{CONTENT_FOLDER}/{LAYOUT.dlc_parent.split('/')[0]}/"
+    game_root = f"{CONTENT_FOLDER}/{LAYOUT.game.name}/"
     set_folder = {path[len(game_root):].split("/", 1)[0] for path in list_file if path.startswith(game_root)}
+    # shortcut: 정체성 · 참조 · 층 갈래와 옮기기 도구는 에셋 id 로 색인해(`asset_guid.LAYOUT`) 빌드가 고른 게임만 본다. 두 번째 게임을 더할 때 게임마다 돌게 고치고 이 줄을 지운다.
+    list_unchecked = [f"{DIR_RUNTIME_GAME_PRESET}/: 게임이 {len(set_preset)} 개다 — 정체성 · 참조 · 층 검사는 고른 게임({GAME_NAME})만 봐서 나머지 게임의 콘텐츠가 검사 없이 지난다. 그 갈래를 게임마다 돌게 고친다"
+                      ] if len(set_preset) > 1 else []
     return ([f"{DIR_RUNTIME_GAME_PRESET}/: 게임 '{name}' 의 콘텐츠 폴더 {game_root}{name} 이 없다" for name in sorted(set_preset - set_folder)]
-            + [f"{game_root}{name}: 게임 프리셋 {DIR_RUNTIME_GAME_PRESET}/<게임>.json 이 없다" for name in sorted(set_folder - set_preset)])
+            + [f"{game_root}{name}: 게임 프리셋 {DIR_RUNTIME_GAME_PRESET}/<게임>.json 이 없다" for name in sorted(set_folder - set_preset)] + list_unchecked)
 
 
 class PlacementPart(RulePart):
@@ -311,7 +316,8 @@ class PlacementPart(RulePart):
 
     def find_problems(self, list_path: list[str]) -> dict[str, str]:
         table = read_table(self.root, CONTENT_FOLDERS_FILE)
-        return {path: problem for path in list_path if (problem := _find_placement_problem(path, table))}
+        list_layout = list_content_layouts(self.root)
+        return {path: problem for path in list_path if (problem := _find_placement_problem(path, table, list_layout))}
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         list_path = scope.select((CONTENT_FOLDER,))
@@ -342,8 +348,15 @@ class PlacementPart(RulePart):
                      "Content/game/hub/resource/automation/p/x/a.scene.xml", "Content/engine/dev/maps/a.input.xml", "Content/engine/dev/stuff/a.xml",
                      "Content/engine/maps/a.scene.xml", "Content/engine/readme.md", "Content/dev/maps/a.scene.xml", "Content/game/resource/maps/a.scene.xml", "Content/game/other/resource/maps/a.scene.xml", "Content/game/hub/dlc/resource/a.xml"]
         assert all(_find_placement_problem(path, table) for path in list_fail), [(path, _find_placement_problem(path, table)) for path in list_fail]
+        # 게임이 둘이면 두 게임 폴더와 그 DLC 가 모두 자리다. 목록에 없는 게임 폴더는 여전히 자리가 아니다.
+        two_games = (LAYOUT, load_content_layout(self.root, "Other"))
+        for path in ("Content/game/other/resource/maps/a.scene.xml", "Content/game/other/dlc/winter/raw/textures/a.png", "Content/game/hub/resource/maps/p/a.scene.xml", "Content/engine/resource/input/a.input.xml"):
+            assert _find_placement_problem(path, table, two_games) is None, path
+        for path in ("Content/game/third/resource/maps/a.scene.xml", "Content/game/other/resource/stuff/a.xml", "Content/game/other/dlc/winter/resource/input/a.scene.xml"):
+            assert _find_placement_problem(path, table, two_games) is not None, path
         assert _find_game_list_problems(["Config/Game/Hub.json", "Content/game/hub/resource/a.xml"]) == []
         assert len(_find_game_list_problems(["Config/Game/Hub.json", "Content/game/other/resource/a.xml"])) == 2
+        assert len(_find_game_list_problems(["Config/Game/Hub.json", "Config/Game/Other.json", "Content/game/hub/resource/a.xml", "Content/game/other/resource/a.xml"])) == 1   # 짝은 맞고, id 검사가 못 보는 게임이 남는다
 
 
 JOINED_WORD_LENGTH = 3   # 이보다 짧은 낱말은 아무 이름이나 나누므로 `SHORT_WORDS` 만 본다
@@ -519,9 +532,13 @@ class StructurePart(RulePart):
             return []
         map_key = get_index_keys(self.root)
         list_path = [path for path in map_key if path.startswith(f"{CONTENT_FOLDER}/") and path.endswith((MINIGAMES_SUFFIX, SCENE_META_SUFFIX))]
-        facts = open_facts(self.root, "assets-minigame-folders", [__file__, str(self.root / CONTENT_FOLDERS_FILE)], list_path, _list_map_tokens, map_key=map_key,
-                           read_texts=lambda list_stale: dict(read_staged_texts(self.root, list_stale)), contribute=lambda _, list_token: list_token)
-        return _find_structure_problems(map_key.keys(), _collect_minigame_folders(facts.summary.keys()), read_table(self.root, CONTENT_FOLDERS_FILE))
+        list_layout = list_content_layouts(self.root)
+        facts = open_facts(self.root, "assets-minigame-folders", [__file__, str(self.root / CONTENT_FOLDERS_FILE)], list_path, lambda path, text: _list_map_tokens(path, text, list_layout),
+                           map_key=map_key, read_texts=lambda list_stale: dict(read_staged_texts(self.root, list_stale)), contribute=lambda _, list_token: list_token)
+        table = read_table(self.root, CONTENT_FOLDERS_FILE)
+        # 묶음은 게임마다 따로다. 공용 도메인의 문제는 게임 수만큼 나오므로 한 번씩만 남긴다.
+        return list(dict.fromkeys(problem for layout in list_layout
+                                  for problem in _find_structure_problems(map_key.keys(), _collect_minigame_folders(facts.summary.keys(), layout), table, layout)))
 
     def self_check(self) -> None:
         table = {"_formatFolders": {".scene.xml": "maps", ".scenario.xml": "automation"}, "_folders": {"sounds": ""}, "_importFolders": {"textures": "", "models": ""},
@@ -534,15 +551,25 @@ class StructurePart(RulePart):
         map_text = {resource + "definitions/hub/hub.minigames.xml": definitions}
         for bundle, guid in (("farm", farm), ("stray", stray)):
             map_text[f"{resource}maps/{bundle}/{bundle}{SCENE_META_SUFFIX}"] = make_meta_text(f"{bundle}.scene.xml", guid)
-        set_bundle = _collect_minigame_folders({token for path, text in map_text.items() for token in _list_map_tokens(path, text)})
+        other = load_content_layout(self.root, "Other")
+        other_meta = f"Content/{other.game.folder}/resource/maps/annex/annex{SCENE_META_SUFFIX}"
+        map_text[other_meta] = make_meta_text("annex.scene.xml", stray)
+        set_token = {token for path, text in map_text.items() for token in _list_map_tokens(path, text, (LAYOUT, other))}
+        set_bundle = _collect_minigame_folders(set_token, LAYOUT)
         assert set_bundle == {"farm"}, set_bundle   # 정의가 가리키지 않는 맵의 폴더는 묶음이 아니다
+        assert _collect_minigame_folders(set_token | {stray}, LAYOUT) == {"farm", "stray"} and _collect_minigame_folders(set_token | {stray}, other) == {"annex"}   # 묶음은 그 게임 것만
+        assert _list_map_tokens(other_meta, map_text[other_meta], (LAYOUT,)) == []   # 목록에 없는 게임의 맵
 
         def find_problems(*list_path: str) -> list[str]:
-            return _find_structure_problems({name for path in list_path for name in (path, path + META_EXTENSION)}, set_bundle, table)
+            return _find_structure_problems({name for path in list_path for name in (path, path + META_EXTENSION)}, set_bundle, table, LAYOUT)
 
+        raw, dlc, dlc_raw = "Content/game/hub/raw/", f"Content/{LAYOUT.dlc_parent}/winter/", f"Content/{LAYOUT.dlc_parent}/winter/raw/"
         list_pass = [resource + "maps/farm/farm.scene.xml", resource + "textures/farm/a.png", resource + "textures/vfx_sheets/a.png", dev + "maps/rendering/a.scene.xml", automation + "farm/a.scenario.xml", automation + "rendering/a.scenario.xml",
-                     automation + "testbed/load/a.scenario.xml", "Content/common/resource/sounds/kenney/ui/a.ogg", "Content/game/hub/raw/models/farm/kenney/city/a.glb"]
+                     automation + "testbed/load/a.scenario.xml", "Content/common/resource/sounds/kenney/ui/a.ogg", raw + "models/farm/kenney/city/a.glb", raw + "dev/textures/anything/a.png",
+                     dlc + "resource/maps/farm/b.scene.xml", dlc + "resource/textures/winter/a.png", dlc_raw + "textures/winter/a.png", dlc + "dev/automation/farm/a.scenario.xml"]
         assert find_problems(*list_pass) == [], find_problems(*list_pass)
+        for path in (raw + "textures/stray/a.png", dlc + "resource/textures/stray/a.png", dlc_raw + "models/summer/a.glb"):   # 원본 · DLC 뿌리도 본편과 같은 묶음 이름을 쓴다
+            assert len(find_problems(path)) == 1, (path, find_problems(path))
         assert len(find_problems(resource + "maps/farm/farm.scene.xml", resource + "maps/farm/deep/b.scene.xml")) == 1   # 파일과 하위 폴더가 섞였다
         for path in (resource + "textures/farm/maps/a.png",                   # 형식 폴더 이름의 하위 폴더
                      "Content/common/raw/textures/kenney_ui/a.png",           # <배포처>_<팩>
@@ -552,32 +579,41 @@ class StructurePart(RulePart):
                      resource + "maps/stray/stray.scene.xml",                 # 정의 없는 maps 폴더
                      dev + "maps/stray/a.scene.xml", dev + "maps/rendering/deep/a.scene.xml", automation + "stray/a.scenario.xml", automation + "testbed/a.scenario.xml"):
             assert len(find_problems(path)) == 1, (path, find_problems(path))
-        assert len(_find_structure_problems({resource + "materials/imported/a.material"}, set_bundle, table)) == 1   # 없앤 폴더 — 곁 `.meta` 없는 산출물도 막는다
+        assert len(_find_structure_problems({resource + "materials/imported/a.material"}, set_bundle, table, LAYOUT)) == 1   # 없앤 폴더 — 곁 `.meta` 없는 산출물도 막는다
 
 
-def _list_map_tokens(path: str, text: str) -> list[str]:
-    """묶음 판정의 색인 토큰 — 정의(`*.minigames.xml`)는 `map` 의 GUID 마다 `<GUID>`, 배포 game 맵의 `.meta` 는 `<GUID> <maps/ 의 폴더>`."""
+def _is_game_layer(parts: AssetIDParts, game_layout: ContentLayout) -> bool:
+    """게임 폴더 안의 도메인(게임과 그 DLC)인가 — 미니게임 묶음 이름을 쓰는 뿌리다."""
+    return parts.layer.split("/", 1)[0] in (game_layout.game.name, game_layout.dlc_folder)
+
+
+def _list_map_tokens(path: str, text: str, list_layout: tuple[ContentLayout, ...]) -> list[str]:
+    """묶음 판정의 색인 토큰 — 정의(`*.minigames.xml`)는 `map` 의 GUID 마다 `<GUID>`, 게임 · DLC 의 배포 맵의 `.meta` 는 `<GUID> <게임 폴더> <maps/ 의 폴더>`."""
     if path.endswith(MINIGAMES_SUFFIX):
         return re.findall(r'<Minigame\b[^>]*\smap="guid:([0-9a-f]{32})"', re.sub(r"<!--.*?-->", "", text, flags=re.S))
-    parts = LAYOUT.split_asset_id(find_asset_id(path) or "")
-    if parts is None or parts.kind != AUTHORED or parts.domain != "game" or (meta := parse_meta(text)) is None:
+    found = find_layout_of(path, list_layout)
+    parts = found[0].split_asset_id(found[1]) if found is not None else None
+    if found is None or parts is None or parts.kind != AUTHORED or not _is_game_layer(parts, found[0]) or (meta := parse_meta(text)) is None:
         return []   # 깨진 .meta 는 정체성 검사가 알린다
     rest = parts.relative.split("/")
-    return [f"{meta[0]} {rest[1]}"] if rest[0] == MAP_FOLDER and len(rest) > 2 else []
+    return [f"{meta[0]} {found[0].game.folder} {rest[1]}"] if rest[0] == MAP_FOLDER and len(rest) > 2 else []
 
 
-def _collect_minigame_folders(set_token: AbstractSet[str]) -> set[str]:
-    """미니게임 묶음 이름 — 정의의 `map` 이 가리키는 배포 game 맵의 `maps/<폴더>`(`_list_map_tokens` 의 토큰에서)."""
-    return {bundle for guid, _, bundle in (token.partition(" ") for token in set_token) if bundle and guid in set_token}
+def _collect_minigame_folders(set_token: AbstractSet[str], game_layout: ContentLayout) -> set[str]:
+    """게임 @p game_layout 의 미니게임 묶음 이름 — 정의의 `map` 이 가리키는 그 게임 · DLC 의 배포 맵의 `maps/<폴더>`(`_list_map_tokens` 의 토큰에서)."""
+    return {row[2] for row in (token.split(" ") for token in set_token) if len(row) == 3 and row[1] == game_layout.game.folder and row[0] in set_token}
 
 
-def _find_structure_problems(set_index: AbstractSet[str], set_minigame_folder: AbstractSet[str], table: Mapping[str, Any]) -> list[str]:
-    """정체성을 가진 콘텐츠 파일(곁 `.meta` 가 있는 것 — 임포트 산출물은 원본을 따른다)의 폴더 모양 문제들."""
+def _find_structure_problems(set_index: AbstractSet[str], set_minigame_folder: AbstractSet[str], table: Mapping[str, Any], game_layout: ContentLayout) -> list[str]:
+    """
+    게임 @p game_layout 과 공용 도메인에서, 정체성을 가진 콘텐츠 파일(곁 `.meta` 가 있는 것 — 임포트 산출물은 원본을 따른다)의 폴더 모양 문제들.
+    게임 · DLC 의 배포 · 원본 뿌리는 형식 폴더 아래 같은 묶음 이름을 쓴다(DLC 는 자기 이름의 묶음도).
+    """
     layout = table["_layout"]
     set_format = {*table["_formatFolders"].values(), *table["_folders"], *table["_importFolders"]}
     list_entry = [(path, parts, parts.relative.split("/")) for path in set_index
                   if not path.endswith(META_EXTENSION) and path.startswith(f"{CONTENT_FOLDER}/") and path + META_EXTENSION in set_index
-                  and (asset_id := find_asset_id(path)) is not None and (parts := LAYOUT.split_asset_id(asset_id)) is not None]
+                  and (asset_id := game_layout.find_asset_id(path)) is not None and (parts := game_layout.split_asset_id(asset_id)) is not None]
     set_bundle = set_minigame_folder | layout["_gameFolders"].keys()
     retired: Mapping[str, str] = layout["_retiredFolders"]   # 산출물 폴더도 막으려고 곁 `.meta` 를 묻지 않는다
     list_problem = [f"{path}: '{name}' 폴더는 없앴다 — {retired[name]}" for path in sorted(set_index)
@@ -603,8 +639,10 @@ def _find_structure_problems(set_index: AbstractSet[str], set_minigame_folder: A
             list_reason.append(f"{folder}/ 아래는 `<배포처>/<팩>/` 두 단이다")
         if parts.kind == AUTHORED and (name := next((name for name in list_middle if name in layout["_testFolders"]), None)) is not None:
             list_reason.append(f"배포 도메인에 시험 자료 폴더 '{name}' 를 두지 않는다 — {LAYOUT.development_domain}/<도메인>/ 으로 옮긴다")
-        if parts.kind == AUTHORED and parts.domain == "game" and list_middle and list_middle[0] not in set_bundle:
-            list_reason.append(f"'{list_middle[0]}' 는 미니게임 묶음(*.minigames.xml 의 맵이 든 maps/ 폴더)이 아니다 — 여럿이 쓰는 묶음이면 {CONTENT_FOLDERS_FILE} 의 _layout._gameFolders 에 적는다")
+        is_shipped_root = parts.kind == AUTHORED or (parts.kind == SOURCE and not parts.is_development)   # 개발 전용과 그 원본은 주제 · 기능 폴더를 쓴다
+        if is_shipped_root and _is_game_layer(parts, game_layout) and list_middle and list_middle[0] not in set_bundle and list_middle[0] != parts.layer.partition("/")[2]:
+            list_reason.append(f"'{list_middle[0]}' 는 미니게임 묶음(*.minigames.xml 의 맵이 든 maps/ 폴더)이 아니다 — 여럿이 쓰는 묶음이면 {CONTENT_FOLDERS_FILE} 의 _layout._gameFolders 에 적는다"
+                               "(DLC 는 자기 이름의 폴더도 쓴다)")
         if parts.kind == DEVELOPMENT and folder == MAP_FOLDER and (len(list_middle) != 1 or list_middle[0] not in layout["_topics"]):
             list_reason.append(f"개발 전용 맵은 `maps/<주제>/` 바로 아래에 둔다(주제: {' · '.join(layout['_topics'])})")
         if folder == AUTOMATION_FOLDER and path.endswith(".scenario.xml"):
