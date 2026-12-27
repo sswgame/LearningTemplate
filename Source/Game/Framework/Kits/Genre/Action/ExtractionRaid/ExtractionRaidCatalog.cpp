@@ -2,18 +2,14 @@
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
 
-#include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 
 namespace sw
 {
@@ -42,13 +38,6 @@ namespace sw
     {
     }
 
-    string ExtractionRaidCatalog::makeStashFileName() const
-    {
-        StringBuilder<constant::buffer::kMax256> builder;
-        builder.appendFormat( "raid.%#.stash", _rules._stash.c_str() );
-        return builder.toString();
-    }
-
     XMLElementReadResult ExtractionRaidCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다.
@@ -66,21 +55,10 @@ namespace sw
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
-        bool bValid = true;
-        if ( _ammoCatalog.isEmpty() || _exitCatalog.isEmpty() )
-        {
-            context.addError( "ExtractionRaidCatalog.Incomplete", "<Ammo> 와 <Exit> 가 하나 이상 있어야 합니다(쏠 탄이나 나갈 곳이 없는 판은 끝나지 않습니다)" );
-            bValid = false;
-        }
-        // 진행 파일 이름에 stash 가 들어간다. 대문자 · 긴 이름은 저장할 때가 아니라 읽을 때 알린다.
-        string slotName{ LocalPlatformServices::kCloudSlotPrefix };
-        slotName.append( makeStashFileName() );
-        if ( ILocalStore::isValidSlotName( slotName ) == false )
-        {
-            context.addError( "ExtractionRaidCatalog.StashNotFileName", "<Rules stash=\"%#\"> 는 진행 파일 이름이 되므로 소문자 · 숫자 · '_' · '-' 로 짧게 적습니다", _rules._stash.c_str() );
-            bValid = false;
-        }
-        return bValid ? result : XMLElementReadResult::makeFailed();
+        if ( _ammoCatalog.isEmpty() == false && _exitCatalog.isEmpty() == false )
+            return result;
+        context.addError( "ExtractionRaidCatalog.Incomplete", "<Ammo> 와 <Exit> 가 하나 이상 있어야 합니다(쏠 탄이나 나갈 곳이 없는 판은 끝나지 않습니다)" );
+        return XMLElementReadResult::makeFailed();
     }
 
     bool ExtractionRaidCatalog::validateItems( const ItemCatalog& items ) const

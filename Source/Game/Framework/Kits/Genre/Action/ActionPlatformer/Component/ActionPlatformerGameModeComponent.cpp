@@ -19,6 +19,7 @@
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
 namespace sw
@@ -160,6 +161,8 @@ namespace sw
                 return false;
             if ( pRogue->validateFacilityUpgrades( *_pUpgrades ) == false || _pCatalog->validateFoodUpgrades( *_pUpgrades ) == false )
                 return false;
+            if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
+                return false; // 로그라이트 판은 계정 진행을 남기므로 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
             openRogue( *pRogue );
         }
         if ( _comboID.empty() == false )

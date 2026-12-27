@@ -355,7 +355,7 @@ namespace sw
         GameObjectHandle _playerState{};
 
         PROPERTY( Category = "Game Mode", DisplayName = "Progress File",
-                  Tooltip = "Platform cloud file that keeps this game's progress across matches (lowercase file name, one per game); game modes that save progress refuse to read or write without it" )
+                  Tooltip = "Platform cloud file that keeps this game's progress across matches (lowercase file name, one per game); game modes that save progress do not start without it" )
         string _progressFile{};
 
         PROPERTY( Transient )

@@ -57,6 +57,8 @@ namespace sw
             SW_LOG_ERROR_ID( "BeastHunt.IncompleteData", "[BeastHunt] 괴물 '%#' 이나 무기 · 장비 · 식사가 데이터에 없어 판을 열지 않는다", _monster.c_str() );
             return false;
         }
+        if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
+            return false; // 야영지를 남기는 판이라 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
         _encounter = BeastHuntEncounter{};
         _build     = BeastHuntBuild{};
         _board     = BeastHuntBoard{};

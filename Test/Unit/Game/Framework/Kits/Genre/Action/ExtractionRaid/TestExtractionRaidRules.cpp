@@ -36,7 +36,7 @@ namespace
     {
         StringBuilder<constant::buffer::kMax4096> xml;
         xml.append( R"(<ExtractionRaidCatalog>
-            <Rules stash="test_yard" raidTime="60" playerHealth="100" playerSpeed="4" bagSlots="4" stashSlots="6" visionRange="16" visionHalfAngle="45" visionNearRadius="2"
+            <Rules raidTime="60" playerHealth="100" playerSpeed="4" bagSlots="4" stashSlots="6" visionRange="16" visionHalfAngle="45" visionNearRadius="2"
                    fireRange="14" fireInterval="0.5" interactRange="1.5" extractTime="1" bluntScale="0.4" tierFalloff="0.5" bleedDamage="2" bleedInterval="1" maxBleedCount="2"/>
             <Base x="0" z="0" radius="4"/>
             <Ammo id="round_soft" damage="20" penetration="1" bleedChance="1"/>
@@ -135,7 +135,6 @@ SW_TEST_CASE( ExtractionRaidTest, CatalogReadsEveryElementAndRefusesIncompleteDa
     SW_EXPECT_EQUAL( 3, catalog.findAmmo( hashed_string( "round_hard" ) )->_penetration );
     SW_REQUIRE_TRUE( catalog.findHeal( hashed_string( "field_wrap" ) ) != nullptr );
     SW_EXPECT_TRUE( catalog.findHeal( hashed_string( "field_wrap" ) )->_bStopsBleed );
-    SW_EXPECT_TRUE( catalog.makeStashFileName() == "raid.test_yard.stash" );
 
     ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemsXML, "ExtractionRaidTest" ) );
@@ -144,12 +143,12 @@ SW_TEST_CASE( ExtractionRaidTest, CatalogReadsEveryElementAndRefusesIncompleteDa
     {
         SW_EXPECT_LOG( "ExtractionRaidCatalog.Incomplete" );
         ExtractionRaidCatalog incomplete;
-        SW_EXPECT_FALSE( incomplete.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules stash="a"/><Base/><Ammo id="round_soft"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
+        SW_EXPECT_FALSE( incomplete.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/><Ammo id="round_soft"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
     }
     {
         SW_EXPECT_LOG( "ExtractionRaidCatalog.UnknownItem" );
         ExtractionRaidCatalog unknown;
-        SW_REQUIRE_TRUE( unknown.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules stash="a"/><Base/><Ammo id="round_lost"/><Exit id="out"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
+        SW_REQUIRE_TRUE( unknown.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/><Ammo id="round_lost"/><Exit id="out"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
         SW_EXPECT_FALSE( unknown.validateItems( items ) );
     }
 }
@@ -626,7 +625,7 @@ SW_TEST_CASE( ExtractionRaidTest, StateBytesRestoreTheSameRaid )
 
     // 봇 수가 다른 데이터의 판은 이 바이트를 받지 않는다.
     ExtractionRaidCatalog empty;
-    SW_REQUIRE_TRUE( empty.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules stash="b"/><Base/><Ammo id="round_soft"/><Exit id="out"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
+    SW_REQUIRE_TRUE( empty.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/><Ammo id="round_soft"/><Exit id="out"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
     optional<ExtractionRaidRun> mismatched = ExtractionRaidRun::make( empty, ExtractionRaidStash{ raid._items, empty.getRules() }, 7 );
     SW_REQUIRE_TRUE( mismatched.has_value() );
     Archive readingMismatched( bytes.data(), bytes.size() );

@@ -29,9 +29,14 @@ namespace sw
     } // namespace
 
     PlayerStatsSubsystem::PlayerStatsSubsystem( const GameSettings& settings )
+        : PlayerStatsSubsystem{ settings, unique_ptr<LocalPlatformServices>{} }
+    {
+    }
+
+    PlayerStatsSubsystem::PlayerStatsSubsystem( const GameSettings& settings, unique_ptr<LocalPlatformServices> platform )
         : _settings{ settings }
         , _catalog{}
-        , _pPlatform{}
+        , _pPlatform{ std::move( platform ) }
         , _stats{}
         , _achievements{}
         , _unlockSubscription{}
@@ -50,7 +55,9 @@ namespace sw
             return SubsystemInitResult::Succeeded; // 통계를 쓰지 않는 게임이다
         const UserSettingsSubsystem* const pUserSettings = game::findSubsystem<UserSettingsSubsystem>();
         // 전용 서버에는 설정 객체가 있어도 기동 단계(`kClient`)가 돌지 않아 저장 자리가 비어 있다 — 객체의 유무가 아니라 자리로 가른다.
-        if ( pUserSettings == nullptr || pUserSettings->getUserFilePath().empty() )
+        // 플랫폼을 받은 호스트(생성자)는 저장 자리가 이미 있어 사용자 설정을 보지 않는다.
+        const bool bUserFile = pUserSettings != nullptr && pUserSettings->getUserFilePath().empty() == false;
+        if ( _pPlatform == nullptr && bUserFile == false )
         {
             SW_LOG_INFO_ID( "PlayerStatsSubsystem.NoPlayerHost", "Player stats: this host has no user settings file (dedicated server) - '%#' is not used", _settings._statCatalog.c_str() );
             return SubsystemInitResult::Succeeded;
@@ -62,17 +69,20 @@ namespace sw
             SW_LOG_ERROR_ID( "PlayerStatsSubsystem.CatalogNotRead", "Player stats: the stat catalog '%#' could not be read", _settings._statCatalog.c_str() );
             return SubsystemInitResult::Failed;
         }
-        const string       gameName = game::getSubsystem<const GameConfig>()._gameName;
-        const AbsolutePath folder   = pUserSettings->getUserFilePath().getParent().join( Internal::kPlatformFolderName ).join( gameName );
-        // 플랫폼 상태는 세이브와 다른 자리에 둔다(스토어 계정의 몫, 스팀 클라우드 자리). 봉인 없는 슬롯만 써서 암호 인터페이스를 받지 않는다.
-        const LocalStoreDesc              config{ LocalStoreBackendDesc::kFileBackendName, LocalStoreLocation::absolute( folder ) };
-        expected<unique_ptr<ILocalStore>> store = LocalStoreBackendDesc::createLocalStore( gameName, config, LocalSealContext{} );
-        if ( store.has_value() == false )
+        if ( _pPlatform == nullptr )
         {
-            SW_LOG_ERROR_ID( "PlayerStatsSubsystem.PlatformStoreNotOpened", "Player stats: the local platform store in '%#' could not be opened: %#", folder.c_str(), store.error() );
-            return SubsystemInitResult::Failed;
+            const string       gameName = game::getSubsystem<const GameConfig>()._gameName;
+            const AbsolutePath folder   = pUserSettings->getUserFilePath().getParent().join( Internal::kPlatformFolderName ).join( gameName );
+            // 플랫폼 상태는 세이브와 다른 자리에 둔다(스토어 계정의 몫, 스팀 클라우드 자리). 봉인 없는 슬롯만 써서 암호 인터페이스를 받지 않는다.
+            const LocalStoreDesc              config{ LocalStoreBackendDesc::kFileBackendName, LocalStoreLocation::absolute( folder ) };
+            expected<unique_ptr<ILocalStore>> store = LocalStoreBackendDesc::createLocalStore( gameName, config, LocalSealContext{} );
+            if ( store.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "PlayerStatsSubsystem.PlatformStoreNotOpened", "Player stats: the local platform store in '%#' could not be opened: %#", folder.c_str(), store.error() );
+                return SubsystemInitResult::Failed;
+            }
+            _pPlatform = make_unique<LocalPlatformServices>( std::move( *store ) );
         }
-        _pPlatform = make_unique<LocalPlatformServices>( std::move( *store ) );
         if ( openCatalog( *pCatalog ) == false )
         {
             _pPlatform.reset();

@@ -32,7 +32,8 @@ namespace
     constexpr const utf8* kPlaceListField    = "_listPlace";
     constexpr const utf8* kGoalPositionField = "_goalPosition";
     constexpr const utf8* kTravelCountField  = "_travelCount";
-    constexpr const utf8* kAutoPlayField     = "_bAutoPlay"; ///< 기반 `GameModeComponent` 의 깃발
+    constexpr const utf8* kAutoPlayField     = "_bAutoPlay";     ///< 기반 `GameModeComponent` 의 깃발
+    constexpr const utf8* kProgressFileField = "_progressFile"; ///< 기반 `GameModeComponent` 의 씬 칸
 
     int32 readTimedCount( const JRPGGameModeComponent& gameMode ) { return test::ReflectedFieldRead::read<int32>( gameMode, kTimedCountField ); }
 
@@ -164,7 +165,8 @@ namespace
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<JRPGGameModeComponent>();
             StringBuilder<constant::buffer::kMax4096> sceneText;
-            sceneText.appendFormat( "<JRPGGameModeComponent _elementChart=\"%#\" %#", test::ScopedScratchDomain::makeID( "types.elementchart.xml" ).str(),
+            // 진행을 남기는 판이라 진행 파일 이름 없이는 열리지 않는다 — 씬 글마다 적지 않고 여기서 한 번 넣는다.
+            sceneText.appendFormat( "<JRPGGameModeComponent _elementChart=\"%#\" _progressFile=\"jrpg_test.story\" %#", test::ScopedScratchDomain::makeID( "types.elementchart.xml" ).str(),
                                     pSceneXML + string_view( "<JRPGGameModeComponent " ).size() );
             return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *JRPGGameModeComponent::StaticType(), sceneText.view() ).isRead();
         }
@@ -292,6 +294,20 @@ SW_TEST_CASE( JRPGGameModeTest, EnemyWithElementOutsideTheChartDoesNotOpen )
   <Area id="trail" rate="1" grace="3"><Group enemies="bramble,bramble" weight="1"/></Area>
 </JRPGCatalog>)",
                                                             "JRPGGameModeTest" ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture._manager.beginPlay();
+    SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 결함: 진행 파일 이름(`_progressFile`)을 빠뜨린 판이 오류 로그만 남기고 열려 저장 없이 돌았다. 판을 열지 않는다 */
+SW_TEST_CASE( JRPGGameModeTest, TrailWithoutAProgressFileDoesNotOpen )
+{
+    SW_EXPECT_LOG( "PlayerStatsSubsystem.ProgressFileInvalid" );
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    test::ReflectedFieldRead::write( *fixture._pGameMode, kProgressFileField, string{} );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture._manager.beginPlay();
     SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
@@ -649,7 +665,7 @@ SW_TEST_CASE( JRPGGameModeTest, FieldCommandFollowsTheHeroAndPartyChatPlaysOnce 
     const test::ScopedScratchDomain domain;
     JRPGGameModeFixture             fixture;
     SW_REQUIRE_TRUE( fixture.initialize( domain ) );
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _progressFile="jrpg_test.story" _restPosition="0,0.5" _hurtSound="Sound" _encounterSound="Sound" _healSound="Sound"
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _restPosition="0,0.5" _hurtSound="Sound" _encounterSound="Sound" _healSound="Sound"
  _levelUpSound="Sound" _equipSound="Sound" _learnedSound="Sound" _classChangeSound="Sound" _restSound="Sound" _wonSound="Sound" _lostSound="Sound">
   <_arrEventSound>
     <entry key="Attack">Sound</entry><entry key="TimedHit">Sound</entry><entry key="Damage">Sound</entry><entry key="TimedBlock">Sound</entry><entry key="Defending">Sound</entry>

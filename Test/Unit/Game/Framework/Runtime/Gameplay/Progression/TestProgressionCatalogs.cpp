@@ -1,11 +1,13 @@
-// ProgressionCatalogsTest — 통계 · 경험치 곡선 · 날씨 표의 칸 읽기(스키마: StatDef · ExperienceCurveParams · ExperienceLevelParams · WeatherDef), 평판 변화량의 범위, 판마다 다른 진행 파일 이름.
+// ProgressionCatalogsTest — 통계 · 경험치 곡선 · 날씨 표의 칸 읽기(스키마: StatDef · ExperienceCurveParams · ExperienceLevelParams · WeatherDef), 평판 변화량의 범위, 판마다 다른 진행 파일 이름과 파일 왕복.
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/AchievementTracker.h"
@@ -13,6 +15,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 #include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
@@ -24,6 +27,25 @@
 SW_TEST_FILE_BEGIN( TestProgressionCatalogs )
 
 using namespace sw;
+
+namespace
+{
+    constexpr const utf8* kProgressFileField = "_progressFile"; ///< `GameModeComponent` 의 씬 칸 이름
+
+    /** @brief 폴더 하나의 파일 저장소에 플랫폼을 세운 통계 서브시스템을 만듭니다(게임이 여는 것과 같은 바닥). 다시 만들면 같은 폴더를 읽는 다시 켠 실행이다. */
+    struct ProgressFileFixture
+    {
+        test::LocalStoreSealParts _seal;
+        AbsolutePath              _root{ test::makeScratchPath( "progress_file" ) };
+        GameSettings              _settings; ///< 통계 카탈로그를 적지 않았다 — 통계 · 업적은 서지 않고 진행 파일만 오간다
+
+        unique_ptr<PlayerStatsSubsystem> makeStats()
+        {
+            unique_ptr<ILocalStore> store = make_unique<ThreadedLocalStore>( make_unique<FileLocalStoreBackend>( _root ), _seal.makeSealContext() );
+            return make_unique<PlayerStatsSubsystem>( _settings, make_unique<LocalPlatformServices>( std::move( store ) ) );
+        }
+    };
+} // namespace
 
 /** @brief [ProgressionCatalogsTest] 통계 — 종류는 열거자 이름, 이름을 적지 않으면 id, 상한은 `max` */
 SW_TEST_CASE( ProgressionCatalogsTest, StatReadsKindNameAndMax )
@@ -249,7 +271,6 @@ SW_TEST_CASE( ProgressionCatalogsTest, AchievementTrackerNeedsAllConditionsAndPr
  */
 SW_TEST_CASE( ProgressionCatalogsTest, TwoGamesOfOneDirectorTypeUseDifferentProgressFiles )
 {
-    constexpr const utf8*  kProgressFileField = "_progressFile";
     GameObjectManager      manager;
     GameModeTestComponent* pFirst  = manager.createGameObject( hashed_string( "First" ) )->addComponent<GameModeTestComponent>();
     GameModeTestComponent* pSecond = manager.createGameObject( hashed_string( "Second" ) )->addComponent<GameModeTestComponent>();
@@ -266,6 +287,50 @@ SW_TEST_CASE( ProgressionCatalogsTest, TwoGamesOfOneDirectorTypeUseDifferentProg
         test::ReflectedFieldRead::write( *pSecond, kProgressFileField, string( pName ) );
         SW_EXPECT_TRUE_MSG( PlayerStatsSubsystem::findProgressFileName( *pSecond ).empty(), pName );
     }
+}
+
+/**
+ * @brief [ProgressionCatalogsTest] 진행은 파일까지 왕복한다 — 한 판이 쓴 진행을 다시 켠 실행의 같은 판이 읽고, 씬 칸이 다른 판은 그 파일을 읽지 않는다
+ * @details 서브시스템이 플랫폼을 스스로 만들던 동안에는 이름 고르기까지만 볼 수 있었다. 저장 자리를 생성자로 받아 임시 폴더에 쓴다.
+ */
+SW_TEST_CASE( ProgressionCatalogsTest, ProgressFileSurvivesARestartAndStaysWithItsGame )
+{
+    GameObjectManager      manager;
+    GameModeTestComponent* pFirst  = manager.createGameObject( hashed_string( "First" ) )->addComponent<GameModeTestComponent>();
+    GameModeTestComponent* pSecond = manager.createGameObject( hashed_string( "Second" ) )->addComponent<GameModeTestComponent>();
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    test::ReflectedFieldRead::write( *pFirst, kProgressFileField, string( "first.progress" ) );
+    test::ReflectedFieldRead::write( *pSecond, kProgressFileField, string( "second.progress" ) );
+
+    ProgressFileFixture fixture;
+    RunAccountProgress  saved;
+    saved._gold     = 7;
+    saved._runCount = 3;
+    saved._listRescued.push_back( hashed_string( "smith" ) );
+    {
+        const unique_ptr<PlayerStatsSubsystem> stats = fixture.makeStats();
+        RunAccountProgress                     fresh;
+        SW_EXPECT_TRUE( stats->readProgress( *pFirst, fresh ) ); // 파일이 없으면 그대로 두고 true
+        SW_EXPECT_EQUAL( 0, fresh._gold );
+        SW_REQUIRE_TRUE( stats->writeProgress( *pFirst, saved ) );
+    } // 소멸이 남은 쓰기를 마친다
+    const unique_ptr<PlayerStatsSubsystem> restarted = fixture.makeStats();
+    RunAccountProgress                     read;
+    SW_REQUIRE_TRUE( restarted->readProgress( *pFirst, read ) );
+    SW_EXPECT_EQUAL( 7, read._gold );
+    SW_EXPECT_EQUAL( 3, read._runCount );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, read._listRescued.size() );
+    SW_EXPECT_TRUE( read._listRescued[0] == hashed_string( "smith" ) );
+    RunAccountProgress other;
+    SW_REQUIRE_TRUE( restarted->readProgress( *pSecond, other ) ); // 둘째 판의 파일은 없다
+    SW_EXPECT_EQUAL( 0, other._gold );
+
+    // 빈 칸의 판은 쓰지도 읽지도 않는다 — 이름 없는 진행이 남의 파일에 닿지 않는다.
+    SW_EXPECT_LOG( "PlayerStatsSubsystem.ProgressFileInvalid" );
+    test::ReflectedFieldRead::write( *pSecond, kProgressFileField, string{} );
+    SW_EXPECT_FALSE( restarted->writeProgress( *pSecond, saved ) );
+    SW_EXPECT_FALSE( restarted->readProgress( *pSecond, other ) );
 }
 
 SW_TEST_FILE_END()
