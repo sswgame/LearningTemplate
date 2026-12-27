@@ -7,7 +7,7 @@
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingPartCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Housing/NetHousingMessage.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Connection/NetEndpoint.h"

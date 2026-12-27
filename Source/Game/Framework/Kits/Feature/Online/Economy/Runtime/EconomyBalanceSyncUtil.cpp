@@ -5,10 +5,10 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 namespace sw
 {

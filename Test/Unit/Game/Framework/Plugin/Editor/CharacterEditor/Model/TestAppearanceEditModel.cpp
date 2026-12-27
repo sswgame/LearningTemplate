@@ -5,8 +5,8 @@
 #include "Editor/Common/Workspace/Undo/EditSnapshotHistory.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.h"
 
 #include "Framework/TestCaseRegistration.h"
 

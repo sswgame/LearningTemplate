@@ -18,7 +18,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/JobTree.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/JobTree.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

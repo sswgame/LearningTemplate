@@ -7,9 +7,9 @@
 #include "Game/Framework/Kits/Feature/World/Estate/EstateCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Estate/EstateState.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LifeSkillComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/LifeSkillComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

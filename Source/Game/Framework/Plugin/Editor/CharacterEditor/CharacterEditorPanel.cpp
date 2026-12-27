@@ -32,10 +32,10 @@
 #include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyCustomizationViewModel.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterAppearanceCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterBodyProfileCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"

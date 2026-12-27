@@ -15,7 +15,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 
 namespace sw

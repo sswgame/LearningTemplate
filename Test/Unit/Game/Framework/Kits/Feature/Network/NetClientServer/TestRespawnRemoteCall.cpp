@@ -5,7 +5,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnRemoteTarget.h"
 

@@ -73,27 +73,27 @@
 		<entry key="Customization.Title" source="Wardrobe" />
 		<entry key="Enum.EnhanceResult.Destroyed" source="The item was destroyed.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EnhanceResult.Downgraded" source="Enhancement failed and the level dropped.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EnhanceResult.Kept" source="Enhancement failed. The level is unchanged.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EnhanceResult.None" source="No enhancement yet.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EnhanceResult.Success" source="Enhancement succeeded.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.HeistHireResult.AlreadyHired" source="Already hired.">
@@ -208,53 +208,53 @@
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.AgeRestricted" source="Not available for your age.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.Busy" source="A purchase is still in progress.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.LimitReached" source="You cannot buy this any more.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.NoRoom" source="Your bag is full.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.NotEnoughMoney" source="Not enough money.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.OutOfStock" source="Sold out.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.Rejected" source="This cannot be bought now.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.ServerError"
 		       source="Could not reach the store. The wallet shows what the server holds.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.Succeeded" source="Bought.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.ShopPurchaseStatus.Unverified" source="The purchase reply did not match; your wallet was refreshed.">
 			<origins>
-				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h</item>
 			</origins>
 		</entry>
 		<entry key="Heist.HireJobDone" source="The job is already over.">

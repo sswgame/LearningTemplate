@@ -16,8 +16,8 @@
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 

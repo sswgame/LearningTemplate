@@ -6,7 +6,7 @@
 
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 
-#include "Game/Framework/Runtime/Gameplay/Progression/GrowthLog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/GrowthLog.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

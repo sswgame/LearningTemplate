@@ -22,7 +22,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

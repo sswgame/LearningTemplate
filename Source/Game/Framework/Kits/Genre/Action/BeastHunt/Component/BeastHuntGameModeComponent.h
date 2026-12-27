@@ -21,7 +21,7 @@
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntEncounter.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

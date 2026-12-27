@@ -9,7 +9,7 @@
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 
 namespace sw
 {

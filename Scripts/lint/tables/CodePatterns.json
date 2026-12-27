@@ -94,7 +94,7 @@
         "Source/Engine/Data/Serialization/Serializer/BinarySerializer.cpp": "LogOnce 키(경고를 필드마다 한 번)다 — 겹치면 경고 한 줄이 빠질 뿐 데이터는 바뀌지 않는다",
         "Source/Engine/Data/Serialization/Serializer/ValueSerializer.cpp": "LogOnce 키(모르는 열거자 경고를 한 번)다 — 겹쳐도 데이터는 바뀌지 않는다",
         "Source/Game/Framework/Runtime/Online/Bus/ServerBus.cpp": "LogOnce 키(버린 메시지 경고를 한 번)다 — 겹쳐도 거절 수는 그대로 센다",
-        "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.cpp": "무작위 씨앗에 섞는 값이다(pickUnit) — 겹쳐도 같은 씨앗일 뿐 표가 아니다",
+        "Source/Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterAppearanceCatalog.cpp": "무작위 씨앗에 섞는 값이다(pickUnit) — 겹쳐도 같은 씨앗일 뿐 표가 아니다",
         "Source/Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.cpp": "저장 상태의 노드 id 해시다 — 만들기(populateNodes)가 NameHashIndex 로 같은 해시의 두 id 를 거절해 회로 안에서는 하나로 정해진다",
         "Source/Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.cpp": "인스펙터 행 높이 기억 키다 — 겹치면 한 행의 높이 추정이 섞일 뿐 데이터는 바뀌지 않는다"
     },
@@ -116,14 +116,14 @@
         "Source/Engine/Platform/Input/Map/InputMap.cpp|InputMap::loadSourceTexts": "loadSources 과 같은 약속이다(거절된 묶음은 맵을 비운다)",
         "Source/Game/Framework/Plugin/Editor/CharacterEditor/PairedAnimationPanel.cpp|PairedAnimationPanel::loadDocument": "읽기는 PairedAnimationEditModel::loadFromFile 이 새 값에 하고 지면 앞 문서를 남긴다. 여기 비우기 둘(발동한 알림 · 편집 오류)은 읽기가 이긴 뒤 미리보기 상태를 새 문서에 맞추는 것이다",
         "Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp|CharacterEditorViewModel::loadAppearanceData": "비우는 셋은 열기에 실패한 몸 데이터 파일의 에셋 id 기억이고 읽은 값이 아니다. 읽기가 이긴 뒤에만 비워 다음 그리기가 다시 열게 한다",
-        "Source/Game/Framework/Runtime/Gameplay/Appearance/AppearanceRuleCatalog.cpp|AppearanceRuleCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
-        "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.cpp|CharacterAppearanceCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
-        "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.cpp|CharacterBodyProfileCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
-        "Source/Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.cpp|CustomizationSchemaCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
-        "Source/Game/Framework/Runtime/Gameplay/Appearance/EquipmentSetCatalog.cpp|EquipmentSetCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
-        "Source/Game/Framework/Runtime/Gameplay/Appearance/ItemVisualCatalog.cpp|ItemVisualCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
-        "Source/Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.cpp|SkinLayerCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
-        "Source/Game/Framework/Runtime/Gameplay/Appearance/SlotCatalog.cpp|SlotCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다"
+        "Source/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceRuleCatalog.cpp|AppearanceRuleCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
+        "Source/Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterAppearanceCatalog.cpp|CharacterAppearanceCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
+        "Source/Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterBodyProfileCatalog.cpp|CharacterBodyProfileCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
+        "Source/Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.cpp|CustomizationSchemaCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
+        "Source/Game/Framework/Runtime/Gameplay/Appearance/Catalog/EquipmentSetCatalog.cpp|EquipmentSetCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
+        "Source/Game/Framework/Runtime/Gameplay/Appearance/Catalog/ItemVisualCatalog.cpp|ItemVisualCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
+        "Source/Game/Framework/Runtime/Gameplay/Appearance/Catalog/SkinLayerCatalog.cpp|SkinLayerCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
+        "Source/Game/Framework/Runtime/Gameplay/Appearance/Catalog/SlotCatalog.cpp|SlotCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다"
     },
     "_exemptions": {
         "Source/Core/GlobalVariable/GlobalVariableManager.cpp|out-text-on-failure": "readCommandLineArgument 가 아직 적용 못 한 열거자 글을 false 갈래로 넘긴다(규칙 전 코드) — sw::expected<bool, string> 류로 옮길 때 지운다"

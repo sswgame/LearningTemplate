@@ -19,10 +19,10 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeekComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeekNetSessionComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeekState.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeekViewComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekNetSessionComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekState.h"
+#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekViewComponent.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"

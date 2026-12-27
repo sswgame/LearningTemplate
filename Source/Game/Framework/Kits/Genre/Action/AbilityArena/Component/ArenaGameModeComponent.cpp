@@ -36,7 +36,7 @@
 #include "Game/Framework/Runtime/Gameplay/AutoHunt/AutoHuntComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CompanionAIControllerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
 
 namespace sw
 {

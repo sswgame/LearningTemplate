@@ -14,7 +14,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 
 namespace sw
 {

@@ -15,7 +15,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommand.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 
 namespace sw
 {

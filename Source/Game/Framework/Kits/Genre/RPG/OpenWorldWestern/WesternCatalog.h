@@ -19,8 +19,8 @@
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/LevelProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

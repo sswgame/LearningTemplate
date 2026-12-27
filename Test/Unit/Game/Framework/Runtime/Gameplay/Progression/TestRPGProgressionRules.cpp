@@ -4,11 +4,11 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Character/Combat/SquadBurst.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemOptionDef.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemOptionDef.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/GachaState.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/JobTree.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/JobTree.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/PassiveLoadout.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/PassiveLoadout.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/StoryRoster.h"
 
 SW_TEST_FILE_BEGIN( TestRPGProgressionRules )

@@ -22,10 +22,10 @@
 #include "Game/Framework/Client/Appearance/WardrobeComponent.h"
 #include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"

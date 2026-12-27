@@ -14,7 +14,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"

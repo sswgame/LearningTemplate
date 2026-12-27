@@ -11,9 +11,9 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
 
 namespace sw
 {

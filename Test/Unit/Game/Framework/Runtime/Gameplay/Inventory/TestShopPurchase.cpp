@@ -4,16 +4,16 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 
 SW_TEST_FILE_BEGIN( TestShopPurchase )
 

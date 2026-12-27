@@ -20,10 +20,10 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Restaurant/IngredientStock.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/VisitorPatience.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/LevelProgress.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

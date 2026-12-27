@@ -4,7 +4,7 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
-#include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"

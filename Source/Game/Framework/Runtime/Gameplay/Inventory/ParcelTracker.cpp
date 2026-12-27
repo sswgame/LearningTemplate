@@ -7,9 +7,9 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/StorageVault.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 namespace sw
 {

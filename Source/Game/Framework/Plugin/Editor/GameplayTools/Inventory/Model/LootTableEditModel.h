@@ -11,7 +11,7 @@
 
 #include "Editor/Panels/Catalog/Model/CatalogDomainEditModel.h"
 
-#include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 
 namespace sw::editor
 {

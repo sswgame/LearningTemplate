@@ -5,7 +5,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 
 namespace sw
 {

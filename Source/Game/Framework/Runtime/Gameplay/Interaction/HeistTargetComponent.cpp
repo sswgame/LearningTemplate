@@ -9,7 +9,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 namespace sw

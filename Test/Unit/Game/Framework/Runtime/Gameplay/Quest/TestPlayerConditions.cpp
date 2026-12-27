@@ -6,10 +6,10 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/IWantedLevelSource.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 #include "Framework/TestCaseRegistration.h"

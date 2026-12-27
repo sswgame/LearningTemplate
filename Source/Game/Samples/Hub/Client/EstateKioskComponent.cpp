@@ -16,7 +16,7 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LifeSkillComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/LifeSkillComponent.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 

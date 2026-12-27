@@ -12,7 +12,7 @@
 
 #include "Editor/Panels/Catalog/Model/CatalogDomainEditModel.h"
 
-#include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
 
 namespace sw::editor
 {

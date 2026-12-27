@@ -25,7 +25,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Network/NetPoseTrack.h"
 #include "Game/Framework/Runtime/Base/Network/NetSelfPose.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -15,7 +15,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSlotRequest.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/SkinLayerCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

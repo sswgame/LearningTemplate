@@ -4,7 +4,7 @@
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Features/TacticsSRPG/Client/GrowthLogDebugLines.h"
 
-#include "Game/Framework/Runtime/Gameplay/Progression/GrowthLog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/GrowthLog.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"

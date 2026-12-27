@@ -6,7 +6,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
-#include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"

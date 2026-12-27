@@ -13,8 +13,8 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 namespace sw

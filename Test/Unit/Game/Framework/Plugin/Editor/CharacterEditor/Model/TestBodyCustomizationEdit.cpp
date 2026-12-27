@@ -4,7 +4,7 @@
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyCustomizationViewModel.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 
 #include "Framework/TestCaseRegistration.h"
 

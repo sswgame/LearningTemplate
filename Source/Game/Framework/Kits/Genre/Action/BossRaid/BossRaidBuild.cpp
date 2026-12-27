@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
 
 namespace sw
 {

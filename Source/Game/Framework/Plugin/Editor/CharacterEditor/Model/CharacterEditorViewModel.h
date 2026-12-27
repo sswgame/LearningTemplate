@@ -26,10 +26,10 @@
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyDataEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/SocketEditModel.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/UserAppearancePresetStore.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

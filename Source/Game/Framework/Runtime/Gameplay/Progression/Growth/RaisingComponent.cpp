@@ -1,0 +1,272 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/RaisingComponent.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/RandomMix.h"
+#include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Gameplay/Behavior/ConditionRegistry.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
+
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
+
+namespace sw
+{
+    namespace
+    {
+        const StatefulComponentAutoRegister<RaisingComponent> s_raisingStateRegistration{ "RaisingComponent" };
+
+        /** @brief 조건 `raisingStat` 이 읽는 육성 대상입니다. */
+        struct RaisingSubjectContextKey
+        {
+            using Type                      = const RaisingComponent;
+            static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "RAIS" );
+        };
+
+        struct RaisingComponentInternal
+        {
+            static float64 readStat( const GameplayContext& context, const ConditionNameParams& args )
+            {
+                const RaisingComponent* pSubject = context.find<RaisingSubjectContextKey>();
+                return pSubject != nullptr ? static_cast<float64>( pSubject->findStat( args._name ) ) : 0.0;
+            }
+        };
+
+        SW_CONDITION( raisingStat, ConditionNameParams, &RaisingComponentInternal::readStat );
+    } // namespace
+
+    RaisingComponent::RaisingComponent( GameObject& owner )
+        : Component{ owner }
+    {
+    }
+
+    void RaisingComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        const ConditionNameResolver names = GameFlags::makeNameResolver();
+        _listActivityRule.clear();
+        _listActivityValid.clear();
+        for ( const RaisingActivityDef& activity : _listActivity )
+        {
+            ConditionExpr& rule   = _listActivityRule.emplace_back();
+            const bool     bValid = ConditionExpr::compile( activity._requires, activity._id.view(), rule, names );
+            _listActivityValid.push_back( bValid ? SW_TRUE : SW_FALSE );
+        }
+        _listFormRule.clear();
+        _listFormValid.clear();
+        for ( const RaisingFormDef& formDef : _listForm )
+        {
+            ConditionExpr& rule   = _listFormRule.emplace_back();
+            const bool     bValid = ConditionExpr::compile( formDef._when, formDef._form.view(), rule, names );
+            _listFormValid.push_back( bValid ? SW_TRUE : SW_FALSE );
+        }
+    }
+
+    void RaisingComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        const GameStateComponent* pWorld = GameStateComponent::findOpen( findManager() );
+        if ( pWorld == nullptr )
+            return;
+        for ( const WorldClockEvent& clockEvent : pWorld->getClockEvents() )
+        {
+            if ( clockEvent._kind == WorldClockEvent::Kind::DayChanged )
+                advanceDay(); // 제 상태만 쓴다
+        }
+    }
+
+    RaisingResult RaisingComponent::perform( const hashed_string& activityID )
+    {
+        const RaisingActivityDef* pActivity = VectorUtil::findBy<&RaisingActivityDef::_id>( _listActivity, activityID );
+        if ( pActivity == nullptr )
+        {
+            SW_LOG_WARNING_ID( "Raising.UnknownActivity", "'%#' has no raising activity '%#'", getOwner().getName().c_str(), activityID.c_str() );
+            return RaisingResult::UnknownActivity;
+        }
+        if ( _restDays > 0 && pActivity->_fatigue > 0 )
+            return RaisingResult::Resting;
+        if ( _usedSlots >= _slotsPerDay )
+            return RaisingResult::NoSlot;
+        const size_t index   = static_cast<size_t>( pActivity - _listActivity.data() );
+        const bool   bUsable = index < _listActivityRule.size() && _listActivityValid[index] != SW_FALSE;
+        if ( bUsable == false || evaluateRule( _listActivityRule[index] ) == false )
+            return RaisingResult::ConditionFailed;
+        if ( pActivity->_cost.empty() == false )
+        {
+            InventoryComponent* const pBag   = getOwner().getComponent<InventoryComponent>();
+            const bool                bOpen  = pBag != nullptr && pBag->isOpen();
+            const bool                bSpent = bOpen && pBag->requireInventory().consumeItem( pActivity->_cost.key(), 1 );
+            if ( bSpent == false )
+                return RaisingResult::NoMaterial;
+        }
+
+        ++_usedSlots;
+        const int32 fatiguePenalty = MathUtil::max( 0, _fatigue - kSafeFatigue );
+        const int32 moodPenalty    = MathUtil::max( 0, kLowMood - _mood );
+        const bool  bExhausted     = _fatigue >= kMaxFatigue;
+        const bool  bFailed        = pActivity->_fatigue > 0 && rollNext( kPercent ) < fatiguePenalty + moodPenalty;
+        _fatigue                   = MathUtil::clamp( _fatigue + pActivity->_fatigue, 0, kMaxFatigue );
+        if ( bFailed )
+        {
+            _mood = MathUtil::max( 0, _mood - kFailureMood );
+            if ( bExhausted == false )
+                return RaisingResult::Failed;
+            _restDays = kInjuryDays;
+            SW_LOG_INFO_ID( "Raising.Injured", "'%#' was injured by '%#'", getOwner().getName().c_str(), activityID.c_str() );
+            return RaisingResult::Injured;
+        }
+
+        _mood = MathUtil::clamp( _mood + pActivity->_mood, 0, kMaxMood );
+        for ( const RaisingGain& gain : pActivity->_listGain )
+        {
+            addStat( gain._statID, gain._amount );
+        }
+        if ( pActivity->_experience > 0 )
+        {
+            CharacterGrowthComponent* pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+            if ( pGrowth != nullptr )
+                (void)pGrowth->addExperience( pActivity->_experience ); // 오른 레벨 수는 쓰지 않는다
+        }
+        ReputationComponent* pReputation = getOwner().getComponent<ReputationComponent>();
+        const bool           bBond       = pActivity->_bondActivity.empty() == false && _bondID.empty() == false;
+        const bool           bOpen       = pReputation != nullptr && pReputation->isOpen();
+        if ( bBond && bOpen )
+        {
+            // 같은 세력을 다른 곳(대화 · 선물)도 쓰므로 하루 상한은 게임 시계의 날로 센다
+            const GameStateComponent* pWorld = GameStateComponent::findOpen( findManager() );
+            const int32               day    = pWorld != nullptr ? pWorld->getClock().getDay() : _day;
+            (void)pReputation->requireReputation().perform( _bondID, pActivity->_bondActivity, day ); // 상한에 걸리면 유대만 오르지 않는다
+        }
+        advanceForm();
+        return RaisingResult::Done;
+    }
+
+    void RaisingComponent::advanceDay()
+    {
+        ++_day;
+        _usedSlots = 0;
+        _fatigue   = MathUtil::max( 0, _fatigue - _recoveryPerDay );
+        _restDays  = MathUtil::max( 0, _restDays - 1 );
+    }
+
+    void RaisingComponent::inheritFrom( const RaisingComponent& partner )
+    {
+        vector<RaisingStatValue> listParent = _listStat;
+        for ( const RaisingStatValue& other : partner._listStat )
+        {
+            if ( VectorUtil::findBy<&RaisingStatValue::_statID>( listParent, other._statID ) == nullptr )
+                listParent.push_back( RaisingStatValue{ other._statID, 0 } );
+        }
+        vector<RaisingStatValue> listChild;
+        for ( const RaisingStatValue& mine : listParent )
+        {
+            const int64 sum   = static_cast<int64>( mine._value ) + partner.findStat( mine._statID );
+            const int32 value = static_cast<int32>( sum * _inheritPercent / ( int64{ kPercent } * kParentCount ) ) + rollNext( _inheritSpread + 1 );
+            listChild.push_back( RaisingStatValue{ mine._statID, value } );
+        }
+        const int32 generation = MathUtil::max( _generation, partner._generation ) + 1;
+        _listStat              = std::move( listChild );
+        _generation            = generation;
+        _form                  = hashed_string{};
+        _fatigue               = 0;
+        _mood                  = kStartMood;
+        _usedSlots             = 0;
+        _restDays              = 0;
+    }
+
+    bool RaisingComponent::inheritByName( const hashed_string& partnerObjectName )
+    {
+        const GameObjectManager* pManager = findManager();
+        const GameObject*        pPartner = pManager != nullptr ? pManager->findGameObjectByName( partnerObjectName ) : nullptr;
+        const RaisingComponent*  pOther   = pPartner != nullptr ? pPartner->getComponent<RaisingComponent>() : nullptr;
+        if ( pOther == nullptr || pOther == this )
+            return false;
+        inheritFrom( *pOther );
+        return true;
+    }
+
+    int32 RaisingComponent::findStat( const hashed_string& statID ) const
+    {
+        const RaisingStatValue* pStat = VectorUtil::findBy<&RaisingStatValue::_statID>( _listStat, statID );
+        return pStat != nullptr ? pStat->_value : 0;
+    }
+
+    bool RaisingComponent::evaluateRule( const ConditionExpr& expr ) const
+    {
+        if ( expr.isEmpty() )
+            return true;
+        GameplayContext context;
+        context.set<RaisingSubjectContextKey>( this );
+        const GameStateComponent* const pWorld = GameStateComponent::findOpen( findManager() );
+        const PlayerStateComponent*     pState = getOwner().getComponent<PlayerStateComponent>();
+        if ( pWorld != nullptr )
+            context.set<GameFlagsContextKey>( &pWorld->getFlags() );
+        else if ( pState != nullptr )
+            context.set<GameFlagsContextKey>( &pState->getProgressFlags() );
+        const ReputationComponent* pReputation = getOwner().getComponent<ReputationComponent>();
+        if ( pReputation != nullptr && pReputation->isOpen() )
+            context.set<ReputationContextKey>( const_cast<ReputationState*>( &pReputation->requireReputation() ) );
+        return expr.evaluate( context );
+    }
+
+    void RaisingComponent::advanceForm()
+    {
+        for ( size_t index = 0; index < _listFormRule.size(); ++index )
+        {
+            const RaisingFormDef& formDef = _listForm[index];
+            const bool            bBranch = formDef._fromForm == _form && _listFormValid[index] != SW_FALSE;
+            if ( bBranch == false || evaluateRule( _listFormRule[index] ) == false )
+                continue;
+            _form = formDef._form;
+            SW_LOG_INFO_ID( "Raising.FormReached", "'%#' became '%#'", getOwner().getName().c_str(), _form.c_str() );
+            if ( formDef._flag.isValid() )
+            {
+                GameStateComponent*   pWorld = GameStateComponent::findOpen( findManager() );
+                PlayerStateComponent* pState = getOwner().getComponent<PlayerStateComponent>();
+                if ( pWorld != nullptr )
+                    pWorld->getFlags().setFlag( formDef._flag );
+                else if ( pState != nullptr )
+                    pState->getProgressFlags().setFlag( formDef._flag );
+            }
+            return;
+        }
+    }
+
+    int32 RaisingComponent::rollNext( int32 bound )
+    {
+        const uint64 key = ( static_cast<uint64>( _seed ) << 32 ) | _rollCount++;
+        return static_cast<int32>( RandomMix::mix64( key ) % static_cast<uint64>( bound ) );
+    }
+
+    void RaisingComponent::addStat( const hashed_string& statID, int32 amount )
+    {
+        RaisingStatValue* pStat = const_cast<RaisingStatValue*>( VectorUtil::findBy<&RaisingStatValue::_statID>( _listStat, statID ) );
+        if ( pStat != nullptr )
+        {
+            pStat->_value += amount;
+            return;
+        }
+        _listStat.push_back( RaisingStatValue{ statID, amount } );
+    }
+
+    void RaisingComponent::serializeState( StateIO& io )
+    {
+        io.reflected( *this );
+        io.end();
+    }
+} // namespace sw

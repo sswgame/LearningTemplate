@@ -6,7 +6,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/SharedCityGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlanner.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Framework/TestCaseRegistration.h"

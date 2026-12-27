@@ -15,8 +15,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemOptionDef.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/EvolutionDef.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemOptionDef.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/EvolutionDef.h"
 
 namespace sw
 {

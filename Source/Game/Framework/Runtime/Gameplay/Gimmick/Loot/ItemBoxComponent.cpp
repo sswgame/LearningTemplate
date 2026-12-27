@@ -14,7 +14,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/IItemCollector.h"
 
 namespace sw
 {

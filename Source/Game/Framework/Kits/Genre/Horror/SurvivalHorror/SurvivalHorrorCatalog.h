@@ -21,7 +21,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/LockDef.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GridInventory.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

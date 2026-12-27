@@ -14,8 +14,8 @@
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/IItemCollector.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

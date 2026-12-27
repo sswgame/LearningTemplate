@@ -8,7 +8,7 @@
 #include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"

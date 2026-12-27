@@ -10,7 +10,7 @@
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidEncounter.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidSnapshot.h"
 #include "Game/Framework/Runtime/Base/Network/NetSelfPose.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"

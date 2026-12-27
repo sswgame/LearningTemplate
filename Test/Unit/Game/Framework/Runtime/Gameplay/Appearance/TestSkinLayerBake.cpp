@@ -7,7 +7,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerBakeBinding.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/SkinLayerCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 

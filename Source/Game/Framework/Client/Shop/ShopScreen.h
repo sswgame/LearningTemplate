@@ -15,7 +15,7 @@
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/Screen/UIScreen.h"
 
-#include "Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

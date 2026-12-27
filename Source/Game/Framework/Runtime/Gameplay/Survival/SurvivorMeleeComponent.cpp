@@ -12,7 +12,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/BodyPartAimComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/InfectedComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"

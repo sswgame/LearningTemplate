@@ -20,7 +20,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementGrid.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TurnOrder.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/LevelProgress.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

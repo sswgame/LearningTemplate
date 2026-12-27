@@ -275,7 +275,7 @@
     "Source/Game/Framework/Runtime/Character/Navigation/FlowField.h": {"mutable-query": 2},
     "Source/Game/Framework/Runtime/Character/Navigation/GridPathfinder.h": {"mutable-query": 1},
     "Source/Game/Framework/Runtime/Gameplay/Appearance/AppearanceSocketRig.h": {"mutable-query": 2},
-    "Source/Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h": {"mutable-query": 1},
+    "Source/Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h": {"mutable-query": 1},
     "Source/Game/Framework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.cpp": {"try-out": 1},
     "Source/Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponent.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h": {"mutable-query": 1},

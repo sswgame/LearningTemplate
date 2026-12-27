@@ -10,9 +10,9 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShoppingBasket.h"
 
 namespace sw
 {

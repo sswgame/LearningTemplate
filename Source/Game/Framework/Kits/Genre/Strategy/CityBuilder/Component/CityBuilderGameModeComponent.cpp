@@ -6,7 +6,7 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 namespace sw

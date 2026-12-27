@@ -56,7 +56,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 #include "Game/Samples/Hub/Client/Dev/StressTestCombatComponent.h"
 #include "Game/Samples/Hub/Client/Dev/StressTestMoverComponent.h"

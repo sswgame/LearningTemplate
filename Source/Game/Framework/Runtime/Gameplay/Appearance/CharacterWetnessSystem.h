@@ -11,7 +11,7 @@
 
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterWetnessComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterWetnessComponent.h"
 
 namespace sw
 {

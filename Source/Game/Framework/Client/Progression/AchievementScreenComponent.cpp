@@ -12,8 +12,8 @@
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/AchievementRewardComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/AchievementTracker.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Collection/AchievementRewardComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Collection/AchievementTracker.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 

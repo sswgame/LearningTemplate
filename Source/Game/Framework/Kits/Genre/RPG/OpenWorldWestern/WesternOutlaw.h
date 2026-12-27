@@ -19,7 +19,7 @@
 #include "Game/Framework/Runtime/Gameplay/Law/CustodyState.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawState.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

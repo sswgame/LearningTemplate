@@ -30,12 +30,12 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/DamageMarkComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/GrabberComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/GoodsDisplayComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Shop/GoodsDisplayComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawResponderComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
 namespace sw

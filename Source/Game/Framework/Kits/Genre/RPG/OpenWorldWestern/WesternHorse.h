@@ -16,7 +16,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/BondRules.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/BondRules.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -14,9 +14,9 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/LaneBattle/LaneBattleCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Match/DraftState.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/LevelProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Vision/FogOfWar.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

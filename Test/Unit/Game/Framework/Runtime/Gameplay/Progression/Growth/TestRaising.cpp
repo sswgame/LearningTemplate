@@ -1,0 +1,153 @@
+// RaisingTest — 육성의 일정 칸 · 분기 형태 · 피로 실패 · 계승 · 세이브 왕복(nogpu, 에셋 없음).
+#include "pch.h"
+
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/RaisingComponent.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
+SW_TEST_FILE_BEGIN( TestRaising )
+
+using namespace sw;
+
+namespace
+{
+    struct RaisingTestUtil
+    {
+        static constexpr const utf8* kActivityField = "_listActivity";
+        static constexpr const utf8* kFormField     = "_listForm";
+
+        static RaisingActivityDef makeActivity( const utf8* pID, int32 fatigue, const utf8* pStatID, int32 amount )
+        {
+            RaisingActivityDef activity;
+            activity._id      = hashed_string( pID );
+            activity._fatigue = fatigue;
+            activity._listGain.push_back( RaisingGain{ hashed_string( pStatID ), amount } );
+            return activity;
+        }
+
+        static RaisingFormDef makeForm( const utf8* pForm, const utf8* pFromForm, const utf8* pWhen )
+        {
+            RaisingFormDef formDef;
+            formDef._form     = hashed_string( pForm );
+            formDef._fromForm = hashed_string( pFromForm );
+            formDef._when     = pWhen;
+            return formDef;
+        }
+
+        /** @brief 힘 훈련 · 공부 · 휴식과, 힘이면 전사 · 지혜면 학자, 전사에서 힘이 더 오르면 기사가 되는 대상입니다. */
+        static RaisingComponent* spawn( GameObjectManager& manager, const utf8* pName )
+        {
+            RaisingComponent* pSubject = manager.createGameObject( hashed_string( pName ) )->addComponent<RaisingComponent>();
+            test::ReflectedFieldRead::edit<vector<RaisingActivityDef>>( *pSubject, kActivityField ) = vector<RaisingActivityDef>{
+                makeActivity( "lift", 40, "str", 5 ), makeActivity( "study", 10, "int", 5 ), makeActivity( "rest", -50, "str", 0 ) };
+            test::ReflectedFieldRead::edit<vector<RaisingFormDef>>( *pSubject, kFormField ) = vector<RaisingFormDef>{
+                makeForm( "warrior", "", "raisingStat(str) >= 5" ), makeForm( "scholar", "", "raisingStat(int) >= 5" ),
+                makeForm( "knight", "warrior", "raisingStat(str) >= 10" ) };
+            return pSubject; // 조건은 `beginPlay` 가 컴파일한다 — 대상을 모두 세운 뒤 한 번 부른다
+        }
+    };
+    using Util = RaisingTestUtil;
+} // namespace
+
+/** @brief [RaisingTest] 하루 칸을 다 쓰면 거절하고, 처음 채운 조건의 갈래로 형태가 갈라진다 */
+SW_TEST_CASE( RaisingTest, ScheduleSlotsAndBranchingForms )
+{
+    GameObjectManager manager;
+    RaisingComponent* pSubject = Util::spawn( manager, "Pupil" );
+    manager.beginPlay();
+
+    SW_EXPECT_LOG( "Raising.UnknownActivity" );
+    SW_EXPECT_TRUE( pSubject->perform( hashed_string( "nothing" ) ) == RaisingResult::UnknownActivity );
+    SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
+    SW_EXPECT_TRUE( pSubject->isForm( hashed_string( "warrior" ) ) );
+    SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "study" ) ) == RaisingResult::Done );
+    SW_EXPECT_TRUE( pSubject->isForm( hashed_string( "warrior" ) ) ); // 학자는 처음 형태에서만 갈라진다
+    SW_EXPECT_TRUE( pSubject->perform( hashed_string( "study" ) ) == RaisingResult::NoSlot );
+
+    pSubject->advanceDay();
+    pSubject->advanceDay();
+    SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
+    SW_EXPECT_TRUE( pSubject->isForm( hashed_string( "knight" ) ) );
+    SW_EXPECT_EQUAL( 10, pSubject->findStat( hashed_string( "str" ) ) );
+}
+
+/** @brief [RaisingTest] 지친 채 계속 몰아붙이면 실패하다 다쳐 쉬어야 하고, 휴식은 그래도 된다. 상태는 바이트를 왕복한다 */
+SW_TEST_CASE( RaisingTest, ExhaustionInjuresAndStateRoundTrips )
+{
+    GameObjectManager manager;
+    RaisingComponent* pSubject = Util::spawn( manager, "Pupil" );
+    test::ReflectedFieldRead::write( *pSubject, "_slotsPerDay", int32{ 200 } );
+    manager.beginPlay();
+
+    RaisingResult result = RaisingResult::Done;
+    for ( int32 attempt = 0; attempt < 100 && result != RaisingResult::Injured; ++attempt )
+    {
+        result = pSubject->perform( hashed_string( "lift" ) );
+    }
+    SW_REQUIRE_TRUE( result == RaisingResult::Injured );
+    SW_EXPECT_TRUE( pSubject->perform( hashed_string( "lift" ) ) == RaisingResult::Resting );
+
+    Archive written;
+    pSubject->writeState( written );
+    SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "rest" ) ) == RaisingResult::Done );
+    Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( pSubject->readState( reading ) );
+    SW_EXPECT_EQUAL( RaisingComponent::kMaxFatigue, pSubject->getFatigue() );
+}
+
+/** @brief [RaisingTest] 다음 세대는 두 부모 평균의 일부를 물려받고 형태와 피로는 처음으로 돌아간다 */
+SW_TEST_CASE( RaisingTest, InheritanceCarriesPartOfBothParents )
+{
+    GameObjectManager manager;
+    RaisingComponent* pFirst  = Util::spawn( manager, "First" );
+    RaisingComponent* pSecond = Util::spawn( manager, "Second" );
+    test::ReflectedFieldRead::write( *pFirst, "_inheritSpread", int32{ 0 } );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pFirst->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
+    SW_REQUIRE_TRUE( pSecond->perform( hashed_string( "study" ) ) == RaisingResult::Done );
+
+    SW_EXPECT_FALSE( pFirst->inheritByName( hashed_string( "First" ) ) );
+    SW_REQUIRE_TRUE( pFirst->inheritByName( hashed_string( "Second" ) ) );
+    SW_EXPECT_EQUAL( 1, pFirst->findStat( hashed_string( "str" ) ) ); // (5 + 0) * 50 / 200
+    SW_EXPECT_EQUAL( 1, pFirst->findStat( hashed_string( "int" ) ) );
+    SW_EXPECT_EQUAL( 1, pFirst->getGeneration() );
+    SW_EXPECT_EQUAL( 0, pFirst->getFatigue() );
+}
+
+/** @brief [RaisingTest] 콘텐츠 규칙의 `_flag` 를 읽는 형태 조건은 규칙을 끈 판에서 열리지 않고, 켠 뒤의 다음 활동에서 열린다 */
+SW_TEST_CASE( RaisingTest, ContentRuleGatesForm )
+{
+    GameObjectManager         manager;
+    GameStateComponent* const pState = manager.createGameObject( hashed_string( "Town" ) )->addComponent<GameStateComponent>();
+    SW_REQUIRE_TRUE( pState->initialize( GameStateDesc{} ) == GameStateInitResult::Fresh );
+    ContentRulesComponent* const pRules = manager.createGameObject( hashed_string( "Rules" ) )->addComponent<ContentRulesComponent>();
+    ContentRuleDef               rule;
+    rule._id           = hashed_string( "evolution" );
+    rule._defaultValue = 0;
+    rule._flag         = test::declareTestFlag( "rules.evolution" );
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
+    test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
+
+    RaisingComponent* const pSubject = Util::spawn( manager, "Pupil" );
+    test::ReflectedFieldRead::edit<vector<RaisingFormDef>>( *pSubject, Util::kFormField ) =
+        vector<RaisingFormDef>{ Util::makeForm( "warrior", "", "raisingStat(str) >= 5 && flag(rules.evolution)" ) };
+    manager.beginPlay();
+
+    SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
+    SW_EXPECT_FALSE( pSubject->isForm( hashed_string( "warrior" ) ) );
+    SW_REQUIRE_TRUE( pRules->setRule( rule._id, 1 ) );
+    test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
+    SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "study" ) ) == RaisingResult::Done );
+    SW_EXPECT_TRUE( pSubject->isForm( hashed_string( "warrior" ) ) );
+}
+
+SW_TEST_FILE_END()

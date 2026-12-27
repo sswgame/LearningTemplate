@@ -13,7 +13,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/LevelProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunMap.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -15,7 +15,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterCollectorCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/BondRules.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/BondRules.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

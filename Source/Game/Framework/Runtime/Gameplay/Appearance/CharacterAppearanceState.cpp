@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceState.h"
 
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 
 namespace sw
